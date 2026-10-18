@@ -1,2 +1,19 @@
 node_modules/
 dist/
+
+# Nx
+.nx/cache
+.nx/workspace-data
+.nx/migrate-runs
+.nx/polygraph
+
+# Claude Code
+.claude/worktrees
+.claude/settings.local.json
+
+# Playwright
+test-results/
+playwright-report/
+
+# Angular
+.angular/
