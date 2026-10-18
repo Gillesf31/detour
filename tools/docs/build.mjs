@@ -12,7 +12,9 @@ const docs = [{ path: 'docs/functional-readme.md', out: 'functional.html' }];
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 
 function sourceOf(path) {
-  const [commit, date] = git('log', '-1', '--format=%h %cs', '--', path).split(' ');
+  const [commit, date] = git('log', '-1', '--format=%h %cs', '--', path).split(
+    ' ',
+  );
   return {
     path,
     commit,
@@ -24,7 +26,10 @@ function sourceOf(path) {
 
 mkdirSync(outDir, { recursive: true });
 for (const doc of docs) {
-  const html = renderDoc({ markdown: readFileSync(doc.path, 'utf8'), source: sourceOf(doc.path) });
+  const html = renderDoc({
+    markdown: readFileSync(doc.path, 'utf8'),
+    source: sourceOf(doc.path),
+  });
   writeFileSync(`${outDir}/${doc.out}`, html);
   console.log(`${doc.path} -> ${outDir}/${doc.out}`);
 }

@@ -1,8 +1,15 @@
 import { Marked } from 'marked';
 import { styles } from './styles.mjs';
 
-const htmlEntities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-const escapeHtml = (text) => text.replace(/[&<>"']/g, (char) => htmlEntities[char]);
+const htmlEntities = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+const escapeHtml = (text) =>
+  text.replace(/[&<>"']/g, (char) => htmlEntities[char]);
 
 const slugify = (text) =>
   text
@@ -44,7 +51,9 @@ export function renderDoc({ markdown, source }) {
   });
 
   const body = marked.parse(markdown);
-  const tocItems = toc.map(({ id, label }) => `<li><a href="#${id}">${label}</a></li>`).join('\n');
+  const tocItems = toc
+    .map(({ id, label }) => `<li><a href="#${id}">${label}</a></li>`)
+    .join('\n');
   const dirtyNote = source.dirty
     ? `<p class="source-warning">Includes changes not yet saved to the project history.</p>`
     : '';

@@ -34,7 +34,7 @@ export default defineConfig({
     command: 'pnpm exec nx run web:serve',
     url: 'http://localhost:4200',
     reuseExistingServer: true,
-    cwd: workspaceRoot
+    cwd: workspaceRoot,
   },
   /* Every journey runs on a phone and a desktop viewport (mobile-first). */
   projects: [

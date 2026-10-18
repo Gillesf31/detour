@@ -38,6 +38,7 @@ We will consider phone apps later only if people's use shows we need them, for e
 ## What users can do
 
 ### Explore the map
+
 - Open an interactive map centred on Brome-Missisquoi (Cowansville, Knowlton, Sutton, Dunham, Bedford, Frelighsburg, Lac-Brome and the surrounding towns).
 - See every approved place as a pin, and tap or click a pin to open its details.
 - Filter places by category (see "What kind of places we show").
@@ -45,27 +46,32 @@ We will consider phone apps later only if people's use shows we need them, for e
 - Show their own position on the map to find what is nearby.
 
 ### See a place
+
 - Read its name, category, description and why it is worth the trip.
 - Browse photos of the place.
 - See who suggested it and when.
 - Get directions to it in their usual navigation app.
 
 ### Suggest a place
+
 - Suggest a new place by dropping a pin on the map or using their current location.
 - Give it a name, a category, a short description and photos.
 - Follow the status of their suggestions: pending review, approved or declined.
 - Ask for changes to the places they suggested; changes are reviewed too before they appear.
 
 ### Moderation
+
 - Moderators review every suggested place and every change before it is shown on the map.
 - They approve it, decline it, or ask for more details.
 - The person who suggested it is told the outcome.
 
 ### Share with others
+
 - Send a link to a place to friends, who can open it on their phone or computer.
 - Save favourite places to a personal list to visit later.
 
 ### Keep the map trustworthy
+
 - Report a place that is wrong, closed, private property or inappropriate.
 - Reported places go back to the moderators, who can correct or remove them.
 
@@ -76,6 +82,7 @@ A place belongs on the map when it is in Brome-Missisquoi, open to the public, s
 ### Allowed
 
 **Nature and outdoors**
+
 - Lookouts and summits with a view.
 - Hiking and walking trails.
 - Lakes, rivers, beaches and swimming spots with public access.
@@ -84,6 +91,7 @@ A place belongs on the map when it is in Brome-Missisquoi, open to the public, s
 - Cycling routes and good places to start a ride.
 
 **Food and drink**
+
 - Vineyards, cideries and microbreweries.
 - Orchards, berry picking and pick-your-own farms.
 - Sugar shacks.
@@ -91,15 +99,18 @@ A place belongs on the map when it is in Brome-Missisquoi, open to the public, s
 - Cafés, bakeries and restaurants with local character.
 
 **Culture and heritage**
+
 - Covered bridges, historic buildings and heritage villages.
 - Museums and historical sites.
 - Art galleries, artisans' workshops and public art.
 
 **Events**
+
 - Festivals, markets, concerts, harvest days and other one-time or seasonal events.
 - Shown as temporary pins with a start and end date, and removed from the map automatically once they are over.
 
 **Hidden gems**
+
 - Photo spots, unusual places and local favourites that do not fit elsewhere.
 
 ### Not allowed
@@ -130,6 +141,7 @@ The project is built in small steps. Each step delivers something people can use
 The tiniest version that proves the idea: a map of Brome-Missisquoi showing a few cool places.
 
 **Included**
+
 - A website that works on phones and computers.
 - A map of Brome-Missisquoi.
 - A handful of places chosen by the project founders, shown as pins.
@@ -137,6 +149,7 @@ The tiniest version that proves the idea: a map of Brome-Missisquoi showing a fe
 - In French and English.
 
 **Not in the MVP**
+
 - Accounts, suggestions and moderation.
 - Categories, filters and search.
 - Favourites, sharing and reporting.

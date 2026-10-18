@@ -1,6 +1,6 @@
 # Discover Places in Brome-Missisquoi: technical README
 
-Technical companion to [functional-readme.md](./functional-readme.md), which says *what* we build and *why*. This document says *how*.
+Technical companion to [functional-readme.md](./functional-readme.md), which says _what_ we build and _why_. This document says _how_.
 
 ## Principles
 
@@ -12,16 +12,16 @@ Technical companion to [functional-readme.md](./functional-readme.md), which say
 
 ## Stack
 
-| Concern | Choice | Why |
-| --- | --- | --- |
-| Workspace | Nx (integrated, pnpm) | Shared libs, module boundaries, room for a mobile app if one is ever needed |
-| Framework | Angular 22, standalone components, signals | Also what ng-native needs, so a mobile app stays possible |
-| Website | Plain Angular app, responsive, mobile-first | See "Responsive website first" |
-| Map on web | Leaflet + OpenStreetMap tiles | Free, no API key, tiny API, touch-friendly, enough for pins and popups |
-| i18n | `@angular/localize` with runtime `loadTranslations()` | Also the only mode ng-native supports, so message files would serve a mobile app as is |
-| Unit / component tests | Vitest | Default in Angular, fast |
-| End-to-end tests | Playwright, desktop and phone viewports | Every journey runs on both layouts |
-| Mobile apps (not planned) | [ng-native](https://ng-native.com/) (Angular Native, on Expo SDK 57) with `<expo-map>` | Only if usage calls for it, see "If we ever add mobile apps" |
+| Concern                   | Choice                                                                                 | Why                                                                                    |
+| ------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Workspace                 | Nx (integrated, pnpm)                                                                  | Shared libs, module boundaries, room for a mobile app if one is ever needed            |
+| Framework                 | Angular 22, standalone components, signals                                             | Also what ng-native needs, so a mobile app stays possible                              |
+| Website                   | Plain Angular app, responsive, mobile-first                                            | See "Responsive website first"                                                         |
+| Map on web                | Leaflet + OpenStreetMap tiles                                                          | Free, no API key, tiny API, touch-friendly, enough for pins and popups                 |
+| i18n                      | `@angular/localize` with runtime `loadTranslations()`                                  | Also the only mode ng-native supports, so message files would serve a mobile app as is |
+| Unit / component tests    | Vitest                                                                                 | Default in Angular, fast                                                               |
+| End-to-end tests          | Playwright, desktop and phone viewports                                                | Every journey runs on both layouts                                                     |
+| Mobile apps (not planned) | [ng-native](https://ng-native.com/) (Angular Native, on Expo SDK 57) with `<expo-map>` | Only if usage calls for it, see "If we ever add mobile apps"                           |
 
 ### Responsive website first
 
@@ -93,13 +93,13 @@ libs/
 
 Nx tags and `@nx/enforce-module-boundaries` keep the hexagon honest:
 
-| Tag | May depend on |
-| --- | --- |
-| `type:domain` | nothing |
-| `type:application` | `type:domain` |
-| `type:adapter` | `type:application`, `type:domain` |
-| `type:ui` | `type:application`, `type:domain`, `type:i18n` |
-| `type:app` | everything |
+| Tag                | May depend on                                  |
+| ------------------ | ---------------------------------------------- |
+| `type:domain`      | nothing                                        |
+| `type:application` | `type:domain`                                  |
+| `type:adapter`     | `type:application`, `type:domain`              |
+| `type:ui`          | `type:application`, `type:domain`, `type:i18n` |
+| `type:app`         | everything                                     |
 
 Domain and application libs also ban `@angular/*` imports, so they run in any test runner and on any platform.
 
@@ -113,7 +113,10 @@ No backend. Places are curated by hand in `libs/places/adapters/static/places.js
   "coordinates": { "latitude": 45.0384, "longitude": -72.7867 },
   "name": { "fr": "Belvédère du mont Pinacle", "en": "Mont Pinacle lookout" },
   "description": { "fr": "…", "en": "…" },
-  "photo": { "src": "places/mont-pinacle.webp", "alt": { "fr": "…", "en": "…" } }
+  "photo": {
+    "src": "places/mont-pinacle.webp",
+    "alt": { "fr": "…", "en": "…" }
+  }
 }
 ```
 
@@ -132,18 +135,19 @@ Photos are optimized WebP files (about 1200 px wide) shipped with the site. Plac
 2. Go inside out: a failing unit test for the domain or use case, make it pass, refactor.
 3. Then the adapter, then the component, each test first.
 
-| Layer | Test type | Tooling |
-| --- | --- | --- |
-| Domain, use cases | Pure unit tests, no TestBed | Vitest |
-| Adapters | Contract tests: one shared suite run against every `PlaceRepository` (in-memory, static, later HTTP) | Vitest |
-| Web components | Component tests with the in-memory repository | Vitest + Angular Testing Library |
-| User journeys | End-to-end, on a phone and a desktop viewport | Playwright |
+| Layer             | Test type                                                                                            | Tooling                          |
+| ----------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------- |
+| Domain, use cases | Pure unit tests, no TestBed                                                                          | Vitest                           |
+| Adapters          | Contract tests: one shared suite run against every `PlaceRepository` (in-memory, static, later HTTP) | Vitest                           |
+| Web components    | Component tests with the in-memory repository                                                        | Vitest + Angular Testing Library |
+| User journeys     | End-to-end, on a phone and a desktop viewport                                                        | Playwright                       |
 
 CI (GitHub Actions) runs `nx affected -t lint test typecheck build e2e` on every pull request.
 
 ## MVP technical scope
 
 Included:
+
 - Nx workspace, `web` app, the `places` libs and `shared/i18n`.
 - Leaflet map centred on Brome-Missisquoi, one pin per place, a card with name, description and photo.
 - FR/EN switch, mobile-first responsive layout for phones and computers.
