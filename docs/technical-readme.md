@@ -24,6 +24,12 @@ Technical companion to [functional-readme.md](./functional-readme.md), which say
 | End-to-end tests          | Playwright, desktop and phone viewports                                                | Every journey runs on both layouts                                                          |
 | Mobile apps (not planned) | [ng-native](https://ng-native.com/) (Angular Native, on Expo SDK 57) with `<expo-map>` | Only if usage calls for it, see "If we ever add mobile apps"                                |
 
+Notes on the stack:
+
+- **Leaflet's stylesheet** is the one CSS file besides `styles.css`: it is listed in the `styles` of `apps/web/project.json`, so `styles.css` keeps only Tailwind and the design tokens. Leaflet 1.x ships CommonJS, so it is also in `allowedCommonJsDependencies`.
+- **Unit tests in libs** run Vitest through `@nx/vitest` with Analog's Angular plugin, because Angular's own Vitest runner only works for buildable libs. The `web` app keeps Angular's runner.
+- **Map tiles in tests**: Playwright answers OpenStreetMap tile requests with a blank image, so tests never load the real tile servers.
+
 ### Responsive website first
 
 We build one responsive website and no native app. Reasons:

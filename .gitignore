@@ -17,3 +17,7 @@ playwright-report/
 
 # Angular
 .angular/
+
+.angular
+vitest.config.*.timestamp*
+.vitest

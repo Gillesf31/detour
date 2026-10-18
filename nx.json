@@ -29,6 +29,10 @@
     "@angular/build:unit-test": {
       "cache": true,
       "inputs": ["default", "^default"]
+    },
+    "@nx/vitest:test": {
+      "cache": true,
+      "inputs": ["default", "^default"]
     }
   },
   "plugins": [
@@ -56,6 +60,8 @@
       "style": "none"
     },
     "@nx/angular:library": {
+      "linter": "eslint",
+      "unitTestRunner": "vitest-analog",
       "style": "none"
     }
   }
