@@ -1,0 +1,46 @@
+import type { ScreenArea } from '../screen-area';
+
+/**
+ * The part of the map left uncovered by something over it, such as a bottom
+ * sheet: the free strip beside the obstacle with the most room.
+ */
+export function freeArea(map: ScreenArea, obstacle: ScreenArea): ScreenArea {
+  const overlaps =
+    obstacle.left < map.right &&
+    obstacle.right > map.left &&
+    obstacle.top < map.bottom &&
+    obstacle.bottom > map.top;
+  if (!overlaps) return map;
+
+  const strips: ScreenArea[] = [
+    { ...map, right: obstacle.left },
+    { ...map, left: obstacle.right },
+    { ...map, bottom: obstacle.top },
+    { ...map, top: obstacle.bottom },
+  ];
+  const room = ({ top, right, bottom, left }: ScreenArea) =>
+    Math.max(0, right - left) * Math.max(0, bottom - top);
+  return strips.reduce((best, strip) =>
+    room(strip) > room(best) ? strip : best,
+  );
+}
+
+/**
+ * How far a box sticks out of the map, keeping a margin: what to pan the
+ * map by, in pixels, to bring the whole box into view.
+ */
+export function overflow(
+  map: ScreenArea,
+  box: ScreenArea,
+  margin: number,
+): { x: number; y: number } {
+  const along = (start: number, end: number, from: number, to: number) => {
+    if (start < from + margin) return start - (from + margin);
+    if (end > to - margin) return end - (to - margin);
+    return 0;
+  };
+  return {
+    x: along(box.left, box.right, map.left, map.right),
+    y: along(box.top, box.bottom, map.top, map.bottom),
+  };
+}

@@ -1,6 +1,31 @@
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FakeResizeObserver } from '../../testing/fake-resize-observer';
 import { PlacesMap, type PlacePin } from './places-map';
+
+const holder: PlacePin = {
+  id: 'holder',
+  latitude: 45.2,
+  longitude: -72.75,
+  title: 'Holder',
+};
+const other: PlacePin = {
+  id: 'other',
+  latitude: 45.1,
+  longitude: -72.6,
+  title: 'Other',
+};
+
+@Component({
+  imports: [PlacesMap],
+  template: `<bm-places-map [pins]="pins" [selectedId]="selectedId()">
+    <p id="details">Details</p>
+  </bm-places-map>`,
+})
+class MapWithDetails {
+  readonly pins = [holder, other];
+  readonly selectedId = signal<string | null>(null);
+}
 
 describe('PlacesMap', () => {
   const lookout: PlacePin = {
@@ -169,6 +194,93 @@ describe('PlacesMap', () => {
       expect(pinNamed(element, 'Douglass Beach')).toBe(pin);
       expect(pin.classList).toContain('text-primary');
       expect(pin.classList).not.toContain('text-accent');
+    });
+  });
+
+  describe('showing details of the selected place', () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    function onScreensThatAreWide(wide: boolean) {
+      vi.spyOn(window, 'matchMedia').mockImplementation(
+        (query) =>
+          ({
+            matches: wide,
+            media: query,
+            addEventListener: () => undefined,
+            removeEventListener: () => undefined,
+          }) as unknown as MediaQueryList,
+      );
+    }
+
+    async function renderWithDetails() {
+      await TestBed.configureTestingModule({
+        imports: [MapWithDetails],
+      }).compileComponents();
+      const fixture = TestBed.createComponent(MapWithDetails);
+      await fixture.whenStable();
+      return fixture;
+    }
+
+    function markerOf(element: HTMLElement, selector: string): HTMLElement {
+      const found = element
+        .querySelector(selector)
+        ?.closest<HTMLElement>('.leaflet-marker-icon');
+      if (!found) throw new Error(`${selector} is not on a marker`);
+      return found;
+    }
+
+    it('keeps them off the map on narrow screens, for a bottom sheet', async () => {
+      onScreensThatAreWide(false);
+      const fixture = await renderWithDetails();
+
+      fixture.componentInstance.selectedId.set('holder');
+      await fixture.whenStable();
+
+      const element = fixture.nativeElement as HTMLElement;
+      expect(element.querySelector('#details')).not.toBeNull();
+      expect(element.querySelector('.leaflet-marker-pane #details')).toBeNull();
+    });
+
+    it('pins them to the selected place on wide screens', async () => {
+      onScreensThatAreWide(true);
+      const fixture = await renderWithDetails();
+
+      fixture.componentInstance.selectedId.set('holder');
+      await fixture.whenStable();
+
+      const element = fixture.nativeElement as HTMLElement;
+      expect(markerOf(element, '#details').style.transform).toBe(
+        pinNamed(element, 'Holder').style.transform,
+      );
+    });
+
+    it('moves them to the next place picked', async () => {
+      onScreensThatAreWide(true);
+      const fixture = await renderWithDetails();
+      fixture.componentInstance.selectedId.set('holder');
+      await fixture.whenStable();
+
+      fixture.componentInstance.selectedId.set('other');
+      await fixture.whenStable();
+
+      const element = fixture.nativeElement as HTMLElement;
+      expect(markerOf(element, '#details').style.transform).toBe(
+        pinNamed(element, 'Other').style.transform,
+      );
+    });
+
+    it('takes them off the map when nothing is selected', async () => {
+      onScreensThatAreWide(true);
+      const fixture = await renderWithDetails();
+      fixture.componentInstance.selectedId.set('holder');
+      await fixture.whenStable();
+
+      fixture.componentInstance.selectedId.set(null);
+      await fixture.whenStable();
+
+      const element = fixture.nativeElement as HTMLElement;
+      expect(element.querySelector('#details')).not.toBeNull();
+      expect(element.querySelector('.leaflet-marker-pane #details')).toBeNull();
     });
   });
 

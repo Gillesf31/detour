@@ -1,5 +1,6 @@
 import {
   afterNextRender,
+  afterRenderEffect,
   Component,
   DestroyRef,
   ElementRef,
@@ -19,19 +20,22 @@ export interface PlaceCardView {
 
 let nextId = 0;
 
-/** Bottom sheet on phones, side panel over the map from `md:` up. */
+/**
+ * Bottom sheet on phones. From `md:` up, a popup with a pointer, which the
+ * map hosts just above the selected pin.
+ */
 @Component({
   selector: 'bm-place-card',
   template: `<div
     #dialog
     role="dialog"
     [attr.aria-labelledby]="headingId"
-    class="fixed inset-x-0 bottom-0 z-10 max-h-1/2 overflow-y-auto rounded-t-md bg-surface-raised shadow-lg md:inset-x-auto md:top-24 md:right-6 md:bottom-auto md:max-h-3/4 md:w-96 md:rounded-md"
+    class="fixed inset-x-0 bottom-0 z-10 max-h-1/2 overflow-y-auto rounded-t-md bg-surface-raised font-sans shadow-lg md:relative md:inset-auto md:w-80 md:max-h-none md:overflow-visible md:rounded-md"
   >
     <img
       [src]="place().photo.src"
       [alt]="place().photo.alt"
-      class="aspect-video w-full bg-primary-soft object-cover"
+      class="aspect-video w-full! rounded-t-md bg-primary-soft object-cover"
     />
     <div class="flex items-start gap-2 p-4 pb-0">
       <h2 [id]="headingId" class="flex-1 pt-2 text-title text-ink">
@@ -54,12 +58,16 @@ let nextId = 0;
       </button>
     </div>
     <p class="p-4 pt-2 text-body text-ink">{{ place().description }}</p>
+    <span
+      aria-hidden="true"
+      class="absolute -bottom-2 left-1/2 hidden size-4 -translate-x-1/2 rotate-45 bg-surface-raised md:block"
+    ></span>
   </div>`,
 })
 export class PlaceCard {
   readonly place = input.required<PlaceCardView>();
   readonly closed = output<void>();
-  /** Where the card sits on screen, so the map can keep pins clear of it. */
+  /** Where the card sits on screen, so the map can frame it and its pin. */
   readonly areaChange = output<ScreenArea>();
 
   protected readonly headingId = `bm-place-card-${nextId++}`;
@@ -69,16 +77,21 @@ export class PlaceCard {
   constructor() {
     const destroyRef = inject(DestroyRef);
 
-    afterNextRender(() => {
-      const dialog = this.dialog().nativeElement;
-      const tellArea = () => {
-        const { top, right, bottom, left } = dialog.getBoundingClientRect();
-        this.areaChange.emit({ top, right, bottom, left });
-      };
-      tellArea();
+    const tellArea = () => {
+      const { top, right, bottom, left } =
+        this.dialog().nativeElement.getBoundingClientRect();
+      this.areaChange.emit({ top, right, bottom, left });
+    };
 
+    // Once shown, and again for each new place: it may sit elsewhere now.
+    afterRenderEffect(() => {
+      this.place();
+      tellArea();
+    });
+
+    afterNextRender(() => {
       const observer = new ResizeObserver(tellArea);
-      observer.observe(dialog);
+      observer.observe(this.dialog().nativeElement);
       destroyRef.onDestroy(() => observer.disconnect());
     });
   }

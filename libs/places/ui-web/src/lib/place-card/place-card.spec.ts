@@ -126,6 +126,24 @@ describe('PlaceCard', () => {
       expect(areas).toEqual([{ top: 300, right: 412, bottom: 839, left: 0 }]);
     });
 
+    it('tells its area again when it shows another place', async () => {
+      placeDialogAt({ top: 400, right: 412, bottom: 839, left: 0 });
+      const fixture = await render();
+      const areas: ScreenArea[] = [];
+      fixture.componentInstance.areaChange.subscribe((area) =>
+        areas.push(area),
+      );
+
+      placeDialogAt({ top: 200, right: 700, bottom: 500, left: 380 });
+      fixture.componentRef.setInput('place', {
+        ...lookout,
+        name: 'Douglass Beach',
+      });
+      await fixture.whenStable();
+
+      expect(areas).toEqual([{ top: 200, right: 700, bottom: 500, left: 380 }]);
+    });
+
     it('stops watching its size once closed', async () => {
       const fixture = await render();
       const dialog = (fixture.nativeElement as HTMLElement).querySelector(

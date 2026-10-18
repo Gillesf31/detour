@@ -5,14 +5,15 @@
   class="min-h-0 flex-1"
   [pins]="pins()"
   [selectedId]="selectedId()"
-  [keepClearOf]="card() ? cardArea() : null"
+  [cardArea]="card() ? cardArea() : null"
   (pinSelected)="selectedId.set($event)"
-/>
-@if (card(); as place) {
-<bm-place-card
-  [place]="place"
-  (areaChange)="cardArea.set($event)"
-  (closed)="selectedId.set(null)"
-/>
-}
+>
+  @if (card(); as place) {
+  <bm-place-card
+    [place]="place"
+    (areaChange)="cardArea.set($event)"
+    (closed)="selectedId.set(null)"
+  />
+  }
+</bm-places-map>
 <router-outlet></router-outlet>
