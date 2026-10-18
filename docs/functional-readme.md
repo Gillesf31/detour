@@ -1,6 +1,6 @@
 # Discover Places in Brome-Missisquoi
 
-A mobile app and a website for finding and sharing cool places across the Brome-Missisquoi region of the Eastern Townships, Québec.
+A website, made for phones as much as computers, for finding and sharing cool places across the Brome-Missisquoi region of the Eastern Townships, Québec.
 
 ## Functional goal
 
@@ -8,14 +8,32 @@ Give locals and visitors one shared map of the region's best spots, built by the
 
 ## Starting with Brome-Missisquoi
 
-Brome-Missisquoi is the first region we cover. If the app works well there, we will extend it to neighbouring regions of the Eastern Townships and beyond.
+Brome-Missisquoi is the first region we cover. If the map works well there, we will extend it to neighbouring regions of the Eastern Townships and beyond.
 
 ## Where people use it
 
-- **On their phone**, with the mobile app on iOS and Android, ideal when they are out exploring the region.
-- **On their computer**, through the website, ideal for planning a day out or suggesting places with longer descriptions and photos.
+Everyone uses the same website. Its layout adapts to the size of the screen.
+
+- **On their phone**, in their usual browser, ideal when they are out exploring the region.
+- **On their computer**, ideal for planning a day out or suggesting places with longer descriptions and photos.
 
 People find the same places, account and favourites wherever they sign in.
+
+### Why a website first, and not an app
+
+We start with a website that works well on phones, and no iOS or Android app for now:
+
+- **Nothing to install.** Visitors rarely install an app for a single region. They find places through a search engine, a link from a friend or a tourism site, and a website opens straight away.
+- **Easy to share.** Every place has its own link that opens on any phone or computer.
+- **One thing to build and maintain.** No app stores, store reviews or yearly fees, so the effort goes into the map and its places.
+- **The website already covers what people need**: the map, place details, their position, directions in their usual navigation app, and suggesting places.
+
+We will consider phone apps later only if people's use shows we need them, for example:
+
+- most visits come from phones and the same people keep coming back;
+- people ask for an app;
+- people need the map without a network connection, as coverage is weak in parts of the region;
+- people want to be alerted when they pass close to a place.
 
 ## What users can do
 
@@ -101,7 +119,7 @@ A place belongs on the map when it is in Brome-Missisquoi, open to the public, s
 
 ## Languages
 
-Both the app and the website are available in French and English, as the region is home to both communities.
+The website is available in French and English, as the region is home to both communities.
 
 ## Roadmap
 
@@ -122,7 +140,7 @@ The tiniest version that proves the idea: a map of Brome-Missisquoi showing a fe
 - Accounts, suggestions and moderation.
 - Categories, filters and search.
 - Favourites, sharing and reporting.
-- The iOS and Android apps.
+- iOS and Android apps (see "Why a website first, and not an app").
 
 **The MVP is a success when** people who see it find at least one place they want to visit.
 
@@ -141,9 +159,8 @@ The tiniest version that proves the idea: a map of Brome-Missisquoi showing a fe
 - Show the person's position and what is nearby.
 - Directions to a place in the person's usual navigation app.
 
-### Step 4: Mobile apps and social features
+### Step 4: Social features
 
-- The iOS and Android apps.
 - Share a link to a place with friends.
 - Save favourite places.
 - Report a place that is wrong, closed or inappropriate.
@@ -151,6 +168,8 @@ The tiniest version that proves the idea: a map of Brome-Missisquoi showing a fe
 
 ### Later ideas
 
+- Add the website to the phone's home screen like an app, and keep the places available without a network connection.
+- iOS and Android apps, only if people's use calls for them (see "Why a website first, and not an app").
 - Extend the map to other regions once Brome-Missisquoi works well.
 - Ask for changes to an approved place.
 - Photos added by other visitors.

@@ -7,27 +7,47 @@ Technical companion to [functional-readme.md](./functional-readme.md), which say
 - **Small iterations.** Each roadmap step ships on its own. The MVP has no backend, no accounts and no database.
 - **TDD.** No production code without a failing test first (red, green, refactor).
 - **Hexagonal architecture.** The domain and use cases are plain TypeScript with no Angular, no ng-native and no HTTP. Everything else is an adapter plugged into a port.
-- **One Nx workspace** for the website now and the mobile apps later, so step 4 adds an app instead of starting a new project.
+- **Responsive website only.** One mobile-first Angular website serves phones and computers. Native apps are not on the roadmap; they come back only if usage justifies them (see "Responsive website first").
+- **One Nx workspace**, so adding a mobile app later, if ever, means adding an app instead of starting a new project.
 
 ## Stack
 
 | Concern | Choice | Why |
 | --- | --- | --- |
-| Workspace | Nx (integrated, pnpm) | Shared libs, module boundaries, `@ng-native/nx` plugin for the mobile app |
-| Framework | Angular 22, standalone components, signals | Required by ng-native, same skills for web and mobile |
-| Website (MVP) | Plain Angular app | See "Why the website is not an ng-native app" |
-| Mobile apps (step 4) | [ng-native](https://ng-native.com/) (Angular Native, on Expo SDK 57) | Angular rendering real iOS/Android views |
-| Map on web | Leaflet + OpenStreetMap tiles | Free, no API key, tiny API, enough for pins and popups |
-| Map on mobile | `<expo-map>` from `@ng-native/expo/map-view` | Apple Maps on iOS, Google Maps on Android |
-| i18n | `@angular/localize` with runtime `loadTranslations()` | The only mode ng-native supports, so web uses it too |
-| Unit / component tests | Vitest (+ `@ng-native/testing` on mobile) | Default in Angular and ng-native, fast |
-| End-to-end tests | Playwright | |
+| Workspace | Nx (integrated, pnpm) | Shared libs, module boundaries, room for a mobile app if one is ever needed |
+| Framework | Angular 22, standalone components, signals | Also what ng-native needs, so a mobile app stays possible |
+| Website | Plain Angular app, responsive, mobile-first | See "Responsive website first" |
+| Map on web | Leaflet + OpenStreetMap tiles | Free, no API key, tiny API, touch-friendly, enough for pins and popups |
+| i18n | `@angular/localize` with runtime `loadTranslations()` | Also the only mode ng-native supports, so message files would serve a mobile app as is |
+| Unit / component tests | Vitest | Default in Angular, fast |
+| End-to-end tests | Playwright, desktop and phone viewports | Every journey runs on both layouts |
+| Mobile apps (not planned) | [ng-native](https://ng-native.com/) (Angular Native, on Expo SDK 57) with `<expo-map>` | Only if usage calls for it, see "If we ever add mobile apps" |
 
-### Why the website is not an ng-native app
+### Responsive website first
+
+We build one responsive website and no native app. Reasons:
+
+- **Audience.** Visitors find places through search, shared links and tourism sites; few install an app for one region. A website needs no install and every place has a shareable URL.
+- **Features.** Everything on the roadmap works in a browser: Leaflet map, geolocation for "near me" (step 3), directions by handing off to the phone's navigation app, forms and photo upload for suggestions.
+- **Cost.** No store accounts, reviews, EAS builds, Google Maps API key, second UI lib or second test surface.
+- **Risk.** ng-native and `expo-maps` are both alpha.
+
+Mobile-first rules for the website:
+
+- Design for a phone screen first, then widen for computers.
+- Touch targets at least 44×44 px; the map and place card stay usable one-handed.
+- Playwright runs every acceptance test on a phone viewport and a desktop viewport.
+
+Next options, cheapest first, only when a need shows up:
+
+1. **Progressive Web App**: web app manifest and service worker so people can add the site to their home screen and keep `places.json` and photos offline. Web push (iOS 16.4+ once installed) covers "suggestion approved" notifications. Offline map tiles need a provider that allows caching; the OpenStreetMap tile policy forbids bulk prefetching.
+2. **Native apps** with ng-native, if we need what a browser cannot do well: reliable offline maps, background geofencing ("you are near a place"), or store presence. Signals that would justify it: most traffic from phones with many repeat visitors, people asking for an app, or offline use in low-coverage areas.
+
+### Why the website would stay plain Angular even with mobile apps
 
 ng-native is mobile-first. Its own docs say the web host "is not intended as a deployment target": `@ng-native/router` has no web build, `<expo-map>` has no web version, and Angular CLI builders are not supported for its web build ([Native and web](https://ng-native.com/guide/native-and-web), [Web limits](https://ng-native.com/packages/web/limits)). ng-native is also in **alpha**.
 
-So the MVP website is a normal Angular app, and ng-native comes in at step 4 for iOS and Android. What makes step 4 cheap is that the domain, use cases, data and translations live in shared libraries that both apps consume. If we later want to reuse a native component on the web, ng-native [islands](https://ng-native.com/packages/web/islands) can embed one inside the Angular website.
+So the website stays a normal Angular app, and ng-native would only ever be used for iOS and Android apps. What would keep that cheap is that the domain, use cases, data and translations live in shared libraries that both apps consume. If we later want to reuse a native component on the web, ng-native [islands](https://ng-native.com/packages/web/islands) can embed one inside the Angular website.
 
 ## Hexagonal architecture
 
@@ -35,7 +55,7 @@ So the MVP website is a normal Angular app, and ng-native comes in at step 4 for
             driving adapters                     driven adapters
    ┌──────────────────────────┐         ┌───────────────────────────┐
    │ web app (Angular, Leaflet)│         │ StaticPlaceRepository     │ MVP: places.json
-   │ mobile app (ng-native)    │──┐  ┌──│ HttpPlaceRepository       │ step 2: API
+   │ (mobile app, if ever)     │──┐  ┌──│ HttpPlaceRepository       │ step 2: API
    └──────────────────────────┘  │  │  │ InMemoryPlaceRepository   │ tests
                                  ▼  │  └───────────────────────────┘
                    ┌──────────────────────────────┐
@@ -52,17 +72,16 @@ So the MVP website is a normal Angular app, and ng-native comes in at step 4 for
 - **Application**: one use case per user action. A use case depends only on ports (interfaces). MVP use cases: `ListPlaces` (all pins) and `GetPlace` (details of one pin).
 - **Driven port** `PlaceRepository`: `findAll(): Promise<Place[]>`, `findById(id): Promise<Place | undefined>`.
 - **Driven adapters**: `StaticPlaceRepository` reads the curated `places.json` (MVP), `InMemoryPlaceRepository` for tests, and later `HttpPlaceRepository` once suggestions need a backend.
-- **Driving adapters**: the Angular web UI and, later, the ng-native UI. They call use cases and never touch adapters directly.
+- **Driving adapters**: the Angular web UI (and an ng-native UI if mobile apps are ever added). They call use cases and never touch adapters directly.
 - **Wiring**: each app binds ports to adapters with Angular `InjectionToken`s in its `app.config.ts`. Swapping the JSON file for an API in step 2 is one provider change.
-- **The map is UI, not domain.** Leaflet and `<expo-map>` stay in each app's UI layer and receive plain view models (id, coordinates, title).
+- **The map is UI, not domain.** Leaflet stays in the UI layer and receive plain view models (id, coordinates, title).
 
 ## Workspace layout
 
 ```
 apps/
-  web/                       Angular website (MVP)
-  web-e2e/                   Playwright tests
-  mobile/                    ng-native app (step 4, `nx g @ng-native/nx:app apps/mobile`)
+  web/                       Angular website, responsive
+  web-e2e/                   Playwright tests (phone and desktop viewports)
 libs/
   places/domain/             Place, Coordinates, LocalizedText, Photo
   places/application/        use cases + ports
@@ -103,7 +122,7 @@ Photos are optimized WebP files (about 1200 px wide) shipped with the site. Plac
 ## Internationalization
 
 - UI strings are marked with `i18n` in templates and `$localize` in code.
-- Translations are loaded at runtime with `loadTranslations()` before bootstrap, because ng-native cannot bake a language into each build. The web app follows the same pattern so one set of message files serves both apps.
+- Translations are loaded at runtime with `loadTranslations()` before bootstrap, so a future ng-native app, which cannot bake a language into each build, could reuse the same message files.
 - The language comes from the URL (`/fr`, `/en`), defaulting to the browser language, then French.
 - `LocalizedText` in the domain picks the `fr` or `en` value for place content.
 
@@ -118,8 +137,7 @@ Photos are optimized WebP files (about 1200 px wide) shipped with the site. Plac
 | Domain, use cases | Pure unit tests, no TestBed | Vitest |
 | Adapters | Contract tests: one shared suite run against every `PlaceRepository` (in-memory, static, later HTTP) | Vitest |
 | Web components | Component tests with the in-memory repository | Vitest + Angular Testing Library |
-| Mobile components (step 4) | Component tests against a fake native layer, no simulator | `@ng-native/testing` |
-| User journeys | End-to-end | Playwright |
+| User journeys | End-to-end, on a phone and a desktop viewport | Playwright |
 
 CI (GitHub Actions) runs `nx affected -t lint test typecheck build e2e` on every pull request.
 
@@ -128,18 +146,21 @@ CI (GitHub Actions) runs `nx affected -t lint test typecheck build e2e` on every
 Included:
 - Nx workspace, `web` app, the `places` libs and `shared/i18n`.
 - Leaflet map centred on Brome-Missisquoi, one pin per place, a card with name, description and photo.
-- FR/EN switch, responsive layout for phones and computers.
+- FR/EN switch, mobile-first responsive layout for phones and computers.
 
-Not included: hosting, backend, database, accounts, analytics, the mobile app.
+Not included: hosting, backend, database, accounts, analytics, PWA, mobile apps.
 
 ## How later steps plug in
 
 - **Step 2, suggestions and moderation**: add a backend and an `HttpPlaceRepository`; add use cases (`SuggestPlace`, `ModerateSuggestion`) and an auth port. The backend choice is open and will be decided then.
 - **Step 3, filters and search**: new use cases over the same repository port; the browser's geolocation for "near me".
-- **Step 4, mobile apps**: `nx add @ng-native/nx`, generate `apps/mobile`, write a `places/ui-native` lib with `<expo-map>`, reuse every domain, application, adapter and i18n lib unchanged. Needs a Google Maps API key for Android and an EAS account for store builds; `expo-maps` needs a native build and does not run in Expo Go.
+- **Step 4, social features**: sharing uses each place's URL (and the Web Share API on phones); favourites and reporting are new use cases behind the auth port.
+
+### If we ever add mobile apps
+
+Not planned (see "Responsive website first"). If the signals show up: `nx add @ng-native/nx`, generate `apps/mobile`, write a `places/ui-native` lib with `<expo-map>`, reuse every domain, application, adapter and i18n lib unchanged. Needs a Google Maps API key for Android and an EAS account for store builds; `expo-maps` needs a native build and does not run in Expo Go.
 
 ## Risks
 
-- **ng-native is alpha** and not affiliated with Angular or Expo. Keeping it out of the MVP and behind the hexagon limits the impact if it changes or stalls.
-- **`expo-maps` is alpha too**, and marker taps need iOS 18.
+- **ng-native and `expo-maps` are alpha** (marker taps need iOS 18). Keeping them off the roadmap and behind the hexagon means the website does not depend on them.
 - **OpenStreetMap tile policy** is fine for low traffic; switch to a tile provider if traffic grows.

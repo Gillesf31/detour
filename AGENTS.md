@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Map of hand-picked places in Brome-Missisquoi (Québec), bilingual FR/EN. Website first (Angular + Leaflet), mobile apps later (ng-native). Nx + pnpm workspace; not scaffolded yet.
+Map of hand-picked places in Brome-Missisquoi (Québec), bilingual FR/EN. Responsive, mobile-first website only (Angular + Leaflet); native apps not planned. Nx + pnpm workspace; not scaffolded yet.
 
 ## Docs
 
@@ -12,10 +12,10 @@ Map of hand-picked places in Brome-Missisquoi (Québec), bilingual FR/EN. Websit
 
 - **TDD, red first.** Every change starts with a failing test: Playwright acceptance test for the behaviour, then inside out (domain, use case, adapter, component), each red → green → refactor.
 - **Hexagon.** `places/domain` and `places/application` are plain TypeScript: zero `@angular/*`, Leaflet, ng-native or HTTP imports. Use cases depend only on ports; apps bind ports to adapters with `InjectionToken`s in `app.config.ts`. Nx tags enforce the dependency table in the technical README; fix a boundary error by moving code, never by loosening tags.
-- **Map is UI.** Leaflet (web) and `<expo-map>` (mobile) live in UI libs and receive plain view models.
+- **Map is UI.** Leaflet lives in UI libs and receive plain view models.
 - **Every `PlaceRepository` adapter passes the shared contract test suite.**
 - **Two kinds of text.** Place content is bilingual data in `places.json` (`LocalizedText`, both `fr` and `en` required). UI strings use `i18n` / `$localize`, loaded at runtime with `loadTranslations()`; add every new UI string to both `messages.fr.json` and `messages.en.json`.
-- **Website stays plain Angular.** ng-native arrives at step 4 for mobile only (reasons in the technical README).
+- **Responsive website only.** Mobile-first layout; every acceptance test runs on a phone and a desktop viewport. No native app or ng-native unless the technical README's "Responsive website first" signals show up.
 - **Stay in MVP scope**: no backend, database, accounts or analytics until the roadmap step that needs them.
 
 ## Git
