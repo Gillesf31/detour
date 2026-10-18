@@ -15,8 +15,20 @@
     "skipDefaultLibCheck": true,
     "strict": false,
     "paths": {
-      "@bm-map/places/ui-web": ["./libs/places/ui-web/src/index.ts"]
-    }
+      "@bm-map/places/ui-web": ["./libs/places/ui-web/src/index.ts"],
+      "@bm-map/places/domain": ["./libs/places/domain/src/index.ts"],
+      "@bm-map/places/application": ["./libs/places/application/src/index.ts"],
+      "@bm-map/places/application/testing": [
+        "./libs/places/application/src/testing.ts"
+      ],
+      "@bm-map/places/adapters/testing": [
+        "./libs/places/adapters/testing/src/index.ts"
+      ],
+      "@bm-map/places/adapters/static": [
+        "./libs/places/adapters/static/src/index.ts"
+      ]
+    },
+    "resolveJsonModule": true
   },
   "exclude": ["node_modules", "tmp"]
 }

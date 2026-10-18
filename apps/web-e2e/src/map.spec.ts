@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { recordOpenStreetMapTiles, type Tile } from './support/map-tiles';
 
 // One town near each edge of Brome-Missisquoi, plus Cowansville in the middle.
 const regionTowns = {
@@ -12,32 +13,6 @@ const regionTowns = {
 
 // Zoomed out further than this, the region is a speck on a map of Québec.
 const regionZoom = 9;
-
-// A transparent 1×1 PNG, so tests never hit the OpenStreetMap tile servers.
-const blankTile = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
-  'base64',
-);
-
-interface Tile {
-  z: number;
-  x: number;
-  y: number;
-}
-
-async function recordOpenStreetMapTiles(page: Page): Promise<Tile[]> {
-  const tiles: Tile[] = [];
-  await page.route('https://tile.openstreetmap.org/**', (route) => {
-    const [z, x, y] = new URL(route.request().url()).pathname
-      .replace('.png', '')
-      .split('/')
-      .filter(Boolean)
-      .map(Number);
-    tiles.push({ z, x, y });
-    return route.fulfill({ contentType: 'image/png', body: blankTile });
-  });
-  return tiles;
-}
 
 function tileCovers(
   { z, x, y }: Tile,

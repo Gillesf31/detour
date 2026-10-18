@@ -1,0 +1,66 @@
+[
+  {
+    "id": "mont-pinacle-lookout",
+    "coordinates": { "latitude": 45.0384, "longitude": -72.7867 },
+    "name": { "fr": "Belvédère du mont Pinacle", "en": "Mont Pinacle lookout" },
+    "description": {
+      "fr": "Un sentier court et raide jusqu'à une vue sur la vallée de Frelighsburg et les Appalaches.",
+      "en": "A short, steep trail to a view over the Frelighsburg valley and the Appalachians."
+    },
+    "photo": {
+      "src": "places/mont-pinacle-lookout.webp",
+      "alt": {
+        "fr": "La vallée vue du sommet du mont Pinacle",
+        "en": "The valley seen from the top of Mont Pinacle"
+      }
+    }
+  },
+  {
+    "id": "orpailleur-vineyard",
+    "coordinates": { "latitude": 45.1093, "longitude": -72.835 },
+    "name": { "fr": "Vignoble de l'Orpailleur", "en": "L'Orpailleur vineyard" },
+    "description": {
+      "fr": "Un des premiers vignobles du Québec, sur la Route des vins de Brome-Missisquoi.",
+      "en": "One of Québec's first vineyards, on the Brome-Missisquoi Wine Route."
+    },
+    "photo": {
+      "src": "places/orpailleur-vineyard.webp",
+      "alt": {
+        "fr": "Rangs de vigne à Dunham",
+        "en": "Rows of vines in Dunham"
+      }
+    }
+  },
+  {
+    "id": "davignon-park",
+    "coordinates": { "latitude": 45.2075, "longitude": -72.7385 },
+    "name": { "fr": "Parc Davignon", "en": "Davignon Park" },
+    "description": {
+      "fr": "Un grand parc au bord de la rivière à Cowansville, avec sentiers et aires de pique-nique.",
+      "en": "A large riverside park in Cowansville, with trails and picnic areas."
+    },
+    "photo": {
+      "src": "places/davignon-park.webp",
+      "alt": {
+        "fr": "Sentier en forêt au parc Davignon",
+        "en": "Forest trail in Davignon Park"
+      }
+    }
+  },
+  {
+    "id": "douglass-beach",
+    "coordinates": { "latitude": 45.2265, "longitude": -72.524 },
+    "name": { "fr": "Plage Douglass", "en": "Douglass Beach" },
+    "description": {
+      "fr": "Une plage publique sur le lac Brome, à Knowlton.",
+      "en": "A public beach on Brome Lake, in Knowlton."
+    },
+    "photo": {
+      "src": "places/douglass-beach.webp",
+      "alt": {
+        "fr": "Le lac Brome vu de la plage Douglass",
+        "en": "Brome Lake seen from Douglass Beach"
+      }
+    }
+  }
+]

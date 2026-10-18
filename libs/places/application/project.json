@@ -1,0 +1,16 @@
+{
+  "name": "places-application",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/places/application/src",
+  "projectType": "library",
+  "tags": ["scope:places", "type:application"],
+  "targets": {
+    "test": {
+      "executor": "@nx/vitest:test",
+      "outputs": ["{options.reportsDirectory}"],
+      "options": {
+        "reportsDirectory": "coverage/libs/places/application"
+      }
+    }
+  }
+}

@@ -80,7 +80,7 @@ So the website stays a normal Angular app, and ng-native would only ever be used
 - **Driven port** `PlaceRepository`: `findAll(): Promise<Place[]>`, `findById(id): Promise<Place | undefined>`.
 - **Driven adapters**: `StaticPlaceRepository` reads the curated `places.json` (MVP), `InMemoryPlaceRepository` for tests, and later `HttpPlaceRepository` once suggestions need a backend.
 - **Driving adapters**: the Angular web UI (and an ng-native UI if mobile apps are ever added). They call use cases and never touch adapters directly.
-- **Wiring**: each app binds ports to adapters with Angular `InjectionToken`s in its `app.config.ts`. Swapping the JSON file for an API in step 2 is one provider change.
+- **Wiring**: each app binds ports to adapters with Angular `InjectionToken`s in its `app.config.ts` (`PLACE_REPOSITORY` → `StaticPlaceRepository` in the web app). Components provide the use cases they call, built from those tokens. Swapping the JSON file for an API in step 2 is one provider change.
 - **The map is UI, not domain.** Leaflet stays in the UI layer and receive plain view models (id, coordinates, title).
 
 ## Workspace layout
@@ -208,6 +208,8 @@ Photos are optimized WebP files (about 1200 px wide) shipped with the site. Plac
 | Adapters          | Contract tests: one shared suite run against every `PlaceRepository` (in-memory, static, later HTTP) | Vitest                           |
 | Web components    | Component tests with the in-memory repository                                                        | Vitest + Angular Testing Library |
 | User journeys     | End-to-end, on a phone and a desktop viewport                                                        | Playwright                       |
+
+The contract suite lives in `@bm-map/places/application/testing`, next to the port it checks: adapters may import the application layer but not each other.
 
 CI (GitHub Actions) runs `nx affected -t lint test typecheck build e2e` on every pull request.
 
