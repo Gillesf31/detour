@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { FakeResizeObserver } from '../../testing/fake-resize-observer';
+import type { ScreenArea } from '../screen-area';
 import { PlaceCard, type PlaceCardView } from './place-card';
 
 describe('PlaceCard', () => {
@@ -77,5 +79,67 @@ describe('PlaceCard', () => {
     close?.click();
 
     expect(closed).toBe(1);
+  });
+
+  describe('telling where it sits on screen', () => {
+    function placeDialogAt(area: ScreenArea) {
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+        ...area,
+        x: area.left,
+        y: area.top,
+      } as DOMRect);
+    }
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('tells its area once shown', async () => {
+      placeDialogAt({ top: 400, right: 412, bottom: 839, left: 0 });
+      await TestBed.configureTestingModule({
+        imports: [PlaceCard],
+      }).compileComponents();
+      const fixture = TestBed.createComponent(PlaceCard);
+      const areas: ScreenArea[] = [];
+      fixture.componentInstance.areaChange.subscribe((area) =>
+        areas.push(area),
+      );
+      fixture.componentRef.setInput('place', lookout);
+      await fixture.whenStable();
+
+      expect(areas).toEqual([{ top: 400, right: 412, bottom: 839, left: 0 }]);
+    });
+
+    it('tells its new area when it changes size', async () => {
+      placeDialogAt({ top: 400, right: 412, bottom: 839, left: 0 });
+      const fixture = await render();
+      const areas: ScreenArea[] = [];
+      fixture.componentInstance.areaChange.subscribe((area) =>
+        areas.push(area),
+      );
+
+      placeDialogAt({ top: 300, right: 412, bottom: 839, left: 0 });
+      FakeResizeObserver.resize(
+        (fixture.nativeElement as HTMLElement).querySelector(
+          '[role="dialog"]',
+        ) as Element,
+      );
+
+      expect(areas).toEqual([{ top: 300, right: 412, bottom: 839, left: 0 }]);
+    });
+
+    it('stops watching its size once closed', async () => {
+      const fixture = await render();
+      const dialog = (fixture.nativeElement as HTMLElement).querySelector(
+        '[role="dialog"]',
+      ) as Element;
+      const areas: ScreenArea[] = [];
+      fixture.componentInstance.areaChange.subscribe((area) =>
+        areas.push(area),
+      );
+
+      fixture.destroy();
+      FakeResizeObserver.resize(dialog);
+
+      expect(areas).toEqual([]);
+    });
   });
 });

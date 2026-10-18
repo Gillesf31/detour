@@ -1,4 +1,14 @@
-import { Component, input, output } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
+import type { ScreenArea } from '../screen-area';
 
 /** What the card needs to show one place: plain text, in one language. */
 export interface PlaceCardView {
@@ -13,6 +23,7 @@ let nextId = 0;
 @Component({
   selector: 'bm-place-card',
   template: `<div
+    #dialog
     role="dialog"
     [attr.aria-labelledby]="headingId"
     class="fixed inset-x-0 bottom-0 z-10 max-h-1/2 overflow-y-auto rounded-t-md bg-surface-raised shadow-lg md:inset-x-auto md:top-24 md:right-6 md:bottom-auto md:max-h-3/4 md:w-96 md:rounded-md"
@@ -48,6 +59,27 @@ let nextId = 0;
 export class PlaceCard {
   readonly place = input.required<PlaceCardView>();
   readonly closed = output<void>();
+  /** Where the card sits on screen, so the map can keep pins clear of it. */
+  readonly areaChange = output<ScreenArea>();
 
   protected readonly headingId = `bm-place-card-${nextId++}`;
+  private readonly dialog =
+    viewChild.required<ElementRef<HTMLElement>>('dialog');
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+
+    afterNextRender(() => {
+      const dialog = this.dialog().nativeElement;
+      const tellArea = () => {
+        const { top, right, bottom, left } = dialog.getBoundingClientRect();
+        this.areaChange.emit({ top, right, bottom, left });
+      };
+      tellArea();
+
+      const observer = new ResizeObserver(tellArea);
+      observer.observe(dialog);
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
+  }
 }

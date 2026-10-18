@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type ViewportSize } from '@playwright/test';
 import { recordOpenStreetMapTiles, type Tile } from './support/map-tiles';
 
 // One town near each edge of Brome-Missisquoi, plus Cowansville in the middle.
@@ -52,6 +52,31 @@ test('home page shows a map of Brome-Missisquoi', async ({ page }) => {
       )
       .toBe(true);
   }
+});
+
+test('a map loaded without room shows the region once it gets room', async ({
+  page,
+}) => {
+  const tiles = await recordOpenStreetMapTiles(page);
+  // Every project sets a viewport, see playwright.config.mts.
+  const viewport = page.viewportSize() as ViewportSize;
+
+  // So short that the title takes it all and the map gets no height.
+  await page.setViewportSize({ width: viewport.width, height: 40 });
+  await page.goto('/');
+  await page.setViewportSize(viewport);
+
+  await expect(
+    page.getByRole('region', { name: 'Map of Brome-Missisquoi' }),
+  ).toBeVisible();
+  await expect
+    .poll(() =>
+      tiles.some(
+        (tile) =>
+          tile.z >= regionZoom && tileCovers(tile, regionTowns.Cowansville),
+      ),
+    )
+    .toBe(true);
 });
 
 test('map stays inside the screen', async ({ page }) => {

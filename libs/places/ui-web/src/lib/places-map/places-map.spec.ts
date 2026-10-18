@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { FakeResizeObserver } from '../../testing/fake-resize-observer';
 import { PlacesMap, type PlacePin } from './places-map';
 
 describe('PlacesMap', () => {
@@ -168,6 +169,39 @@ describe('PlacesMap', () => {
       expect(pinNamed(element, 'Douglass Beach')).toBe(pin);
       expect(pin.classList).toContain('text-primary');
       expect(pin.classList).not.toContain('text-accent');
+    });
+  });
+
+  describe('a map that starts without room', () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    function sizeMapTo(width: number, height: number) {
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(
+        width,
+      );
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(
+        height,
+      );
+    }
+
+    function tileZooms(element: HTMLElement): number[] {
+      return [...element.querySelectorAll<HTMLImageElement>('img.leaflet-tile')]
+        .map((tile) => new URL(tile.src).pathname.split('/')[1])
+        .map(Number);
+    }
+
+    it('fits Brome-Missisquoi once it gets room', async () => {
+      sizeMapTo(0, 0);
+      const fixture = await render();
+      const element = fixture.nativeElement as HTMLElement;
+      expect(tileZooms(element).filter((zoom) => zoom >= 9)).toEqual([]);
+
+      sizeMapTo(800, 600);
+      FakeResizeObserver.resize(
+        element.querySelector('[role="region"]') as Element,
+      );
+
+      expect(tileZooms(element).filter((zoom) => zoom >= 9)).not.toEqual([]);
     });
   });
 

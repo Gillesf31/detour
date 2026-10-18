@@ -78,3 +78,33 @@ test('keyboard users open a place with Enter', async ({ page }) => {
     page.getByRole('dialog', { name: "L'Orpailleur vineyard" }),
   ).toBeVisible();
 });
+
+for (const name of [
+  'Mont Pinacle lookout',
+  "L'Orpailleur vineyard",
+  'Davignon Park',
+  'Douglass Beach',
+]) {
+  test(`the card never hides the pin of ${name}`, async ({ page }) => {
+    await pin(page, name).click();
+    const card = page.getByRole('dialog', { name });
+    await expect(card).toBeVisible();
+
+    await expect(pin(page, name)).toBeInViewport({ ratio: 1 });
+    await expect
+      .poll(async () => {
+        const [pinBox, cardBox] = await Promise.all([
+          pin(page, name).boundingBox(),
+          card.boundingBox(),
+        ]);
+        if (!pinBox || !cardBox) return 'missing';
+        const apart =
+          pinBox.x + pinBox.width <= cardBox.x ||
+          cardBox.x + cardBox.width <= pinBox.x ||
+          pinBox.y + pinBox.height <= cardBox.y ||
+          cardBox.y + cardBox.height <= pinBox.y;
+        return apart ? 'apart' : 'overlapping';
+      })
+      .toBe('apart');
+  });
+}

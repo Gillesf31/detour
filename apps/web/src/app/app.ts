@@ -7,6 +7,7 @@ import {
   PlacesMap,
   type PlaceCardView,
   type PlacePin,
+  type ScreenArea,
 } from '@bm-map/places/ui-web';
 import { PLACE_REPOSITORY } from './place-repository';
 
@@ -37,6 +38,7 @@ export class App {
   });
 
   protected readonly selectedId = signal<string | null>(null);
+  protected readonly cardArea = signal<ScreenArea | null>(null);
   private readonly selectedPlace = resource({
     params: () => this.selectedId() ?? undefined,
     loader: ({ params: id }) => this.getPlace.execute(id),
