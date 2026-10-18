@@ -187,7 +187,7 @@ No backend. Places are curated by hand in `libs/places/adapters/static/places.js
 }
 ```
 
-Photos are optimized WebP files (about 1200 px wide) shipped with the site. Place content is bilingual data in the JSON; only UI strings go through `@angular/localize`.
+Photos are optimized WebP files (about 1200 px wide) shipped with the site, in `apps/web/public/places/`, named after the place id. `photo.src` in the JSON is the path from the site root (`places/<id>.webp`). Place content is bilingual data in the JSON; only UI strings go through `@angular/localize`.
 
 ## Internationalization
 

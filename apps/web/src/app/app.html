@@ -1,5 +1,13 @@
 <h1 class="px-4 pt-8 pb-4 text-display text-primary md:px-6">
   Discover Places in Brome-Missisquoi
 </h1>
-<bm-places-map class="min-h-0 flex-1" [pins]="pins()" />
+<bm-places-map
+  class="min-h-0 flex-1"
+  [pins]="pins()"
+  [selectedId]="selectedId()"
+  (pinSelected)="selectedId.set($event)"
+/>
+@if (card(); as place) {
+<bm-place-card [place]="place" (closed)="selectedId.set(null)" />
+}
 <router-outlet></router-outlet>

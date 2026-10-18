@@ -1,15 +1,20 @@
-import { Component, computed, inject, resource } from '@angular/core';
+import { Component, computed, inject, resource, signal } from '@angular/core';
 import { RouterModule } from '@angular/router';
-import { ListPlaces } from '@bm-map/places/application';
+import { GetPlace, ListPlaces } from '@bm-map/places/application';
 import { inLocale, type Locale } from '@bm-map/places/domain';
-import { PlacesMap, type PlacePin } from '@bm-map/places/ui-web';
+import {
+  PlaceCard,
+  PlacesMap,
+  type PlaceCardView,
+  type PlacePin,
+} from '@bm-map/places/ui-web';
 import { PLACE_REPOSITORY } from './place-repository';
 
 // English until UI translations and the /fr, /en routes are set up.
 const locale: Locale = 'en';
 
 @Component({
-  imports: [RouterModule, PlacesMap],
+  imports: [RouterModule, PlacesMap, PlaceCard],
   selector: 'app-root',
   host: { class: 'flex h-dvh flex-col' },
   templateUrl: './app.html',
@@ -18,12 +23,23 @@ const locale: Locale = 'en';
       provide: ListPlaces,
       useFactory: () => new ListPlaces(inject(PLACE_REPOSITORY)),
     },
+    {
+      provide: GetPlace,
+      useFactory: () => new GetPlace(inject(PLACE_REPOSITORY)),
+    },
   ],
 })
 export class App {
   private readonly listPlaces = inject(ListPlaces);
+  private readonly getPlace = inject(GetPlace);
   private readonly places = resource({
     loader: () => this.listPlaces.execute(),
+  });
+
+  protected readonly selectedId = signal<string | null>(null);
+  private readonly selectedPlace = resource({
+    params: () => this.selectedId() ?? undefined,
+    loader: ({ params: id }) => this.getPlace.execute(id),
   });
 
   protected readonly pins = computed<PlacePin[]>(() =>
@@ -36,4 +52,20 @@ export class App {
         }))
       : [],
   );
+
+  protected readonly card = computed<PlaceCardView | undefined>(() => {
+    const place = this.selectedPlace.hasValue()
+      ? this.selectedPlace.value()
+      : undefined;
+    return (
+      place && {
+        name: inLocale(place.name, locale),
+        description: inLocale(place.description, locale),
+        photo: {
+          src: place.photo.src,
+          alt: inLocale(place.photo.alt, locale),
+        },
+      }
+    );
+  });
 }

@@ -25,6 +25,16 @@ describe('PlacesMap', () => {
     return fixture;
   }
 
+  function pinNamed(element: HTMLElement, name: string): HTMLElement {
+    const pin = [
+      ...element.querySelectorAll<HTMLElement>(
+        '.leaflet-marker-pane [role="button"]',
+      ),
+    ].find((candidate) => candidate.textContent?.trim() === name);
+    if (!pin) throw new Error(`No pin named ${name}`);
+    return pin;
+  }
+
   function pinNames(element: HTMLElement): string[] {
     return [
       ...element.querySelectorAll('.leaflet-marker-pane [role="button"]'),
@@ -81,6 +91,84 @@ describe('PlacesMap', () => {
     const fixture = await render([{ ...lookout, title: '<b>Bold</b> & co' }]);
 
     expect(pinNames(fixture.nativeElement)).toEqual(['<b>Bold</b> & co']);
+  });
+
+  describe('selecting a place', () => {
+    it('tells which place was picked when a pin is clicked', async () => {
+      const fixture = await render([lookout, beach]);
+      const picked: string[] = [];
+      fixture.componentInstance.pinSelected.subscribe((id) => picked.push(id));
+
+      pinNamed(fixture.nativeElement, 'Douglass Beach').click();
+
+      expect(picked).toEqual(['beach']);
+    });
+
+    it.each(['Enter', ' '])(
+      'tells which place was picked when %j is pressed on a pin',
+      async (key) => {
+        const fixture = await render([lookout, beach]);
+        const picked: string[] = [];
+        fixture.componentInstance.pinSelected.subscribe((id) =>
+          picked.push(id),
+        );
+
+        pinNamed(fixture.nativeElement, 'Mont Pinacle lookout').dispatchEvent(
+          new KeyboardEvent('keydown', { key, bubbles: true }),
+        );
+
+        expect(picked).toEqual(['lookout']);
+      },
+    );
+
+    it('ignores other keys on a pin', async () => {
+      const fixture = await render([lookout]);
+      const picked: string[] = [];
+      fixture.componentInstance.pinSelected.subscribe((id) => picked.push(id));
+
+      pinNamed(fixture.nativeElement, 'Mont Pinacle lookout').dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'a', bubbles: true }),
+      );
+
+      expect(picked).toEqual([]);
+    });
+
+    it('draws the selected pin in the accent colour, the others in primary', async () => {
+      const fixture = await render([lookout, beach]);
+
+      fixture.componentRef.setInput('selectedId', 'beach');
+      await fixture.whenStable();
+
+      const element = fixture.nativeElement as HTMLElement;
+      expect(pinNamed(element, 'Douglass Beach').classList).toContain(
+        'text-accent',
+      );
+      expect(pinNamed(element, 'Douglass Beach').classList).not.toContain(
+        'text-primary',
+      );
+      expect(pinNamed(element, 'Mont Pinacle lookout').classList).toContain(
+        'text-primary',
+      );
+      expect(pinNamed(element, 'Mont Pinacle lookout').classList).not.toContain(
+        'text-accent',
+      );
+    });
+
+    it('moves the accent without redrawing pins, so focus stays put', async () => {
+      const fixture = await render([lookout, beach]);
+      const element = fixture.nativeElement as HTMLElement;
+      const pin = pinNamed(element, 'Douglass Beach');
+      pin.focus();
+
+      fixture.componentRef.setInput('selectedId', 'beach');
+      await fixture.whenStable();
+      fixture.componentRef.setInput('selectedId', null);
+      await fixture.whenStable();
+
+      expect(pinNamed(element, 'Douglass Beach')).toBe(pin);
+      expect(pin.classList).toContain('text-primary');
+      expect(pin.classList).not.toContain('text-accent');
+    });
   });
 
   it('removes the map when it is destroyed', async () => {
