@@ -1,0 +1,3 @@
+# Check what this push adds over the remote main branch.
+pnpm exec nx format:check --base=origin/main
+pnpm exec nx affected -t lint test build e2e docs:test --base=origin/main
