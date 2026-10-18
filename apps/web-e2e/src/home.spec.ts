@@ -7,3 +7,14 @@ test('home page shows the site title', async ({ page }) => {
     'Discover Places in Brome-Missisquoi',
   );
 });
+
+test('browser tab shows the BM Map pin logo', async ({ page, request }) => {
+  await page.goto('/');
+
+  const icon = page.locator('link[rel="icon"][type="image/svg+xml"]');
+  await expect(icon).toHaveAttribute('href', 'favicon.svg');
+
+  const response = await request.get('/favicon.svg');
+  expect(response.ok()).toBe(true);
+  expect(response.headers()['content-type']).toContain('image/svg+xml');
+});

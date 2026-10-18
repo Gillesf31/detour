@@ -64,6 +64,18 @@ The design system's four steps match Tailwind's default spacing scale, so no tok
 
 `rounded-md` is overridden to 8px (Tailwind's default is 6px).
 
+## Logo
+
+A `primary` map pin at the end of a dotted `accent` trail: the walk to a place worth the trip. The SVG files live in [apps/web/public](../apps/web/public):
+
+| File          | Use                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------ |
+| `logo.svg`    | Full logo, 48px and up                                                                           |
+| `favicon.svg` | Browser tab and other sizes of 32px and under: a bigger pin, with the trail cut down to two dots |
+
+- Inside the app, for example in a header, draw the whole logo in `primary` (or `on-primary` on a `primary` background). That keeps `accent` free for the selected pin, since a screen gets one accent element at most.
+- Next to the name, the logo goes left of "BM Map" set in `text-heading` weight 700, with `space-2` between them.
+
 ## Changing a token
 
 1. Change it in the design system first, so the brand book and the code agree.
