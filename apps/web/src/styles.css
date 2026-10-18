@@ -1,1 +1,41 @@
 @import 'tailwindcss';
+
+/* BM Map design system tokens, see docs/design-system.md. */
+@theme {
+  /* Only the design system colours: no Tailwind default palette. */
+  --color-*: initial;
+  --color-primary: #1f4d36;
+  --color-primary-strong: #163a28;
+  --color-primary-soft: #e3efe6;
+  --color-on-primary: #ffffff;
+  --color-accent: #b8562b;
+  --color-surface: #faf8f3;
+  --color-surface-raised: #ffffff;
+  --color-ink: #1c2320;
+  --color-ink-muted: #5a645e;
+  --color-line: #dcd8cd;
+
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --text-display: 2rem;
+  --text-display--line-height: 2.375rem;
+  --text-display--font-weight: 700;
+  --text-display--letter-spacing: -0.01em;
+  --text-title: 1.5rem;
+  --text-title--line-height: 1.875rem;
+  --text-title--font-weight: 700;
+  --text-heading: 1.125rem;
+  --text-heading--line-height: 1.5rem;
+  --text-heading--font-weight: 600;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-body-sm: 0.875rem;
+  --text-body-sm--line-height: 1.25rem;
+  --text-label: 0.75rem;
+  --text-label--line-height: 1rem;
+  --text-label--font-weight: 600;
+  --text-label--letter-spacing: 0.04em;
+
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+}

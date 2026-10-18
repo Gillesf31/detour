@@ -6,6 +6,7 @@ Map of hand-picked places in Brome-Missisquoi (Québec), bilingual FR/EN. Respon
 
 - [docs/functional-readme.md](docs/functional-readme.md): read before building any user-facing behaviour or writing an acceptance test.
 - [docs/technical-readme.md](docs/technical-readme.md): read before adding a lib, port, adapter or dependency, or changing the stack or workspace layout.
+- [docs/design-system.md](docs/design-system.md): read before styling anything; lists the colour, type, spacing and radius tokens and their Tailwind classes.
 - The functional README is also read by a non-technical product owner, as an HTML page (`pnpm docs:build`). Write it in plain language and keep implementation details in the technical README.
 
 ## Working rules
@@ -16,7 +17,7 @@ Map of hand-picked places in Brome-Missisquoi (Québec), bilingual FR/EN. Respon
 - **Every `PlaceRepository` adapter passes the shared contract test suite.**
 - **Two kinds of text.** Place content is bilingual data in `places.json` (`LocalizedText`, both `fr` and `en` required). UI strings use `i18n` / `$localize`, loaded at runtime with `loadTranslations()`; add every new UI string to both `messages.fr.json` and `messages.en.json`.
 - **Responsive website only.** Mobile-first layout; every acceptance test runs on a phone and a desktop viewport. No native app or ng-native unless the technical README's "Responsive website first" signals show up.
-- **Tailwind only.** Style with Tailwind utility classes in templates. No component style files (`styleUrl`/`styles`); `apps/web/src/styles.css` only imports Tailwind (and holds `@theme` tokens when needed).
+- **Tailwind only.** Style with Tailwind utility classes in templates. No component style files (`styleUrl`/`styles`); `apps/web/src/styles.css` only imports Tailwind and holds the design system's `@theme` tokens. Use token classes (`bg-primary`, `text-ink-muted`, `text-title`), never raw hex or arbitrary values.
 - **Stay in MVP scope**: no backend, database, accounts or analytics until the roadmap step that needs them.
 
 ## Git
