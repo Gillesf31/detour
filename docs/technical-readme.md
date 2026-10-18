@@ -81,28 +81,88 @@ So the website stays a normal Angular app, and ng-native would only ever be used
 
 ```
 apps/
-  web/                       Angular website, responsive
-  web-e2e/                   Playwright tests (phone and desktop viewports)
+  web/                       Angular website, responsive              scope:web     type:app
+  web-e2e/                   Playwright tests (phone and desktop)     scope:web     type:e2e
 libs/
-  places/domain/             Place, Coordinates, LocalizedText, Photo
-  places/application/        use cases + ports
-  places/adapters/static/    StaticPlaceRepository + places.json + photos
-  places/adapters/testing/   InMemoryPlaceRepository, test fixtures
-  places/ui-web/             web map + place card components
-  shared/i18n/               UI translations (messages.fr.json, messages.en.json) + loader
+  places/domain/             Place, Coordinates, LocalizedText, Photo scope:places  type:domain
+  places/application/        use cases + ports                        scope:places  type:application
+  places/adapters/static/    StaticPlaceRepository + places.json      scope:places  type:adapter
+  places/adapters/testing/   InMemoryPlaceRepository, test fixtures   scope:places  type:adapter
+  places/ui-web/             web map + place card components          scope:places  type:ui
+  shared/i18n/               UI translations + loader                 scope:shared  type:i18n
 ```
 
-Nx tags and `@nx/enforce-module-boundaries` keep the hexagon honest:
+Every project carries one `scope:*` and one `type:*` tag. `@nx/enforce-module-boundaries` in `eslint.config.mjs` checks both, so a lib must pass its scope rule **and** its type rule.
 
-| Tag                | May depend on                                  |
-| ------------------ | ---------------------------------------------- |
-| `type:domain`      | nothing                                        |
-| `type:application` | `type:domain`                                  |
-| `type:adapter`     | `type:application`, `type:domain`              |
-| `type:ui`          | `type:application`, `type:domain`, `type:i18n` |
-| `type:app`         | everything                                     |
+In the graphs below, an arrow means "may import from"; a loop means projects with that tag may import from each other.
 
-Domain and application libs also ban `@angular/*` imports, so they run in any test runner and on any platform.
+Scopes say which business area a project belongs to:
+
+```mermaid
+flowchart LR
+  web["scope:web<br/>apps/web, apps/web-e2e"]
+  places["scope:places<br/>libs/places/*"]
+  shared["scope:shared<br/>libs/shared/*"]
+
+  web --> places
+  web --> shared
+  places --> shared
+  web --> web
+  places --> places
+  shared --> shared
+```
+
+| Scope          | May depend on                               |
+| -------------- | ------------------------------------------- |
+| `scope:web`    | `scope:web`, `scope:places`, `scope:shared` |
+| `scope:places` | `scope:places`, `scope:shared`              |
+| `scope:shared` | `scope:shared`                              |
+
+Types keep the hexagon honest:
+
+```mermaid
+flowchart TD
+  e2e["type:e2e<br/>apps/web-e2e"]
+  app["type:app<br/>apps/web"]
+  ui["type:ui<br/>places/ui-web"]
+  adapter["type:adapter<br/>places/adapters/*"]
+  i18n["type:i18n<br/>shared/i18n"]
+
+  subgraph core["plain TypeScript: no @angular/*, @ng-native/*, expo-*, leaflet"]
+    application["type:application<br/>places/application"]
+    domain["type:domain<br/>places/domain"]
+  end
+
+  e2e -. "drives in a browser, no imports" .-> app
+  app --> ui
+  app --> adapter
+  app --> application
+  app --> domain
+  app --> i18n
+  ui --> application
+  ui --> domain
+  ui --> i18n
+  ui --> ui
+  adapter --> application
+  adapter --> domain
+  application --> domain
+  application --> application
+  domain --> domain
+```
+
+| Type               | May depend on                                                             |
+| ------------------ | ------------------------------------------------------------------------- |
+| `type:domain`      | `type:domain`                                                             |
+| `type:application` | `type:application`, `type:domain`                                         |
+| `type:adapter`     | `type:application`, `type:domain`                                         |
+| `type:ui`          | `type:ui`, `type:application`, `type:domain`, `type:i18n`                 |
+| `type:i18n`        | nothing                                                                   |
+| `type:app`         | `type:ui`, `type:adapter`, `type:application`, `type:domain`, `type:i18n` |
+| `type:e2e`         | nothing (drives the running app through the browser)                      |
+
+Domain and application libs also ban `@angular/*`, `@ng-native/*`, `expo-*` and `leaflet` imports, so they run in any test runner and on any platform.
+
+A new business area (for example `suggestions` in step 2) gets its own `scope:*` tag and its own rows above. When generating a lib, pass both tags: `pnpm nx g @nx/angular:library ... --tags=scope:places,type:ui`.
 
 ## Data for the MVP
 
