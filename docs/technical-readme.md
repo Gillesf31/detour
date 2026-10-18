@@ -12,16 +12,17 @@ Technical companion to [functional-readme.md](./functional-readme.md), which say
 
 ## Stack
 
-| Concern                   | Choice                                                                                 | Why                                                                                    |
-| ------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Workspace                 | Nx (integrated, pnpm)                                                                  | Shared libs, module boundaries, room for a mobile app if one is ever needed            |
-| Framework                 | Angular 22, standalone components, signals                                             | Also what ng-native needs, so a mobile app stays possible                              |
-| Website                   | Plain Angular app, responsive, mobile-first                                            | See "Responsive website first"                                                         |
-| Map on web                | Leaflet + OpenStreetMap tiles                                                          | Free, no API key, tiny API, touch-friendly, enough for pins and popups                 |
-| i18n                      | `@angular/localize` with runtime `loadTranslations()`                                  | Also the only mode ng-native supports, so message files would serve a mobile app as is |
-| Unit / component tests    | Vitest                                                                                 | Default in Angular, fast                                                               |
-| End-to-end tests          | Playwright, desktop and phone viewports                                                | Every journey runs on both layouts                                                     |
-| Mobile apps (not planned) | [ng-native](https://ng-native.com/) (Angular Native, on Expo SDK 57) with `<expo-map>` | Only if usage calls for it, see "If we ever add mobile apps"                           |
+| Concern                   | Choice                                                                                 | Why                                                                                         |
+| ------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Workspace                 | Nx (integrated, pnpm)                                                                  | Shared libs, module boundaries, room for a mobile app if one is ever needed                 |
+| Framework                 | Angular 22, standalone components, signals                                             | Also what ng-native needs, so a mobile app stays possible                                   |
+| Website                   | Plain Angular app, responsive, mobile-first                                            | See "Responsive website first"                                                              |
+| Map on web                | Leaflet + OpenStreetMap tiles                                                          | Free, no API key, tiny API, touch-friendly, enough for pins and popups                      |
+| Styling                   | Tailwind CSS v4 (PostCSS)                                                              | Utility classes in templates, mobile-first breakpoints by default, no component style files |
+| i18n                      | `@angular/localize` with runtime `loadTranslations()`                                  | Also the only mode ng-native supports, so message files would serve a mobile app as is      |
+| Unit / component tests    | Vitest                                                                                 | Default in Angular, fast                                                                    |
+| End-to-end tests          | Playwright, desktop and phone viewports                                                | Every journey runs on both layouts                                                          |
+| Mobile apps (not planned) | [ng-native](https://ng-native.com/) (Angular Native, on Expo SDK 57) with `<expo-map>` | Only if usage calls for it, see "If we ever add mobile apps"                                |
 
 ### Responsive website first
 

@@ -51,6 +51,12 @@
       "linter": "eslint",
       "style": "css",
       "unitTestRunner": "vitest-angular"
+    },
+    "@nx/angular:component": {
+      "style": "none"
+    },
+    "@nx/angular:library": {
+      "style": "none"
     }
   }
 }

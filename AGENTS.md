@@ -16,6 +16,7 @@ Map of hand-picked places in Brome-Missisquoi (Québec), bilingual FR/EN. Respon
 - **Every `PlaceRepository` adapter passes the shared contract test suite.**
 - **Two kinds of text.** Place content is bilingual data in `places.json` (`LocalizedText`, both `fr` and `en` required). UI strings use `i18n` / `$localize`, loaded at runtime with `loadTranslations()`; add every new UI string to both `messages.fr.json` and `messages.en.json`.
 - **Responsive website only.** Mobile-first layout; every acceptance test runs on a phone and a desktop viewport. No native app or ng-native unless the technical README's "Responsive website first" signals show up.
+- **Tailwind only.** Style with Tailwind utility classes in templates. No component style files (`styleUrl`/`styles`); `apps/web/src/styles.css` only imports Tailwind (and holds `@theme` tokens when needed).
 - **Stay in MVP scope**: no backend, database, accounts or analytics until the roadmap step that needs them.
 
 ## Git
