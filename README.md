@@ -6,3 +6,5 @@ A map of cool places across the Brome-Missisquoi region of the Eastern Townships
 
 - [Functional README](docs/functional-readme.md): why the app exists, what users can do, which places we show, and the roadmap.
 - [Technical README](docs/technical-readme.md): stack, hexagonal architecture, workspace layout, TDD workflow and MVP scope.
+
+`pnpm docs:build` turns the functional README into a readable page for non-developers, in `dist/docs/functional.html`.

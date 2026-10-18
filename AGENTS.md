@@ -6,6 +6,7 @@ Map of hand-picked places in Brome-Missisquoi (Québec), bilingual FR/EN. Websit
 
 - [docs/functional-readme.md](docs/functional-readme.md): read before building any user-facing behaviour or writing an acceptance test.
 - [docs/technical-readme.md](docs/technical-readme.md): read before adding a lib, port, adapter or dependency, or changing the stack or workspace layout.
+- The functional README is also read by a non-technical product owner, as an HTML page (`pnpm docs:build`). Write it in plain language and keep implementation details in the technical README.
 
 ## Working rules
 
