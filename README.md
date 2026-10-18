@@ -1,0 +1,8 @@
+# Discover Places in Brome-Missisquoi
+
+A map of cool places across the Brome-Missisquoi region of the Eastern Townships, Québec, built by the people who know them. Bilingual French and English. The MVP is a responsive website; iOS and Android apps come later.
+
+## Documentation
+
+- [Functional README](docs/functional-readme.md): why the app exists, what users can do, which places we show, and the roadmap.
+- [Technical README](docs/technical-readme.md): stack, hexagonal architecture, workspace layout, TDD workflow and MVP scope.
