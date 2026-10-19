@@ -1,16 +1,20 @@
 import { TestBed } from '@angular/core/testing';
+import type { Language } from '@bm-map/shared/i18n';
+import { provideI18nTesting } from '@bm-map/shared/i18n/testing';
 import {
   InMemoryPlaceRepository,
   placeFixtures,
 } from '@bm-map/web/places/adapters/testing';
 import { PLACE_REPOSITORY } from '@bm-map/web/places/data-access';
+import { TranslocoService } from '@jsverse/transloco';
 import { PlacesMapPage } from './places-map-page';
 
 describe('PlacesMapPage', () => {
-  async function render() {
+  async function render(language: Language = 'en') {
     await TestBed.configureTestingModule({
       imports: [PlacesMapPage],
       providers: [
+        provideI18nTesting(language),
         {
           provide: PLACE_REPOSITORY,
           useValue: new InMemoryPlaceRepository(placeFixtures),
@@ -75,5 +79,43 @@ describe('PlacesMapPage', () => {
 
     expect(element.querySelector('[role="dialog"]')).toBeNull();
     expect(pins(element)[1].classList).not.toContain('text-accent');
+  });
+
+  it('shows the pins and the card in French on the French page', async () => {
+    const fixture = await render('fr');
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(pins(element).map((pin) => pin.textContent?.trim())).toEqual([
+      'Belvédère test',
+      'Plage test',
+    ]);
+
+    pins(element)[1].click();
+    await fixture.whenStable();
+
+    const card = element.querySelector('[role="dialog"]');
+    expect(card?.querySelector('h2')?.textContent?.trim()).toBe('Plage test');
+    expect(card?.textContent).toContain('Une plage de test.');
+    expect(card?.querySelector('img')?.getAttribute('alt')).toBe(
+      'Plage de test',
+    );
+  });
+
+  it('keeps the card open in the new language when the language changes', async () => {
+    const fixture = await render('en');
+    const element = fixture.nativeElement as HTMLElement;
+    pins(element)[1].click();
+    await fixture.whenStable();
+
+    TestBed.inject(TranslocoService).setActiveLang('fr');
+    await fixture.whenStable();
+
+    expect(pins(element).map((pin) => pin.textContent?.trim())).toEqual([
+      'Belvédère test',
+      'Plage test',
+    ]);
+    const card = element.querySelector('[role="dialog"]');
+    expect(card?.querySelector('h2')?.textContent?.trim()).toBe('Plage test');
+    expect(pins(element)[1].classList).toContain('text-accent');
   });
 });

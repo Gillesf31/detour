@@ -1,5 +1,8 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import type { Language } from '@bm-map/shared/i18n';
+import { provideI18nTesting } from '@bm-map/shared/i18n/testing';
+import { TranslocoService } from '@jsverse/transloco';
 import { FakeResizeObserver } from '../../testing/fake-resize-observer';
 import { PlacesMap, type PlacePin } from './places-map';
 
@@ -41,9 +44,10 @@ describe('PlacesMap', () => {
     title: 'Douglass Beach',
   };
 
-  async function render(pins: PlacePin[] = []) {
+  async function render(pins: PlacePin[] = [], language: Language = 'en') {
     await TestBed.configureTestingModule({
       imports: [PlacesMap],
+      providers: [provideI18nTesting(language)],
     }).compileComponents();
     const fixture = TestBed.createComponent(PlacesMap);
     fixture.componentRef.setInput('pins', pins);
@@ -83,6 +87,46 @@ describe('PlacesMap', () => {
       'a[href="https://www.openstreetmap.org/copyright"]',
     );
     expect(credit?.textContent).toBe('OpenStreetMap');
+  });
+
+  it('speaks the language of the page', async () => {
+    const element = (await render([], 'fr')).nativeElement as HTMLElement;
+
+    expect(
+      element.querySelector('[role="region"]')?.getAttribute('aria-label'),
+    ).toBe('Carte de Brome-Missisquoi');
+    expect(
+      element.querySelector('.leaflet-control-zoom-in')?.getAttribute('title'),
+    ).toBe('Zoom avant');
+    expect(
+      element.querySelector('.leaflet-control-zoom-out')?.getAttribute('title'),
+    ).toBe('Zoom arrière');
+    expect(
+      element.querySelector('.leaflet-control-attribution')?.textContent,
+    ).toContain('les contributeurs d’OpenStreetMap');
+  });
+
+  it('switches language without redrawing the map', async () => {
+    const fixture = await render([lookout]);
+    const element = fixture.nativeElement as HTMLElement;
+    const pin = pinNamed(element, 'Mont Pinacle lookout');
+
+    TestBed.inject(TranslocoService).setActiveLang('fr');
+    await fixture.whenStable();
+
+    expect(
+      element.querySelector('[role="region"]')?.getAttribute('aria-label'),
+    ).toBe('Carte de Brome-Missisquoi');
+    expect(
+      element.querySelector('.leaflet-control-zoom-in')?.getAttribute('title'),
+    ).toBe('Zoom avant');
+    expect(
+      element.querySelector('.leaflet-control-attribution')?.textContent,
+    ).toContain('les contributeurs d’OpenStreetMap');
+    expect(
+      element.querySelector('.leaflet-control-attribution')?.textContent,
+    ).not.toContain('contributors');
+    expect(pinNamed(element, 'Mont Pinacle lookout')).toBe(pin);
   });
 
   it('shows one pin per place, named after it', async () => {
@@ -215,6 +259,7 @@ describe('PlacesMap', () => {
     async function renderWithDetails() {
       await TestBed.configureTestingModule({
         imports: [MapWithDetails],
+        providers: [provideI18nTesting('en')],
       }).compileComponents();
       const fixture = TestBed.createComponent(MapWithDetails);
       await fixture.whenStable();

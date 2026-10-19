@@ -34,7 +34,7 @@ function tileCovers(
 test('home page shows a map of Brome-Missisquoi', async ({ page }) => {
   const tiles = await recordOpenStreetMapTiles(page);
 
-  await page.goto('/');
+  await page.goto('/en');
 
   await expect(
     page.getByRole('region', { name: 'Map of Brome-Missisquoi' }),
@@ -63,7 +63,7 @@ test('a map loaded without room shows the region once it gets room', async ({
 
   // So short that the title takes it all and the map gets no height.
   await page.setViewportSize({ width: viewport.width, height: 40 });
-  await page.goto('/');
+  await page.goto('/en');
   await page.setViewportSize(viewport);
 
   await expect(
@@ -82,7 +82,7 @@ test('a map loaded without room shows the region once it gets room', async ({
 test('map stays inside the screen', async ({ page }) => {
   await recordOpenStreetMapTiles(page);
 
-  await page.goto('/');
+  await page.goto('/en');
   await expect(
     page.getByRole('region', { name: 'Map of Brome-Missisquoi' }),
   ).toBeVisible();
@@ -100,7 +100,7 @@ test('map stays inside the screen', async ({ page }) => {
 test('map fills the screen below the title', async ({ page }) => {
   await recordOpenStreetMapTiles(page);
 
-  await page.goto('/');
+  await page.goto('/en');
 
   const map = page.getByRole('region', { name: 'Map of Brome-Missisquoi' });
   await expect(map).toBeVisible();

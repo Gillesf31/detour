@@ -12,7 +12,7 @@ const curatedPlaces = [
 test('map shows one pin per curated place', async ({ page }) => {
   await recordOpenStreetMapTiles(page);
 
-  await page.goto('/');
+  await page.goto('/en');
 
   const map = page.getByRole('region', { name: 'Map of Brome-Missisquoi' });
   for (const name of curatedPlaces) {

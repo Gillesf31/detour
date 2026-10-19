@@ -11,7 +11,9 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { translateSignal, TranslocoPipe } from '@jsverse/transloco';
 import {
+  control,
   divIcon,
   DomEvent,
   layerGroup,
@@ -80,12 +82,13 @@ function paint(pin: Marker, selected: boolean): void {
 
 @Component({
   selector: 'bm-places-map',
+  imports: [TranslocoPipe],
   // isolate: Leaflet's panes stack inside the map, below cards over it.
   host: { class: 'block isolate' },
   template: `<div
       #container
       role="region"
-      aria-label="Map of Brome-Missisquoi"
+      [attr.aria-label]="'map.label' | transloco"
       class="isolate size-full"
     ></div>
     <!-- Details of the selected place: a bottom sheet on phones, moved into a
@@ -115,6 +118,9 @@ export class PlacesMap {
     viewChild.required<ElementRef<HTMLElement>>('details');
   private readonly wide = signal(false);
   private popup?: Marker;
+  private readonly zoomInTitle = translateSignal('map.zoomIn');
+  private readonly zoomOutTitle = translateSignal('map.zoomOut');
+  private readonly attribution = translateSignal('map.attribution');
 
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -157,6 +163,24 @@ export class PlacesMap {
       for (const [id, pin] of this.markers) {
         paint(pin, id === selectedId);
       }
+    });
+
+    // Leaflet's own controls, swapped in place when the language changes.
+    effect((onCleanup) => {
+      const leafletMap = this.leafletMap();
+      if (!leafletMap) return;
+      const zoom = control
+        .zoom({
+          zoomInTitle: this.zoomInTitle(),
+          zoomOutTitle: this.zoomOutTitle(),
+        })
+        .addTo(leafletMap);
+      const attribution = this.attribution();
+      leafletMap.attributionControl.addAttribution(attribution);
+      onCleanup(() => {
+        zoom.remove();
+        leafletMap.attributionControl.removeAttribution(attribution);
+      });
     });
 
     // Wide screens: the details ride along with the selected pin.
@@ -206,11 +230,11 @@ export class PlacesMap {
 
     afterNextRender(() => {
       const container = this.container().nativeElement;
-      const leafletMap = map(container).fitBounds(BROME_MISSISQUOI);
+      const leafletMap = map(container, { zoomControl: false }).fitBounds(
+        BROME_MISSISQUOI,
+      );
       tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       }).addTo(leafletMap);
       this.pinLayer.addTo(leafletMap);
 

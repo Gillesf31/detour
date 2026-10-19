@@ -13,7 +13,7 @@ function pin(page: Page, name: string) {
 
 test.beforeEach(async ({ page }) => {
   await recordOpenStreetMapTiles(page);
-  await page.goto('/');
+  await page.goto('/en');
 });
 
 test('tapping a pin shows the place name, description and photo', async ({

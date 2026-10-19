@@ -1,0 +1,15 @@
+{
+  "shell": {
+    "title": "Lieux à découvrir à Brome-Missisquoi",
+    "otherLanguage": "English"
+  },
+  "map": {
+    "label": "Carte de Brome-Missisquoi",
+    "zoomIn": "Zoom avant",
+    "zoomOut": "Zoom arrière",
+    "attribution": "&copy; les contributeurs d’<a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a>"
+  },
+  "placeCard": {
+    "close": "Fermer"
+  }
+}

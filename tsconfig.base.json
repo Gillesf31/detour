@@ -35,7 +35,9 @@
       "@bm-map/web/places/adapters/testing": [
         "./libs/web/places/adapters/testing/src/index.ts"
       ],
-      "@bm-map/web/places/ui-web": ["./libs/web/places/ui-web/src/index.ts"]
+      "@bm-map/web/places/ui-web": ["./libs/web/places/ui-web/src/index.ts"],
+      "@bm-map/shared/i18n": ["./libs/shared/i18n/src/index.ts"],
+      "@bm-map/shared/i18n/testing": ["./libs/shared/i18n/src/testing.ts"]
     },
     "resolveJsonModule": true
   },

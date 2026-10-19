@@ -1,7 +1,8 @@
 import { Component, computed, inject, resource, signal } from '@angular/core';
+import { injectActiveLanguage } from '@bm-map/shared/i18n';
 import { GetPlace, ListPlaces } from '@bm-map/web/places/application';
 import { PLACE_REPOSITORY } from '@bm-map/web/places/data-access';
-import { inLocale, type Locale } from '@bm-map/web/places/domain';
+import { inLocale } from '@bm-map/web/places/domain';
 import {
   PlaceCard,
   PlacesMap,
@@ -9,9 +10,6 @@ import {
   type PlacePin,
   type ScreenArea,
 } from '@bm-map/web/places/ui-web';
-
-// English until UI translations and the /fr, /en routes are set up.
-const locale: Locale = 'en';
 
 /** The map with a pin per place, and the card of the picked one. */
 @Component({
@@ -47,6 +45,7 @@ const locale: Locale = 'en';
 export class PlacesMapPage {
   private readonly listPlaces = inject(ListPlaces);
   private readonly getPlace = inject(GetPlace);
+  private readonly language = injectActiveLanguage();
   private readonly places = resource({
     loader: () => this.listPlaces.execute(),
   });
@@ -64,7 +63,7 @@ export class PlacesMapPage {
           id,
           latitude: coordinates.latitude,
           longitude: coordinates.longitude,
-          title: inLocale(name, locale),
+          title: inLocale(name, this.language()),
         }))
       : [],
   );
@@ -75,11 +74,11 @@ export class PlacesMapPage {
       : undefined;
     return (
       place && {
-        name: inLocale(place.name, locale),
-        description: inLocale(place.description, locale),
+        name: inLocale(place.name, this.language()),
+        description: inLocale(place.description, this.language()),
         photo: {
           src: place.photo.src,
-          alt: inLocale(place.photo.alt, locale),
+          alt: inLocale(place.photo.alt, this.language()),
         },
       }
     );

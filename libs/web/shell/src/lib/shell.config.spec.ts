@@ -1,14 +1,21 @@
 import { TestBed } from '@angular/core/testing';
 import { StaticPlaceRepository } from '@bm-map/web/places/adapters/static';
 import { PLACE_REPOSITORY } from '@bm-map/web/places/data-access';
+import { TranslocoService } from '@jsverse/transloco';
 import { shellConfig } from './shell.config';
 
 describe('shellConfig', () => {
-  it('binds the place repository to the curated places', () => {
-    TestBed.configureTestingModule({ providers: shellConfig.providers });
+  beforeEach(() =>
+    TestBed.configureTestingModule({ providers: shellConfig.providers }),
+  );
 
+  it('binds the place repository to the curated places', () => {
     expect(TestBed.inject(PLACE_REPOSITORY)).toBeInstanceOf(
       StaticPlaceRepository,
     );
+  });
+
+  it('provides the UI translations, in French until a route says otherwise', () => {
+    expect(TestBed.inject(TranslocoService).getActiveLang()).toBe('fr');
   });
 });

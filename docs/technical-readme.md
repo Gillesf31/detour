@@ -12,17 +12,17 @@ Technical companion to [functional-readme.md](./functional-readme.md), which say
 
 ## Stack
 
-| Concern                   | Choice                                                                                 | Why                                                                                         |
-| ------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Workspace                 | Nx (integrated, pnpm)                                                                  | Shared libs, module boundaries, room for a mobile app if one is ever needed                 |
-| Framework                 | Angular 22, standalone components, signals                                             | Also what ng-native needs, so a mobile app stays possible                                   |
-| Website                   | Plain Angular app, responsive, mobile-first                                            | See "Responsive website first"                                                              |
-| Map on web                | Leaflet + OpenStreetMap tiles                                                          | Free, no API key, tiny API, touch-friendly, enough for pins and popups                      |
-| Styling                   | Tailwind CSS v4 (PostCSS), tokens in [design-system.md](./design-system.md)            | Utility classes in templates, mobile-first breakpoints by default, no component style files |
-| i18n                      | `@angular/localize` with runtime `loadTranslations()`                                  | Also the only mode ng-native supports, so message files would serve a mobile app as is      |
-| Unit / component tests    | Vitest                                                                                 | Default in Angular, fast                                                                    |
-| End-to-end tests          | Playwright, desktop and phone viewports                                                | Every journey runs on both layouts                                                          |
-| Mobile apps (not planned) | [ng-native](https://ng-native.com/) (Angular Native, on Expo SDK 57) with `<expo-map>` | Only if usage calls for it, see "If we ever add mobile apps"                                |
+| Concern                   | Choice                                                                                 | Why                                                                                                     |
+| ------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Workspace                 | Nx (integrated, pnpm)                                                                  | Shared libs, module boundaries, room for a mobile app if one is ever needed                             |
+| Framework                 | Angular 22, standalone components, signals                                             | Also what ng-native needs, so a mobile app stays possible                                               |
+| Website                   | Plain Angular app, responsive, mobile-first                                            | See "Responsive website first"                                                                          |
+| Map on web                | Leaflet + OpenStreetMap tiles                                                          | Free, no API key, tiny API, touch-friendly, enough for pins and popups                                  |
+| Styling                   | Tailwind CSS v4 (PostCSS), tokens in [design-system.md](./design-system.md)            | Utility classes in templates, mobile-first breakpoints by default, no component style files             |
+| i18n                      | [Transloco](https://jsverse.gitbook.io/transloco) (`@jsverse/transloco`)               | Switches language live without a reload; plain Angular service and pipe, so a mobile app could reuse it |
+| Unit / component tests    | Vitest                                                                                 | Default in Angular, fast                                                                                |
+| End-to-end tests          | Playwright, desktop and phone viewports                                                | Every journey runs on both layouts                                                                      |
+| Mobile apps (not planned) | [ng-native](https://ng-native.com/) (Angular Native, on Expo SDK 57) with `<expo-map>` | Only if usage calls for it, see "If we ever add mobile apps"                                            |
 
 Notes on the stack:
 
@@ -88,7 +88,7 @@ So the website stays a normal Angular app, and ng-native would only ever be used
 An app holds as little code as possible. It loads the shell, the shell loads features, and that is all. The goal is that another app (another host, a different build) can reuse the shell as is:
 
 - **App** (`apps/web`): `main.ts` calls `bootstrapApplication(Shell, shellConfig)`, nothing more. No components, routes, providers, adapter bindings or unit tests; the end-to-end tests cover it. `index.html`, `styles.css` and `public/` stay in the app because the build needs them there.
-- **Shell** (`libs/web/shell`): the composition root. `Shell` is the page frame (site title, later the language switch); `shellConfig` holds the router and binds every port to its adapter. Each route lazy-loads one feature lib (`libs/web/<scope>/feature-*`), so a feature's code, Leaflet included, downloads only when its page opens.
+- **Shell** (`libs/web/shell`): the composition root. `Shell` is the page frame (site title, language switch, browser tab title); `shellConfig` holds the router and binds every port to its adapter. Each route lazy-loads one feature lib (`libs/web/<scope>/feature-*`), so a feature's code, Leaflet included, downloads only when its page opens.
 - **Feature** (`libs/web/<scope>/feature-*`): one screen or journey. It provides its use cases from the ports' tokens, maps domain objects to the UI libs' view models and exports its `Route[]`.
 - **Data access** (`libs/web/<scope>/data-access`): the `InjectionToken` of each port. It is a lib of its own so the shell can bind adapters without importing, and so eagerly loading, any feature.
 
@@ -111,7 +111,7 @@ libs/
       adapters/static/       StaticPlaceRepository + places.json      scope:places  type:adapter
       adapters/testing/      InMemoryPlaceRepository, test fixtures   scope:places  type:testing
       ui-web/                web map + place card components          scope:places  type:ui
-  shared/i18n/               UI translations + loader                 scope:shared  type:i18n
+  shared/i18n/               UI translations, loader, language routes scope:shared  type:i18n
 ```
 
 Every project carries one `scope:*` and one `type:*` tag. `@nx/enforce-module-boundaries` in `eslint.config.mjs` checks both, so a lib must pass its scope rule **and** its type rule.
@@ -225,14 +225,19 @@ No backend. Places are curated by hand in `libs/web/places/adapters/static/place
 }
 ```
 
-Photos are optimized WebP files (about 1200 px wide) shipped with the site, in `apps/web/public/places/`, named after the place id. `photo.src` in the JSON is the path from the site root (`places/<id>.webp`). Place content is bilingual data in the JSON; only UI strings go through `@angular/localize`.
+Photos are optimized WebP files (about 1200 px wide) shipped with the site, in `apps/web/public/places/`, named after the place id. `photo.src` in the JSON is the path from the site root (`places/<id>.webp`). Place content is bilingual data in the JSON; only UI strings go through Transloco.
 
 ## Internationalization
 
-- UI strings are marked with `i18n` in templates and `$localize` in code.
-- Translations are loaded at runtime with `loadTranslations()` before bootstrap, so a future ng-native app, which cannot bake a language into each build, could reuse the same message files.
-- The language comes from the URL (`/fr`, `/en`), defaulting to the browser language, then French.
-- `LocalizedText` in the domain picks the `fr` or `en` value for place content.
+UI strings go through [Transloco](https://jsverse.gitbook.io/transloco), not `@angular/localize`: one build serves both languages, and switching language re-renders the page without a reload.
+
+- **Files**: one JSON file per language, `fr.json` and `en.json`, in `libs/shared/i18n/src/translations`. Keys are grouped by where the string shows, for example `shell.title` or `placeCard.close`.
+- **Loader**: `@bm-map/shared/i18n` exports `provideI18n()`, which calls `provideTransloco()` with a loader that imports the JSON file of the active language. Each language is its own lazy chunk, so the app needs no asset config and no `HttpClient`. It also keeps `<html lang>` in step with the active language. The shell adds `provideI18n()` to `shellConfig`.
+- **Routes**: `languageRoutes(children)` puts every page under `/fr` and `/en`. The home page and unknown addresses redirect to the browser language, else French. A guard loads the language's file, then makes it the active language; it runs again on each change of address, so the switch from `/en` to `/fr` keeps the page (and an open place card) and only changes its text. The router uses blocking initial navigation, so the first page never flashes the other language.
+- **Templates**: the `transloco` pipe (`{{ 'placeCard.close' | transloco }}`), or the `*transloco="let t"` directive when a template has many strings. **Code**: `translateSignal()`, for example for strings handed to Leaflet (zoom buttons, map credit) or the browser tab title.
+- **Both files stay in sync**: a unit test in `shared/i18n` fails when `fr.json` and `en.json` do not have the same keys, or when a text is empty.
+- **Tests**: component specs add `provideI18nTesting(language)` from `@bm-map/shared/i18n/testing`: Transloco's testing module with the real JSON files preloaded, so specs assert on the text people read.
+- **Place content** is not in Transloco: features read `injectActiveLanguage()` and `LocalizedText` in the domain picks the `fr` or `en` value.
 
 ## TDD workflow
 

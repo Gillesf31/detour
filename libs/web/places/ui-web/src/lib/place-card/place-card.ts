@@ -9,6 +9,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
 import type { ScreenArea } from '../screen-area';
 
 /** What the card needs to show one place: plain text, in one language. */
@@ -26,6 +27,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'bm-place-card',
+  imports: [TranslocoPipe],
   template: `<div
     #dialog
     role="dialog"
@@ -43,7 +45,7 @@ let nextId = 0;
       </h2>
       <button
         type="button"
-        aria-label="Close"
+        [attr.aria-label]="'placeCard.close' | transloco"
         class="flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-primary-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-primary"
         (click)="closed.emit()"
       >

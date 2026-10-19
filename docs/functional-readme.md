@@ -132,6 +132,11 @@ A place belongs on the map when it is in Brome-Missisquoi, open to the public, s
 
 The website is available in French and English, as the region is home to both communities.
 
+- Each language has its own web address, so a link sent to a friend opens in the language it was shared in.
+- The first visit opens in the language of the visitor's phone or computer. If that is neither French nor English, the website opens in French.
+- A link at the top of every page switches to the other language straight away. The map stays where it is, and an open place stays open, now in the other language.
+- Everything switches: titles, buttons, map controls, and each place's name, description and photo caption.
+
 ## Roadmap
 
 The project is built in small steps. Each step delivers something people can use, and we decide the next one based on what we learn.

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('page uses the design system colours', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/en');
 
   // surface: warm paper behind the map; ink: body text.
   await expect(page.locator('body')).toHaveCSS(

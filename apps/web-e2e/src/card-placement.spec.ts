@@ -24,7 +24,7 @@ async function box(locator: Locator) {
 
 test.beforeEach(async ({ page }) => {
   await recordOpenStreetMapTiles(page);
-  await page.goto('/');
+  await page.goto('/en');
 });
 
 test.describe('on a phone', () => {

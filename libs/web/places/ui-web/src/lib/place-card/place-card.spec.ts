@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import type { Language } from '@bm-map/shared/i18n';
+import { provideI18nTesting } from '@bm-map/shared/i18n/testing';
 import { FakeResizeObserver } from '../../testing/fake-resize-observer';
 import type { ScreenArea } from '../screen-area';
 import { PlaceCard, type PlaceCardView } from './place-card';
@@ -13,9 +15,13 @@ describe('PlaceCard', () => {
     },
   };
 
-  async function render(place: PlaceCardView = lookout) {
+  async function render(
+    place: PlaceCardView = lookout,
+    language: Language = 'en',
+  ) {
     await TestBed.configureTestingModule({
       imports: [PlaceCard],
+      providers: [provideI18nTesting(language)],
     }).compileComponents();
     const fixture = TestBed.createComponent(PlaceCard);
     fixture.componentRef.setInput('place', place);
@@ -81,6 +87,14 @@ describe('PlaceCard', () => {
     expect(closed).toBe(1);
   });
 
+  it('names the close button in the language of the page', async () => {
+    const element = (await render(lookout, 'fr')).nativeElement as HTMLElement;
+
+    expect(element.querySelector('button')?.getAttribute('aria-label')).toBe(
+      'Fermer',
+    );
+  });
+
   describe('telling where it sits on screen', () => {
     function placeDialogAt(area: ScreenArea) {
       vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
@@ -96,6 +110,7 @@ describe('PlaceCard', () => {
       placeDialogAt({ top: 400, right: 412, bottom: 839, left: 0 });
       await TestBed.configureTestingModule({
         imports: [PlaceCard],
+        providers: [provideI18nTesting('en')],
       }).compileComponents();
       const fixture = TestBed.createComponent(PlaceCard);
       const areas: ScreenArea[] = [];

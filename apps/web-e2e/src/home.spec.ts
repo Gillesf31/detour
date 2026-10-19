@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('home page shows the site title', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/en');
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Discover Places in Brome-Missisquoi',
@@ -9,7 +9,7 @@ test('home page shows the site title', async ({ page }) => {
 });
 
 test('browser tab shows the BM Map pin logo', async ({ page, request }) => {
-  await page.goto('/');
+  await page.goto('/en');
 
   const icon = page.locator('link[rel="icon"][type="image/svg+xml"]');
   await expect(icon).toHaveAttribute('href', 'favicon.svg');
