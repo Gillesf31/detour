@@ -21,3 +21,6 @@ playwright-report/
 .angular
 vitest.config.*.timestamp*
 .vitest
+
+# IDE
+.idea/
