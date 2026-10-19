@@ -1,6 +1,7 @@
 {
   "shell": {
     "title": "Discover Places in Brome-Missisquoi",
+    "description": "A map of hand-picked places in Brome-Missisquoi, Québec: lookouts, beaches, vineyards and parks worth the trip.",
     "otherLanguage": "Français"
   },
   "map": {

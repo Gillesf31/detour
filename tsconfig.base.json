@@ -19,6 +19,7 @@
         "./libs/web/places/application/src/testing.ts"
       ],
       "@bm-map/web/shell": ["./libs/web/shell/src/index.ts"],
+      "@bm-map/web/shell/server": ["./libs/web/shell/src/server.ts"],
       "@bm-map/web/places/domain": ["./libs/web/places/domain/src/index.ts"],
       "@bm-map/web/places/application": [
         "./libs/web/places/application/src/index.ts"

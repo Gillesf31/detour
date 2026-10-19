@@ -14,3 +14,10 @@ export function pickLanguage(browserLanguages: readonly string[]): Language {
     .find(isLanguage);
   return spoken ?? languages[0];
 }
+
+/** The same page in `language`: `/en/places/x` → `/fr/places/x`. */
+export function pathInLanguage(url: string, language: Language): string {
+  const [, first, ...rest] = url.split(/[?#]/)[0].split('/');
+  const page = isLanguage(first) ? rest : [first, ...rest];
+  return ['', language, ...page.filter(Boolean)].join('/');
+}

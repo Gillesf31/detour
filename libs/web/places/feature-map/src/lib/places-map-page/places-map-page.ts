@@ -3,12 +3,12 @@ import { injectActiveLanguage } from '@bm-map/shared/i18n';
 import { GetPlace, ListPlaces } from '@bm-map/web/places/application';
 import { PLACE_REPOSITORY } from '@bm-map/web/places/data-access';
 import { inLocale } from '@bm-map/web/places/domain';
-import {
-  PlaceCard,
-  PlacesMap,
-  type PlaceCardView,
-  type PlacePin,
-  type ScreenArea,
+import { PlaceCard, PlacesMap } from '@bm-map/web/places/ui-web';
+// Types only: a value import would load Leaflet on the server.
+import type {
+  PlaceCardView,
+  PlacePin,
+  ScreenArea,
 } from '@bm-map/web/places/ui-web';
 
 /** The map with a pin per place, and the card of the picked one. */
@@ -16,21 +16,27 @@ import {
   imports: [PlacesMap, PlaceCard],
   selector: 'bm-places-map-page',
   host: { class: 'flex min-h-0 flex-1 flex-col' },
-  template: `<bm-places-map
-    class="min-h-0 flex-1"
-    [pins]="pins()"
-    [selectedId]="selectedId()"
-    [cardArea]="card() ? cardArea() : null"
-    (pinSelected)="selectedId.set($event)"
-  >
-    @if (card(); as place) {
-      <bm-place-card
-        [place]="place"
-        (areaChange)="cardArea.set($event)"
-        (closed)="selectedId.set(null)"
-      />
-    }
-  </bm-places-map>`,
+  // Deferred: Leaflet needs a browser, so prerendered pages hold a
+  // placeholder of the same size and the map loads on the visitor's device.
+  template: `@defer (on immediate) {
+      <bm-places-map
+        class="min-h-0 flex-1"
+        [pins]="pins()"
+        [selectedId]="selectedId()"
+        [cardArea]="card() ? cardArea() : null"
+        (pinSelected)="selectedId.set($event)"
+      >
+        @if (card(); as place) {
+          <bm-place-card
+            [place]="place"
+            (areaChange)="cardArea.set($event)"
+            (closed)="selectedId.set(null)"
+          />
+        }
+      </bm-places-map>
+    } @placeholder {
+      <div class="min-h-0 flex-1"></div>
+    }`,
   providers: [
     {
       provide: ListPlaces,

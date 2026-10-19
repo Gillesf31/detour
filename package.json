@@ -7,7 +7,8 @@
     "commit": "cz",
     "prepare": "husky",
     "docs:build": "node tools/docs/build.mjs",
-    "docs:test": "node --test \"tools/docs/*.test.mjs\""
+    "docs:test": "node --test \"tools/docs/*.test.mjs\"",
+    "site:test": "node --test \"tools/site/*.test.mjs\""
   },
   "config": {
     "commitizen": {
@@ -73,7 +74,9 @@
     "@angular/core": "~22.1.0",
     "@angular/forms": "~22.1.0",
     "@angular/platform-browser": "~22.1.0",
+    "@angular/platform-server": "~22.1.8",
     "@angular/router": "~22.1.0",
+    "@angular/ssr": "~22.1.9",
     "@jsverse/transloco": "8.4.0",
     "leaflet": "^1.9.4",
     "rxjs": "~7.8.0"

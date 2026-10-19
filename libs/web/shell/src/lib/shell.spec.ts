@@ -6,6 +6,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { languageRoutes } from '@bm-map/shared/i18n';
 import { provideI18nTesting } from '@bm-map/shared/i18n/testing';
 import { Shell } from './shell';
+import { SITE_URL } from './site-url';
 
 @Component({ template: 'Routed page' })
 class RoutedPage {}
@@ -15,6 +16,7 @@ describe('Shell', () => {
     TestBed.configureTestingModule({
       providers: [
         provideI18nTesting('fr'),
+        { provide: SITE_URL, useValue: 'https://bm-map.test' },
         provideRouter(languageRoutes([{ path: '', component: RoutedPage }])),
       ],
     });
@@ -65,6 +67,64 @@ describe('Shell', () => {
     await fixture.whenStable();
 
     expect(TestBed.inject(Router).url).toBe('/en');
+  });
+
+  describe('page head, for search engines', () => {
+    const head = () => document.head;
+    const href = (selector: string) =>
+      head().querySelector(selector)?.getAttribute('href');
+
+    afterEach(() =>
+      head()
+        .querySelectorAll(
+          'link[rel="canonical"], link[rel="alternate"], meta[name="description"]',
+        )
+        .forEach((tag) => tag.remove()),
+    );
+
+    it('describes the site in the language of the page', async () => {
+      await render('/fr');
+
+      expect(
+        head()
+          .querySelector('meta[name="description"]')
+          ?.getAttribute('content'),
+      ).toMatch(/^Une carte de lieux choisis à la main à Brome-Missisquoi/);
+    });
+
+    it('gives the canonical address of the page', async () => {
+      await render('/en?from=mail');
+
+      expect(href('link[rel="canonical"]')).toBe('https://bm-map.test/en');
+    });
+
+    it('lists the page in both languages, French by default', async () => {
+      await render('/en');
+
+      expect(href('link[rel="alternate"][hreflang="fr"]')).toBe(
+        'https://bm-map.test/fr',
+      );
+      expect(href('link[rel="alternate"][hreflang="en"]')).toBe(
+        'https://bm-map.test/en',
+      );
+      expect(href('link[rel="alternate"][hreflang="x-default"]')).toBe(
+        'https://bm-map.test/fr',
+      );
+    });
+
+    it('updates the tags in place on each new page', async () => {
+      const fixture = await render('/en');
+
+      await TestBed.inject(Router).navigateByUrl('/fr');
+      await fixture.whenStable();
+
+      expect(head().querySelectorAll('link[rel="canonical"]')).toHaveLength(1);
+      expect(href('link[rel="canonical"]')).toBe('https://bm-map.test/fr');
+      expect(head().querySelectorAll('link[rel="alternate"]')).toHaveLength(3);
+      expect(head().querySelectorAll('meta[name="description"]')).toHaveLength(
+        1,
+      );
+    });
   });
 
   it('shows the page the route points to', async () => {

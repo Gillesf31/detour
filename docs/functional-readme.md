@@ -136,6 +136,7 @@ The website is available in French and English, as the region is home to both co
 - The first visit opens in the language of the visitor's phone or computer. If that is neither French nor English, the website opens in French.
 - A link at the top of every page switches to the other language straight away. The map stays where it is, and an open place stays open, now in the other language.
 - Everything switches: titles, buttons, map controls, and each place's name, description and photo caption.
+- Search engines and AI assistants find both versions and know they are the same page in two languages.
 
 ## Roadmap
 

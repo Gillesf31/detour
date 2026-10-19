@@ -20,8 +20,9 @@ Technical companion to [functional-readme.md](./functional-readme.md), which say
 | Map on web                | Leaflet + OpenStreetMap tiles                                                          | Free, no API key, tiny API, touch-friendly, enough for pins and popups                                  |
 | Styling                   | Tailwind CSS v4 (PostCSS), tokens in [design-system.md](./design-system.md)            | Utility classes in templates, mobile-first breakpoints by default, no component style files             |
 | i18n                      | [Transloco](https://jsverse.gitbook.io/transloco) (`@jsverse/transloco`)               | Switches language live without a reload; plain Angular service and pipe, so a mobile app could reuse it |
+| Rendering                 | Angular build-time prerendering (`@angular/ssr`, `outputMode: static`), hydration      | Complete HTML for crawlers with no backend, see [seo-aeo.md](./seo-aeo.md) and "Prerendering"           |
 | Unit / component tests    | Vitest                                                                                 | Default in Angular, fast                                                                                |
-| End-to-end tests          | Playwright, desktop and phone viewports                                                | Every journey runs on both layouts                                                                      |
+| End-to-end tests          | Playwright, desktop and phone viewports, against the built site                        | Every journey runs on both layouts, on the pages crawlers get                                           |
 | Mobile apps (not planned) | [ng-native](https://ng-native.com/) (Angular Native, on Expo SDK 57) with `<expo-map>` | Only if usage calls for it, see "If we ever add mobile apps"                                            |
 
 Notes on the stack:
@@ -29,6 +30,7 @@ Notes on the stack:
 - **Leaflet's stylesheet** is the one CSS file besides `styles.css`: it is listed in the `styles` of `apps/web/project.json`, so `styles.css` keeps only Tailwind and the design tokens. Leaflet 1.x ships CommonJS, so it is also in `allowedCommonJsDependencies`.
 - **Unit tests** live in libs only and run Vitest through `@nx/vitest` with Analog's Angular plugin, because Angular's own Vitest runner only works for buildable libs. The `web` app has no unit tests (see "Thin apps").
 - **Map tiles in tests**: Playwright answers OpenStreetMap tile requests with a blank image, so tests never load the real tile servers.
+- **End-to-end tests** run against the production build, served by `tools/site/serve.mjs` like a static host (`pnpm nx run web:serve-static`, port 4300), so they read the prerendered pages. `pnpm nx serve web` (port 4200) is for development.
 
 ### Responsive website first
 
@@ -87,7 +89,7 @@ So the website stays a normal Angular app, and ng-native would only ever be used
 
 An app holds as little code as possible. It loads the shell, the shell loads features, and that is all. The goal is that another app (another host, a different build) can reuse the shell as is:
 
-- **App** (`apps/web`): `main.ts` calls `bootstrapApplication(Shell, shellConfig)`, nothing more. No components, routes, providers, adapter bindings or unit tests; the end-to-end tests cover it. `index.html`, `styles.css` and `public/` stay in the app because the build needs them there.
+- **App** (`apps/web`): `main.ts` calls `bootstrapApplication(Shell, shellConfig)`, and `main.server.ts` the same with `shellServerConfig` for prerendering, nothing more. No components, routes, providers, adapter bindings or unit tests; the end-to-end tests cover it. `index.html`, `styles.css` and `public/` stay in the app because the build needs them there.
 - **Shell** (`libs/web/shell`): the composition root. `Shell` is the page frame (site title, language switch, browser tab title); `shellConfig` holds the router and binds every port to its adapter. Each route lazy-loads one feature lib (`libs/web/<scope>/feature-*`), so a feature's code, Leaflet included, downloads only when its page opens.
 - **Feature** (`libs/web/<scope>/feature-*`): one screen or journey. It provides its use cases from the ports' tokens, maps domain objects to the UI libs' view models and exports its `Route[]`.
 - **Data access** (`libs/web/<scope>/data-access`): the `InjectionToken` of each port. It is a lib of its own so the shell can bind adapters without importing, and so eagerly loading, any feature.
@@ -233,11 +235,24 @@ UI strings go through [Transloco](https://jsverse.gitbook.io/transloco), not `@a
 
 - **Files**: one JSON file per language, `fr.json` and `en.json`, in `libs/shared/i18n/src/translations`. Keys are grouped by where the string shows, for example `shell.title` or `placeCard.close`.
 - **Loader**: `@bm-map/shared/i18n` exports `provideI18n()`, which calls `provideTransloco()` with a loader that imports the JSON file of the active language. Each language is its own lazy chunk, so the app needs no asset config and no `HttpClient`. It also keeps `<html lang>` in step with the active language. The shell adds `provideI18n()` to `shellConfig`.
-- **Routes**: `languageRoutes(children)` puts every page under `/fr` and `/en`. The home page and unknown addresses redirect to the browser language, else French. A guard loads the language's file, then makes it the active language; it runs again on each change of address, so the switch from `/en` to `/fr` keeps the page (and an open place card) and only changes its text. The router uses blocking initial navigation, so the first page never flashes the other language.
+- **Routes**: `languageRoutes(children)` puts every page under `/fr` and `/en`. The home page and unknown addresses redirect to the browser language, else French. A guard loads the language's file, then makes it the active language; it runs again on each change of address, so the switch from `/en` to `/fr` keeps the page (and an open place card) and only changes its text. Prerendered pages are already in their language, and hydration waits for the first navigation, so the first page never flashes the other language.
 - **Templates**: the `transloco` pipe (`{{ 'placeCard.close' | transloco }}`), or the `*transloco="let t"` directive when a template has many strings. **Code**: `translateSignal()`, for example for strings handed to Leaflet (zoom buttons, map credit) or the browser tab title.
 - **Both files stay in sync**: a unit test in `shared/i18n` fails when `fr.json` and `en.json` do not have the same keys, or when a text is empty.
 - **Tests**: component specs add `provideI18nTesting(language)` from `@bm-map/shared/i18n/testing`: Transloco's testing module with the real JSON files preloaded, so specs assert on the text people read.
 - **Place content** is not in Transloco: features read `injectActiveLanguage()` and `LocalizedText` in the domain picks the `fr` or `en` value.
+
+## Prerendering, for search engines and answer engines
+
+[seo-aeo.md](./seo-aeo.md) asks for complete HTML in the first response, one URL per language with `hreflang`, a canonical address and a sitemap. With no backend, the build writes every page ahead of time:
+
+- **Build**: `pnpm nx build web` runs the Angular build (`build-angular`: `server: main.server.ts`, `outputMode: static`), then `tools/site/finish-build.mjs`. Output in `dist/apps/web/browser`: `fr/index.html`, `en/index.html`, `sitemap.xml` and `index.html`. Any static host can serve it.
+- **Which pages**: `shellServerRoutes` (`@bm-map/web/shell/server`) prerenders `:lang` once per language. Every other address (the home page, unknown addresses) is left to the browser: `index.html` is the app shell, which redirects by browser language. A host must serve it at `/` and for unknown addresses, and serve `fr/index.html` at `/fr` ("clean URLs"), as `tools/site/serve.mjs` does.
+- **Head**: `syncPageHead()` in the shell keeps `<title>`, `<meta name="description">`, `<link rel="canonical">` and one `<link rel="alternate" hreflang>` per language plus `x-default` (French) in step with the page, from the translation files and `pathInLanguage()`. Addresses are absolute, from the `SITE_URL` token in `shellConfig`: a placeholder (`https://bm-map.example`) until hosting is chosen.
+- **Sitemap**: `finish-build.mjs` reads `prerendered-routes.json` and the `<head>` of each prerendered page, so the sitemap lists exactly the pages built, with their canonical address and alternates. No `lastmod` yet: places have no "last updated" date.
+- **Browser-only code**: Leaflet touches `window` as soon as it loads, so the map page shows it in an `@defer` block: prerendered pages hold a placeholder and the map loads in the browser. Import UI libs that use Leaflet as types only (`import type`) outside the `@defer` block. Component HMR loads `@defer` blocks eagerly, so `web:serve` runs with `hmr: false`: changes reload the page.
+- **Hydration**: `provideClientHydration(withEventReplay())` takes over the prerendered HTML instead of drawing it again; clicks made before the app starts are replayed.
+- **Tests**: `apps/web-e2e/src/seo.spec.ts` opens each page with JavaScript off and checks language, title, description, heading, the plain link to the other language, canonical, `hreflang` and the sitemap. `pnpm site:test` runs the unit tests of `tools/site`.
+- **Not yet**: the places themselves are only on the map, so a crawler reads the title and description but no place (R1 wants them as text); place pages with their own URL and structured data (R2, R5); `robots.txt`, which waits for the AI crawler policy (R7); preview tags for shared links (R9).
 
 ## TDD workflow
 
@@ -250,7 +265,7 @@ UI strings go through [Transloco](https://jsverse.gitbook.io/transloco), not `@a
 | Domain, use cases | Pure unit tests, no TestBed                                                                          | Vitest                           |
 | Adapters          | Contract tests: one shared suite run against every `PlaceRepository` (in-memory, static, later HTTP) | Vitest                           |
 | Web components    | Component tests in the UI and feature libs, features with the in-memory repository                   | Vitest + Angular Testing Library |
-| User journeys     | End-to-end, on a phone and a desktop viewport                                                        | Playwright                       |
+| User journeys     | End-to-end, on a phone and a desktop viewport, against the built site                                | Playwright                       |
 
 The contract suite lives in `@bm-map/web/places/application/testing`, next to the port it checks: adapters may import the application layer but not each other.
 
@@ -263,6 +278,7 @@ Included:
 - Nx workspace, `web` app, the `places` libs and `shared/i18n`.
 - Leaflet map centred on Brome-Missisquoi, one pin per place, a card with name, description and photo.
 - FR/EN switch, mobile-first responsive layout for phones and computers.
+- Pages prerendered at build time, with canonical, `hreflang` and a sitemap.
 
 Not included: hosting, backend, database, accounts, analytics, PWA, mobile apps.
 

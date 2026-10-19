@@ -1,4 +1,4 @@
-import { isLanguage, pickLanguage } from './language';
+import { isLanguage, pathInLanguage, pickLanguage } from './language';
 
 describe('isLanguage', () => {
   it('accepts French and English', () => {
@@ -25,5 +25,25 @@ describe('pickLanguage', () => {
   it('falls back to French', () => {
     expect(pickLanguage(['de-DE', 'es'])).toBe('fr');
     expect(pickLanguage([])).toBe('fr');
+  });
+});
+
+describe('pathInLanguage', () => {
+  it('gives the same page in another language', () => {
+    expect(pathInLanguage('/fr', 'en')).toBe('/en');
+    expect(pathInLanguage('/en/places/beach', 'fr')).toBe('/fr/places/beach');
+  });
+
+  it('keeps the page in its own language', () => {
+    expect(pathInLanguage('/fr', 'fr')).toBe('/fr');
+  });
+
+  it('drops the query and the fragment', () => {
+    expect(pathInLanguage('/en?from=mail#map', 'fr')).toBe('/fr');
+  });
+
+  it('puts an address without a language under the given one', () => {
+    expect(pathInLanguage('/', 'en')).toBe('/en');
+    expect(pathInLanguage('/places', 'fr')).toBe('/fr/places');
   });
 });

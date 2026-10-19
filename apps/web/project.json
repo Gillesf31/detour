@@ -6,13 +6,15 @@
   "sourceRoot": "apps/web/src",
   "tags": ["scope:web", "type:app"],
   "targets": {
-    "build": {
+    "build-angular": {
       "executor": "@angular/build:application",
       "outputs": ["{options.outputPath}"],
       "defaultConfiguration": "production",
       "options": {
         "outputPath": "dist/apps/web",
         "browser": "apps/web/src/main.ts",
+        "server": "apps/web/src/main.server.ts",
+        "outputMode": "static",
         "tsConfig": "apps/web/tsconfig.app.json",
         "assets": [
           {
@@ -49,16 +51,31 @@
         }
       }
     },
+    "build": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build-angular"],
+      "cache": false,
+      "outputs": [
+        "{workspaceRoot}/dist/apps/web/browser/sitemap.xml",
+        "{workspaceRoot}/dist/apps/web/browser/index.html"
+      ],
+      "options": {
+        "command": "node tools/site/finish-build.mjs dist/apps/web"
+      }
+    },
     "serve": {
       "continuous": true,
       "executor": "@angular/build:dev-server",
       "defaultConfiguration": "development",
+      "options": {
+        "hmr": false
+      },
       "configurations": {
         "production": {
-          "buildTarget": "web:build:production"
+          "buildTarget": "web:build-angular:production"
         },
         "development": {
-          "buildTarget": "web:build:development"
+          "buildTarget": "web:build-angular:development"
         }
       }
     },
@@ -67,12 +84,10 @@
     },
     "serve-static": {
       "continuous": true,
-      "executor": "@nx/web:file-server",
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
       "options": {
-        "buildTarget": "web:build",
-        "port": 4200,
-        "staticFilePath": "dist/apps/web/browser",
-        "spa": true
+        "command": "node tools/site/serve.mjs dist/apps/web/browser 4300"
       }
     }
   }

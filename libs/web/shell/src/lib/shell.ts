@@ -1,10 +1,15 @@
-import { Component, computed, effect, inject } from '@angular/core';
-import { Title } from '@angular/platform-browser';
+import { Component, computed } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
-import { injectActiveLanguage, languages } from '@bm-map/shared/i18n';
-import { translateSignal, TranslocoPipe } from '@jsverse/transloco';
+import {
+  injectActiveLanguage,
+  languages,
+  pathInLanguage,
+} from '@bm-map/shared/i18n';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { injectCurrentUrl } from './current-url';
+import { syncPageHead } from './page-head';
 
-/** The page frame: site title and language switch, then the routed feature. */
+/** The page frame: site title and language switch, then the routed feature; and <head>. */
 @Component({
   selector: 'bm-shell',
   imports: [RouterOutlet, RouterLink, TranslocoPipe],
@@ -14,7 +19,7 @@ import { translateSignal, TranslocoPipe } from '@jsverse/transloco';
     >
       <h1 class="text-display text-primary">{{ 'shell.title' | transloco }}</h1>
       <a
-        [routerLink]="['/', otherLanguage()]"
+        [routerLink]="otherLanguagePath()"
         [attr.lang]="otherLanguage()"
         [attr.hreflang]="otherLanguage()"
         class="flex min-h-11 shrink-0 items-center rounded-full px-4 text-body text-primary hover:bg-primary-soft hover:text-primary-strong focus-visible:outline-2 focus-visible:outline-primary"
@@ -25,13 +30,17 @@ import { translateSignal, TranslocoPipe } from '@jsverse/transloco';
 })
 export class Shell {
   private readonly language = injectActiveLanguage();
-  protected readonly otherLanguage = computed(() =>
-    languages.find((language) => language !== this.language()),
+  private readonly url = injectCurrentUrl();
+  protected readonly otherLanguage = computed(
+    () =>
+      languages.find((language) => language !== this.language()) ??
+      languages[0],
+  );
+  protected readonly otherLanguagePath = computed(() =>
+    pathInLanguage(this.url(), this.otherLanguage()),
   );
 
   constructor() {
-    const title = inject(Title);
-    const siteTitle = translateSignal('shell.title');
-    effect(() => title.setTitle(siteTitle()));
+    syncPageHead();
   }
 }

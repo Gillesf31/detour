@@ -2,8 +2,10 @@ import { defineConfig, devices } from '@playwright/test';
 import { nxE2EPreset } from '@nx/playwright/preset';
 import { workspaceRoot } from '@nx/devkit';
 
-// For CI, you may want to set BASE_URL to the deployed application.
-const baseURL = process.env['BASE_URL'] || 'http://localhost:4200';
+// The built site, served like a static host (see tools/site/serve.mjs), so
+// tests read the prerendered pages crawlers get. BASE_URL can point at a
+// deployed copy instead.
+const baseURL = process.env['BASE_URL'] || 'http://localhost:4300';
 
 /**
  * Read environment variables from file.
@@ -29,10 +31,9 @@ export default defineConfig({
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
   },
-  /* Run your local dev server before starting the tests */
   webServer: {
-    command: 'pnpm exec nx run web:serve',
-    url: 'http://localhost:4200',
+    command: 'pnpm exec nx run web:serve-static',
+    url: 'http://localhost:4300',
     reuseExistingServer: true,
     cwd: workspaceRoot,
   },
