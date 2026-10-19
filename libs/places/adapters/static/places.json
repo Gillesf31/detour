@@ -10,8 +10,8 @@
     "photo": {
       "src": "places/mont-pinacle-lookout.webp",
       "alt": {
-        "fr": "La vallée vue du sommet du mont Pinacle",
-        "en": "The valley seen from the top of Mont Pinacle"
+        "fr": "Le mont Pinacle vu des champs, depuis le chemin d'Abbott's Corner",
+        "en": "Mont Pinacle seen across the fields from Abbott's Corner Road"
       }
     }
   },
@@ -26,8 +26,8 @@
     "photo": {
       "src": "places/orpailleur-vineyard.webp",
       "alt": {
-        "fr": "Rangs de vigne à Dunham",
-        "en": "Rows of vines in Dunham"
+        "fr": "Rangs de vigne au-dessus d'une vallée boisée",
+        "en": "Rows of vines above a wooded valley"
       }
     }
   },
@@ -42,8 +42,8 @@
     "photo": {
       "src": "places/davignon-park.webp",
       "alt": {
-        "fr": "Sentier en forêt au parc Davignon",
-        "en": "Forest trail in Davignon Park"
+        "fr": "Quai et pédalos sur le lac Davignon",
+        "en": "Dock and pedal boats on Lac Davignon"
       }
     }
   },
@@ -58,8 +58,8 @@
     "photo": {
       "src": "places/douglass-beach.webp",
       "alt": {
-        "fr": "Le lac Brome vu de la plage Douglass",
-        "en": "Brome Lake seen from Douglass Beach"
+        "fr": "Coucher de soleil sur le lac Brome, entre les pins",
+        "en": "Sunset over Brome Lake through the pines"
       }
     }
   }

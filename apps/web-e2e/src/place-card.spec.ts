@@ -31,7 +31,7 @@ test('tapping a pin shows the place name, description and photo', async ({
     'A short, steep trail to a view over the Frelighsburg valley and the Appalachians.',
   );
   const photo = card.getByRole('img', {
-    name: 'The valley seen from the top of Mont Pinacle',
+    name: "Mont Pinacle seen across the fields from Abbott's Corner Road",
   });
   await expect(photo).toBeVisible();
   await expect

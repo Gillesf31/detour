@@ -1,0 +1,10 @@
+# Photo credits
+
+Stand-in photos until the founders provide their own. Each one is cropped to 16:9 and resized to 1200×675 WebP; the crops are shared under the same licence as the original.
+
+| File                        | Original                                                                                                                                                                                 | Author              | Licence                                                        |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | -------------------------------------------------------------- |
+| `mont-pinacle-lookout.webp` | [Mont Pinacle vu du chemin d'Abbott's Corner](https://commons.wikimedia.org/wiki/File:Mont_Pinacle_vu_du_chemin_d%27Abbott%27s_Corner.jpg)                                               | Félix Mathieu-Bégin | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `orpailleur-vineyard.webp`  | [Vineyard On L'Ile d'Orléans in Quebec. Isle de Bacchus](https://commons.wikimedia.org/wiki/File:Vineyard_On_L%27Ile_d%27Orl%C3%A9ans_in_Quebec._Isle_de_Bacchus.jpg) (not L'Orpailleur) | Tina Lapointe       | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0)       |
+| `davignon-park.webp`        | [Lac Davignon Panorama (cropped)](<https://commons.wikimedia.org/wiki/File:Lac_Davignon_Panorama_(cropped).jpg>)                                                                         | UncivilFire         | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| `douglass-beach.webp`       | [Brome Lake P1030105](https://commons.wikimedia.org/wiki/File:Brome_Lake_P1030105.jpg) (not Douglass Beach itself)                                                                       | NewtonCourt         | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
