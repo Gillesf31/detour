@@ -27,7 +27,7 @@ Technical companion to [functional-readme.md](./functional-readme.md), which say
 Notes on the stack:
 
 - **Leaflet's stylesheet** is the one CSS file besides `styles.css`: it is listed in the `styles` of `apps/web/project.json`, so `styles.css` keeps only Tailwind and the design tokens. Leaflet 1.x ships CommonJS, so it is also in `allowedCommonJsDependencies`.
-- **Unit tests in libs** run Vitest through `@nx/vitest` with Analog's Angular plugin, because Angular's own Vitest runner only works for buildable libs. The `web` app keeps Angular's runner.
+- **Unit tests** live in libs only and run Vitest through `@nx/vitest` with Analog's Angular plugin, because Angular's own Vitest runner only works for buildable libs. The `web` app has no unit tests (see "Thin apps").
 - **Map tiles in tests**: Playwright answers OpenStreetMap tile requests with a blank image, so tests never load the real tile servers.
 
 ### Responsive website first
@@ -80,21 +80,37 @@ So the website stays a normal Angular app, and ng-native would only ever be used
 - **Driven port** `PlaceRepository`: `findAll(): Promise<Place[]>`, `findById(id): Promise<Place | undefined>`.
 - **Driven adapters**: `StaticPlaceRepository` reads the curated `places.json` (MVP), `InMemoryPlaceRepository` for tests, and later `HttpPlaceRepository` once suggestions need a backend.
 - **Driving adapters**: the Angular web UI (and an ng-native UI if mobile apps are ever added). They call use cases and never touch adapters directly.
-- **Wiring**: each app binds ports to adapters with Angular `InjectionToken`s in its `app.config.ts` (`PLACE_REPOSITORY` → `StaticPlaceRepository` in the web app). Components provide the use cases they call, built from those tokens. Swapping the JSON file for an API in step 2 is one provider change.
+- **Wiring**: the shell binds ports to adapters in its `shell.config.ts`, with the Angular `InjectionToken`s of the scope's `data-access` lib (`PLACE_REPOSITORY` → `StaticPlaceRepository`). Feature components provide the use cases they call, built from those tokens. Swapping the JSON file for an API in step 2 is one provider change.
 - **The map is UI, not domain.** Leaflet stays in the UI layer and receive plain view models (id, coordinates, title).
+
+## Thin apps: app, shell, features
+
+An app holds as little code as possible. It loads the shell, the shell loads features, and that is all. The goal is that another app (another host, a different build) can reuse the shell as is:
+
+- **App** (`apps/web`): `main.ts` calls `bootstrapApplication(Shell, shellConfig)`, nothing more. No components, routes, providers, adapter bindings or unit tests; the end-to-end tests cover it. `index.html`, `styles.css` and `public/` stay in the app because the build needs them there.
+- **Shell** (`libs/web/shell`): the composition root. `Shell` is the page frame (site title, later the language switch); `shellConfig` holds the router and binds every port to its adapter. Each route lazy-loads one feature lib (`libs/web/<scope>/feature-*`), so a feature's code, Leaflet included, downloads only when its page opens.
+- **Feature** (`libs/web/<scope>/feature-*`): one screen or journey. It provides its use cases from the ports' tokens, maps domain objects to the UI libs' view models and exports its `Route[]`.
+- **Data access** (`libs/web/<scope>/data-access`): the `InjectionToken` of each port. It is a lib of its own so the shell can bind adapters without importing, and so eagerly loading, any feature.
+
+Tags enforce this: `type:app` may only import `type:shell` and `type:i18n`.
 
 ## Workspace layout
 
 ```
 apps/
-  web/                       Angular website, responsive              scope:web     type:app
+  web/                       bootstraps the shell                     scope:web     type:app
   web-e2e/                   Playwright tests (phone and desktop)     scope:web     type:e2e
 libs/
-  places/domain/             Place, Coordinates, LocalizedText, Photo scope:places  type:domain
-  places/application/        use cases + ports                        scope:places  type:application
-  places/adapters/static/    StaticPlaceRepository + places.json      scope:places  type:adapter
-  places/adapters/testing/   InMemoryPlaceRepository, test fixtures   scope:places  type:adapter
-  places/ui-web/             web map + place card components          scope:places  type:ui
+  web/
+    shell/                   frame, routes, port → adapter bindings   scope:web     type:shell
+    places/
+      feature-map/           map page: pins and place card            scope:places  type:feature
+      data-access/           port tokens (PLACE_REPOSITORY)           scope:places  type:data-access
+      domain/                Place, Coordinates, LocalizedText, Photo scope:places  type:domain
+      application/           use cases + ports                        scope:places  type:application
+      adapters/static/       StaticPlaceRepository + places.json      scope:places  type:adapter
+      adapters/testing/      InMemoryPlaceRepository, test fixtures   scope:places  type:testing
+      ui-web/                web map + place card components          scope:places  type:ui
   shared/i18n/               UI translations + loader                 scope:shared  type:i18n
 ```
 
@@ -106,8 +122,8 @@ Scopes say which business area a project belongs to:
 
 ```mermaid
 flowchart LR
-  web["scope:web<br/>apps/web, apps/web-e2e"]
-  places["scope:places<br/>libs/places/*"]
+  web["scope:web<br/>apps/web, apps/web-e2e, libs/web/shell"]
+  places["scope:places<br/>libs/web/places/*"]
   shared["scope:shared<br/>libs/shared/*"]
 
   web --> places
@@ -130,8 +146,12 @@ Types keep the hexagon honest:
 flowchart TD
   e2e["type:e2e<br/>apps/web-e2e"]
   app["type:app<br/>apps/web"]
+  shell["type:shell<br/>web/shell"]
+  feature["type:feature<br/>places/feature-map"]
+  dataAccess["type:data-access<br/>places/data-access"]
   ui["type:ui<br/>places/ui-web"]
-  adapter["type:adapter<br/>places/adapters/*"]
+  adapter["type:adapter<br/>places/adapters/static"]
+  testing["type:testing<br/>places/adapters/testing"]
   i18n["type:i18n<br/>shared/i18n"]
 
   subgraph core["plain TypeScript: no @angular/*, @ng-native/*, expo-*, leaflet"]
@@ -140,31 +160,49 @@ flowchart TD
   end
 
   e2e -. "drives in a browser, no imports" .-> app
-  app --> ui
-  app --> adapter
-  app --> application
-  app --> domain
+  app --> shell
   app --> i18n
+  shell -. "lazy-loads" .-> feature
+  shell --> dataAccess
+  shell --> adapter
+  shell --> ui
+  shell --> i18n
+  feature --> ui
+  feature --> dataAccess
+  feature --> application
+  feature --> domain
+  feature --> i18n
+  feature -. "specs only" .-> testing
+  dataAccess --> application
+  dataAccess --> domain
   ui --> application
   ui --> domain
   ui --> i18n
   ui --> ui
   adapter --> application
   adapter --> domain
+  testing --> application
+  testing --> domain
   application --> domain
   application --> application
   domain --> domain
 ```
 
-| Type               | May depend on                                                             |
-| ------------------ | ------------------------------------------------------------------------- |
-| `type:domain`      | `type:domain`                                                             |
-| `type:application` | `type:application`, `type:domain`                                         |
-| `type:adapter`     | `type:application`, `type:domain`                                         |
-| `type:ui`          | `type:ui`, `type:application`, `type:domain`, `type:i18n`                 |
-| `type:i18n`        | nothing                                                                   |
-| `type:app`         | `type:ui`, `type:adapter`, `type:application`, `type:domain`, `type:i18n` |
-| `type:e2e`         | nothing (drives the running app through the browser)                      |
+| Type               | May depend on                                                                                            |
+| ------------------ | -------------------------------------------------------------------------------------------------------- |
+| `type:domain`      | `type:domain`                                                                                            |
+| `type:application` | `type:application`, `type:domain`                                                                        |
+| `type:adapter`     | `type:application`, `type:domain`                                                                        |
+| `type:testing`     | `type:application`, `type:domain`                                                                        |
+| `type:data-access` | `type:application`, `type:domain`                                                                        |
+| `type:ui`          | `type:ui`, `type:application`, `type:domain`, `type:i18n`                                                |
+| `type:feature`     | `type:ui`, `type:data-access`, `type:application`, `type:domain`, `type:i18n`, `type:testing` (in specs) |
+| `type:shell`       | `type:feature` (lazy-loaded only), `type:data-access`, `type:adapter`, `type:ui`, `type:i18n`            |
+| `type:i18n`        | nothing                                                                                                  |
+| `type:app`         | `type:shell`, `type:i18n`                                                                                |
+| `type:e2e`         | nothing (drives the running app through the browser)                                                     |
+
+`type:testing` libs hold test doubles. Nx tags cannot tell a spec from production code, so only code review keeps them out of the latter.
 
 Domain and application libs also ban `@angular/*`, `@ng-native/*`, `expo-*` and `leaflet` imports, so they run in any test runner and on any platform.
 
@@ -172,7 +210,7 @@ A new business area (for example `suggestions` in step 2) gets its own `scope:*`
 
 ## Data for the MVP
 
-No backend. Places are curated by hand in `libs/places/adapters/static/places.json`, reviewed by pull request:
+No backend. Places are curated by hand in `libs/web/places/adapters/static/places.json`, reviewed by pull request:
 
 ```json
 {
@@ -206,10 +244,10 @@ Photos are optimized WebP files (about 1200 px wide) shipped with the site, in `
 | ----------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------- |
 | Domain, use cases | Pure unit tests, no TestBed                                                                          | Vitest                           |
 | Adapters          | Contract tests: one shared suite run against every `PlaceRepository` (in-memory, static, later HTTP) | Vitest                           |
-| Web components    | Component tests with the in-memory repository                                                        | Vitest + Angular Testing Library |
+| Web components    | Component tests in the UI and feature libs, features with the in-memory repository                   | Vitest + Angular Testing Library |
 | User journeys     | End-to-end, on a phone and a desktop viewport                                                        | Playwright                       |
 
-The contract suite lives in `@bm-map/places/application/testing`, next to the port it checks: adapters may import the application layer but not each other.
+The contract suite lives in `@bm-map/web/places/application/testing`, next to the port it checks: adapters may import the application layer but not each other.
 
 CI (GitHub Actions) runs `nx affected -t lint test typecheck build e2e` on every pull request.
 

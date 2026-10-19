@@ -15,18 +15,27 @@
     "skipDefaultLibCheck": true,
     "strict": false,
     "paths": {
-      "@bm-map/places/ui-web": ["./libs/places/ui-web/src/index.ts"],
-      "@bm-map/places/domain": ["./libs/places/domain/src/index.ts"],
-      "@bm-map/places/application": ["./libs/places/application/src/index.ts"],
-      "@bm-map/places/application/testing": [
-        "./libs/places/application/src/testing.ts"
+      "@bm-map/web/places/application/testing": [
+        "./libs/web/places/application/src/testing.ts"
       ],
-      "@bm-map/places/adapters/testing": [
-        "./libs/places/adapters/testing/src/index.ts"
+      "@bm-map/web/shell": ["./libs/web/shell/src/index.ts"],
+      "@bm-map/web/places/domain": ["./libs/web/places/domain/src/index.ts"],
+      "@bm-map/web/places/application": [
+        "./libs/web/places/application/src/index.ts"
       ],
-      "@bm-map/places/adapters/static": [
-        "./libs/places/adapters/static/src/index.ts"
-      ]
+      "@bm-map/web/places/data-access": [
+        "./libs/web/places/data-access/src/index.ts"
+      ],
+      "@bm-map/web/places/feature-map": [
+        "./libs/web/places/feature-map/src/index.ts"
+      ],
+      "@bm-map/web/places/adapters/static": [
+        "./libs/web/places/adapters/static/src/index.ts"
+      ],
+      "@bm-map/web/places/adapters/testing": [
+        "./libs/web/places/adapters/testing/src/index.ts"
+      ],
+      "@bm-map/web/places/ui-web": ["./libs/web/places/ui-web/src/index.ts"]
     },
     "resolveJsonModule": true
   },

@@ -1,0 +1,16 @@
+{
+  "name": "places-domain",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/web/places/domain/src",
+  "projectType": "library",
+  "tags": ["scope:places", "type:domain"],
+  "targets": {
+    "test": {
+      "executor": "@nx/vitest:test",
+      "outputs": ["{options.reportsDirectory}"],
+      "options": {
+        "reportsDirectory": "coverage/libs/web/places/domain"
+      }
+    }
+  }
+}

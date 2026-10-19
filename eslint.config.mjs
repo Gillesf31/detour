@@ -34,15 +34,37 @@ export default [
               onlyDependOnLibsWithTags: ['scope:shared'],
             },
             // Types: the hexagon's layers, see docs/technical-readme.md.
+            // Apps stay thin: they only bootstrap a shell, so another app
+            // can reuse it as is.
             {
               sourceTag: 'type:app',
+              onlyDependOnLibsWithTags: ['type:shell', 'type:i18n'],
+            },
+            // The shell is the composition root: it binds ports to adapters.
+            {
+              sourceTag: 'type:shell',
+              onlyDependOnLibsWithTags: [
+                'type:feature',
+                'type:data-access',
+                'type:adapter',
+                'type:ui',
+                'type:i18n',
+              ],
+            },
+            {
+              sourceTag: 'type:feature',
               onlyDependOnLibsWithTags: [
                 'type:ui',
-                'type:adapter',
+                'type:data-access',
                 'type:application',
                 'type:domain',
                 'type:i18n',
+                'type:testing',
               ],
+            },
+            {
+              sourceTag: 'type:data-access',
+              onlyDependOnLibsWithTags: ['type:application', 'type:domain'],
             },
             {
               sourceTag: 'type:e2e',
@@ -59,6 +81,10 @@ export default [
             },
             {
               sourceTag: 'type:adapter',
+              onlyDependOnLibsWithTags: ['type:application', 'type:domain'],
+            },
+            {
+              sourceTag: 'type:testing',
               onlyDependOnLibsWithTags: ['type:application', 'type:domain'],
             },
             {

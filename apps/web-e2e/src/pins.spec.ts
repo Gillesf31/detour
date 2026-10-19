@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { recordOpenStreetMapTiles } from './support/map-tiles';
 
-// The places curated by the founders, in libs/places/adapters/static.
+// The places curated by the founders, in libs/web/places/adapters/static.
 const curatedPlaces = [
   'Mont Pinacle lookout',
   "L'Orpailleur vineyard",

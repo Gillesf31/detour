@@ -1,8 +1,0 @@
-# places-ui-web
-
-Web UI for places. Components receive plain view models; see [docs/technical-readme.md](../../../docs/technical-readme.md).
-
-- `bm-places-map`: the Leaflet map of Brome-Missisquoi with one pin per place. It emits the picked pin and takes the selected place's details as content: on phones they stay a bottom sheet and the map centres the pin above it; from `md:` up the map moves them into a popup just above the pin, which follows it as the map moves.
-- `bm-place-card`: name, description and photo of one place, and where it sits on screen (`areaChange`), so the map can frame it.
-
-Run `pnpm nx test places-ui-web` to execute the unit tests.

@@ -1,0 +1,87 @@
+import { Component, computed, inject, resource, signal } from '@angular/core';
+import { GetPlace, ListPlaces } from '@bm-map/web/places/application';
+import { PLACE_REPOSITORY } from '@bm-map/web/places/data-access';
+import { inLocale, type Locale } from '@bm-map/web/places/domain';
+import {
+  PlaceCard,
+  PlacesMap,
+  type PlaceCardView,
+  type PlacePin,
+  type ScreenArea,
+} from '@bm-map/web/places/ui-web';
+
+// English until UI translations and the /fr, /en routes are set up.
+const locale: Locale = 'en';
+
+/** The map with a pin per place, and the card of the picked one. */
+@Component({
+  imports: [PlacesMap, PlaceCard],
+  selector: 'bm-places-map-page',
+  host: { class: 'flex min-h-0 flex-1 flex-col' },
+  template: `<bm-places-map
+    class="min-h-0 flex-1"
+    [pins]="pins()"
+    [selectedId]="selectedId()"
+    [cardArea]="card() ? cardArea() : null"
+    (pinSelected)="selectedId.set($event)"
+  >
+    @if (card(); as place) {
+      <bm-place-card
+        [place]="place"
+        (areaChange)="cardArea.set($event)"
+        (closed)="selectedId.set(null)"
+      />
+    }
+  </bm-places-map>`,
+  providers: [
+    {
+      provide: ListPlaces,
+      useFactory: () => new ListPlaces(inject(PLACE_REPOSITORY)),
+    },
+    {
+      provide: GetPlace,
+      useFactory: () => new GetPlace(inject(PLACE_REPOSITORY)),
+    },
+  ],
+})
+export class PlacesMapPage {
+  private readonly listPlaces = inject(ListPlaces);
+  private readonly getPlace = inject(GetPlace);
+  private readonly places = resource({
+    loader: () => this.listPlaces.execute(),
+  });
+
+  protected readonly selectedId = signal<string | null>(null);
+  protected readonly cardArea = signal<ScreenArea | null>(null);
+  private readonly selectedPlace = resource({
+    params: () => this.selectedId() ?? undefined,
+    loader: ({ params: id }) => this.getPlace.execute(id),
+  });
+
+  protected readonly pins = computed<PlacePin[]>(() =>
+    this.places.hasValue()
+      ? this.places.value().map(({ id, coordinates, name }) => ({
+          id,
+          latitude: coordinates.latitude,
+          longitude: coordinates.longitude,
+          title: inLocale(name, locale),
+        }))
+      : [],
+  );
+
+  protected readonly card = computed<PlaceCardView | undefined>(() => {
+    const place = this.selectedPlace.hasValue()
+      ? this.selectedPlace.value()
+      : undefined;
+    return (
+      place && {
+        name: inLocale(place.name, locale),
+        description: inLocale(place.description, locale),
+        photo: {
+          src: place.photo.src,
+          alt: inLocale(place.photo.alt, locale),
+        },
+      }
+    );
+  });
+}

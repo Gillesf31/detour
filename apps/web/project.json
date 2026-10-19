@@ -65,13 +65,6 @@
     "lint": {
       "executor": "@nx/eslint:lint"
     },
-    "test": {
-      "executor": "@angular/build:unit-test",
-      "options": {
-        "watch": false,
-        "setupFiles": ["apps/web/src/test-setup.ts"]
-      }
-    },
     "serve-static": {
       "continuous": true,
       "executor": "@nx/web:file-server",
