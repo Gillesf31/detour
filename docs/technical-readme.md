@@ -37,7 +37,7 @@ Notes on the stack:
 We build one responsive website and no native app. Reasons:
 
 - **Audience.** Visitors find places through search, shared links and tourism sites; few install an app for one region. A website needs no install and every place has a shareable URL.
-- **Features.** Everything on the roadmap works in a browser: Leaflet map, geolocation for "near me" (step 3), directions by handing off to the phone's navigation app, forms and photo upload for suggestions.
+- **Features.** Everything on the roadmap works in a browser: Leaflet map, geolocation for "near me" (step 2), directions by handing off to the phone's navigation app, forms and photo upload for suggestions.
 - **Cost.** No store accounts, reviews, EAS builds, Google Maps API key, second UI lib or second test surface.
 - **Risk.** ng-native and `expo-maps` are both alpha.
 
@@ -64,7 +64,7 @@ So the website stays a normal Angular app, and ng-native would only ever be used
             driving adapters                     driven adapters
    ┌──────────────────────────┐         ┌───────────────────────────┐
    │ web app (Angular, Leaflet)│         │ StaticPlaceRepository     │ MVP: places.json
-   │ (mobile app, if ever)     │──┐  ┌──│ HttpPlaceRepository       │ step 2: API
+   │ (mobile app, if ever)     │──┐  ┌──│ HttpPlaceRepository       │ step 3: API
    └──────────────────────────┘  │  │  │ InMemoryPlaceRepository   │ tests
                                  ▼  │  └───────────────────────────┘
                    ┌──────────────────────────────┐
@@ -82,7 +82,7 @@ So the website stays a normal Angular app, and ng-native would only ever be used
 - **Driven port** `PlaceRepository`: `findAll(): Promise<Place[]>`, `findById(id): Promise<Place | undefined>`.
 - **Driven adapters**: `StaticPlaceRepository` reads the curated `places.json` (MVP), `InMemoryPlaceRepository` for tests, and later `HttpPlaceRepository` once suggestions need a backend.
 - **Driving adapters**: the Angular web UI (and an ng-native UI if mobile apps are ever added). They call use cases and never touch adapters directly.
-- **Wiring**: the shell binds ports to adapters in its `shell.config.ts`, with the Angular `InjectionToken`s of the scope's `data-access` lib (`PLACE_REPOSITORY` → `StaticPlaceRepository`). Feature components provide the use cases they call, built from those tokens. Swapping the JSON file for an API in step 2 is one provider change.
+- **Wiring**: the shell binds ports to adapters in its `shell.config.ts`, with the Angular `InjectionToken`s of the scope's `data-access` lib (`PLACE_REPOSITORY` → `StaticPlaceRepository`). Feature components provide the use cases they call, built from those tokens. Swapping the JSON file for an API in step 3 is one provider change.
 - **The map is UI, not domain.** Leaflet stays in the UI layer and receive plain view models (id, coordinates, title).
 
 ## Thin apps: app, shell, features
@@ -208,7 +208,7 @@ flowchart TD
 
 Domain and application libs also ban `@angular/*`, `@ng-native/*`, `expo-*` and `leaflet` imports, so they run in any test runner and on any platform.
 
-A new business area (for example `suggestions` in step 2) gets its own `scope:*` tag and its own rows above. When generating a lib, pass both tags: `pnpm nx g @nx/angular:library ... --tags=scope:places,type:ui`.
+A new business area (for example `suggestions` in step 3) gets its own `scope:*` tag and its own rows above. When generating a lib, pass both tags: `pnpm nx g @nx/angular:library ... --tags=scope:places,type:ui`.
 
 ## Data for the MVP
 
@@ -252,7 +252,7 @@ UI strings go through [Transloco](https://jsverse.gitbook.io/transloco), not `@a
 - **Browser-only code**: Leaflet touches `window` as soon as it loads, so the map page shows it in an `@defer` block: prerendered pages hold a placeholder and the map loads in the browser. Import UI libs that use Leaflet as types only (`import type`) outside the `@defer` block. Component HMR loads `@defer` blocks eagerly, so `web:serve` runs with `hmr: false`: changes reload the page.
 - **Hydration**: `provideClientHydration(withEventReplay())` takes over the prerendered HTML instead of drawing it again; clicks made before the app starts are replayed.
 - **Tests**: `apps/web-e2e/src/seo.spec.ts` opens each page with JavaScript off and checks language, title, description, heading, the plain link to the other language, canonical, `hreflang` and the sitemap. `pnpm site:test` runs the unit tests of `tools/site`.
-- **Not yet**: the places themselves are only on the map, so a crawler reads the title and description but no place (R1 wants them as text); place pages with their own URL and structured data (R2, R5); `robots.txt`, which waits for the AI crawler policy (R7); preview tags for shared links (R9).
+- **Not yet**: the places themselves are only on the map, so a crawler reads the title and description but no place (R1 wants them as text); place pages with their own URL and structured data (R2, R5); `robots.txt`, which waits for the AI crawler policy (R7); preview tags for shared links (R9). Step 2 of the roadmap covers R1, R2, R5 and R9.
 
 ## TDD workflow
 
@@ -284,9 +284,10 @@ Not included: hosting, backend, database, accounts, analytics, PWA, mobile apps.
 
 ## How later steps plug in
 
-- **Step 2, suggestions and moderation**: add a backend and an `HttpPlaceRepository`; add use cases (`SuggestPlace`, `ModerateSuggestion`) and an auth port. The backend choice is open and will be decided then.
-- **Step 3, filters and search**: new use cases over the same repository port; the browser's geolocation for "near me".
-- **Step 4, social features**: sharing uses each place's URL (and the Web Share API on phones); favourites and reporting are new use cases behind the auth port.
+- **Step 2, share a place and get there**: no backend. Each place gets a stable slug and its own route per language, prerendered once per place by `shellServerRoutes`, with the place as text, its own head tags, structured data and preview tags (R1, R2, R5, R9); the sitemap picks the pages up as it does today. Sharing uses that URL (the Web Share API on phones, copy the link elsewhere); directions hand off to the navigation app with the place's coordinates; "near me" uses the browser's geolocation, browser-only (`afterNextRender`).
+- **Step 3, suggestions and moderation**: add a backend and an `HttpPlaceRepository`; add use cases (`SuggestPlace`, `ModerateSuggestion`) and an auth port. The backend choice is open and will be decided then.
+- **Step 4, filters and search**: new use cases over the same repository port; places need a category in the data.
+- **Step 5, social features**: favourites and reporting are new use cases behind the auth port.
 
 ### If we ever add mobile apps
 

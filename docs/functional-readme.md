@@ -144,6 +144,8 @@ The project is built in small steps. Each step delivers something people can use
 
 ### Step 1: MVP
 
+Status: built, not online yet.
+
 The tiniest version that proves the idea: a map of Brome-Missisquoi showing a few cool places.
 
 **Included**
@@ -163,7 +165,19 @@ The tiniest version that proves the idea: a map of Brome-Missisquoi showing a fe
 
 **The MVP is a success when** people who see it find at least one place they want to visit.
 
-### Step 2: Let people suggest places
+### Step 2: Share a place and get there
+
+Make each place easy to share and easy to reach. Nothing in this step needs an account, so it works with the founders' handful of places, before suggestions open.
+
+- Each place has its own web address, in French and in English. Opening it shows the map with that place's details open.
+- That page also shows the place's name, description and photo as plain text, so search engines and AI assistants can read it, and a shared link shows a preview in messaging apps.
+- Share a link to a place with friends. On a phone, this opens the phone's usual share menu.
+- Directions to a place in the person's usual navigation app.
+- Show the person's position on the map, to see which places are close by.
+
+**This step is a success when** people send a place to someone else, or ask for directions to it.
+
+### Step 3: Let people suggest places
 
 - Create an account and sign in.
 - Suggest a place: drop a pin, add a name, description and photos.
@@ -171,16 +185,15 @@ The tiniest version that proves the idea: a map of Brome-Missisquoi showing a fe
 - A moderation space where the founders approve or decline suggestions.
 - Ways to encourage people to sign up, for example their name shown on the places they suggest, a "local explorer" badge, or seasonal challenges.
 
-### Step 3: Make the map easier to explore
+### Step 4: Make the map easier to explore
+
+Worth it once the map has enough places to need sorting, which suggestions bring.
 
 - Categories and filters, based on "What kind of places we show".
 - Search by name or keyword.
-- Show the person's position and what is nearby.
-- Directions to a place in the person's usual navigation app.
 
-### Step 4: Social features
+### Step 5: Social features
 
-- Share a link to a place with friends.
 - Save favourite places.
 - Report a place that is wrong, closed or inappropriate.
 - Get notified when a suggestion is approved or declined.
