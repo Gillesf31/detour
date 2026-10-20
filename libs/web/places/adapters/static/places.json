@@ -62,5 +62,139 @@
         "en": "Sunset over Brome Lake through the pines"
       }
     }
+  },
+  {
+    "id": "missisquoi-museum",
+    "coordinates": { "latitude": 45.1211, "longitude": -72.9152 },
+    "name": { "fr": "Musée Missisquoi", "en": "Missisquoi Museum" },
+    "description": {
+      "fr": "Le musée d'histoire de la région, dans l'ancien moulin Cornell au bord de la rivière aux Brochets, à Stanbridge East.",
+      "en": "The region's history museum, in the old Cornell mill on the Pike River, in Stanbridge East."
+    },
+    "photo": {
+      "src": "places/missisquoi-museum.webp",
+      "alt": {
+        "fr": "Le moulin Cornell en brique rouge et sa roue, à côté d'une petite chute sur la rivière",
+        "en": "The red-brick Cornell mill and its wheel, beside a small weir on the river"
+      }
+    }
+  },
+  {
+    "id": "freligh-mill",
+    "coordinates": { "latitude": 45.0549, "longitude": -72.84 },
+    "name": { "fr": "Moulin Freligh", "en": "Freligh Mill" },
+    "description": {
+      "fr": "Un vieux moulin de pierre au-dessus des rapides de la rivière aux Brochets, au cœur du village de Frelighsburg. À admirer depuis le pont.",
+      "en": "An old stone mill above the Pike River rapids, in the heart of Frelighsburg village. Best seen from the bridge."
+    },
+    "photo": {
+      "src": "places/freligh-mill.webp",
+      "alt": {
+        "fr": "Le moulin Freligh en pierre et en bois, au-dessus des rapides",
+        "en": "The stone-and-timber Freligh Mill above the rapids"
+      }
+    }
+  },
+  {
+    "id": "freeport-covered-bridge",
+    "coordinates": { "latitude": 45.2184, "longitude": -72.7672 },
+    "name": { "fr": "Pont couvert Freeport", "en": "Freeport covered bridge" },
+    "description": {
+      "fr": "Un pont couvert rouge en bois, sur une petite route de campagne à Cowansville.",
+      "en": "A red wooden covered bridge on a quiet country road in Cowansville."
+    },
+    "photo": {
+      "src": "places/freeport-covered-bridge.webp",
+      "alt": {
+        "fr": "L'entrée du pont couvert rouge, entre les arbres",
+        "en": "The entrance of the red covered bridge, among the trees"
+      }
+    }
+  },
+  {
+    "id": "balthazar-covered-bridge",
+    "coordinates": { "latitude": 45.2804, "longitude": -72.8353 },
+    "name": {
+      "fr": "Pont couvert Balthazar",
+      "en": "Balthazar covered bridge"
+    },
+    "description": {
+      "fr": "Un long pont couvert rouge de 1932 au-dessus de la rivière Yamaska, à Brigham.",
+      "en": "A long red covered bridge from 1932 over the Yamaska River, in Brigham."
+    },
+    "photo": {
+      "src": "places/balthazar-covered-bridge.webp",
+      "alt": {
+        "fr": "Le pont couvert rouge au-dessus de la rivière et de ses rochers, en automne",
+        "en": "The red covered bridge above the river and its rocks, in autumn"
+      }
+    }
+  },
+  {
+    "id": "round-top",
+    "coordinates": { "latitude": 45.0809, "longitude": -72.5465 },
+    "name": { "fr": "Sommet Rond", "en": "Round Top" },
+    "description": {
+      "fr": "Le plus haut sommet des monts Sutton, à 968 m, au bout d'une belle randonnée en forêt.",
+      "en": "The highest summit of the Sutton Mountains, at 968 m, at the end of a fine forest hike."
+    },
+    "photo": {
+      "src": "places/round-top.webp",
+      "alt": {
+        "fr": "Le Sommet Rond couvert de forêt, vu entre les sapins",
+        "en": "The forested Round Top seen between the firs"
+      }
+    }
+  },
+  {
+    "id": "brome-county-museum",
+    "coordinates": { "latitude": 45.2194, "longitude": -72.5084 },
+    "name": {
+      "fr": "Musée historique du comté de Brome",
+      "en": "Brome County Historical Museum"
+    },
+    "description": {
+      "fr": "Un musée d'histoire locale au cœur de Knowlton, avec un vrai avion de chasse de la Première Guerre mondiale.",
+      "en": "A local history museum in the heart of Knowlton, with a real First World War fighter plane."
+    },
+    "photo": {
+      "src": "places/brome-county-museum.webp",
+      "alt": {
+        "fr": "Un biplan Fokker de la Première Guerre mondiale exposé au musée",
+        "en": "A First World War Fokker biplane on display in the museum"
+      }
+    }
+  },
+  {
+    "id": "lac-bromont-beach",
+    "coordinates": { "latitude": 45.2698, "longitude": -72.6713 },
+    "name": { "fr": "Plage du lac Bromont", "en": "Lac Bromont beach" },
+    "description": {
+      "fr": "Une plage municipale sur un petit lac entouré de collines, à Bromont.",
+      "en": "A town beach on a small lake ringed by hills, in Bromont."
+    },
+    "photo": {
+      "src": "places/lac-bromont-beach.webp",
+      "alt": {
+        "fr": "Le lac Bromont vu du ciel, entouré de collines aux couleurs de l'automne",
+        "en": "Lac Bromont from above, ringed by hills in autumn colours"
+      }
+    }
+  },
+  {
+    "id": "missisquoi-valley",
+    "coordinates": { "latitude": 45.0428, "longitude": -72.5411 },
+    "name": { "fr": "Vallée de la Missisquoi", "en": "Missisquoi Valley" },
+    "description": {
+      "fr": "Une route de campagne tranquille le long de la rivière Missisquoi, à Glen Sutton. Superbe à vélo.",
+      "en": "A quiet country road along the Missisquoi River, in Glen Sutton. Lovely by bike."
+    },
+    "photo": {
+      "src": "places/missisquoi-valley.webp",
+      "alt": {
+        "fr": "Champs et forêts au pied du mont Burnt, vus depuis la route",
+        "en": "Fields and woods below Mont Burnt, seen from the road"
+      }
+    }
   }
 ]

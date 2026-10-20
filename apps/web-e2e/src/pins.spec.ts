@@ -7,6 +7,14 @@ const curatedPlaces = [
   "L'Orpailleur vineyard",
   'Davignon Park',
   'Douglass Beach',
+  'Missisquoi Museum',
+  'Freligh Mill',
+  'Freeport covered bridge',
+  'Balthazar covered bridge',
+  'Round Top',
+  'Brome County Historical Museum',
+  'Lac Bromont beach',
+  'Missisquoi Valley',
 ];
 
 test('map shows one pin per curated place', async ({ page }) => {
