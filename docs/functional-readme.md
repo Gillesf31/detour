@@ -154,7 +154,7 @@ The website is available in French and English, as the region is home to both co
 
 - Each language has its own web address, so a link sent to a friend opens in the language it was shared in.
 - The first visit opens in the language of the visitor's phone or computer. If that is neither French nor English, the website opens in French.
-- A link at the top of every page switches to the other language straight away. The map stays where it is, and an open place stays open, now in the other language.
+- A link at the top of every page switches to the other language straight away. The map stays where it is, and on a computer an open place stays open, now in the other language. On a phone the place covers the link, so visitors close it first.
 - Everything switches: titles, buttons, map controls, and each place's name, description and photo caption.
 - Search engines and AI assistants find both versions and know they are the same page in two languages.
 
@@ -173,7 +173,7 @@ The tiniest version that proves the idea: a map of Brome-Missisquoi showing a fe
 - A website that works on phones and computers.
 - A map of Brome-Missisquoi, drawn in the site's colours, with the relief of the hills.
 - A handful of places chosen by the project founders, shown as pins.
-- Tapping or clicking a pin shows the place's name, a short description and a photo.
+- Tapping or clicking a pin shows the place's name, a short description and a photo. On a phone the place fills the whole screen, and a close button next to its name brings the map back, with the place's pin in the middle.
 - Places too close together to tap separately show as one group (see "When pins are close together").
 - In French and English.
 

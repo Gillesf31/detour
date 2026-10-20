@@ -22,7 +22,7 @@ export interface PlaceCardView {
 let nextId = 0;
 
 /**
- * Bottom sheet on phones. From `md:` up, a popup with a pointer, which the
+ * Full screen on phones. From `md:` up, a popup with a pointer, which the
  * map hosts just above the selected pin.
  */
 @Component({
@@ -32,14 +32,18 @@ let nextId = 0;
     #dialog
     role="dialog"
     [attr.aria-labelledby]="headingId"
-    class="fixed inset-x-0 bottom-0 z-10 max-h-1/2 overflow-y-auto rounded-t-md bg-surface-raised font-sans shadow-lg md:relative md:inset-auto md:w-80 md:max-h-none md:overflow-visible md:rounded-md"
+    class="fixed inset-0 z-10 overflow-y-auto bg-surface-raised font-sans md:relative md:inset-auto md:w-80 md:overflow-visible md:rounded-md md:shadow-lg"
   >
     <img
       [src]="place().photo.src"
       [alt]="place().photo.alt"
-      class="aspect-video w-full! rounded-t-md bg-primary-soft object-cover"
+      class="aspect-video w-full! bg-primary-soft object-cover md:rounded-t-md"
     />
-    <div class="flex items-start gap-2 p-4 pb-0">
+    <!-- Stays at the top while a long description scrolls, so the close
+      button is always in reach. -->
+    <div
+      class="sticky top-0 flex items-start gap-2 bg-surface-raised p-4 pb-0 md:static"
+    >
       <h2 [id]="headingId" class="flex-1 pt-2 text-title text-ink">
         {{ place().name }}
       </h2>

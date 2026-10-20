@@ -36,7 +36,7 @@ test.describe('on a phone', () => {
   test.skip(({ isMobile }) => !isMobile, 'Phone layout only');
 
   for (const name of places) {
-    test(`the card for ${name} is a sheet with its pin centred above`, async ({
+    test(`the card for ${name} fills the screen, its pin centred on the map behind`, async ({
       page,
     }) => {
       await openPlace(page, name);
@@ -46,30 +46,58 @@ test.describe('on a phone', () => {
       const viewport = page.viewportSize() as { width: number; height: number };
       await expect
         .poll(async () => {
-          const [sheet, mapBox, pinBox] = await Promise.all([
+          const [cardBox, mapBox, pinBox] = await Promise.all([
             box(card),
             box(map(page)),
             box(pin(page, name)),
           ]);
-          const pinX = pinBox.x + pinBox.width / 2;
-          const pinY = pinBox.y + pinBox.height / 2;
           return {
-            sheetAtBottom:
-              Math.round(sheet.y + sheet.height) === viewport.height,
-            sheetFullWidth: Math.round(sheet.width) === viewport.width,
-            pinCentredAcross: Math.abs(pinX - viewport.width / 2) <= 1,
-            pinCentredAboveSheet:
-              Math.abs(pinY - (mapBox.y + sheet.y) / 2) <= 1,
+            fullScreen:
+              Math.round(cardBox.x) === 0 &&
+              Math.round(cardBox.y) === 0 &&
+              Math.round(cardBox.width) === viewport.width &&
+              Math.round(cardBox.height) === viewport.height,
+            pinCentredAcross:
+              Math.abs(
+                pinBox.x + pinBox.width / 2 - (mapBox.x + mapBox.width / 2),
+              ) <= 1,
+            pinCentredDown:
+              Math.abs(
+                pinBox.y + pinBox.height / 2 - (mapBox.y + mapBox.height / 2),
+              ) <= 1,
           };
         })
         .toEqual({
-          sheetAtBottom: true,
-          sheetFullWidth: true,
+          fullScreen: true,
           pinCentredAcross: true,
-          pinCentredAboveSheet: true,
+          pinCentredDown: true,
         });
     });
   }
+
+  test.describe('with the browser bars showing', () => {
+    // An iPhone 15 in Safari: the bars leave about 660 px of page.
+    test.use({ viewport: { width: 393, height: 660 } });
+
+    for (const name of places) {
+      test(`the card for ${name} shows its photo, whole name, description and close button`, async ({
+        page,
+      }) => {
+        await openPlace(page, name);
+        const card = page.getByRole('dialog', { name });
+        await expect(card).toBeVisible();
+
+        for (const part of [
+          card.getByRole('img'),
+          card.getByRole('heading', { name }),
+          card.getByRole('paragraph'),
+          card.getByRole('button', { name: 'Close' }),
+        ]) {
+          await expect(part).toBeInViewport({ ratio: 1 });
+        }
+      });
+    }
+  });
 });
 
 test.describe('on a computer', () => {

@@ -195,7 +195,7 @@ const MAP_BUTTON =
       class="absolute right-0 bottom-0 rounded-tl-md bg-surface-raised/80 px-2 text-caption text-ink-muted *:underline"
       [innerHTML]="'map.attribution' | transloco"
     ></p>
-    <!-- Details of the selected place: a bottom sheet on phones, moved into a
+    <!-- Details of the selected place: over the page on phones, moved into a
       popup over the pin on wide screens. Leaflet turns pointer events and
       text selection off in its marker pane, so turn them back on. -->
     <div
@@ -366,7 +366,8 @@ export class PlacesMap {
         host.append(this.details().nativeElement);
       }
     });
-    // Phones: the picked pin goes to the middle of the map above the sheet.
+    // Phones: the picked pin goes to the middle of the map left uncovered by
+    // the card, or of the whole map behind a card filling the screen.
     effect(() => {
       const leafletMap = this.leafletMap();
       const sheet = this.cardArea();

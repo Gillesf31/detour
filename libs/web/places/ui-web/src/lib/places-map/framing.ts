@@ -2,7 +2,8 @@ import type { ScreenArea } from '../screen-area';
 
 /**
  * The part of the map left uncovered by something over it, such as a bottom
- * sheet: the free strip beside the obstacle with the most room.
+ * sheet: the free strip beside the obstacle with the most room. The whole
+ * map when the obstacle covers it all, such as a card filling the screen.
  */
 export function freeArea(map: ScreenArea, obstacle: ScreenArea): ScreenArea {
   const overlaps =
@@ -20,9 +21,10 @@ export function freeArea(map: ScreenArea, obstacle: ScreenArea): ScreenArea {
   ];
   const room = ({ top, right, bottom, left }: ScreenArea) =>
     Math.max(0, right - left) * Math.max(0, bottom - top);
-  return strips.reduce((best, strip) =>
+  const best = strips.reduce((best, strip) =>
     room(strip) > room(best) ? strip : best,
   );
+  return room(best) > 0 ? best : map;
 }
 
 /**

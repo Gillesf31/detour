@@ -31,6 +31,12 @@ describe('freeArea', () => {
     ).toEqual({ top: 0, right: 1280, bottom: 720, left: 400 });
   });
 
+  it('is the whole map when something covers all of it', () => {
+    expect(freeArea(map, { top: 0, right: 400, bottom: 900, left: 0 })).toEqual(
+      map,
+    );
+  });
+
   it('is the part below a banner on top', () => {
     expect(
       freeArea(map, { top: 100, right: 400, bottom: 300, left: 0 }),

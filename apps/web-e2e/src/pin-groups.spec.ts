@@ -89,7 +89,12 @@ test('zooming back out brings close places together again', async ({
   );
 });
 
-test('the open place keeps its own pin when zooming out', async ({ page }) => {
+test('the open place keeps its own pin when zooming out', async ({
+  page,
+  isMobile,
+}) => {
+  // eslint-disable-next-line playwright/no-skipped-test -- one layout's journey
+  test.skip(isMobile, 'On a phone the card covers the page until closed');
   await openPlace(page, 'Douglass Beach');
   await expect(
     page.getByRole('dialog', { name: 'Douglass Beach' }),
