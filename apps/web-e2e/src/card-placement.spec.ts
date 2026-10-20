@@ -1,5 +1,6 @@
-import { test, expect, type Locator, type Page } from '@playwright/test';
+import { test, expect, type Locator } from '@playwright/test';
 import { recordMapTiles } from './support/map-tiles';
+import { mapOf, openPlace, pinOf } from './support/places';
 
 const places = [
   'Mont Pinacle lookout',
@@ -16,13 +17,8 @@ const places = [
   'Missisquoi Valley',
 ];
 
-function map(page: Page) {
-  return page.getByRole('region', { name: 'Map of Brome-Missisquoi' });
-}
-
-function pin(page: Page, name: string) {
-  return map(page).getByRole('button', { name, exact: true });
-}
+const map = mapOf;
+const pin = pinOf;
 
 async function box(locator: Locator) {
   const found = await locator.boundingBox();
@@ -43,7 +39,7 @@ test.describe('on a phone', () => {
     test(`the card for ${name} is a sheet with its pin centred above`, async ({
       page,
     }) => {
-      await pin(page, name).click();
+      await openPlace(page, name);
       const card = page.getByRole('dialog', { name });
       await expect(card).toBeVisible();
 
@@ -82,7 +78,7 @@ test.describe('on a computer', () => {
 
   for (const name of places) {
     test(`the card for ${name} opens just above its pin`, async ({ page }) => {
-      await pin(page, name).click();
+      await openPlace(page, name);
       const card = page.getByRole('dialog', { name });
       await expect(card).toBeVisible();
 
@@ -116,7 +112,7 @@ test.describe('on a computer', () => {
   }
 
   test('the card follows its pin when the map moves', async ({ page }) => {
-    await pin(page, 'Davignon Park').click();
+    await openPlace(page, 'Davignon Park');
     const card = page.getByRole('dialog', { name: 'Davignon Park' });
     await expect(card).toBeVisible();
     const before = await box(card);

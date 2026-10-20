@@ -84,7 +84,8 @@ So the website stays a normal Angular app, and ng-native would only ever be used
                    │   PlaceRepository (port)      │
                    ├──────────────────────────────┤
                    │ domain: Place, Coordinates,   │
-                   │   LocalizedText, Photo        │
+                   │   LocalizedText, Photo,       │
+                   │   groupPins (pin groups)      │
                    └──────────────────────────────┘
 ```
 
@@ -95,6 +96,15 @@ So the website stays a normal Angular app, and ng-native would only ever be used
 - **Driving adapters**: the Angular web UI (and an ng-native UI if mobile apps are ever added). They call use cases and never touch adapters directly.
 - **Wiring**: the shell binds ports to adapters in its `shell.config.ts`, with the Angular `InjectionToken`s of the scope's `data-access` lib (`PLACE_REPOSITORY` → `StaticPlaceRepository`). Feature components provide the use cases they call, built from those tokens. Swapping the JSON file for an API in step 3 is one provider change.
 - **The map is UI, not domain.** Leaflet and MapLibre stay in the UI layer and receive plain view models (id, coordinates, title).
+
+### Grouping close pins
+
+The rule in "When pins are close together" (functional README) is domain code, `pin-groups.ts` in `places/domain`. It works on plain numbers, so it knows nothing about Leaflet or the projection:
+
+- **`groupPins(pins, tapArea, standalone)`** takes each pin's position on screen in pixels and the side of its square tap area (44 px). Two pins are too close when their tap areas touch or overlap, that is when they are at most `tapArea` apart both across and down. It merges the closest pair first, puts the merged group at the average position of its pins, and repeats until no two groups are too close, so a group never lands on another pin. The `standalone` pin (the open place) never joins a group. It runs in O(n³), which is fine for hundreds of places; if the map ever holds thousands, index pins in a grid of `tapArea` cells first.
+- **`zoomStepsToSeparate(pins, tapArea)`** says how many zoom steps (each one doubles distances on screen) the pins of a group need to stop being too close, or `Infinity` when they share a spot.
+
+`PlacesMap` (`places/ui-web`) feeds them Leaflet's pixel positions at the current zoom (`map.project`, which does not change when the map pans), so it regroups on `zoomend` and when the pins or the selection change, not while panning. A place keeps the same marker while it stays on its own, so focus is not lost; groups are redrawn. Tapping a group zooms in by `zoomStepsToSeparate`, capped by Leaflet's `getBoundsZoom` so all its places stay on the map (those still too close then form a smaller group) and by the closest zoom (`maxZoom`, 18). It opens the list of its places instead when `groupPins` would still make them one group at the closest zoom.
 
 ## Thin apps: app, shell, features
 
@@ -119,7 +129,7 @@ libs/
     places/
       feature-map/           map page: pins and place card            scope:places  type:feature
       data-access/           port tokens (PLACE_REPOSITORY)           scope:places  type:data-access
-      domain/                Place, Coordinates, LocalizedText, Photo scope:places  type:domain
+      domain/                Place, Coordinates, LocalizedText, Photo, pin groups scope:places  type:domain
       application/           use cases + ports                        scope:places  type:application
       adapters/static/       StaticPlaceRepository + places.json      scope:places  type:adapter
       adapters/testing/      InMemoryPlaceRepository, test fixtures   scope:places  type:testing

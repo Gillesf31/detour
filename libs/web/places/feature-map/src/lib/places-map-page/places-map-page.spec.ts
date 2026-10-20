@@ -12,6 +12,13 @@ import { tileLayer } from 'leaflet';
 import { PlacesMapPage } from './places-map-page';
 
 describe('PlacesMapPage', () => {
+  // Room for the region, so pins far apart stand on their own, not grouped.
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
   async function render(language: Language = 'en') {
     await TestBed.configureTestingModule({
       imports: [PlacesMapPage],

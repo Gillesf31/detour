@@ -1,9 +1,9 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import { recordMapTiles } from './support/map-tiles';
+import { openPlace } from './support/places';
 
 const english = {
   title: 'Discover Places in Brome-Missisquoi',
-  map: 'Map of Brome-Missisquoi',
   place: 'Davignon Park',
   close: 'Close',
   switch: 'Français',
@@ -11,17 +11,10 @@ const english = {
 
 const french = {
   title: 'Lieux à découvrir à Brome-Missisquoi',
-  map: 'Carte de Brome-Missisquoi',
   place: 'Parc Davignon',
   close: 'Fermer',
   switch: 'English',
 };
-
-function pin(page: Page, map: string, name: string) {
-  return page
-    .getByRole('region', { name: map })
-    .getByRole('button', { name, exact: true });
-}
 
 test.beforeEach(async ({ page }) => {
   await recordMapTiles(page);
@@ -42,7 +35,7 @@ for (const [language, text] of [
       text.title,
     );
 
-    await pin(page, text.map, text.place).click();
+    await openPlace(page, text.place);
 
     const card = page.getByRole('dialog', { name: text.place });
     await expect(card).toBeVisible();
@@ -54,7 +47,7 @@ test('the switch shows the page in the other language, card included', async ({
   page,
 }) => {
   await page.goto('/en');
-  await pin(page, english.map, english.place).click();
+  await openPlace(page, english.place);
 
   await page.getByRole('link', { name: english.switch }).click();
 

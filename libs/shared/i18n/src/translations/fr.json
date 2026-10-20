@@ -8,7 +8,12 @@
     "label": "Carte de Brome-Missisquoi",
     "zoomIn": "Zoom avant",
     "zoomOut": "Zoom arrière",
-    "attribution": "&copy; les contributeurs d’<a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> · <a href=\"https://openfreemap.org\">OpenFreeMap</a> · <a href=\"https://github.com/tilezen/joerd/blob/master/docs/attribution.md\">Terrain Tiles</a>"
+    "attribution": "&copy; les contributeurs d’<a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> · <a href=\"https://openfreemap.org\">OpenFreeMap</a> · <a href=\"https://github.com/tilezen/joerd/blob/master/docs/attribution.md\">Terrain Tiles</a>",
+    "group": "{{count}} lieux : {{names}}",
+    "stack": {
+      "title": "{{count}} lieux à cet endroit",
+      "close": "Fermer la liste"
+    }
   },
   "placeCard": {
     "close": "Fermer"

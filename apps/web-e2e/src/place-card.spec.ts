@@ -1,15 +1,12 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import { recordMapTiles } from './support/map-tiles';
+import { groupOf, openPlace, pinOf } from './support/places';
 
 // Design system colours, see docs/design-system.md.
 const primary = 'rgb(31, 77, 54)';
 const accent = 'rgb(184, 86, 43)';
 
-function pin(page: Page, name: string) {
-  return page
-    .getByRole('region', { name: 'Map of Brome-Missisquoi' })
-    .getByRole('button', { name, exact: true });
-}
+const pin = pinOf;
 
 test.beforeEach(async ({ page }) => {
   await recordMapTiles(page);
@@ -19,7 +16,7 @@ test.beforeEach(async ({ page }) => {
 test('tapping a pin shows the place name, description and photo', async ({
   page,
 }) => {
-  await pin(page, 'Mont Pinacle lookout').click();
+  await openPlace(page, 'Mont Pinacle lookout');
 
   const card = page.getByRole('dialog', { name: 'Mont Pinacle lookout' });
   await expect(card).toBeVisible();
@@ -40,17 +37,18 @@ test('tapping a pin shows the place name, description and photo', async ({
 });
 
 test('the selected pin turns accent', async ({ page }) => {
-  await expect(pin(page, 'Davignon Park')).toHaveCSS('color', primary);
-
-  await pin(page, 'Davignon Park').click();
+  await openPlace(page, 'Davignon Park');
 
   await expect(pin(page, 'Davignon Park')).toHaveCSS('color', accent);
-  await expect(pin(page, 'Douglass Beach')).toHaveCSS('color', primary);
+  await expect(pin(page, 'Freeport covered bridge')).toHaveCSS(
+    'color',
+    primary,
+  );
 });
 
 test('tapping another pin shows that place instead', async ({ page }) => {
-  await pin(page, 'Davignon Park').click();
-  await pin(page, 'Douglass Beach').click();
+  await openPlace(page, 'Davignon Park');
+  await openPlace(page, 'Douglass Beach');
 
   await expect(
     page.getByRole('dialog', { name: 'Douglass Beach' }),
@@ -61,7 +59,7 @@ test('tapping another pin shows that place instead', async ({ page }) => {
 });
 
 test('the place card can be closed', async ({ page }) => {
-  await pin(page, 'Douglass Beach').click();
+  await openPlace(page, 'Douglass Beach');
   const card = page.getByRole('dialog', { name: 'Douglass Beach' });
 
   await card.getByRole('button', { name: 'Close' }).click();
@@ -70,12 +68,16 @@ test('the place card can be closed', async ({ page }) => {
   await expect(pin(page, 'Douglass Beach')).toHaveCSS('color', primary);
 });
 
-test('keyboard users open a place with Enter', async ({ page }) => {
-  await pin(page, "L'Orpailleur vineyard").focus();
+test('keyboard users open a group, then a place, with Enter', async ({
+  page,
+}) => {
+  await groupOf(page, 'Douglass Beach').focus();
+  await page.keyboard.press('Enter');
+  await pin(page, 'Douglass Beach').focus();
   await page.keyboard.press('Enter');
 
   await expect(
-    page.getByRole('dialog', { name: "L'Orpailleur vineyard" }),
+    page.getByRole('dialog', { name: 'Douglass Beach' }),
   ).toBeVisible();
 });
 
@@ -86,7 +88,7 @@ for (const name of [
   'Douglass Beach',
 ]) {
   test(`the card never hides the pin of ${name}`, async ({ page }) => {
-    await pin(page, name).click();
+    await openPlace(page, name);
     const card = page.getByRole('dialog', { name });
     await expect(card).toBeVisible();
 

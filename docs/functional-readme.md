@@ -43,9 +43,20 @@ We will consider phone apps later only if people's use shows we need them, for e
 - See the region's woods, lakes, roads and the shape of its hills, drawn in the site's own calm colours so the places stand out.
 - Zoom in and out with the round buttons in the corner, or by pinching or scrolling.
 - See every approved place as a pin, and tap or click a pin to open its details.
+- See places that are close together as one group, so no pin hides behind another (see "When pins are close together").
 - Filter places by category (see "What kind of places we show").
 - Search places by name or keyword.
 - Show their own position on the map to find what is nearby.
+
+#### When pins are close together
+
+Every pin comes with an area around it that is easy to tap with a finger. When two places are so close on the screen that these areas would touch or overlap, one pin would hide the other, so the map shows them together instead:
+
+- **One group instead of several pins.** Places that are too close show as a single round marker with the number of places in it, for example "2". Screen readers announce the number and the names of the places.
+- **It depends on the zoom.** The map checks again every time it zooms. Zooming in splits a group as soon as its places have room for their own pins; zooming out brings close places back together.
+- **Tapping a group** zooms in just enough for its places to show as separate pins, while keeping them all on the screen. On a small screen, places that are still too close at that zoom stay together in a smaller group, to tap again.
+- **Places at the very same spot.** If the places of a group would still cover each other at the closest zoom, for example two places in the same building, tapping the group shows a short list of its places instead. Picking one opens its details.
+- **The open place keeps its own pin.** While a place's details are open, its pin never joins a group, even when zooming out, so the details stay next to it. The other places group around it as usual.
 
 ### See a place
 
@@ -156,6 +167,7 @@ The tiniest version that proves the idea: a map of Brome-Missisquoi showing a fe
 - A map of Brome-Missisquoi, drawn in the site's colours, with the relief of the hills.
 - A handful of places chosen by the project founders, shown as pins.
 - Tapping or clicking a pin shows the place's name, a short description and a photo.
+- Places too close together to tap separately show as one group (see "When pins are close together").
 - In French and English.
 
 **Not in the MVP**

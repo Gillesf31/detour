@@ -51,6 +51,10 @@ describe('PlacesMap', () => {
     title: 'Douglass Beach',
   };
 
+  // Room for the region at zoom 10, where pins of different towns stand apart.
+  beforeEach(() => sizeMapTo(800, 600));
+  afterEach(() => vi.restoreAllMocks());
+
   async function render(pins: PlacePin[] = [], language: Language = 'en') {
     await TestBed.configureTestingModule({
       imports: [PlacesMap],
@@ -136,9 +140,6 @@ describe('PlacesMap', () => {
   });
 
   describe('zoom buttons', () => {
-    beforeEach(() => sizeMapTo(800, 600));
-    afterEach(() => vi.restoreAllMocks());
-
     it('show the region in more detail', async () => {
       const fixture = await render();
       const element = fixture.nativeElement as HTMLElement;
@@ -323,6 +324,296 @@ describe('PlacesMap', () => {
       expect(pinNamed(element, 'Douglass Beach')).toBe(pin);
       expect(pin.classList).toContain('text-primary');
       expect(pin.classList).not.toContain('text-accent');
+    });
+  });
+
+  describe('grouping pins that are too close', () => {
+    // A few hundred metres apart in Knowlton: 11 px apart at the region zoom.
+    const museum: PlacePin = {
+      id: 'museum',
+      latitude: 45.2194,
+      longitude: -72.5084,
+      title: 'Brome County Historical Museum',
+    };
+
+    function groups(element: HTMLElement): HTMLElement[] {
+      return [
+        ...element.querySelectorAll<HTMLElement>(
+          '.leaflet-marker-pane [role="button"][aria-label]',
+        ),
+      ];
+    }
+
+    function groupNamed(element: HTMLElement, name: string): HTMLElement {
+      const group = groups(element).find(
+        (candidate) => candidate.getAttribute('aria-label') === name,
+      );
+      if (!group) throw new Error(`No group named ${name}`);
+      return group;
+    }
+
+    function stackList(element: HTMLElement): HTMLElement | null {
+      return element.querySelector('[role="dialog"][aria-labelledby]');
+    }
+
+    const knowltonGroup =
+      '2 places: Douglass Beach, Brome County Historical Museum';
+
+    it('shows them as one group with their count instead of their pins', async () => {
+      const element = (await render([lookout, beach, museum]))
+        .nativeElement as HTMLElement;
+
+      const group = groupNamed(element, knowltonGroup);
+      expect(group.textContent?.trim()).toBe('2');
+      expect(group.tabIndex).toBe(0);
+      expect(pinNames(element)).toEqual(['Mont Pinacle lookout', '2']);
+    });
+
+    it('draws a group as a round badge in the primary colour', async () => {
+      const element = (await render([beach, museum]))
+        .nativeElement as HTMLElement;
+
+      const badge = groupNamed(element, knowltonGroup)
+        .firstElementChild as HTMLElement;
+      expect(badge.classList).toContain('rounded-full');
+      expect(badge.classList).toContain('bg-primary');
+      expect(badge.classList).toContain('text-on-primary');
+    });
+
+    it('names a group in the language of the page', async () => {
+      const element = (await render([beach, museum], 'fr'))
+        .nativeElement as HTMLElement;
+
+      groupNamed(
+        element,
+        '2 lieux : Douglass Beach, Brome County Historical Museum',
+      );
+    });
+
+    it('zooms in just enough for its places to get their own pins when a group is clicked', async () => {
+      const fixture = await render([beach, museum]);
+      const element = fixture.nativeElement as HTMLElement;
+      const before = Math.max(...tileZooms(element));
+
+      groupNamed(element, knowltonGroup).click();
+      await fixture.whenStable();
+
+      expect(tileZooms(element)).toContain(before + 2);
+      expect(tileZooms(element)).not.toContain(before + 3);
+      expect(pinNames(element)).toEqual([
+        'Douglass Beach',
+        'Brome County Historical Museum',
+      ]);
+    });
+
+    it('never zooms in so far that places of the group leave the map', async () => {
+      // Cowansville on a phone: Davignon Park and Freeport covered bridge need
+      // three zoom steps to part, Balthazar and Lac Bromont fit only two.
+      sizeMapTo(412, 780);
+      const town = [
+        {
+          id: 'davignon',
+          latitude: 45.2075,
+          longitude: -72.7385,
+          title: 'Davignon Park',
+        },
+        {
+          id: 'freeport',
+          latitude: 45.2184,
+          longitude: -72.7672,
+          title: 'Freeport covered bridge',
+        },
+        {
+          id: 'balthazar',
+          latitude: 45.2804,
+          longitude: -72.8353,
+          title: 'Balthazar covered bridge',
+        },
+        {
+          id: 'bromont',
+          latitude: 45.2698,
+          longitude: -72.6713,
+          title: 'Lac Bromont beach',
+        },
+      ];
+      const fixture = await render(town);
+      const element = fixture.nativeElement as HTMLElement;
+      const before = Math.max(...tileZooms(element));
+
+      groupNamed(
+        element,
+        '4 places: Davignon Park, Freeport covered bridge, Balthazar covered bridge, Lac Bromont beach',
+      ).click();
+      await fixture.whenStable();
+
+      expect(Math.max(...tileZooms(element))).toBe(before + 2);
+      expect(pinNames(element)).toEqual([
+        '2',
+        'Balthazar covered bridge',
+        'Lac Bromont beach',
+      ]);
+      groupNamed(element, '2 places: Davignon Park, Freeport covered bridge');
+    });
+
+    it.each(['Enter', ' '])(
+      'opens a group when %j is pressed on it',
+      async (key) => {
+        const fixture = await render([beach, museum]);
+        const element = fixture.nativeElement as HTMLElement;
+
+        groupNamed(element, knowltonGroup).dispatchEvent(
+          new KeyboardEvent('keydown', { key, bubbles: true }),
+        );
+        await fixture.whenStable();
+
+        expect(pinNames(element)).toEqual([
+          'Douglass Beach',
+          'Brome County Historical Museum',
+        ]);
+      },
+    );
+
+    it('moves focus to the first place of a group opened with the keyboard', async () => {
+      const fixture = await render([beach, museum]);
+      const element = fixture.nativeElement as HTMLElement;
+      document.body.append(element);
+
+      groupNamed(element, knowltonGroup).dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+      );
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(pinNamed(element, 'Douglass Beach'));
+      element.remove();
+    });
+
+    it('brings the places back together when zooming out', async () => {
+      const fixture = await render([beach, museum]);
+      const element = fixture.nativeElement as HTMLElement;
+      groupNamed(element, knowltonGroup).click();
+      await fixture.whenStable();
+
+      zoomButton(element, 'Zoom out').click();
+      zoomButton(element, 'Zoom out').click();
+      await fixture.whenStable();
+
+      groupNamed(element, knowltonGroup);
+    });
+
+    it('keeps the selected place on its own pin', async () => {
+      const fixture = await render([beach, museum]);
+      const element = fixture.nativeElement as HTMLElement;
+
+      fixture.componentRef.setInput('selectedId', 'beach');
+      await fixture.whenStable();
+
+      expect(groups(element)).toEqual([]);
+      expect(pinNamed(element, 'Douglass Beach').classList).toContain(
+        'text-accent',
+      );
+      pinNamed(element, 'Brome County Historical Museum');
+    });
+
+    it('regroups the place once it is no longer selected', async () => {
+      const fixture = await render([beach, museum]);
+      fixture.componentRef.setInput('selectedId', 'beach');
+      await fixture.whenStable();
+
+      fixture.componentRef.setInput('selectedId', null);
+      await fixture.whenStable();
+
+      groupNamed(fixture.nativeElement, knowltonGroup);
+    });
+
+    describe('places that share a spot', () => {
+      // Two places in one building: no zoom can pull them apart.
+      const shop: PlacePin = { ...beach, id: 'shop', title: 'Village shop' };
+      const shared = '2 places: Douglass Beach, Village shop';
+
+      it('lists them when their group is clicked, without zooming', async () => {
+        const fixture = await render([beach, shop]);
+        const element = fixture.nativeElement as HTMLElement;
+        const before = tileZooms(element);
+
+        groupNamed(element, shared).click();
+        await fixture.whenStable();
+
+        const list = stackList(element);
+        expect(list?.textContent).toContain('2 places at this spot');
+        expect(
+          [...(list?.querySelectorAll('li button') ?? [])].map((button) =>
+            button.textContent?.trim(),
+          ),
+        ).toEqual(['Douglass Beach', 'Village shop']);
+        expect(tileZooms(element)).toEqual(before);
+      });
+
+      it('also lists places still too close at the closest zoom', async () => {
+        const nextDoor: PlacePin = {
+          ...shop,
+          longitude: beach.longitude + 0.000001,
+        };
+        const fixture = await render([beach, nextDoor]);
+        const element = fixture.nativeElement as HTMLElement;
+
+        groupNamed(element, shared).click();
+        await fixture.whenStable();
+
+        expect(stackList(element)).not.toBeNull();
+      });
+
+      it('tells which place was picked from the list, and closes it', async () => {
+        const fixture = await render([beach, shop]);
+        const element = fixture.nativeElement as HTMLElement;
+        const picked: string[] = [];
+        fixture.componentInstance.pinSelected.subscribe((id) =>
+          picked.push(id),
+        );
+        groupNamed(element, shared).click();
+        await fixture.whenStable();
+
+        [
+          ...(stackList(element)?.querySelectorAll<HTMLElement>('li button') ??
+            []),
+        ]
+          .find((button) => button.textContent?.trim() === 'Village shop')
+          ?.click();
+        await fixture.whenStable();
+
+        expect(picked).toEqual(['shop']);
+        expect(stackList(element)).toBeNull();
+      });
+
+      it('closes the list with its close button', async () => {
+        const fixture = await render([beach, shop]);
+        const element = fixture.nativeElement as HTMLElement;
+        groupNamed(element, shared).click();
+        await fixture.whenStable();
+
+        stackList(element)
+          ?.querySelector<HTMLElement>('button[aria-label="Close the list"]')
+          ?.click();
+        await fixture.whenStable();
+
+        expect(stackList(element)).toBeNull();
+      });
+
+      it('speaks the language of the page', async () => {
+        const fixture = await render([beach, shop], 'fr');
+        const element = fixture.nativeElement as HTMLElement;
+
+        groupNamed(element, '2 lieux : Douglass Beach, Village shop').click();
+        await fixture.whenStable();
+
+        expect(stackList(element)?.textContent).toContain(
+          '2 lieux à cet endroit',
+        );
+        expect(
+          stackList(element)?.querySelector(
+            'button[aria-label="Fermer la liste"]',
+          ),
+        ).not.toBeNull();
+      });
     });
   });
 

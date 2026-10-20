@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { recordMapTiles } from './support/map-tiles';
+import { groupOf, pinOf } from './support/places';
 
 // The places curated by the founders, in libs/web/places/adapters/static.
 const curatedPlaces = [
@@ -17,15 +18,16 @@ const curatedPlaces = [
   'Missisquoi Valley',
 ];
 
-test('map shows one pin per curated place', async ({ page }) => {
+test('map shows every curated place, as a pin or in a group', async ({
+  page,
+}) => {
   await recordMapTiles(page);
 
   await page.goto('/en');
 
-  const map = page.getByRole('region', { name: 'Map of Brome-Missisquoi' });
   for (const name of curatedPlaces) {
-    const pin = map.getByRole('button', { name, exact: true });
-    await expect(pin, `${name} has a pin`).toHaveCount(1);
-    await expect(pin).toBeInViewport();
+    const marker = pinOf(page, name).or(groupOf(page, name));
+    await expect(marker, `${name} has a pin or a group`).toHaveCount(1);
+    await expect(marker).toBeInViewport();
   }
 });
