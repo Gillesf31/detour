@@ -1,4 +1,4 @@
-import { test, expect, type Locator } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { recordMapTiles } from './support/map-tiles';
 import { mapOf, openPlace, pinOf } from './support/places';
 
@@ -19,6 +19,8 @@ const places = [
 
 const map = mapOf;
 const pin = pinOf;
+/** The pin as drawn, inside its larger tap area. */
+const pinGlyph = (page: Page, name: string) => pin(page, name).locator('svg');
 
 async function box(locator: Locator) {
   const found = await locator.boundingBox();
@@ -142,7 +144,7 @@ test.describe('on a computer', () => {
         .poll(async () => {
           const [cardBox, pinBox, mapBox, headerBox] = await Promise.all([
             box(card),
-            box(pin(page, name)),
+            box(pinGlyph(page, name)),
             box(map(page)),
             box(page.getByRole('banner')),
           ]);
@@ -188,7 +190,7 @@ test.describe('on a computer', () => {
       .poll(async () => {
         const [after, pinBox] = await Promise.all([
           box(card),
-          box(pin(page, 'Davignon Park')),
+          box(pinGlyph(page, 'Davignon Park')),
         ]);
         return {
           moved: after.x - before.x > 100,

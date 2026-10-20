@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* In a layer, so Tailwind utilities on Leaflet's elements win over its rules. */
+@import 'leaflet/dist/leaflet.css' layer(components);
 
 /* BM Map design system tokens, see docs/design-system.md. */
 @theme {

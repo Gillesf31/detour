@@ -36,8 +36,8 @@ let nextId = 0;
  * Eases in when shown and out when closed: it rises a little into place,
  * from its pin on computers. Still for visitors who ask for less motion.
  *
- * Full screen on phones. From `md:` up, a popup with a pointer, which the
- * map hosts just above the selected pin.
+ * Full screen on phones. From `md:` up, a popup, which the map hosts just
+ * above the selected pin.
  */
 @Component({
   selector: 'bm-place-card',
@@ -182,10 +182,6 @@ let nextId = 0;
         }
       </div>
     </div>
-    <span
-      aria-hidden="true"
-      class="absolute -bottom-2 left-1/2 hidden size-4 -translate-x-1/2 rotate-45 bg-surface-raised md:block"
-    ></span>
   </div>`,
 })
 export class PlaceCard {

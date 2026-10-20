@@ -19,7 +19,7 @@ Map of hand-picked places in Brome-Missisquoi (Québec), bilingual FR/EN. Respon
 - **Every `PlaceRepository` adapter passes the shared contract test suite.**
 - **Two kinds of text.** Place content is bilingual data (`LocalizedText`, both `fr` and `en` required), in `places.json` for now; a headless CMS (not chosen yet) will replace it, and `places.json` then stays for development only. UI strings use Transloco (`@jsverse/transloco`), never `@angular/localize` or `i18n` attributes: add every new key to both `fr.json` and `en.json` in `libs/shared/i18n`.
 - **Responsive website only.** Mobile-first layout; every acceptance test runs on a phone and a desktop viewport. No native app or ng-native unless the technical README's "Responsive website first" signals show up.
-- **Tailwind only.** Style with Tailwind utility classes in templates. No component style files (`styleUrl`/`styles`); `apps/web/src/styles.css` only imports Tailwind and holds the design system's `@theme` tokens. Use token classes (`bg-primary`, `text-ink-muted`, `text-title`), never raw hex or arbitrary values.
+- **Tailwind only.** Style with Tailwind utility classes in templates. No component style files (`styleUrl`/`styles`); `apps/web/src/styles.css` only imports Tailwind (and Leaflet's stylesheet, in a layer) and holds the design system's `@theme` tokens. Use token classes (`bg-primary`, `text-ink-muted`, `text-title`), never raw hex or arbitrary values.
 - **Stay in MVP scope**: no backend, database, accounts or analytics until the roadmap step that needs them.
 
 ## Git
