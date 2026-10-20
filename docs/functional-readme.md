@@ -72,10 +72,17 @@ Every pin comes with an area around it that is easy to tap with a finger. When t
 - Follow the status of their suggestions: pending review, approved or declined.
 - Ask for changes to the places they suggested; changes are reviewed too before they appear.
 
+### Add and edit places
+
+- A small team of content managers, one to three people, adds and edits the places in an online editing tool made for people without technical skills.
+- They write each place's name, description and photo captions in French and in English, and upload its photos.
+- A place they publish appears on the website shortly after.
+- The editing tool is not chosen yet. Until it is, the developers type the places in themselves, and the photos are temporary stand-ins.
+
 ### Moderation
 
-- Moderators review every suggested place and every change before it is shown on the map.
-- They approve it, decline it, or ask for more details.
+- Content managers review every suggested place and every change before it is shown on the map, in the same editing tool.
+- They approve it, decline it, edit it, or ask for more details.
 - The person who suggested it is told the outcome.
 
 ### Share with others
@@ -173,6 +180,7 @@ The tiniest version that proves the idea: a map of Brome-Missisquoi showing a fe
 **Not in the MVP**
 
 - Accounts, suggestions and moderation.
+- The editing tool for content managers: for now the developers type the places in.
 - Categories, filters and search.
 - Favourites, sharing and reporting.
 - iOS and Android apps (see "Why a website first, and not an app").
@@ -196,7 +204,7 @@ Make each place easy to share and easy to reach. Nothing in this step needs an a
 - Create an account and sign in.
 - Suggest a place: drop a pin, add a name, description and photos.
 - See whether each suggestion is pending, approved or declined.
-- A moderation space where the founders approve or decline suggestions.
+- Content managers approve, decline or edit suggestions in their editing tool, which is in place by this step at the latest (see "Add and edit places").
 - Ways to encourage people to sign up, for example their name shown on the places they suggest, a "local explorer" badge, or seasonal challenges.
 
 ### Step 4: Make the map easier to explore

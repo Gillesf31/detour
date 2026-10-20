@@ -60,7 +60,7 @@ Mobile-first rules for the website:
 
 Next options, cheapest first, only when a need shows up:
 
-1. **Progressive Web App**: web app manifest and service worker so people can add the site to their home screen and keep `places.json` and photos offline. Web push (iOS 16.4+ once installed) covers "suggestion approved" notifications. Offline map tiles need a provider that allows caching; OpenFreeMap can be self-hosted, which would allow it.
+1. **Progressive Web App**: web app manifest and service worker so people can add the site to their home screen and keep the places and photos offline. Web push (iOS 16.4+ once installed) covers "suggestion approved" notifications. Offline map tiles need a provider that allows caching; OpenFreeMap can be self-hosted, which would allow it.
 2. **Native apps** with ng-native, if we need what a browser cannot do well: reliable offline maps, background geofencing ("you are near a place"), or store presence. Signals that would justify it: most traffic from phones with many repeat visitors, people asking for an app, or offline use in low-coverage areas.
 
 ### Why the website would stay plain Angular even with mobile apps
@@ -74,8 +74,8 @@ So the website stays a normal Angular app, and ng-native would only ever be used
 ```
             driving adapters                     driven adapters
    ┌──────────────────────────┐         ┌───────────────────────────┐
-   │ web app (Angular, Leaflet)│         │ StaticPlaceRepository     │ MVP: places.json
-   │ (mobile app, if ever)     │──┐  ┌──│ HttpPlaceRepository       │ step 3: API
+   │ web app (Angular, Leaflet)│         │ StaticPlaceRepository     │ places.json: today; dev only later
+   │ (mobile app, if ever)     │──┐  ┌──│ CMS adapter (to come)     │ headless CMS, not chosen yet
    └──────────────────────────┘  │  │  │ InMemoryPlaceRepository   │ tests
                                  ▼  │  └───────────────────────────┘
                    ┌──────────────────────────────┐
@@ -92,9 +92,9 @@ So the website stays a normal Angular app, and ng-native would only ever be used
 - **Domain**: entities and value objects with their rules, for example `Coordinates` rejects values outside latitude/longitude ranges, and `LocalizedText` requires both `fr` and `en`.
 - **Application**: one use case per user action. A use case depends only on ports (interfaces). MVP use cases: `ListPlaces` (all pins) and `GetPlace` (details of one pin).
 - **Driven port** `PlaceRepository`: `findAll(): Promise<Place[]>`, `findById(id): Promise<Place | undefined>`.
-- **Driven adapters**: `StaticPlaceRepository` reads the curated `places.json` (MVP), `InMemoryPlaceRepository` for tests, and later `HttpPlaceRepository` once suggestions need a backend.
+- **Driven adapters**: `StaticPlaceRepository` reads `places.json` (for now; for development only once the CMS is in, see "Place data"), `InMemoryPlaceRepository` for tests, and later an adapter that reads places from the headless CMS.
 - **Driving adapters**: the Angular web UI (and an ng-native UI if mobile apps are ever added). They call use cases and never touch adapters directly.
-- **Wiring**: the shell binds ports to adapters in its `shell.config.ts`, with the Angular `InjectionToken`s of the scope's `data-access` lib (`PLACE_REPOSITORY` → `StaticPlaceRepository`). Feature components provide the use cases they call, built from those tokens. Swapping the JSON file for an API in step 3 is one provider change.
+- **Wiring**: the shell binds ports to adapters in its `shell.config.ts`, with the Angular `InjectionToken`s of the scope's `data-access` lib (`PLACE_REPOSITORY` → `StaticPlaceRepository`). Feature components provide the use cases they call, built from those tokens. Swapping the JSON file for the headless CMS is one provider change.
 - **The map is UI, not domain.** Leaflet and MapLibre stay in the UI layer and receive plain view models (id, coordinates, title).
 
 ### Grouping close pins
@@ -231,9 +231,25 @@ Domain and application libs also ban `@angular/*`, `@ng-native/*`, `expo-*`, `le
 
 A new business area (for example `suggestions` in step 3) gets its own `scope:*` tag and its own rows above. When generating a lib, pass both tags: `pnpm nx g @nx/angular:library ... --tags=scope:places,type:ui`.
 
-## Data for the MVP
+## Place data
 
-No backend. Places are curated by hand in `libs/web/places/adapters/static/places.json`, reviewed by pull request:
+### Target: a headless CMS
+
+Real places will live in a headless CMS, where a small team of content managers (one to three people, not developers) adds and edits places and reviews suggestions. The build reads the places from the CMS, so pages stay prerendered; publishing in the CMS triggers a new build. The shell binds `PLACE_REPOSITORY` to a CMS adapter, which passes the shared contract suite like every other adapter.
+
+The CMS is not chosen yet, and neither is when it comes in: no later than step 3, since content managers approve, decline or edit suggestions in it. What the choice must cover:
+
+- Simple editing for non-developers, with a French and an English field for every text.
+- Photo upload, with resizing and alt text in both languages.
+- A few editor accounts, and drafts with an approve, decline or edit step for suggestions.
+- An API the build can read, and a webhook that starts a build on publish.
+- Hosting and cost: open (hosted service, or self-hosted).
+
+### Today: `places.json`, temporary
+
+Until the CMS is in, places are written by hand in `libs/web/places/adapters/static/places.json`, reviewed by pull request, and `StaticPlaceRepository` serves them in every build. This is a stopgap: once the CMS is in, `places.json` is only for developers, to run and build the front end without the CMS, and never the source of the published places. Its photos are stand-ins (see `apps/web/public/places/CREDITS.md`).
+
+Each entry looks like this:
 
 ```json
 {
@@ -248,7 +264,7 @@ No backend. Places are curated by hand in `libs/web/places/adapters/static/place
 }
 ```
 
-Photos are optimized WebP files (about 1200 px wide) shipped with the site, in `apps/web/public/places/`, named after the place id. `photo.src` in the JSON is the path from the site root (`places/<id>.webp`). Place content is bilingual data in the JSON; only UI strings go through Transloco.
+Photos are optimized WebP files (about 1200 px wide) shipped with the site, in `apps/web/public/places/`, named after the place id. `photo.src` in the JSON is the path from the site root (`places/<id>.webp`). Place content is bilingual data (in the JSON today, in the CMS later); only UI strings go through Transloco.
 
 ## Internationalization
 
@@ -281,12 +297,12 @@ UI strings go through [Transloco](https://jsverse.gitbook.io/transloco), not `@a
 2. Go inside out: a failing unit test for the domain or use case, make it pass, refactor.
 3. Then the adapter, then the component, each test first.
 
-| Layer             | Test type                                                                                            | Tooling                          |
-| ----------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------- |
-| Domain, use cases | Pure unit tests, no TestBed                                                                          | Vitest                           |
-| Adapters          | Contract tests: one shared suite run against every `PlaceRepository` (in-memory, static, later HTTP) | Vitest                           |
-| Web components    | Component tests in the UI and feature libs, features with the in-memory repository                   | Vitest + Angular Testing Library |
-| User journeys     | End-to-end, on a phone and a desktop viewport, against the built site                                | Playwright                       |
+| Layer             | Test type                                                                                           | Tooling                          |
+| ----------------- | --------------------------------------------------------------------------------------------------- | -------------------------------- |
+| Domain, use cases | Pure unit tests, no TestBed                                                                         | Vitest                           |
+| Adapters          | Contract tests: one shared suite run against every `PlaceRepository` (in-memory, static, later CMS) | Vitest                           |
+| Web components    | Component tests in the UI and feature libs, features with the in-memory repository                  | Vitest + Angular Testing Library |
+| User journeys     | End-to-end, on a phone and a desktop viewport, against the built site                               | Playwright                       |
 
 The contract suite lives in `@bm-map/web/places/application/testing`, next to the port it checks: adapters may import the application layer but not each other.
 
@@ -301,12 +317,12 @@ Included:
 - FR/EN switch, mobile-first responsive layout for phones and computers.
 - Pages prerendered at build time, with canonical, `hreflang` and a sitemap.
 
-Not included: hosting, backend, database, accounts, analytics, PWA, mobile apps.
+Not included: hosting, headless CMS, backend, database, accounts, analytics, PWA, mobile apps.
 
 ## How later steps plug in
 
 - **Step 2, share a place and get there**: no backend. Each place gets a stable slug and its own route per language, prerendered once per place by `shellServerRoutes`, with the place as text, its own head tags, structured data and preview tags (R1, R2, R5, R9); the sitemap picks the pages up as it does today. Sharing uses that URL (the Web Share API on phones, copy the link elsewhere); directions hand off to the navigation app with the place's coordinates; "near me" uses the browser's geolocation, browser-only (`afterNextRender`).
-- **Step 3, suggestions and moderation**: add a backend and an `HttpPlaceRepository`; add use cases (`SuggestPlace`, `ModerateSuggestion`) and an auth port. The backend choice is open and will be decided then.
+- **Step 3, suggestions and moderation**: places come from the headless CMS by then at the latest, since content managers review suggestions in it (see "Place data"). Add use cases (`SuggestPlace`, `ModerateSuggestion`) and an auth port. Whether suggestions are stored by the CMS itself or by a separate backend is decided together with the CMS.
 - **Step 4, filters and search**: new use cases over the same repository port; places need a category in the data.
 - **Step 5, social features**: favourites and reporting are new use cases behind the auth port.
 
