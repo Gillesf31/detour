@@ -177,8 +177,54 @@ describe('PlaceCard', () => {
       fixture.nativeElement as HTMLElement
     ).querySelector<HTMLButtonElement>('button[aria-label="Close"]');
     close?.click();
+    await fixture.whenStable();
 
     expect(closed).toBe(1);
+  });
+
+  describe('closing', () => {
+    function dialogOf(fixture: { nativeElement: unknown }) {
+      return (fixture.nativeElement as HTMLElement).querySelector(
+        '[role="dialog"]',
+      ) as HTMLElement;
+    }
+
+    function pressClose(fixture: { nativeElement: unknown }) {
+      (fixture.nativeElement as HTMLElement)
+        .querySelector<HTMLButtonElement>('button[aria-label="Close"]')
+        ?.click();
+    }
+
+    it('eases out before asking to close', async () => {
+      const fixture = await render();
+      let closed = 0;
+      fixture.componentInstance.closed.subscribe(() => closed++);
+      let finish = () => undefined as void;
+      const finished = new Promise<void>((resolve) => (finish = resolve));
+      dialogOf(fixture).getAnimations = () =>
+        [{ finished }] as unknown as Animation[];
+
+      pressClose(fixture);
+      await fixture.whenStable();
+
+      expect(dialogOf(fixture).dataset['leaving']).toBe('true');
+      expect(closed).toBe(0);
+      finish();
+      await vi.waitFor(() => expect(closed).toBe(1));
+    });
+
+    it('asks to close only once, however often the button is pressed', async () => {
+      const fixture = await render();
+      let closed = 0;
+      fixture.componentInstance.closed.subscribe(() => closed++);
+
+      pressClose(fixture);
+      await fixture.whenStable();
+      pressClose(fixture);
+      await fixture.whenStable();
+
+      expect(closed).toBe(1);
+    });
   });
 
   it('names the close button in the language of the page', async () => {
@@ -233,6 +279,22 @@ describe('PlaceCard', () => {
       );
 
       expect(areas).toEqual([{ top: 300, right: 412, bottom: 839, left: 0 }]);
+    });
+
+    it('tells its area again once it has eased in', async () => {
+      placeDialogAt({ top: 400, right: 412, bottom: 839, left: 0 });
+      const fixture = await render();
+      const areas: ScreenArea[] = [];
+      fixture.componentInstance.areaChange.subscribe((area) =>
+        areas.push(area),
+      );
+
+      placeDialogAt({ top: 380, right: 412, bottom: 819, left: 0 });
+      (fixture.nativeElement as HTMLElement)
+        .querySelector('[role="dialog"]')
+        ?.dispatchEvent(new Event('transitionend'));
+
+      expect(areas).toEqual([{ top: 380, right: 412, bottom: 819, left: 0 }]);
     });
 
     it('tells its area again when it shows another place', async () => {

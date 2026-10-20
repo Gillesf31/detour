@@ -6,8 +6,10 @@ import {
   DestroyRef,
   ElementRef,
   inject,
+  Injector,
   input,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -31,6 +33,9 @@ export interface PlaceCardView {
 let nextId = 0;
 
 /**
+ * Eases in when shown and out when closed: it rises a little into place,
+ * from its pin on computers. Still for visitors who ask for less motion.
+ *
  * Full screen on phones. From `md:` up, a popup with a pointer, which the
  * map hosts just above the selected pin.
  */
@@ -41,7 +46,9 @@ let nextId = 0;
     #dialog
     role="dialog"
     [attr.aria-labelledby]="headingId"
-    class="fixed inset-0 z-10 overflow-y-auto bg-surface-raised font-sans md:relative md:inset-auto md:w-80 md:overflow-visible md:rounded-md md:shadow-lg"
+    [attr.data-leaving]="leaving() || null"
+    (transitionend)="eased($event)"
+    class="fixed inset-0 z-10 overflow-y-auto bg-surface-raised font-sans transition duration-200 ease-out starting:translate-y-6 starting:opacity-0 data-leaving:translate-y-6 data-leaving:opacity-0 data-leaving:duration-150 data-leaving:ease-in motion-reduce:transition-none md:relative md:inset-auto md:w-80 md:origin-bottom md:overflow-visible md:rounded-md md:shadow-lg md:starting:translate-y-2 md:starting:scale-95 md:data-leaving:translate-y-2 md:data-leaving:scale-95"
   >
     <!-- On computers the card stays short enough to sit above its pin, and
       a long place scrolls inside it. -->
@@ -63,7 +70,7 @@ let nextId = 0;
           type="button"
           [attr.aria-label]="'placeCard.close' | transloco"
           class="flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-primary-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-primary"
-          (click)="closed.emit()"
+          (click)="close()"
         >
           <svg viewBox="0 0 24 24" class="size-6" aria-hidden="true">
             <path
@@ -211,25 +218,54 @@ export class PlaceCard {
   private readonly dialog =
     viewChild.required<ElementRef<HTMLElement>>('dialog');
 
+  /** Set while the card eases out, before it asks to close. */
+  protected readonly leaving = signal(false);
+  private readonly injector = inject(Injector);
+  private destroyed = false;
+
   constructor() {
     const destroyRef = inject(DestroyRef);
-
-    const tellArea = () => {
-      const { top, right, bottom, left } =
-        this.dialog().nativeElement.getBoundingClientRect();
-      this.areaChange.emit({ top, right, bottom, left });
-    };
+    destroyRef.onDestroy(() => (this.destroyed = true));
 
     // Once shown, and again for each new place: it may sit elsewhere now.
     afterRenderEffect(() => {
       this.place();
-      tellArea();
+      this.tellArea();
     });
 
     afterNextRender(() => {
-      const observer = new ResizeObserver(tellArea);
+      const observer = new ResizeObserver(() => this.tellArea());
       observer.observe(this.dialog().nativeElement);
       destroyRef.onDestroy(() => observer.disconnect());
     });
+  }
+
+  /** Eases out, then asks to close. */
+  protected close(): void {
+    if (this.leaving()) return;
+    this.leaving.set(true);
+    afterNextRender(
+      async () => {
+        const dialog = this.dialog().nativeElement;
+        // Nothing runs for visitors who ask for less motion.
+        const easing = dialog.getAnimations?.() ?? [];
+        await Promise.allSettled(easing.map(({ finished }) => finished));
+        if (!this.destroyed) this.closed.emit();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /** Once eased in, the card sits in its final place: tell it again. */
+  protected eased(event: Event): void {
+    if (event.target === event.currentTarget && !this.leaving()) {
+      this.tellArea();
+    }
+  }
+
+  private tellArea(): void {
+    const { top, right, bottom, left } =
+      this.dialog().nativeElement.getBoundingClientRect();
+    this.areaChange.emit({ top, right, bottom, left });
   }
 }

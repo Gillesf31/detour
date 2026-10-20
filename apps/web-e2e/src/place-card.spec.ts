@@ -86,6 +86,27 @@ test('clicking another pin shows that place instead', async ({
   await expect(pin(page, 'Douglass Beach')).toHaveCSS('color', accent);
 });
 
+test('the card eases in and out', async ({ page }) => {
+  await openPlace(page, 'Douglass Beach');
+  const card = page.getByRole('dialog', { name: 'Douglass Beach' });
+  await expect(card).toBeVisible();
+
+  await expect(card).not.toHaveCSS('transition-duration', '0s');
+});
+
+test('the card does not move for visitors who ask for less motion', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openPlace(page, 'Douglass Beach');
+  const card = page.getByRole('dialog', { name: 'Douglass Beach' });
+  await expect(card).toBeVisible();
+
+  await expect(card).toHaveCSS('transition-property', 'none');
+  await card.getByRole('button', { name: 'Close' }).click();
+  await expect(card).toBeHidden();
+});
+
 test('the place card can be closed', async ({ page }) => {
   await openPlace(page, 'Douglass Beach');
   const card = page.getByRole('dialog', { name: 'Douglass Beach' });

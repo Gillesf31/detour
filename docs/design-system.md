@@ -50,6 +50,8 @@ On phones the site title is `text-heading` at weight 700 (`font-bold`), so the m
 
 On a place card, sections are `space-4` apart and always in the same order: the "why go" line in `text-body` on a `primary-soft` box (`rounded-md`), the quick facts as a two-column grid of `text-body-sm` with a 20px outline icon in `primary` each, the description in `text-body`, then "Good to know" as a `text-heading` over a `text-body-sm` bulleted list. On computers the card is at most 480px tall (`max-h-120`) and scrolls inside, with the name and close button pinned at the top.
 
+The place card eases in over 200ms (`ease-out`): it fades in while rising 24px on phones, or 8px and from 95% size out of its pin on computers. Closing plays the same in reverse over 150ms (`ease-in`) before the card goes. Visitors who ask their device for less motion get no movement (`motion-reduce:transition-none`).
+
 ## Spacing
 
 The design system's four steps match Tailwind's default spacing scale, so no token is needed:
