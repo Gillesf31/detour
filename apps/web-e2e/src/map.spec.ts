@@ -156,3 +156,27 @@ test('map fills the screen below the title', async ({ page }) => {
     0,
   );
 });
+
+test.describe('on a narrow phone', () => {
+  // Narrower than the phone project's Pixel 7, as many phones are.
+  const viewport = { width: 360, height: 780 };
+  test.use({ viewport });
+
+  for (const [path, name] of [
+    ['/en', 'Map of Brome-Missisquoi'],
+    ['/fr', 'Carte de Brome-Missisquoi'],
+  ]) {
+    test(`map gets most of the screen, below a short title (${path})`, async ({
+      page,
+    }) => {
+      await recordMapTiles(page);
+
+      await page.goto(path);
+
+      const map = page.getByRole('region', { name });
+      await expect(map).toBeVisible();
+      const box = await map.boundingBox();
+      expect(box?.height).toBeGreaterThanOrEqual(0.85 * viewport.height);
+    });
+  }
+});

@@ -40,6 +40,7 @@ We will consider phone apps later only if people's use shows we need them, for e
 ### Explore the map
 
 - Open an interactive map centred on Brome-Missisquoi (Cowansville, Knowlton, Sutton, Dunham, Bedford, Frelighsburg, Lac-Brome and the surrounding towns).
+- On a phone, the site title stays small, so the map gets almost all of the screen.
 - See the region's woods, lakes, roads and the shape of its hills, drawn in the site's own calm colours so the places stand out.
 - Zoom in and out with the round buttons in the corner, or by pinching or scrolling.
 - See every approved place as a pin, and tap or click a pin to open its details.

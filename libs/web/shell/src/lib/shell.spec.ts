@@ -43,6 +43,15 @@ describe('Shell', () => {
     ).toBe('Lieux à découvrir à Brome-Missisquoi');
   });
 
+  it('keeps the site title small on phones, display size from md:', async () => {
+    const title = (await render('/fr')).nativeElement.querySelector('h1');
+
+    expect(title?.classList).toContain('text-heading');
+    expect(title?.classList).toContain('font-bold');
+    expect(title?.classList).toContain('md:text-display');
+    expect(title?.classList).not.toContain('text-display');
+  });
+
   it('names the browser tab after the site, in the language of the page', async () => {
     await render('/fr');
 

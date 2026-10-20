@@ -14,10 +14,13 @@ import { syncPageHead } from './page-head';
   selector: 'bm-shell',
   imports: [RouterOutlet, RouterLink, TranslocoPipe],
   host: { class: 'flex h-dvh flex-col' },
+  // A small title on phones, so the map gets almost all of the screen.
   template: `<header
-      class="flex items-start justify-between gap-4 px-4 pt-8 pb-4 md:px-6"
+      class="flex items-center justify-between gap-4 px-4 py-2 md:items-start md:px-6 md:pt-8 md:pb-4"
     >
-      <h1 class="text-display text-primary">{{ 'shell.title' | transloco }}</h1>
+      <h1 class="text-heading font-bold text-primary md:text-display">
+        {{ 'shell.title' | transloco }}
+      </h1>
       <a
         [routerLink]="otherLanguagePath()"
         [attr.lang]="otherLanguage()"

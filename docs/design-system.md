@@ -34,7 +34,7 @@ One family, the device's system sans (`font-sans`), so no font download. Seven t
 
 | Class          | Size / line height | Weight | Use                                        |
 | -------------- | ------------------ | ------ | ------------------------------------------ |
-| `text-display` | 32 / 38 px         | 700    | Site title, one per page                   |
+| `text-display` | 32 / 38 px         | 700    | Site title, one per page, from `md:`       |
 | `text-title`   | 24 / 30 px         | 700    | Place name on a place card                 |
 | `text-heading` | 18 / 24 px         | 600    | Section headings in a card or page         |
 | `text-body`    | 16 / 24 px         | 400    | Running text, set on `<body>`              |
@@ -43,6 +43,8 @@ One family, the device's system sans (`font-sans`), so no font download. Seven t
 | `text-caption` | 12 / 16 px         | 400    | Fine print: the map credits                |
 
 Body text stays at 16px so phones do not zoom into form fields.
+
+On phones the site title is `text-heading` at weight 700 (`font-bold`), so the map gets almost all of the screen; it grows to `text-display` from `md:`.
 
 ## Spacing
 
