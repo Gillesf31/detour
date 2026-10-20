@@ -18,3 +18,16 @@ test('browser tab shows the BM Map pin logo', async ({ page, request }) => {
   expect(response.ok()).toBe(true);
   expect(response.headers()['content-type']).toContain('image/svg+xml');
 });
+
+for (const [path, hint] of [
+  ['/en', 'Pick a pin to see a place worth the trip.'],
+  ['/fr', 'Choisissez une épingle pour découvrir un lieu.'],
+]) {
+  test(`home page tells first-time visitors what to do (${path})`, async ({
+    page,
+  }) => {
+    await page.goto(path);
+
+    await expect(page.getByText(hint, { exact: true })).toBeVisible();
+  });
+}

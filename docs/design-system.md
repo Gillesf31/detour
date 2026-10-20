@@ -44,6 +44,8 @@ One family, the device's system sans (`font-sans`), so no font download. Seven t
 
 Body text stays at 16px so phones do not zoom into form fields.
 
+Under the title, the map page's hint ("Pick a pin…") is `text-body-sm` `ink-muted`.
+
 On phones the site title is `text-heading` at weight 700 (`font-bold`), so the map gets almost all of the screen; it grows to `text-display` from `md:`.
 
 ## Spacing

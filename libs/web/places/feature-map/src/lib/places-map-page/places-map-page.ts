@@ -4,6 +4,7 @@ import { GetPlace, ListPlaces } from '@bm-map/web/places/application';
 import { PLACE_REPOSITORY } from '@bm-map/web/places/data-access';
 import { inLocale } from '@bm-map/web/places/domain';
 import { PlaceCard, PlacesMap } from '@bm-map/web/places/ui-web';
+import { TranslocoPipe } from '@jsverse/transloco';
 // Types only: a value import would load Leaflet on the server.
 import type {
   PlaceCardView,
@@ -13,12 +14,15 @@ import type {
 
 /** The map with a pin per place, and the card of the picked one. */
 @Component({
-  imports: [PlacesMap, PlaceCard],
+  imports: [PlacesMap, PlaceCard, TranslocoPipe],
   selector: 'bm-places-map-page',
   host: { class: 'flex min-h-0 flex-1 flex-col' },
   // Deferred: Leaflet needs a browser, so prerendered pages hold a
   // placeholder of the same size and the map loads on the visitor's device.
-  template: `@defer (on immediate) {
+  template: `<p class="px-4 pb-2 text-body-sm text-ink-muted md:px-6 md:pb-4">
+      {{ 'map.hint' | transloco }}
+    </p>
+    @defer (on immediate) {
       <bm-places-map
         class="min-h-0 flex-1"
         [pins]="pins()"

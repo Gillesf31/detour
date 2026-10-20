@@ -8,12 +8,14 @@ const pages = {
   fr: {
     title: 'Lieux à découvrir à Brome-Missisquoi',
     description: /^Une carte de lieux choisis à la main à Brome-Missisquoi/,
+    hint: 'Choisissez une épingle pour découvrir un lieu.',
     switch: 'English',
     other: 'en',
   },
   en: {
     title: 'Discover Places in Brome-Missisquoi',
     description: /^A map of hand-picked places in Brome-Missisquoi/,
+    hint: 'Pick a pin to see a place worth the trip.',
     switch: 'Français',
     other: 'fr',
   },
@@ -31,6 +33,7 @@ for (const [language, text] of Object.entries(pages)) {
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(
         text.title,
       );
+      await expect(page.getByText(text.hint, { exact: true })).toBeVisible();
       await expect(page.locator('meta[name="description"]')).toHaveAttribute(
         'content',
         text.description,

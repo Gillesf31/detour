@@ -48,6 +48,18 @@ describe('PlacesMapPage', () => {
     ];
   }
 
+  it.each([
+    ['en', 'Pick a pin to see a place worth the trip.'],
+    ['fr', 'Choisissez une épingle pour découvrir un lieu.'],
+  ] as const)(
+    'tells first-time visitors what to do, in %s',
+    async (language, hint) => {
+      const element = (await render(language)).nativeElement as HTMLElement;
+
+      expect(element.querySelector('p')?.textContent?.trim()).toBe(hint);
+    },
+  );
+
   it('shows a pin for each place, named in English', async () => {
     const element = (await render()).nativeElement as HTMLElement;
 
