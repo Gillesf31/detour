@@ -16,10 +16,14 @@ import type {
 @Component({
   imports: [PlacesMap, PlaceCard, TranslocoPipe],
   selector: 'bm-places-map-page',
-  host: { class: 'flex min-h-0 flex-1 flex-col' },
-  // Deferred: Leaflet needs a browser, so prerendered pages hold a
-  // placeholder of the same size and the map loads on the visitor's device.
-  template: `<p class="px-4 pb-2 text-body-sm text-ink-muted md:px-6 md:pb-4">
+  host: { class: 'relative flex min-h-0 flex-1 flex-col' },
+  // The hint floats over the bottom of the map, clear of the credits, and
+  // under a place card (z-10). Deferred: Leaflet needs a browser, so
+  // prerendered pages hold a placeholder of the same size and the map loads
+  // on the visitor's device.
+  template: `<p
+      class="pointer-events-none absolute inset-x-4 bottom-10 z-5 mx-auto w-fit rounded-full bg-surface-raised px-4 py-2 text-center text-body-sm text-ink-muted shadow-md"
+    >
       {{ 'map.hint' | transloco }}
     </p>
     @defer (on immediate) {

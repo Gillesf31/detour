@@ -149,7 +149,9 @@ test('map stays inside the screen', async ({ page }) => {
   expect(size.scrollHeight).toBeLessThanOrEqual(size.height);
 });
 
-test('map fills the screen below the title', async ({ page }) => {
+test('map fills the whole screen, under the title and language switch', async ({
+  page,
+}) => {
   await recordMapTiles(page);
 
   await page.goto('/en');
@@ -158,11 +160,13 @@ test('map fills the screen below the title', async ({ page }) => {
   await expect(map).toBeVisible();
   const viewport = page.viewportSize();
   const box = await map.boundingBox();
+  expect(box?.x).toBe(0);
+  expect(box?.y).toBe(0);
   expect(box?.width).toBe(viewport?.width);
-  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeCloseTo(
-    viewport?.height ?? 0,
-    0,
-  );
+  expect(box?.height).toBeCloseTo(viewport?.height ?? 0, 0);
+  // The title and switch float over the map's top edge.
+  const header = await page.getByRole('banner').boundingBox();
+  expect((header?.y ?? 0) + (header?.height ?? 0)).toBeLessThanOrEqual(80);
 });
 
 test.describe('on a narrow phone', () => {
@@ -174,9 +178,7 @@ test.describe('on a narrow phone', () => {
     ['/en', 'Map of Brome-Missisquoi'],
     ['/fr', 'Carte de Brome-Missisquoi'],
   ]) {
-    test(`map gets most of the screen, below a short title (${path})`, async ({
-      page,
-    }) => {
+    test(`map gets the whole screen (${path})`, async ({ page }) => {
       await recordMapTiles(page);
 
       await page.goto(path);
@@ -184,7 +186,7 @@ test.describe('on a narrow phone', () => {
       const map = page.getByRole('region', { name });
       await expect(map).toBeVisible();
       const box = await map.boundingBox();
-      expect(box?.height).toBeGreaterThanOrEqual(0.85 * viewport.height);
+      expect(box?.height).toBeCloseTo(viewport.height, 0);
     });
   }
 });

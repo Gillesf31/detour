@@ -69,6 +69,28 @@ test('the switch shows the page in the other language, card included', async ({
   );
 });
 
+for (const [path, current, other, otherName] of [
+  ['/en', 'EN', 'FR', 'Français'],
+  ['/fr', 'FR', 'EN', 'English'],
+] as const) {
+  test(`the switch shows both languages in short, the current one marked (${path})`, async ({
+    page,
+  }) => {
+    await recordMapTiles(page);
+    await page.goto(path);
+
+    const header = page.getByRole('banner');
+    // The other language keeps its full name for screen readers.
+    await expect(header.getByRole('link', { name: otherName })).toHaveText(
+      other,
+    );
+    await expect(header.getByText(current, { exact: true })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+  });
+}
+
 test.describe('a visitor whose browser is in French', () => {
   test.use({ locale: 'fr-CA' });
 

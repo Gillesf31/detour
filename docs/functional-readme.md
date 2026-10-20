@@ -41,11 +41,11 @@ We will consider phone apps later only if people's use shows we need them, for e
 
 - Open an interactive map of Brome-Missisquoi (Cowansville, Knowlton, Sutton, Dunham, Bedford, Frelighsburg, Lac-Brome and the surrounding towns). It opens on the whole region, as large as the screen allows.
 - See where the region ends: its border is drawn on the map, and the land around it is faded.
-- On a phone, the site title stays small, so the map gets almost all of the screen.
-- Under the title, a short line tells first-time visitors what to do: pick a pin to see a place worth the trip.
+- The map fills the whole screen. The site's name and the language switch float over its top edge in two small rounded labels: on a phone the logo and "BM Map", on a computer the logo and the full title.
+- At the bottom of the map, a short line tells first-time visitors what to do: pick a pin to see a place worth the trip.
 - The region's border and the places show straight away. The map's woods, roads and names can take a few seconds to appear on a slow connection; until then, a short message says the map is loading.
 - See the region's woods, lakes, roads and the shape of its hills, drawn in the site's own calm colours so the places stand out.
-- Zoom in and out with the round buttons in the corner, or by pinching or scrolling.
+- Zoom in and out with the round buttons on the right, under the language switch, or by pinching or scrolling.
 - See every approved place as a pin, and tap or click a pin to open its details.
 - See places that are close together as one group, so no pin hides behind another (see "When pins are close together").
 - Filter places by category (see "What kind of places we show").
@@ -178,7 +178,7 @@ The website is available in French and English, as the region is home to both co
 
 - Each language has its own web address, so a link sent to a friend opens in the language it was shared in.
 - The first visit opens in the language of the visitor's phone or computer. If that is neither French nor English, the website opens in French.
-- A link at the top of every page switches to the other language straight away. The map stays where it is, and on a computer an open place stays open, now in the other language. On a phone the place covers the link, so visitors close it first.
+- A switch at the top right of every page shows "FR" and "EN", with the current language highlighted. Picking the other one switches the page straight away; screen readers announce it by its full name, "Français" or "English". The map stays where it is, and on a computer an open place stays open, now in the other language. On a phone the place covers the switch, so visitors close it first.
 - Everything switches: titles, buttons, map controls, and each place's name, description and photo caption.
 - Search engines and AI assistants find both versions and know they are the same page in two languages.
 

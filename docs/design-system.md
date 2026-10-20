@@ -44,9 +44,16 @@ One family, the device's system sans (`font-sans`), so no font download. Seven t
 
 Body text stays at 16px so phones do not zoom into form fields.
 
-Under the title, the map page's hint ("Pick a pin…") is `text-body-sm` `ink-muted`.
+## Header
 
-On phones the site title is `text-heading` at weight 700 (`font-bold`), so the map gets almost all of the screen; it grows to `text-display` from `md:`.
+The header floats over the map, which fills the whole screen. It holds two pills, `space-4` from the edges on phones and `space-6` from `md:`, each `rounded-full`, `surface-raised` with a shadow (`shadow-md`), 44px tall:
+
+- **Left**: the logo in `primary` (28px), then "BM Map" on phones or the full site title from `md:`, both `text-heading` weight 700 in `primary`. The full title is the page's `<h1>`, kept for screen readers and search engines on phones (`sr-only md:not-sr-only`).
+- **Right**: the language switch, "FR" then "EN" in `text-label`, each 36px tall and at least 44px wide. The current language is filled `primary` with `on-primary` text; the other is a link in `primary`, `primary-soft` on hover, named "Français" or "English" for screen readers.
+
+The header sits at `z-5`: over the map and its hint, under a place card (`z-10`), which covers it on phones. The map keeps its first framing and the place cards clear of the header's 68px.
+
+The map page's hint ("Pick a pin…") floats at the bottom centre, 40px up so the credits stay readable: a `rounded-full` pill in `surface-raised` with a shadow, `text-body-sm` `ink-muted`.
 
 On a place card, sections are `space-4` apart and always in the same order: the "why go" line in `text-body` on a `primary-soft` box (`rounded-md`), the quick facts as a two-column grid of `text-body-sm` with a 20px outline icon in `primary` each, the description in `text-body`, then "Good to know" as a `text-heading` over a `text-body-sm` bulleted list. On computers the card is at most 480px tall (`max-h-120`) and scrolls inside, with the name and close button pinned at the top.
 
@@ -104,8 +111,8 @@ On the map:
 
 - **Pins** are `primary`, with a soft drop shadow. The selected pin turns `accent` and grows by a quarter, from its tip.
 - **Region border**: a 2px line in `primary` at 60% (`stroke-primary/60`). Outside the region the map is faded under `surface` at 60% (`fill-surface/60`), so the region reads as the place to look.
-- **Zoom buttons** sit top right: 44px round buttons (`size-11 rounded-full`), `surface-raised` with a shadow, `primary-soft` on hover.
-- **Loading message** sits top centre while the base map loads: a `rounded-full` pill in `surface-raised` with a shadow, `text-body-sm` `ink-muted`.
+- **Zoom buttons** sit on the right, under the language switch (`top-19`, `md:top-23`): 44px round buttons (`size-11 rounded-full`), `surface-raised` with a shadow, `primary-soft` on hover.
+- **Loading message** sits top centre, under the header, while the base map loads: a `rounded-full` pill in `surface-raised` with a shadow, `text-body-sm` `ink-muted`.
 - **Credits** sit bottom right in `text-caption` `ink-muted`, on `surface-raised` at 80% opacity, with underlined links.
 
 ## Logo

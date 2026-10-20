@@ -43,13 +43,25 @@ describe('Shell', () => {
     ).toBe('Lieux à découvrir à Brome-Missisquoi');
   });
 
-  it('keeps the site title small on phones, display size from md:', async () => {
-    const title = (await render('/fr')).nativeElement.querySelector('h1');
+  it('shows the short name on phones and the whole title from md:', async () => {
+    const element: HTMLElement = (await render('/fr')).nativeElement;
+    const title = element.querySelector('h1');
+    const brand = [...element.querySelectorAll('header span')].find(
+      (span) => span.textContent?.trim() === 'BM Map',
+    );
 
-    expect(title?.classList).toContain('text-heading');
-    expect(title?.classList).toContain('font-bold');
-    expect(title?.classList).toContain('md:text-display');
-    expect(title?.classList).not.toContain('text-display');
+    expect(title?.classList).toContain('sr-only');
+    expect(title?.classList).toContain('md:not-sr-only');
+    expect(brand?.classList).toContain('md:hidden');
+    expect(brand?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('marks the language of the page in short', async () => {
+    const current = (await render('/fr')).nativeElement.querySelector(
+      'header [aria-current]',
+    );
+
+    expect(current?.textContent?.trim()).toBe('FR');
   });
 
   it('names the browser tab after the site, in the language of the page', async () => {
@@ -63,7 +75,8 @@ describe('Shell', () => {
   it('links to the same page in the other language', async () => {
     const link = (await render('/en')).nativeElement.querySelector('a');
 
-    expect(link?.textContent?.trim()).toBe('Français');
+    expect(link?.textContent?.trim()).toBe('FR');
+    expect(link?.getAttribute('aria-label')).toBe('Français');
     expect(link?.getAttribute('href')).toBe('/fr');
     expect(link?.getAttribute('lang')).toBe('fr');
     expect(link?.getAttribute('hreflang')).toBe('fr');

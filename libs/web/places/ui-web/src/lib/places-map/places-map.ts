@@ -32,6 +32,7 @@ import {
   point,
   polygon,
   svg,
+  type FitBoundsOptions,
   type Layer,
   type Map as LeafletMap,
   type Marker,
@@ -97,6 +98,11 @@ const ZOOM_SNAP = 0.1;
 const WIDE_SCREEN = '(min-width: 48rem)';
 // How far the popup's bottom sits above the pin's tip: bottom-14 below.
 const POPUP_LIFT = 56;
+// The page floats its title and language switch over the map's top edge:
+// 44px pills in a 24px gutter on wide screens. The region and cards keep
+// clear of them, and the map's own controls sit below them (top-19 md:top-23).
+const HEADER_HEIGHT = 68;
+const REGION_FRAMING: FitBoundsOptions = { paddingTopLeft: [0, HEADER_HEIGHT] };
 
 /** A pin in a 44×44 px touch target, named after its place. */
 function pinIcon(title: string) {
@@ -208,15 +214,18 @@ const MAP_BUTTON =
 @Component({
   selector: 'bm-places-map',
   imports: [TranslocoPipe],
-  // isolate: Leaflet's panes stack inside the map, below cards over it.
-  host: { class: 'relative block isolate' },
+  // Leaflet's panes stack inside the isolated container; a card over the
+  // whole page (z-10) stays out of it, so it covers the page's header.
+  host: { class: 'relative block' },
   template: `<div
       #container
       role="region"
       [attr.aria-label]="'map.label' | transloco"
       class="isolate size-full"
     ></div>
-    <div class="absolute top-4 right-4 flex flex-col gap-2">
+    <div
+      class="absolute top-19 right-4 flex flex-col gap-2 md:top-23 md:right-6"
+    >
       <button
         type="button"
         [class]="mapButton"
@@ -251,7 +260,7 @@ const MAP_BUTTON =
     @if (loading()) {
       <p
         role="status"
-        class="absolute inset-x-0 top-4 mx-auto w-fit rounded-full bg-surface-raised px-4 py-2 text-body-sm text-ink-muted shadow-md"
+        class="absolute inset-x-0 top-19 mx-auto w-fit rounded-full md:top-23 bg-surface-raised px-4 py-2 text-body-sm text-ink-muted shadow-md"
       >
         {{ 'map.loading' | transloco }}
       </p>
@@ -459,8 +468,9 @@ export class PlacesMap {
       const leafletMap = untracked(this.leafletMap);
       if (!popup || !leafletMap || !untracked(this.wide)) return;
 
+      const mapArea = this.mapArea();
       const { x, y } = overflow(
-        this.mapArea(),
+        { ...mapArea, top: mapArea.top + HEADER_HEIGHT },
         { ...popup, bottom: popup.bottom + POPUP_LIFT },
         MARGIN,
       );
@@ -475,7 +485,19 @@ export class PlacesMap {
         attributionControl: false,
         maxZoom: MAX_ZOOM,
         zoomSnap: ZOOM_SNAP,
-      }).fitBounds(BROME_MISSISQUOI);
+      });
+      // A map started without room (hidden tab or pane, or no taller than
+      // the header) fits the region at zoom 0, as the header's room would
+      // zoom it to street level; fit it again the first time it gets room.
+      const hasRoom = () => {
+        const { x, y } = leafletMap.getSize();
+        return x > 0 && y > HEADER_HEIGHT;
+      };
+      let waitingForRoom = !hasRoom();
+      leafletMap.fitBounds(
+        BROME_MISSISQUOI,
+        waitingForRoom ? undefined : REGION_FRAMING,
+      );
       this.zoom.set(leafletMap.getZoom());
       leafletMap
         .on('zoomend', () => this.zoom.set(leafletMap.getZoom()))
@@ -501,16 +523,11 @@ export class PlacesMap {
       });
       this.leafletMap.set(leafletMap);
 
-      // A map started without room (hidden tab or pane) fits the region at
-      // zoom 0; fit it again the first time it gets room.
-      const { x, y } = leafletMap.getSize();
-      let waitingForRoom = x === 0 || y === 0;
       const observer = new ResizeObserver(() => {
         leafletMap.invalidateSize();
-        const { x, y } = leafletMap.getSize();
-        if (waitingForRoom && x > 0 && y > 0) {
+        if (waitingForRoom && hasRoom()) {
           waitingForRoom = false;
-          leafletMap.fitBounds(BROME_MISSISQUOI);
+          leafletMap.fitBounds(BROME_MISSISQUOI, REGION_FRAMING);
         }
       });
       observer.observe(container);

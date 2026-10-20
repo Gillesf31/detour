@@ -75,6 +75,33 @@ test.describe('on a phone', () => {
     });
   }
 
+  test('an open card covers the title and language switch', async ({
+    page,
+  }) => {
+    await openPlace(page, 'Davignon Park');
+    const card = page.getByRole('dialog', { name: 'Davignon Park' });
+    await expect(card).toBeVisible();
+
+    const header = page.getByRole('banner');
+    for (const part of [
+      header.getByRole('link', { name: 'Français' }),
+      header.getByText('BM Map', { exact: true }),
+    ]) {
+      await expect
+        .poll(() =>
+          part.evaluate((element) => {
+            const { x, y, width, height } = element.getBoundingClientRect();
+            const hit = document.elementFromPoint(
+              x + width / 2,
+              y + height / 2,
+            );
+            return hit?.closest('[role="dialog"]') !== null;
+          }),
+        )
+        .toBe(true);
+    }
+  });
+
   test.describe('with the browser bars showing', () => {
     // An iPhone 15 in Safari: the bars leave about 660 px of page.
     test.use({ viewport: { width: 393, height: 660 } });
@@ -113,10 +140,11 @@ test.describe('on a computer', () => {
 
       await expect
         .poll(async () => {
-          const [cardBox, pinBox, mapBox] = await Promise.all([
+          const [cardBox, pinBox, mapBox, headerBox] = await Promise.all([
             box(card),
             box(pin(page, name)),
             box(map(page)),
+            box(page.getByRole('banner')),
           ]);
           const cardCentre = cardBox.x + cardBox.width / 2;
           const pinCentre = pinBox.x + pinBox.width / 2;
@@ -129,6 +157,7 @@ test.describe('on a computer', () => {
               cardBox.y >= mapBox.y &&
               cardBox.x + cardBox.width <= mapBox.x + mapBox.width &&
               pinBox.y + pinBox.height <= mapBox.y + mapBox.height,
+            belowHeader: cardBox.y >= headerBox.y + headerBox.height,
           };
         })
         .toEqual({
@@ -136,6 +165,7 @@ test.describe('on a computer', () => {
           abovePin: true,
           closeToPin: true,
           insideMap: true,
+          belowHeader: true,
         });
     });
   }
