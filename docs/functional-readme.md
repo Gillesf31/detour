@@ -43,6 +43,7 @@ We will consider phone apps later only if people's use shows we need them, for e
 - See where the region ends: its border is drawn on the map, and the land around it is faded.
 - On a phone, the site title stays small, so the map gets almost all of the screen.
 - Under the title, a short line tells first-time visitors what to do: pick a pin to see a place worth the trip.
+- The region's border and the places show straight away. The map's woods, roads and names can take a few seconds to appear on a slow connection; until then, a short message says the map is loading.
 - See the region's woods, lakes, roads and the shape of its hills, drawn in the site's own calm colours so the places stand out.
 - Zoom in and out with the round buttons in the corner, or by pinching or scrolling.
 - See every approved place as a pin, and tap or click a pin to open its details.

@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import type { Language } from '@bm-map/shared/i18n';
 import { provideI18nTesting } from '@bm-map/shared/i18n/testing';
 import { TranslocoService } from '@jsverse/transloco';
-import { Browser, tileLayer } from 'leaflet';
+import { Browser, layerGroup, tileLayer } from 'leaflet';
 import { FakeResizeObserver } from '../../testing/fake-resize-observer';
 import { BASE_MAP, PlacesMap, type PlacePin } from './places-map';
 
@@ -324,6 +324,50 @@ describe('PlacesMap', () => {
       expect(pinNamed(element, 'Douglass Beach')).toBe(pin);
       expect(pin.classList).toContain('text-primary');
       expect(pin.classList).not.toContain('text-accent');
+    });
+  });
+
+  describe('while the base map loads', () => {
+    async function renderLoading(language: Language = 'en') {
+      const baseMap = layerGroup();
+      TestBed.overrideProvider(BASE_MAP, { useValue: async () => baseMap });
+      const fixture = await render([lookout], language);
+      return { fixture, drawn: () => baseMap.fire('load') };
+    }
+
+    function status(element: HTMLElement): HTMLElement | null {
+      return element.querySelector('[role="status"]');
+    }
+
+    it('says the map is loading', async () => {
+      const { fixture } = await renderLoading();
+
+      expect(status(fixture.nativeElement)?.textContent?.trim()).toBe(
+        'Loading woods, roads and names…',
+      );
+    });
+
+    it('says it in the language of the page', async () => {
+      const { fixture } = await renderLoading('fr');
+
+      expect(status(fixture.nativeElement)?.textContent?.trim()).toBe(
+        'Chargement des bois, routes et noms…',
+      );
+    });
+
+    it('shows the pins already', async () => {
+      const { fixture } = await renderLoading();
+
+      expect(pinNames(fixture.nativeElement)).toEqual(['Mont Pinacle lookout']);
+    });
+
+    it('stops saying so once the base map is drawn', async () => {
+      const { fixture, drawn } = await renderLoading();
+
+      drawn();
+      await fixture.whenStable();
+
+      expect(status(fixture.nativeElement)).toBeNull();
     });
   });
 

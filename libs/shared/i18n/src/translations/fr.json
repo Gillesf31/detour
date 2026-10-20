@@ -7,6 +7,7 @@
   "map": {
     "label": "Carte de Brome-Missisquoi",
     "hint": "Choisissez une épingle pour découvrir un lieu.",
+    "loading": "Chargement des bois, routes et noms…",
     "zoomIn": "Zoom avant",
     "zoomOut": "Zoom arrière",
     "attribution": "&copy; les contributeurs d’<a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> · <a href=\"https://openfreemap.org\">OpenFreeMap</a> · <a href=\"https://github.com/tilezen/joerd/blob/master/docs/attribution.md\">Terrain Tiles</a>",

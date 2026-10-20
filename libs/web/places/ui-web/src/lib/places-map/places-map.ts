@@ -42,6 +42,7 @@ import {
 import type { ScreenArea } from '../screen-area';
 import region from './brome-missisquoi.json';
 import { freeArea, overflow } from './framing';
+import { libertyStyle } from './liberty-style';
 
 /** The border of Brome-Missisquoi, from OpenStreetMap. */
 const BORDER = region.border.map(([lat, lng]): LatLngTuple => [lat, lng]);
@@ -53,14 +54,23 @@ const WORLD: LatLngTuple[] = [
   [-90, 180],
 ];
 
-/** Draws the land, roads, water and names under the pins. */
+/**
+ * Draws the land, roads, water and names under the pins, and fires `load`
+ * once they show.
+ */
 export type BaseMap = () => Promise<Layer>;
 
 /** The BM forest vector map, unless a test swaps in a stand-in. */
 export const BASE_MAP = new InjectionToken<BaseMap>('BASE_MAP', {
   providedIn: 'root',
-  factory: () => () =>
-    import('./bm-forest-layer').then(({ bmForestLayer }) => bmForestLayer()),
+  // MapLibre's chunk and the style it draws download side by side.
+  factory: () => async () => {
+    const [{ bmForestLayer }, liberty] = await Promise.all([
+      import('./bm-forest-layer'),
+      libertyStyle(),
+    ]);
+    return bmForestLayer(liberty);
+  },
 });
 
 /** What the map needs to draw one place: plain data, no domain types. */
@@ -238,6 +248,14 @@ const MAP_BUTTON =
         </svg>
       </button>
     </div>
+    @if (loading()) {
+      <p
+        role="status"
+        class="absolute inset-x-0 top-4 mx-auto w-fit rounded-full bg-surface-raised px-4 py-2 text-body-sm text-ink-muted shadow-md"
+      >
+        {{ 'map.loading' | transloco }}
+      </p>
+    }
     <p
       data-testid="map-credits"
       class="absolute right-0 bottom-0 rounded-tl-md bg-surface-raised/80 px-2 text-caption text-ink-muted *:underline"
@@ -318,6 +336,8 @@ export class PlacesMap {
   protected readonly stack = signal<Stack | null>(null);
   protected readonly stackHeadingId = `bm-places-stack-${nextId++}`;
   protected readonly mapButton = MAP_BUTTON;
+  /** Until the base map shows its land, roads and names. */
+  protected readonly loading = signal(true);
   private readonly baseMap = inject(BASE_MAP);
   private readonly pendingTasks = inject(PendingTasks);
   private readonly transloco = inject(TranslocoService);
@@ -463,6 +483,7 @@ export class PlacesMap {
       let removed = false;
       this.pendingTasks.run(async () => {
         const baseMap = await this.baseMap();
+        baseMap.once('load', () => this.loading.set(false));
         if (!removed) baseMap.addTo(leafletMap);
       });
       for (const layer of regionLayers()) layer.addTo(leafletMap);

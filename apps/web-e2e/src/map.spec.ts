@@ -1,5 +1,6 @@
 import { test, expect, type ViewportSize } from '@playwright/test';
 import { recordMapTiles, type Tile } from './support/map-tiles';
+import { markersOf } from './support/places';
 
 interface Box {
   x: number;
@@ -218,4 +219,33 @@ test('map fades the land outside Brome-Missisquoi', async ({ page }) => {
 
   const map = page.getByRole('region', { name: 'Map of Brome-Missisquoi' });
   await expect(map.getByTestId('outside-region')).toBeVisible();
+});
+
+test('map says it is loading until its woods, roads and names show', async ({
+  page,
+}) => {
+  await recordMapTiles(page);
+  // Holds the base map's style back, as a slow connection would.
+  let release = () => undefined as void;
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route(
+    'https://tiles.openfreemap.org/styles/liberty',
+    async (route) => {
+      await released;
+      await route.fallback();
+    },
+  );
+
+  await page.goto('/en');
+
+  const map = page.getByRole('region', { name: 'Map of Brome-Missisquoi' });
+  await expect(page.getByRole('status')).toHaveText(
+    'Loading woods, roads and names…',
+  );
+  await expect(markersOf(page).first()).toBeVisible();
+  await expect(map.getByTestId('region-border')).toBeVisible();
+
+  release();
+
+  await expect(page.getByRole('status')).toBeHidden();
 });

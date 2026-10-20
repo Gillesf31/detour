@@ -101,6 +101,7 @@ On the map:
 - **Pins** are `primary`, with a soft drop shadow. The selected pin turns `accent` and grows by a quarter, from its tip.
 - **Region border**: a 2px line in `primary` at 60% (`stroke-primary/60`). Outside the region the map is faded under `surface` at 60% (`fill-surface/60`), so the region reads as the place to look.
 - **Zoom buttons** sit top right: 44px round buttons (`size-11 rounded-full`), `surface-raised` with a shadow, `primary-soft` on hover.
+- **Loading message** sits top centre while the base map loads: a `rounded-full` pill in `surface-raised` with a shadow, `text-body-sm` `ink-muted`.
 - **Credits** sit bottom right in `text-caption` `ink-muted`, on `surface-raised` at 80% opacity, with underlined links.
 
 ## Logo
