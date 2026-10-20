@@ -30,20 +30,27 @@ import {
   map,
   marker,
   point,
+  polygon,
+  svg,
   type Layer,
   type Map as LeafletMap,
   type Marker,
-  type LatLngBoundsExpression,
   type LatLng,
+  type LatLngTuple,
   type LeafletKeyboardEvent,
 } from 'leaflet';
 import type { ScreenArea } from '../screen-area';
+import region from './brome-missisquoi.json';
 import { freeArea, overflow } from './framing';
 
-/** South-west and north-east corners around every town of Brome-Missisquoi. */
-const BROME_MISSISQUOI: LatLngBoundsExpression = [
-  [45.01, -73.15],
-  [45.32, -72.38],
+/** The border of Brome-Missisquoi, from OpenStreetMap. */
+const BORDER = region.border.map(([lat, lng]): LatLngTuple => [lat, lng]);
+const BROME_MISSISQUOI = latLngBounds(BORDER);
+const WORLD: LatLngTuple[] = [
+  [-90, -180],
+  [90, -180],
+  [90, 180],
+  [-90, 180],
 ];
 
 /** Draws the land, roads, water and names under the pins. */
@@ -74,6 +81,8 @@ const PIN_HEIGHT = 44;
 // The closest zoom: street level, enough to tell neighbouring places apart.
 const MAX_ZOOM = 18;
 const MARGIN = 16;
+// Fine enough steps for the region to fill the map on any screen.
+const ZOOM_SNAP = 0.1;
 // Tailwind's md: breakpoint. From there, details sit in a popup over the pin.
 const WIDE_SCREEN = '(min-width: 48rem)';
 // How far the popup's bottom sits above the pin's tip: bottom-14 below.
@@ -110,6 +119,45 @@ function groupIcon(count: number) {
     iconSize: [PIN_HEIGHT, PIN_HEIGHT],
     iconAnchor: [PIN_HEIGHT / 2, PIN_HEIGHT],
   });
+}
+
+/**
+ * The region's border, and a faded mask over the rest of the world: drawn
+ * over the base map and under the pins, letting taps through.
+ */
+function regionLayers(): Layer[] {
+  const renderer = svg();
+  const named = <T extends Layer & { getElement(): Element | undefined }>(
+    layer: T,
+    testId: string,
+  ) =>
+    layer.on('add', () =>
+      layer.getElement()?.setAttribute('data-testid', testId),
+    );
+  return [
+    named(
+      polygon([WORLD, BORDER], {
+        renderer,
+        interactive: false,
+        stroke: false,
+        fillOpacity: 1,
+        fillRule: 'evenodd',
+        className: 'fill-surface/60',
+      }),
+      'outside-region',
+    ),
+    named(
+      polygon(BORDER, {
+        renderer,
+        interactive: false,
+        fill: false,
+        weight: 2,
+        opacity: 1,
+        className: 'stroke-primary/60',
+      }),
+      'region-border',
+    ),
+  ];
 }
 
 function onEnterOrSpace(action: () => void) {
@@ -406,6 +454,7 @@ export class PlacesMap {
         zoomControl: false,
         attributionControl: false,
         maxZoom: MAX_ZOOM,
+        zoomSnap: ZOOM_SNAP,
       }).fitBounds(BROME_MISSISQUOI);
       this.zoom.set(leafletMap.getZoom());
       leafletMap
@@ -416,6 +465,7 @@ export class PlacesMap {
         const baseMap = await this.baseMap();
         if (!removed) baseMap.addTo(leafletMap);
       });
+      for (const layer of regionLayers()) layer.addTo(leafletMap);
       this.pinLayer.addTo(leafletMap);
 
       const details = this.details().nativeElement;

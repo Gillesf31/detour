@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import type { Language } from '@bm-map/shared/i18n';
 import { provideI18nTesting } from '@bm-map/shared/i18n/testing';
 import { TranslocoService } from '@jsverse/transloco';
-import { tileLayer } from 'leaflet';
+import { Browser, tileLayer } from 'leaflet';
 import { FakeResizeObserver } from '../../testing/fake-resize-observer';
 import { BASE_MAP, PlacesMap, type PlacePin } from './places-map';
 
@@ -324,6 +324,97 @@ describe('PlacesMap', () => {
       expect(pinNamed(element, 'Douglass Beach')).toBe(pin);
       expect(pin.classList).toContain('text-primary');
       expect(pin.classList).not.toContain('text-accent');
+    });
+  });
+
+  describe('the region', () => {
+    function shape(element: HTMLElement, testId: string): SVGPathElement {
+      const path = element.querySelector<SVGPathElement>(
+        `.leaflet-overlay-pane [data-testid="${testId}"]`,
+      );
+      if (!path) throw new Error(`No ${testId} on the map`);
+      return path;
+    }
+
+    /** The box around a path, in pixels from the map's top left corner. */
+    function extent(path: SVGPathElement) {
+      const numbers = (path.getAttribute('d') ?? '')
+        .match(/-?\d+(\.\d+)?/g)
+        ?.map(Number);
+      const xs = numbers?.filter((_, index) => index % 2 === 0) ?? [];
+      const ys = numbers?.filter((_, index) => index % 2 === 1) ?? [];
+      return {
+        left: Math.min(...xs),
+        right: Math.max(...xs),
+        top: Math.min(...ys),
+        bottom: Math.max(...ys),
+      };
+    }
+
+    // Without 3D transforms, as in jsdom, Leaflet zooms by whole levels only.
+    // Browsers have them, so the region can fill the map more closely.
+    function withBrowser3d() {
+      const any3d = Browser.any3d;
+      Browser.any3d = true;
+      onTestFinished(() => {
+        Browser.any3d = any3d;
+      });
+    }
+
+    it('opens on the whole region, as large as the map allows', async () => {
+      withBrowser3d();
+      const element = (await render()).nativeElement as HTMLElement;
+
+      const { left, right, top, bottom } = extent(
+        shape(element, 'region-border'),
+      );
+      expect(left).toBeGreaterThanOrEqual(0);
+      expect(top).toBeGreaterThanOrEqual(0);
+      expect(right).toBeLessThanOrEqual(800);
+      expect(bottom).toBeLessThanOrEqual(600);
+      expect(
+        Math.max((right - left) / 800, (bottom - top) / 600),
+      ).toBeGreaterThanOrEqual(0.85);
+    });
+
+    it('fits a narrow phone screen too', async () => {
+      withBrowser3d();
+      sizeMapTo(360, 760);
+      const element = (await render()).nativeElement as HTMLElement;
+
+      const { left, right } = extent(shape(element, 'region-border'));
+      expect(left).toBeGreaterThanOrEqual(0);
+      expect(right).toBeLessThanOrEqual(360);
+      expect((right - left) / 360).toBeGreaterThanOrEqual(0.85);
+    });
+
+    it('draws its border in primary', async () => {
+      const element = (await render()).nativeElement as HTMLElement;
+
+      const border = shape(element, 'region-border');
+      expect(border.classList).toContain('stroke-primary/60');
+      expect(border.getAttribute('fill')).toBe('none');
+    });
+
+    it('fades the land outside it', async () => {
+      const element = (await render()).nativeElement as HTMLElement;
+
+      const outside = shape(element, 'outside-region');
+      expect(outside.classList).toContain('fill-surface/60');
+      expect(outside.getAttribute('stroke')).toBe('none');
+      // The world with the region cut out: two rings, evenly filled.
+      expect(outside.getAttribute('d')?.match(/M/g)).toHaveLength(2);
+      expect(outside.getAttribute('fill-rule')).toBe('evenodd');
+    });
+
+    it('lets taps through to the map and its pins', async () => {
+      const element = (await render()).nativeElement as HTMLElement;
+
+      for (const testId of ['region-border', 'outside-region']) {
+        expect(shape(element, testId).classList).not.toContain(
+          'leaflet-interactive',
+        );
+      }
     });
   });
 

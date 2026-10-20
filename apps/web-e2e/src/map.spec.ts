@@ -1,6 +1,13 @@
 import { test, expect, type ViewportSize } from '@playwright/test';
 import { recordMapTiles, type Tile } from './support/map-tiles';
 
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 // One town near each edge of Brome-Missisquoi, plus Cowansville in the middle.
 const regionTowns = {
   Cowansville: { latitude: 45.2033, longitude: -72.7464 },
@@ -179,4 +186,36 @@ test.describe('on a narrow phone', () => {
       expect(box?.height).toBeGreaterThanOrEqual(0.85 * viewport.height);
     });
   }
+});
+
+test('map opens on the whole of Brome-Missisquoi, as large as the screen allows', async ({
+  page,
+}) => {
+  await recordMapTiles(page);
+
+  await page.goto('/en');
+
+  const map = page.getByRole('region', { name: 'Map of Brome-Missisquoi' });
+  const border = map.getByTestId('region-border');
+  await expect(border).toBeVisible();
+  const mapBox = (await map.boundingBox()) as Box;
+  const region = (await border.boundingBox()) as Box;
+  expect(region.x).toBeGreaterThanOrEqual(mapBox.x);
+  expect(region.y).toBeGreaterThanOrEqual(mapBox.y);
+  expect(region.x + region.width).toBeLessThanOrEqual(mapBox.x + mapBox.width);
+  expect(region.y + region.height).toBeLessThanOrEqual(
+    mapBox.y + mapBox.height,
+  );
+  expect(
+    Math.max(region.width / mapBox.width, region.height / mapBox.height),
+  ).toBeGreaterThanOrEqual(0.85);
+});
+
+test('map fades the land outside Brome-Missisquoi', async ({ page }) => {
+  await recordMapTiles(page);
+
+  await page.goto('/en');
+
+  const map = page.getByRole('region', { name: 'Map of Brome-Missisquoi' });
+  await expect(map.getByTestId('outside-region')).toBeVisible();
 });
