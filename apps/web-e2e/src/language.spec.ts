@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { recordOpenStreetMapTiles } from './support/map-tiles';
+import { recordMapTiles } from './support/map-tiles';
 
 const english = {
   title: 'Discover Places in Brome-Missisquoi',
@@ -24,7 +24,7 @@ function pin(page: Page, map: string, name: string) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await recordOpenStreetMapTiles(page);
+  await recordMapTiles(page);
 });
 
 for (const [language, text] of [

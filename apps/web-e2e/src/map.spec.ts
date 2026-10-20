@@ -1,5 +1,5 @@
 import { test, expect, type ViewportSize } from '@playwright/test';
-import { recordOpenStreetMapTiles, type Tile } from './support/map-tiles';
+import { recordMapTiles, type Tile } from './support/map-tiles';
 
 // One town near each edge of Brome-Missisquoi, plus Cowansville in the middle.
 const regionTowns = {
@@ -12,7 +12,9 @@ const regionTowns = {
 };
 
 // Zoomed out further than this, the region is a speck on a map of Québec.
-const regionZoom = 9;
+// Vector tiles are 512 px wide, so they bring that detail one zoom earlier
+// than 256 px image tiles.
+const regionZoom = 8;
 
 function tileCovers(
   { z, x, y }: Tile,
@@ -32,20 +34,21 @@ function tileCovers(
 }
 
 test('home page shows a map of Brome-Missisquoi', async ({ page }) => {
-  const tiles = await recordOpenStreetMapTiles(page);
+  const tiles = await recordMapTiles(page);
 
   await page.goto('/en');
 
   await expect(
     page.getByRole('region', { name: 'Map of Brome-Missisquoi' }),
   ).toBeVisible();
-  await expect(page.getByText('OpenStreetMap')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'OpenStreetMap' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'OpenFreeMap' })).toBeVisible();
 
   for (const [town, position] of Object.entries(regionTowns)) {
     await expect
       .poll(
         () =>
-          tiles.some(
+          tiles.vector.some(
             (tile) => tile.z >= regionZoom && tileCovers(tile, position),
           ),
         { message: `${town} is on the map` },
@@ -54,10 +57,51 @@ test('home page shows a map of Brome-Missisquoi', async ({ page }) => {
   }
 });
 
+test('map shades the hills around Sutton', async ({ page }) => {
+  const tiles = await recordMapTiles(page);
+
+  await page.goto('/en');
+
+  await expect
+    .poll(() =>
+      tiles.terrain.some(
+        (tile) => tile.z >= regionZoom && tileCovers(tile, regionTowns.Sutton),
+      ),
+    )
+    .toBe(true);
+  await expect(page.getByRole('link', { name: 'Terrain Tiles' })).toBeVisible();
+});
+
+test('zoom in shows the region in more detail', async ({ page }) => {
+  const tiles = await recordMapTiles(page);
+  const deepest = () => Math.max(...tiles.vector.map(({ z }) => z));
+
+  await page.goto('/en');
+  await expect.poll(() => tiles.vector.length).toBeGreaterThan(0);
+  const regionDetail = deepest();
+
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+
+  await expect.poll(deepest).toBeGreaterThan(regionDetail);
+});
+
+test('zoom out shows more of the surroundings', async ({ page }) => {
+  const tiles = await recordMapTiles(page);
+  const shallowest = () => Math.min(...tiles.vector.map(({ z }) => z));
+
+  await page.goto('/en');
+  await expect.poll(() => tiles.vector.length).toBeGreaterThan(0);
+  const regionDetail = shallowest();
+
+  await page.getByRole('button', { name: 'Zoom out' }).click();
+
+  await expect.poll(shallowest).toBeLessThan(regionDetail);
+});
+
 test('a map loaded without room shows the region once it gets room', async ({
   page,
 }) => {
-  const tiles = await recordOpenStreetMapTiles(page);
+  const tiles = await recordMapTiles(page);
   // Every project sets a viewport, see playwright.config.mts.
   const viewport = page.viewportSize() as ViewportSize;
 
@@ -71,7 +115,7 @@ test('a map loaded without room shows the region once it gets room', async ({
   ).toBeVisible();
   await expect
     .poll(() =>
-      tiles.some(
+      tiles.vector.some(
         (tile) =>
           tile.z >= regionZoom && tileCovers(tile, regionTowns.Cowansville),
       ),
@@ -80,7 +124,7 @@ test('a map loaded without room shows the region once it gets room', async ({
 });
 
 test('map stays inside the screen', async ({ page }) => {
-  await recordOpenStreetMapTiles(page);
+  await recordMapTiles(page);
 
   await page.goto('/en');
   await expect(
@@ -98,7 +142,7 @@ test('map stays inside the screen', async ({ page }) => {
 });
 
 test('map fills the screen below the title', async ({ page }) => {
-  await recordOpenStreetMapTiles(page);
+  await recordMapTiles(page);
 
   await page.goto('/en');
 

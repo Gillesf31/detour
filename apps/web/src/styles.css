@@ -35,6 +35,8 @@
   --text-label--line-height: 1rem;
   --text-label--font-weight: 600;
   --text-label--letter-spacing: 0.04em;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
 
   --radius-sm: 0.25rem;
   --radius-md: 0.5rem;

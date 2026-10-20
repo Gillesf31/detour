@@ -5,23 +5,24 @@ import {
   effect,
   ElementRef,
   inject,
+  InjectionToken,
   input,
   output,
+  PendingTasks,
   signal,
   untracked,
   viewChild,
 } from '@angular/core';
-import { translateSignal, TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe } from '@jsverse/transloco';
 import {
-  control,
   divIcon,
   DomEvent,
   layerGroup,
   map,
   marker,
+  type Layer,
   type Map as LeafletMap,
   type Marker,
-  tileLayer,
   type LatLngBoundsExpression,
 } from 'leaflet';
 import type { ScreenArea } from '../screen-area';
@@ -33,6 +34,16 @@ const BROME_MISSISQUOI: LatLngBoundsExpression = [
   [45.32, -72.38],
 ];
 
+/** Draws the land, roads, water and names under the pins. */
+export type BaseMap = () => Promise<Layer>;
+
+/** The BM forest vector map, unless a test swaps in a stand-in. */
+export const BASE_MAP = new InjectionToken<BaseMap>('BASE_MAP', {
+  providedIn: 'root',
+  factory: () => () =>
+    import('./bm-forest-layer').then(({ bmForestLayer }) => bmForestLayer()),
+});
+
 /** What the map needs to draw one place: plain data, no domain types. */
 export interface PlacePin {
   id: string;
@@ -41,7 +52,7 @@ export interface PlacePin {
   title: string;
 }
 
-const PIN_SVG = `<svg viewBox="0 0 24 24" class="size-9" aria-hidden="true">
+const PIN_SVG = `<svg viewBox="0 0 24 24" class="size-9 drop-shadow-md" aria-hidden="true">
   <path fill="currentColor" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" />
   <circle cx="12" cy="9" r="2.5" class="fill-on-primary" />
 </svg>`;
@@ -56,6 +67,7 @@ const POPUP_LIFT = 56;
 /** A pin in a 44×44 px touch target, named after its place. */
 function pinIcon(title: string) {
   const html = document.createElement('span');
+  html.className = 'block origin-bottom motion-safe:transition-transform';
   html.innerHTML = PIN_SVG;
   const name = document.createElement('span');
   name.className = 'sr-only';
@@ -70,7 +82,9 @@ function pinIcon(title: string) {
   });
 }
 
-// Primary green for every pin, accent rust for the selected one only.
+// Primary green for every pin, accent rust and a size up for the selected
+// one only. The size goes on the icon: Leaflet moves the pin itself with a
+// transform, which a transition would make lag behind the map.
 const IDLE_PIN = ['text-primary', 'hover:text-primary-strong'];
 const SELECTED_PIN = ['text-accent'];
 
@@ -78,19 +92,60 @@ function paint(pin: Marker, selected: boolean): void {
   const element = pin.getElement();
   element?.classList.remove(...(selected ? IDLE_PIN : SELECTED_PIN));
   element?.classList.add(...(selected ? SELECTED_PIN : IDLE_PIN));
+  element?.firstElementChild?.classList.toggle('scale-125', selected);
 }
+
+const MAP_BUTTON =
+  'flex size-11 items-center justify-center rounded-full bg-surface-raised text-ink shadow-md hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary';
 
 @Component({
   selector: 'bm-places-map',
   imports: [TranslocoPipe],
   // isolate: Leaflet's panes stack inside the map, below cards over it.
-  host: { class: 'block isolate' },
+  host: { class: 'relative block isolate' },
   template: `<div
       #container
       role="region"
       [attr.aria-label]="'map.label' | transloco"
       class="isolate size-full"
     ></div>
+    <div class="absolute top-4 right-4 flex flex-col gap-2">
+      <button
+        type="button"
+        [class]="mapButton"
+        [attr.aria-label]="'map.zoomIn' | transloco"
+        (click)="leafletMap()?.zoomIn()"
+      >
+        <svg viewBox="0 0 24 24" class="size-5" aria-hidden="true">
+          <path
+            d="M12 5v14M5 12h14"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+        </svg>
+      </button>
+      <button
+        type="button"
+        [class]="mapButton"
+        [attr.aria-label]="'map.zoomOut' | transloco"
+        (click)="leafletMap()?.zoomOut()"
+      >
+        <svg viewBox="0 0 24 24" class="size-5" aria-hidden="true">
+          <path
+            d="M5 12h14"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+        </svg>
+      </button>
+    </div>
+    <p
+      data-testid="map-credits"
+      class="absolute right-0 bottom-0 rounded-tl-md bg-surface-raised/80 px-2 text-caption text-ink-muted *:underline"
+      [innerHTML]="'map.attribution' | transloco"
+    ></p>
     <!-- Details of the selected place: a bottom sheet on phones, moved into a
       popup over the pin on wide screens. Leaflet turns pointer events and
       text selection off in its marker pane, so turn them back on. -->
@@ -113,14 +168,14 @@ export class PlacesMap {
     viewChild.required<ElementRef<HTMLElement>>('container');
   private readonly pinLayer = layerGroup();
   private readonly markers = new Map<string, Marker>();
-  private readonly leafletMap = signal<LeafletMap | undefined>(undefined);
+  protected readonly leafletMap = signal<LeafletMap | undefined>(undefined);
+  protected readonly mapButton = MAP_BUTTON;
+  private readonly baseMap = inject(BASE_MAP);
+  private readonly pendingTasks = inject(PendingTasks);
   private readonly details =
     viewChild.required<ElementRef<HTMLElement>>('details');
   private readonly wide = signal(false);
   private popup?: Marker;
-  private readonly zoomInTitle = translateSignal('map.zoomIn');
-  private readonly zoomOutTitle = translateSignal('map.zoomOut');
-  private readonly attribution = translateSignal('map.attribution');
 
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -163,24 +218,6 @@ export class PlacesMap {
       for (const [id, pin] of this.markers) {
         paint(pin, id === selectedId);
       }
-    });
-
-    // Leaflet's own controls, swapped in place when the language changes.
-    effect((onCleanup) => {
-      const leafletMap = this.leafletMap();
-      if (!leafletMap) return;
-      const zoom = control
-        .zoom({
-          zoomInTitle: this.zoomInTitle(),
-          zoomOutTitle: this.zoomOutTitle(),
-        })
-        .addTo(leafletMap);
-      const attribution = this.attribution();
-      leafletMap.attributionControl.addAttribution(attribution);
-      onCleanup(() => {
-        zoom.remove();
-        leafletMap.attributionControl.removeAttribution(attribution);
-      });
     });
 
     // Wide screens: the details ride along with the selected pin.
@@ -230,12 +267,16 @@ export class PlacesMap {
 
     afterNextRender(() => {
       const container = this.container().nativeElement;
-      const leafletMap = map(container, { zoomControl: false }).fitBounds(
-        BROME_MISSISQUOI,
-      );
-      tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-      }).addTo(leafletMap);
+      // Zoom buttons and credits are drawn above, in the design system.
+      const leafletMap = map(container, {
+        zoomControl: false,
+        attributionControl: false,
+      }).fitBounds(BROME_MISSISQUOI);
+      let removed = false;
+      this.pendingTasks.run(async () => {
+        const baseMap = await this.baseMap();
+        if (!removed) baseMap.addTo(leafletMap);
+      });
       this.pinLayer.addTo(leafletMap);
 
       const details = this.details().nativeElement;
@@ -266,6 +307,7 @@ export class PlacesMap {
 
       destroyRef.onDestroy(() => {
         observer.disconnect();
+        removed = true;
         leafletMap.remove();
       });
     });

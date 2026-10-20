@@ -95,6 +95,8 @@ export default [
                 '@ng-native/*',
                 'expo-*',
                 'leaflet',
+                'maplibre-gl',
+                '@maplibre/*',
               ],
             },
             {
@@ -105,6 +107,8 @@ export default [
                 '@ng-native/*',
                 'expo-*',
                 'leaflet',
+                'maplibre-gl',
+                '@maplibre/*',
               ],
             },
             {

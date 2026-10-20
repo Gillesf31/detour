@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { recordOpenStreetMapTiles } from './support/map-tiles';
+import { recordMapTiles } from './support/map-tiles';
 
 // The places curated by the founders, in libs/web/places/adapters/static.
 const curatedPlaces = [
@@ -10,7 +10,7 @@ const curatedPlaces = [
 ];
 
 test('map shows one pin per curated place', async ({ page }) => {
-  await recordOpenStreetMapTiles(page);
+  await recordMapTiles(page);
 
   await page.goto('/en');
 

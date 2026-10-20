@@ -17,7 +17,7 @@ Technical companion to [functional-readme.md](./functional-readme.md), which say
 | Workspace                 | Nx (integrated, pnpm)                                                                  | Shared libs, module boundaries, room for a mobile app if one is ever needed                             |
 | Framework                 | Angular 22, standalone components, signals                                             | Also what ng-native needs, so a mobile app stays possible                                               |
 | Website                   | Plain Angular app, responsive, mobile-first                                            | See "Responsive website first"                                                                          |
-| Map on web                | Leaflet + OpenStreetMap tiles                                                          | Free, no API key, tiny API, touch-friendly, enough for pins and popups                                  |
+| Map on web                | Leaflet, with a MapLibre GL vector base map on OpenFreeMap tiles                       | Leaflet: tiny API, touch-friendly, enough for pins and popups. MapLibre: a base map in our own colours  |
 | Styling                   | Tailwind CSS v4 (PostCSS), tokens in [design-system.md](./design-system.md)            | Utility classes in templates, mobile-first breakpoints by default, no component style files             |
 | i18n                      | [Transloco](https://jsverse.gitbook.io/transloco) (`@jsverse/transloco`)               | Switches language live without a reload; plain Angular service and pipe, so a mobile app could reuse it |
 | Rendering                 | Angular build-time prerendering (`@angular/ssr`, `outputMode: static`), hydration      | Complete HTML for crawlers with no backend, see [seo-aeo.md](./seo-aeo.md) and "Prerendering"           |
@@ -27,10 +27,21 @@ Technical companion to [functional-readme.md](./functional-readme.md), which say
 
 Notes on the stack:
 
-- **Leaflet's stylesheet** is the one CSS file besides `styles.css`: it is listed in the `styles` of `apps/web/project.json`, so `styles.css` keeps only Tailwind and the design tokens. Leaflet 1.x ships CommonJS, so it is also in `allowedCommonJsDependencies`.
+- **Leaflet's and MapLibre's stylesheets** are the only CSS files besides `styles.css`: they are listed in the `styles` of `apps/web/project.json`, so `styles.css` keeps only Tailwind and the design tokens. Leaflet 1.x ships CommonJS, so it is also in `allowedCommonJsDependencies`.
+- **Base map**: Leaflet draws the pins, the place popup and handles panning; under them, [MapLibre GL](https://maplibre.org/) draws a vector map through [`@maplibre/maplibre-gl-leaflet`](https://github.com/maplibre/maplibre-gl-leaflet). See "The base map".
 - **Unit tests** live in libs only and run Vitest through `@nx/vitest` with Analog's Angular plugin, because Angular's own Vitest runner only works for buildable libs. The `web` app has no unit tests (see "Thin apps").
-- **Map tiles in tests**: Playwright answers OpenStreetMap tile requests with a blank image, so tests never load the real tile servers.
+- **Map tiles in tests**: Playwright answers the map style, vector tiles and elevation tiles with small stand-ins (`apps/web-e2e/src/support/map-tiles.ts`), so tests never load the real tile servers. The routes are on the browser context, not the page: MapLibre fetches vector tiles from a web worker, which page routes do not see. Component specs run in jsdom, which has no WebGL: they provide `BASE_MAP` with an image tile layer instead.
 - **End-to-end tests** run against the production build, served by `tools/site/serve.mjs` like a static host (`pnpm nx run web:serve-static`, port 4300), so they read the prerendered pages. `pnpm nx serve web` (port 4200) is for development.
+
+### The base map
+
+The map's land, woods, water, roads, names and hill shading are the "BM forest" style, chosen from a side-by-side prototype (kept on the `prototype/basemaps` branch). Its colours are in [design-system.md](./design-system.md#map).
+
+- **Data**: vector tiles from [OpenFreeMap](https://openfreemap.org) (OpenStreetMap data, free, no API key, no usage limit) and elevation tiles from the [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) open dataset on AWS. The map credits OpenStreetMap, OpenFreeMap and Terrain Tiles in its bottom corner.
+- **Style**: `bmForest()` (`places/ui-web`) takes OpenFreeMap's Liberty style, repaints its layers in the BM forest colours, drops what would compete with our pins (points of interest, road shields, airports, one-way arrows, 3D buildings) and adds a hill shading layer. Layers are matched by their Liberty ids: if Liberty renames one, that layer keeps Liberty's colour and nothing breaks.
+- **Loading**: `PlacesMap` gets the base map from the `BASE_MAP` token. By default it loads `bm-forest-layer.ts` with a dynamic import, so MapLibre is a chunk of its own (about 230 KB compressed, plus its worker): the pins show first and the base map appears when ready.
+- **Worker**: MapLibre parses tiles in a web worker, `maplibre-gl-worker.mjs`. The build copies it to the site root (the `assets` of `apps/web/project.json`) and `bmForestLayer()` points MapLibre at it, because the bundler moves MapLibre's code away from where it would look. A host must serve `.mjs` files as JavaScript.
+- **Controls**: the zoom buttons and the credits are our own Tailwind elements, not Leaflet's controls, so they follow the design system.
 
 ### Responsive website first
 
@@ -49,7 +60,7 @@ Mobile-first rules for the website:
 
 Next options, cheapest first, only when a need shows up:
 
-1. **Progressive Web App**: web app manifest and service worker so people can add the site to their home screen and keep `places.json` and photos offline. Web push (iOS 16.4+ once installed) covers "suggestion approved" notifications. Offline map tiles need a provider that allows caching; the OpenStreetMap tile policy forbids bulk prefetching.
+1. **Progressive Web App**: web app manifest and service worker so people can add the site to their home screen and keep `places.json` and photos offline. Web push (iOS 16.4+ once installed) covers "suggestion approved" notifications. Offline map tiles need a provider that allows caching; OpenFreeMap can be self-hosted, which would allow it.
 2. **Native apps** with ng-native, if we need what a browser cannot do well: reliable offline maps, background geofencing ("you are near a place"), or store presence. Signals that would justify it: most traffic from phones with many repeat visitors, people asking for an app, or offline use in low-coverage areas.
 
 ### Why the website would stay plain Angular even with mobile apps
@@ -83,7 +94,7 @@ So the website stays a normal Angular app, and ng-native would only ever be used
 - **Driven adapters**: `StaticPlaceRepository` reads the curated `places.json` (MVP), `InMemoryPlaceRepository` for tests, and later `HttpPlaceRepository` once suggestions need a backend.
 - **Driving adapters**: the Angular web UI (and an ng-native UI if mobile apps are ever added). They call use cases and never touch adapters directly.
 - **Wiring**: the shell binds ports to adapters in its `shell.config.ts`, with the Angular `InjectionToken`s of the scope's `data-access` lib (`PLACE_REPOSITORY` → `StaticPlaceRepository`). Feature components provide the use cases they call, built from those tokens. Swapping the JSON file for an API in step 3 is one provider change.
-- **The map is UI, not domain.** Leaflet stays in the UI layer and receive plain view models (id, coordinates, title).
+- **The map is UI, not domain.** Leaflet and MapLibre stay in the UI layer and receive plain view models (id, coordinates, title).
 
 ## Thin apps: app, shell, features
 
@@ -156,7 +167,7 @@ flowchart TD
   testing["type:testing<br/>places/adapters/testing"]
   i18n["type:i18n<br/>shared/i18n"]
 
-  subgraph core["plain TypeScript: no @angular/*, @ng-native/*, expo-*, leaflet"]
+  subgraph core["plain TypeScript: no @angular/*, @ng-native/*, expo-*, leaflet, maplibre"]
     application["type:application<br/>places/application"]
     domain["type:domain<br/>places/domain"]
   end
@@ -206,7 +217,7 @@ flowchart TD
 
 `type:testing` libs hold test doubles. Nx tags cannot tell a spec from production code, so only code review keeps them out of the latter.
 
-Domain and application libs also ban `@angular/*`, `@ng-native/*`, `expo-*` and `leaflet` imports, so they run in any test runner and on any platform.
+Domain and application libs also ban `@angular/*`, `@ng-native/*`, `expo-*`, `leaflet` and MapLibre imports, so they run in any test runner and on any platform.
 
 A new business area (for example `suggestions` in step 3) gets its own `scope:*` tag and its own rows above. When generating a lib, pass both tags: `pnpm nx g @nx/angular:library ... --tags=scope:places,type:ui`.
 
@@ -249,7 +260,7 @@ UI strings go through [Transloco](https://jsverse.gitbook.io/transloco), not `@a
 - **Which pages**: `shellServerRoutes` (`@bm-map/web/shell/server`) prerenders `:lang` once per language. Every other address (the home page, unknown addresses) is left to the browser: `index.html` is the app shell, which redirects by browser language. A host must serve it at `/` and for unknown addresses, and serve `fr/index.html` at `/fr` ("clean URLs"), as `tools/site/serve.mjs` does.
 - **Head**: `syncPageHead()` in the shell keeps `<title>`, `<meta name="description">`, `<link rel="canonical">` and one `<link rel="alternate" hreflang>` per language plus `x-default` (French) in step with the page, from the translation files and `pathInLanguage()`. Addresses are absolute, from the `SITE_URL` token in `shellConfig`: a placeholder (`https://bm-map.example`) until hosting is chosen.
 - **Sitemap**: `finish-build.mjs` reads `prerendered-routes.json` and the `<head>` of each prerendered page, so the sitemap lists exactly the pages built, with their canonical address and alternates. No `lastmod` yet: places have no "last updated" date.
-- **Browser-only code**: Leaflet touches `window` as soon as it loads, so the map page shows it in an `@defer` block: prerendered pages hold a placeholder and the map loads in the browser. Import UI libs that use Leaflet as types only (`import type`) outside the `@defer` block. Component HMR loads `@defer` blocks eagerly, so `web:serve` runs with `hmr: false`: changes reload the page.
+- **Browser-only code**: Leaflet touches `window` as soon as it loads, so the map page shows it in an `@defer` block: prerendered pages hold a placeholder and the map loads in the browser. MapLibre needs WebGL and loads later still, from inside the deferred map. Import UI libs that use Leaflet as types only (`import type`) outside the `@defer` block. Component HMR loads `@defer` blocks eagerly, so `web:serve` runs with `hmr: false`: changes reload the page.
 - **Hydration**: `provideClientHydration(withEventReplay())` takes over the prerendered HTML instead of drawing it again; clicks made before the app starts are replayed.
 - **Tests**: `apps/web-e2e/src/seo.spec.ts` opens each page with JavaScript off and checks language, title, description, heading, the plain link to the other language, canonical, `hreflang` and the sitemap. `pnpm site:test` runs the unit tests of `tools/site`.
 - **Not yet**: the places themselves are only on the map, so a crawler reads the title and description but no place (R1 wants them as text); place pages with their own URL and structured data (R2, R5); `robots.txt`, which waits for the AI crawler policy (R7); preview tags for shared links (R9). Step 2 of the roadmap covers R1, R2, R5 and R9.
@@ -276,7 +287,7 @@ CI (GitHub Actions) runs `nx affected -t lint test typecheck build e2e` on every
 Included:
 
 - Nx workspace, `web` app, the `places` libs and `shared/i18n`.
-- Leaflet map centred on Brome-Missisquoi, one pin per place, a card with name, description and photo.
+- Leaflet map centred on Brome-Missisquoi on the BM forest vector base map, one pin per place, a card with name, description and photo.
 - FR/EN switch, mobile-first responsive layout for phones and computers.
 - Pages prerendered at build time, with canonical, `hreflang` and a sitemap.
 
@@ -296,4 +307,5 @@ Not planned (see "Responsive website first"). If the signals show up: `nx add @n
 ## Risks
 
 - **ng-native and `expo-maps` are alpha** (marker taps need iOS 18). Keeping them off the roadmap and behind the hexagon means the website does not depend on them.
-- **OpenStreetMap tile policy** is fine for low traffic; switch to a tile provider if traffic grows.
+- **OpenFreeMap and Terrain Tiles are free services with no guarantee.** OpenFreeMap is open source and can be self-hosted; the elevation tiles are an AWS open dataset. If either goes away, the pins still work: only the base map is missing until we point it elsewhere.
+- **The style follows Liberty's layer ids.** A renamed layer falls back to Liberty's colour; check the map after OpenFreeMap updates Liberty.

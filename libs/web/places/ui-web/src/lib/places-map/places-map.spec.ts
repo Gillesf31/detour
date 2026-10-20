@@ -3,8 +3,15 @@ import { TestBed } from '@angular/core/testing';
 import type { Language } from '@bm-map/shared/i18n';
 import { provideI18nTesting } from '@bm-map/shared/i18n/testing';
 import { TranslocoService } from '@jsverse/transloco';
+import { tileLayer } from 'leaflet';
 import { FakeResizeObserver } from '../../testing/fake-resize-observer';
-import { PlacesMap, type PlacePin } from './places-map';
+import { BASE_MAP, PlacesMap, type PlacePin } from './places-map';
+
+// jsdom has no WebGL for the vector base map: image tiles stand in for it.
+const baseMapStandIn = {
+  provide: BASE_MAP,
+  useValue: async () => tileLayer('https://tiles.test/{z}/{x}/{y}.png'),
+};
 
 const holder: PlacePin = {
   id: 'holder',
@@ -47,7 +54,7 @@ describe('PlacesMap', () => {
   async function render(pins: PlacePin[] = [], language: Language = 'en') {
     await TestBed.configureTestingModule({
       imports: [PlacesMap],
-      providers: [provideI18nTesting(language)],
+      providers: [provideI18nTesting(language), baseMapStandIn],
     }).compileComponents();
     const fixture = TestBed.createComponent(PlacesMap);
     fixture.componentRef.setInput('pins', pins);
@@ -79,14 +86,87 @@ describe('PlacesMap', () => {
     expect(region?.getAttribute('aria-label')).toBe('Map of Brome-Missisquoi');
   });
 
-  it('credits the OpenStreetMap contributors', async () => {
-    const fixture = await render();
-    const element = fixture.nativeElement as HTMLElement;
-
-    const credit = element.querySelector<HTMLAnchorElement>(
-      'a[href="https://www.openstreetmap.org/copyright"]',
+  function zoomButton(element: HTMLElement, name: string): HTMLButtonElement {
+    const button = element.querySelector<HTMLButtonElement>(
+      `button[aria-label="${name}"]`,
     );
-    expect(credit?.textContent).toBe('OpenStreetMap');
+    if (!button) throw new Error(`No button named ${name}`);
+    return button;
+  }
+
+  function tileZooms(element: HTMLElement): number[] {
+    return [...element.querySelectorAll<HTMLImageElement>('img.leaflet-tile')]
+      .map((tile) => new URL(tile.src).pathname.split('/')[1])
+      .map(Number);
+  }
+
+  function sizeMapTo(width: number, height: number) {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(
+      width,
+    );
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(
+      height,
+    );
+  }
+
+  function credits(element: HTMLElement): HTMLElement | null {
+    return element.querySelector('[data-testid="map-credits"]');
+  }
+
+  it('draws the base map', async () => {
+    const element = (await render()).nativeElement as HTMLElement;
+
+    expect(tileZooms(element)).not.toEqual([]);
+  });
+
+  it('credits the map data, its tiles and the elevation data', async () => {
+    const element = (await render()).nativeElement as HTMLElement;
+
+    const links = [...(credits(element)?.querySelectorAll('a') ?? [])].map(
+      (link) => [link.textContent, link.getAttribute('href')],
+    );
+    expect(links).toEqual([
+      ['OpenStreetMap', 'https://www.openstreetmap.org/copyright'],
+      ['OpenFreeMap', 'https://openfreemap.org'],
+      [
+        'Terrain Tiles',
+        'https://github.com/tilezen/joerd/blob/master/docs/attribution.md',
+      ],
+    ]);
+  });
+
+  describe('zoom buttons', () => {
+    beforeEach(() => sizeMapTo(800, 600));
+    afterEach(() => vi.restoreAllMocks());
+
+    it('show the region in more detail', async () => {
+      const fixture = await render();
+      const element = fixture.nativeElement as HTMLElement;
+      const before = Math.max(...tileZooms(element));
+
+      zoomButton(element, 'Zoom in').click();
+
+      expect(tileZooms(element)).toContain(before + 1);
+    });
+
+    it('show more of the surroundings', async () => {
+      const fixture = await render();
+      const element = fixture.nativeElement as HTMLElement;
+      const before = Math.max(...tileZooms(element));
+
+      zoomButton(element, 'Zoom out').click();
+
+      expect(tileZooms(element)).toContain(before - 1);
+    });
+
+    it('are round and big enough for a thumb', async () => {
+      const element = (await render()).nativeElement as HTMLElement;
+
+      for (const name of ['Zoom in', 'Zoom out']) {
+        expect(zoomButton(element, name).classList).toContain('rounded-full');
+        expect(zoomButton(element, name).classList).toContain('size-11');
+      }
+    });
   });
 
   it('speaks the language of the page', async () => {
@@ -95,15 +175,11 @@ describe('PlacesMap', () => {
     expect(
       element.querySelector('[role="region"]')?.getAttribute('aria-label'),
     ).toBe('Carte de Brome-Missisquoi');
-    expect(
-      element.querySelector('.leaflet-control-zoom-in')?.getAttribute('title'),
-    ).toBe('Zoom avant');
-    expect(
-      element.querySelector('.leaflet-control-zoom-out')?.getAttribute('title'),
-    ).toBe('Zoom arrière');
-    expect(
-      element.querySelector('.leaflet-control-attribution')?.textContent,
-    ).toContain('les contributeurs d’OpenStreetMap');
+    zoomButton(element, 'Zoom avant');
+    zoomButton(element, 'Zoom arrière');
+    expect(credits(element)?.textContent).toContain(
+      'les contributeurs d’OpenStreetMap',
+    );
   });
 
   it('switches language without redrawing the map', async () => {
@@ -117,15 +193,11 @@ describe('PlacesMap', () => {
     expect(
       element.querySelector('[role="region"]')?.getAttribute('aria-label'),
     ).toBe('Carte de Brome-Missisquoi');
-    expect(
-      element.querySelector('.leaflet-control-zoom-in')?.getAttribute('title'),
-    ).toBe('Zoom avant');
-    expect(
-      element.querySelector('.leaflet-control-attribution')?.textContent,
-    ).toContain('les contributeurs d’OpenStreetMap');
-    expect(
-      element.querySelector('.leaflet-control-attribution')?.textContent,
-    ).not.toContain('contributors');
+    zoomButton(element, 'Zoom avant');
+    expect(credits(element)?.textContent).toContain(
+      'les contributeurs d’OpenStreetMap',
+    );
+    expect(credits(element)?.textContent).not.toContain('contributors');
     expect(pinNamed(element, 'Mont Pinacle lookout')).toBe(pin);
   });
 
@@ -224,6 +296,19 @@ describe('PlacesMap', () => {
       );
     });
 
+    it('draws the selected pin bigger, the others at their usual size', async () => {
+      const fixture = await render([lookout, beach]);
+
+      fixture.componentRef.setInput('selectedId', 'beach');
+      await fixture.whenStable();
+
+      const element = fixture.nativeElement as HTMLElement;
+      const icon = (name: string) =>
+        pinNamed(element, name).firstElementChild as HTMLElement;
+      expect(icon('Douglass Beach').classList).toContain('scale-125');
+      expect(icon('Mont Pinacle lookout').classList).not.toContain('scale-125');
+    });
+
     it('moves the accent without redrawing pins, so focus stays put', async () => {
       const fixture = await render([lookout, beach]);
       const element = fixture.nativeElement as HTMLElement;
@@ -259,7 +344,7 @@ describe('PlacesMap', () => {
     async function renderWithDetails() {
       await TestBed.configureTestingModule({
         imports: [MapWithDetails],
-        providers: [provideI18nTesting('en')],
+        providers: [provideI18nTesting('en'), baseMapStandIn],
       }).compileComponents();
       const fixture = TestBed.createComponent(MapWithDetails);
       await fixture.whenStable();
@@ -332,21 +417,6 @@ describe('PlacesMap', () => {
   describe('a map that starts without room', () => {
     afterEach(() => vi.restoreAllMocks());
 
-    function sizeMapTo(width: number, height: number) {
-      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(
-        width,
-      );
-      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(
-        height,
-      );
-    }
-
-    function tileZooms(element: HTMLElement): number[] {
-      return [...element.querySelectorAll<HTMLImageElement>('img.leaflet-tile')]
-        .map((tile) => new URL(tile.src).pathname.split('/')[1])
-        .map(Number);
-    }
-
     it('fits Brome-Missisquoi once it gets room', async () => {
       sizeMapTo(0, 0);
       const fixture = await render();
@@ -368,6 +438,6 @@ describe('PlacesMap', () => {
 
     fixture.destroy();
 
-    expect(element.querySelector('.leaflet-control-attribution')).toBeNull();
+    expect(element.querySelector('.leaflet-pane')).toBeNull();
   });
 });

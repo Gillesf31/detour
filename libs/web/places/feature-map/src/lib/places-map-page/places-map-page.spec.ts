@@ -6,7 +6,9 @@ import {
   placeFixtures,
 } from '@bm-map/web/places/adapters/testing';
 import { PLACE_REPOSITORY } from '@bm-map/web/places/data-access';
+import { BASE_MAP } from '@bm-map/web/places/ui-web';
 import { TranslocoService } from '@jsverse/transloco';
+import { tileLayer } from 'leaflet';
 import { PlacesMapPage } from './places-map-page';
 
 describe('PlacesMapPage', () => {
@@ -18,6 +20,11 @@ describe('PlacesMapPage', () => {
         {
           provide: PLACE_REPOSITORY,
           useValue: new InMemoryPlaceRepository(placeFixtures),
+        },
+        // jsdom has no WebGL for the vector base map.
+        {
+          provide: BASE_MAP,
+          useValue: async () => tileLayer('https://tiles.test/{z}/{x}/{y}.png'),
         },
       ],
     }).compileComponents();

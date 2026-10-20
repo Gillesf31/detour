@@ -30,7 +30,7 @@ Every text pair meets WCAG AA (4.5:1): `ink` and `ink-muted` on `surface`, `surf
 
 ## Typography
 
-One family, the device's system sans (`font-sans`), so no font download. Six text styles, each a Tailwind `text-*` class that sets size, line height and, where listed, weight and letter spacing:
+One family, the device's system sans (`font-sans`), so no font download. Seven text styles, each a Tailwind `text-*` class that sets size, line height and, where listed, weight and letter spacing:
 
 | Class          | Size / line height | Weight | Use                                        |
 | -------------- | ------------------ | ------ | ------------------------------------------ |
@@ -40,6 +40,7 @@ One family, the device's system sans (`font-sans`), so no font download. Six tex
 | `text-body`    | 16 / 24 px         | 400    | Running text, set on `<body>`              |
 | `text-body-sm` | 14 / 20 px         | 400    | Secondary lines, with `text-ink-muted`     |
 | `text-label`   | 12 / 16 px         | 600    | Category chips and badges, add `uppercase` |
+| `text-caption` | 12 / 16 px         | 400    | Fine print: the map credits                |
 
 Body text stays at 16px so phones do not zoom into form fields.
 
@@ -63,6 +64,39 @@ The design system's four steps match Tailwind's default spacing scale, so no tok
 | `radius-full` | `rounded-full` | round | Chips, round map buttons (locate, zoom) |
 
 `rounded-md` is overridden to 8px (Tailwind's default is 6px).
+
+## Map
+
+The base map is "BM forest": warm paper land, soft green woods, blue-grey water and the hills shaded in `primary`, so the pins stay the strongest thing on screen. It was picked from a side-by-side prototype over stock map styles.
+
+A map style needs plain colour values, so these live in `BM_FOREST` in [bm-forest-style.ts](../libs/web/places/ui-web/src/lib/places-map/bm-forest-style.ts) rather than in `@theme`. Change them there and here together.
+
+| Colour     | Value     | Use                                        |
+| ---------- | --------- | ------------------------------------------ |
+| `land`     | `#f1eee6` | Land, a touch darker than `surface`        |
+| `town`     | `#e8e4da` | Built-up areas                             |
+| `building` | `#dcd6c9` | Buildings, when zoomed in                  |
+| `wood`     | `#b4d2b8` | Woods and forests                          |
+| `park`     | `#c3dbc7` | Parks and nature reserves                  |
+| `parkEdge` | `#9fc2a6` | Park outlines                              |
+| `grass`    | `#d4e6d3` | Grass, meadows and pitches                 |
+| `wetland`  | `#c6ddd0` | Wetlands                                   |
+| `water`    | `#a6c8d4` | Lakes                                      |
+| `river`    | `#8cb4c3` | Rivers and streams                         |
+| `boundary` | `#9f978a` | Borders between towns, regions, countries  |
+| `road`     | `#ffffff` | Roads                                      |
+| `roadEdge` | `#cdc8bc` | Road outlines                              |
+| `mainRoad` | `#f3e4d6` | Highways and main roads                    |
+| `label`    | `#4a544e` | Road, water and other names                |
+| `townName` | `#1c2320` | Town names (`ink`)                         |
+| `halo`     | `#f8f6f1` | Halo around names                          |
+| `relief`   | `#1f4d36` | Hill shadows (`primary`), at half strength |
+
+On the map:
+
+- **Pins** are `primary`, with a soft drop shadow. The selected pin turns `accent` and grows by a quarter, from its tip.
+- **Zoom buttons** sit top right: 44px round buttons (`size-11 rounded-full`), `surface-raised` with a shadow, `primary-soft` on hover.
+- **Credits** sit bottom right in `text-caption` `ink-muted`, on `surface-raised` at 80% opacity, with underlined links.
 
 ## Logo
 

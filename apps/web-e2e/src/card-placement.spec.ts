@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { recordOpenStreetMapTiles } from './support/map-tiles';
+import { recordMapTiles } from './support/map-tiles';
 
 const places = [
   'Mont Pinacle lookout',
@@ -23,7 +23,7 @@ async function box(locator: Locator) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await recordOpenStreetMapTiles(page);
+  await recordMapTiles(page);
   await page.goto('/en');
 });
 

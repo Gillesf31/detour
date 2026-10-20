@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { recordOpenStreetMapTiles } from './support/map-tiles';
+import { recordMapTiles } from './support/map-tiles';
 
 // Design system colours, see docs/design-system.md.
 const primary = 'rgb(31, 77, 54)';
@@ -12,7 +12,7 @@ function pin(page: Page, name: string) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await recordOpenStreetMapTiles(page);
+  await recordMapTiles(page);
   await page.goto('/en');
 });
 
