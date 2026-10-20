@@ -4,7 +4,7 @@ import { groupOf, pinOf } from './support/places';
 
 // The places curated by the founders, in libs/web/places/adapters/static.
 const curatedPlaces = [
-  'Mont Pinacle lookout',
+  'View of Mont Pinacle',
   "L'Orpailleur vineyard",
   'Davignon Park',
   'Douglass Beach',

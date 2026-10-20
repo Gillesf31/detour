@@ -6,6 +6,7 @@ const lookout = createPlace({
   id: 'mont-pinacle-lookout',
   coordinates: { latitude: 45.0384, longitude: -72.7867 },
   name: { fr: 'Belvédère du mont Pinacle', en: 'Mont Pinacle lookout' },
+  highlight: { fr: 'Toute la vallée.', en: 'The whole valley.' },
   description: { fr: 'Vue sur la vallée.', en: 'View over the valley.' },
   photo: {
     src: 'places/mont-pinacle-lookout.webp',

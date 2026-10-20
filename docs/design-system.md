@@ -48,6 +48,8 @@ Under the title, the map page's hint ("Pick a pin…") is `text-body-sm` `ink-mu
 
 On phones the site title is `text-heading` at weight 700 (`font-bold`), so the map gets almost all of the screen; it grows to `text-display` from `md:`.
 
+On a place card, sections are `space-4` apart and always in the same order: the "why go" line in `text-body` on a `primary-soft` box (`rounded-md`), the quick facts as a two-column grid of `text-body-sm` with a 20px outline icon in `primary` each, the description in `text-body`, then "Good to know" as a `text-heading` over a `text-body-sm` bulleted list. On computers the card is at most 480px tall (`max-h-120`) and scrolls inside, with the name and close button pinned at the top.
+
 ## Spacing
 
 The design system's four steps match Tailwind's default spacing scale, so no token is needed:

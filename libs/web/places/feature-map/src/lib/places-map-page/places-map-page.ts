@@ -85,7 +85,10 @@ export class PlacesMapPage {
     return (
       place && {
         name: inLocale(place.name, this.language()),
+        highlight: inLocale(place.highlight, this.language()),
         description: inLocale(place.description, this.language()),
+        facts: place.facts,
+        tips: place.tips.map((tip) => inLocale(tip, this.language())),
         photo: {
           src: place.photo.src,
           alt: inLocale(place.photo.alt, this.language()),

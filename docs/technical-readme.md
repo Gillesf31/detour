@@ -256,14 +256,24 @@ Each entry looks like this:
 {
   "id": "mont-pinacle-lookout",
   "coordinates": { "latitude": 45.0384, "longitude": -72.7867 },
-  "name": { "fr": "Belvédère du mont Pinacle", "en": "Mont Pinacle lookout" },
+  "name": { "fr": "Vue sur le mont Pinacle", "en": "View of Mont Pinacle" },
+  "highlight": { "fr": "…", "en": "…" },
   "description": { "fr": "…", "en": "…" },
+  "facts": {
+    "visitLength": "short",
+    "seasons": ["spring", "summer", "fall", "winter"],
+    "cost": "free",
+    "effort": "easy"
+  },
+  "tips": [{ "fr": "…", "en": "…" }],
   "photo": {
     "src": "places/mont-pinacle.webp",
     "alt": { "fr": "…", "en": "…" }
   }
 }
 ```
+
+`highlight` is the one-sentence "why go". `facts` and `tips` are optional: leave out any fact nobody has checked, and give at most three tips. Each fact takes one value from a fixed list, checked by `createPlace` in the domain: `visitLength` is `short` (under 30 min), `hour`, `halfDay` or `day`; `seasons` lists any of `spring`, `summer`, `fall`, `winter` (all four reads "All year"); `cost` is `free` or `paid`; `effort` is `easy`, `moderate` or `hard`. The place card turns them into words through Transloco (`placeCard.facts.*`), so a CMS only has to offer the same lists.
 
 Photos are optimized WebP files (about 1200 px wide) shipped with the site, in `apps/web/public/places/`, named after the place id. `photo.src` in the JSON is the path from the site root (`places/<id>.webp`). Place content is bilingual data (in the JSON today, in the CMS later); only UI strings go through Transloco.
 

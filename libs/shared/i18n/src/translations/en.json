@@ -18,6 +18,35 @@
     }
   },
   "placeCard": {
-    "close": "Close"
+    "close": "Close",
+    "facts": {
+      "visitLength": {
+        "label": "Time to plan",
+        "short": "Under 30 min",
+        "hour": "About 1 h",
+        "halfDay": "Half a day",
+        "day": "A full day"
+      },
+      "seasons": {
+        "label": "Best seasons",
+        "allYear": "All year",
+        "spring": "spring",
+        "summer": "summer",
+        "fall": "fall",
+        "winter": "winter"
+      },
+      "cost": {
+        "label": "Cost",
+        "free": "Free",
+        "paid": "Paid"
+      },
+      "effort": {
+        "label": "Effort",
+        "easy": "Easy",
+        "moderate": "Some effort",
+        "hard": "Demanding"
+      }
+    },
+    "tips": "Good to know"
   }
 }

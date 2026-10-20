@@ -1,12 +1,38 @@
 [
   {
     "id": "mont-pinacle-lookout",
-    "coordinates": { "latitude": 45.0384, "longitude": -72.7867 },
-    "name": { "fr": "Belvédère du mont Pinacle", "en": "Mont Pinacle lookout" },
-    "description": {
-      "fr": "Un sentier court et raide jusqu'à une vue sur la vallée de Frelighsburg et les Appalaches.",
-      "en": "A short, steep trail to a view over the Frelighsburg valley and the Appalachians."
+    "coordinates": {
+      "latitude": 45.0384,
+      "longitude": -72.7867
     },
+    "name": {
+      "fr": "Vue sur le mont Pinacle",
+      "en": "View of Mont Pinacle"
+    },
+    "highlight": {
+      "fr": "Le sommet emblématique de Frelighsburg, au-dessus des vergers.",
+      "en": "Frelighsburg's landmark peak, rising above the orchards."
+    },
+    "description": {
+      "fr": "Le sommet arrondi de Frelighsburg, à admirer depuis le village et les routes de campagne autour. La montagne elle-même est une réserve naturelle protégée, fermée aux visiteurs.",
+      "en": "Frelighsburg's rounded peak, best admired from the village and the country roads around it. The mountain itself is a protected nature reserve, closed to visitors."
+    },
+    "facts": {
+      "visitLength": "short",
+      "seasons": ["spring", "summer", "fall", "winter"],
+      "cost": "free",
+      "effort": "easy"
+    },
+    "tips": [
+      {
+        "fr": "Les sentiers de la montagne ne sont pas ouverts au public.",
+        "en": "The mountain's trails are not open to the public."
+      },
+      {
+        "fr": "Ne vous garez pas sur le chemin du Pinacle : c’est passible d’une contravention.",
+        "en": "Don't park on chemin du Pinacle: you will get a ticket."
+      }
+    ],
     "photo": {
       "src": "places/mont-pinacle-lookout.webp",
       "alt": {
@@ -17,12 +43,38 @@
   },
   {
     "id": "orpailleur-vineyard",
-    "coordinates": { "latitude": 45.1093, "longitude": -72.835 },
-    "name": { "fr": "Vignoble de l'Orpailleur", "en": "L'Orpailleur vineyard" },
+    "coordinates": {
+      "latitude": 45.1093,
+      "longitude": -72.835
+    },
+    "name": {
+      "fr": "Vignoble de l'Orpailleur",
+      "en": "L'Orpailleur vineyard"
+    },
+    "highlight": {
+      "fr": "Un des vignobles pionniers du vin québécois, avec dégustations sur place.",
+      "en": "One of the vineyards that started Québec wine, with tastings on site."
+    },
     "description": {
       "fr": "Un des premiers vignobles du Québec, sur la Route des vins de Brome-Missisquoi.",
       "en": "One of Québec's first vineyards, on the Brome-Missisquoi Wine Route."
     },
+    "facts": {
+      "visitLength": "hour",
+      "seasons": ["spring", "summer", "fall", "winter"],
+      "cost": "paid",
+      "effort": "easy"
+    },
+    "tips": [
+      {
+        "fr": "Les dégustations et visites guidées sont payantes.",
+        "en": "Tastings and guided tours are paid."
+      },
+      {
+        "fr": "Le restaurant ouvre de juin à octobre.",
+        "en": "The restaurant is open from June to October."
+      }
+    ],
     "photo": {
       "src": "places/orpailleur-vineyard.webp",
       "alt": {
@@ -33,12 +85,38 @@
   },
   {
     "id": "davignon-park",
-    "coordinates": { "latitude": 45.2075, "longitude": -72.7385 },
-    "name": { "fr": "Parc Davignon", "en": "Davignon Park" },
+    "coordinates": {
+      "latitude": 45.2075,
+      "longitude": -72.7385
+    },
+    "name": {
+      "fr": "Parc Davignon",
+      "en": "Davignon Park"
+    },
+    "highlight": {
+      "fr": "Un grand parc municipal, avec une piscine extérieure gratuite l’été.",
+      "en": "A big town park with a free outdoor pool in summer."
+    },
     "description": {
       "fr": "Un grand parc au bord de la rivière à Cowansville, avec sentiers et aires de pique-nique.",
       "en": "A large riverside park in Cowansville, with trails and picnic areas."
     },
+    "facts": {
+      "visitLength": "hour",
+      "seasons": ["summer"],
+      "cost": "free",
+      "effort": "easy"
+    },
+    "tips": [
+      {
+        "fr": "Piscine et pataugeoire gratuites de fin juin à mi-août.",
+        "en": "Free pool and wading pool from late June to mid-August."
+      },
+      {
+        "fr": "Aire de jeux, tables de pique-nique et toilettes.",
+        "en": "Playground, picnic tables and toilets."
+      }
+    ],
     "photo": {
       "src": "places/davignon-park.webp",
       "alt": {
@@ -49,12 +127,42 @@
   },
   {
     "id": "douglass-beach",
-    "coordinates": { "latitude": 45.2265, "longitude": -72.524 },
-    "name": { "fr": "Plage Douglass", "en": "Douglass Beach" },
+    "coordinates": {
+      "latitude": 45.2265,
+      "longitude": -72.524
+    },
+    "name": {
+      "fr": "Plage Douglass",
+      "en": "Douglass Beach"
+    },
+    "highlight": {
+      "fr": "Une plage publique de sable sur le lac Brome, à Knowlton.",
+      "en": "A sandy public beach on Brome Lake, in Knowlton."
+    },
     "description": {
       "fr": "Une plage publique sur le lac Brome, à Knowlton.",
       "en": "A public beach on Brome Lake, in Knowlton."
     },
+    "facts": {
+      "visitLength": "halfDay",
+      "seasons": ["summer"],
+      "cost": "paid",
+      "effort": "easy"
+    },
+    "tips": [
+      {
+        "fr": "Stationnement payant pour les non-résidents.",
+        "en": "Parking is paid for non-residents."
+      },
+      {
+        "fr": "Surveillée par des sauveteurs l’été.",
+        "en": "Lifeguards on duty in summer."
+      },
+      {
+        "fr": "Vérifiez le site de la ville avant de vous baigner : la qualité de l’eau varie.",
+        "en": "Check the town's website before swimming: water quality varies."
+      }
+    ],
     "photo": {
       "src": "places/douglass-beach.webp",
       "alt": {
@@ -65,12 +173,42 @@
   },
   {
     "id": "missisquoi-museum",
-    "coordinates": { "latitude": 45.1211, "longitude": -72.9152 },
-    "name": { "fr": "Musée Missisquoi", "en": "Missisquoi Museum" },
+    "coordinates": {
+      "latitude": 45.1211,
+      "longitude": -72.9152
+    },
+    "name": {
+      "fr": "Musée Missisquoi",
+      "en": "Missisquoi Museum"
+    },
+    "highlight": {
+      "fr": "L’histoire locale dans un moulin, un magasin général et une grange d’époque.",
+      "en": "Local history in an old mill, general store and barn."
+    },
     "description": {
       "fr": "Le musée d'histoire de la région, dans l'ancien moulin Cornell au bord de la rivière aux Brochets, à Stanbridge East.",
       "en": "The region's history museum, in the old Cornell mill on the Pike River, in Stanbridge East."
     },
+    "facts": {
+      "visitLength": "hour",
+      "seasons": ["spring", "summer", "fall"],
+      "cost": "paid",
+      "effort": "easy"
+    },
+    "tips": [
+      {
+        "fr": "Ouvert de fin mai à mi-octobre, fermé le lundi.",
+        "en": "Open late May to mid-October, closed on Mondays."
+      },
+      {
+        "fr": "Un seul billet pour le moulin, le magasin Hodge et la grange Walbridge.",
+        "en": "One ticket covers the mill, the Hodge store and the Walbridge barn."
+      },
+      {
+        "fr": "Stationnement gratuit.",
+        "en": "Free parking."
+      }
+    ],
     "photo": {
       "src": "places/missisquoi-museum.webp",
       "alt": {
@@ -81,12 +219,38 @@
   },
   {
     "id": "freligh-mill",
-    "coordinates": { "latitude": 45.0549, "longitude": -72.84 },
-    "name": { "fr": "Moulin Freligh", "en": "Freligh Mill" },
+    "coordinates": {
+      "latitude": 45.0549,
+      "longitude": -72.84
+    },
+    "name": {
+      "fr": "Moulin Freligh",
+      "en": "Freligh Mill"
+    },
+    "highlight": {
+      "fr": "Un moulin de pierre au-dessus des rapides, une des plus belles vues du village.",
+      "en": "A stone mill above the rapids, one of the finest views in the village."
+    },
     "description": {
       "fr": "Un vieux moulin de pierre au-dessus des rapides de la rivière aux Brochets, au cœur du village de Frelighsburg. À admirer depuis le pont.",
       "en": "An old stone mill above the Pike River rapids, in the heart of Frelighsburg village. Best seen from the bridge."
     },
+    "facts": {
+      "visitLength": "short",
+      "seasons": ["spring", "summer", "fall", "winter"],
+      "cost": "free",
+      "effort": "easy"
+    },
+    "tips": [
+      {
+        "fr": "C’est une maison privée : admirez-la depuis le pont et la rue.",
+        "en": "It is a private home: enjoy it from the bridge and the street."
+      },
+      {
+        "fr": "L’intérieur n’ouvre que lors de rares visites guidées.",
+        "en": "The inside opens only on rare guided-tour days."
+      }
+    ],
     "photo": {
       "src": "places/freligh-mill.webp",
       "alt": {
@@ -97,12 +261,38 @@
   },
   {
     "id": "freeport-covered-bridge",
-    "coordinates": { "latitude": 45.2184, "longitude": -72.7672 },
-    "name": { "fr": "Pont couvert Freeport", "en": "Freeport covered bridge" },
+    "coordinates": {
+      "latitude": 45.2184,
+      "longitude": -72.7672
+    },
+    "name": {
+      "fr": "Pont couvert Freeport",
+      "en": "Freeport covered bridge"
+    },
+    "highlight": {
+      "fr": "Construit en 1870, le plus ancien pont couvert de Brome-Missisquoi.",
+      "en": "Built in 1870, the oldest covered bridge in Brome-Missisquoi."
+    },
     "description": {
       "fr": "Un pont couvert rouge en bois, sur une petite route de campagne à Cowansville.",
       "en": "A red wooden covered bridge on a quiet country road in Cowansville."
     },
+    "facts": {
+      "visitLength": "short",
+      "seasons": ["spring", "summer", "fall"],
+      "cost": "free",
+      "effort": "easy"
+    },
+    "tips": [
+      {
+        "fr": "Tables de pique-nique et court sentier à côté.",
+        "en": "Picnic tables and a short trail beside it."
+      },
+      {
+        "fr": "Les voitures l’empruntent encore, sur une seule voie : attention à la circulation.",
+        "en": "Cars still use it, one lane at a time: watch for traffic."
+      }
+    ],
     "photo": {
       "src": "places/freeport-covered-bridge.webp",
       "alt": {
@@ -113,15 +303,33 @@
   },
   {
     "id": "balthazar-covered-bridge",
-    "coordinates": { "latitude": 45.2804, "longitude": -72.8353 },
+    "coordinates": {
+      "latitude": 45.2804,
+      "longitude": -72.8353
+    },
     "name": {
       "fr": "Pont couvert Balthazar",
       "en": "Balthazar covered bridge"
+    },
+    "highlight": {
+      "fr": "Un pont couvert rouge au-dessus d’une rivière rocheuse, superbe aux couleurs de l’automne.",
+      "en": "A red covered bridge above a rocky river, at its best in autumn colours."
     },
     "description": {
       "fr": "Un long pont couvert rouge de 1932 au-dessus de la rivière Yamaska, à Brigham.",
       "en": "A long red covered bridge from 1932 over the Yamaska River, in Brigham."
     },
+    "facts": {
+      "visitLength": "short",
+      "cost": "free",
+      "effort": "easy"
+    },
+    "tips": [
+      {
+        "fr": "Les voitures l’empruntent encore : attention à la circulation.",
+        "en": "Cars still use it: watch for traffic."
+      }
+    ],
     "photo": {
       "src": "places/balthazar-covered-bridge.webp",
       "alt": {
@@ -132,12 +340,42 @@
   },
   {
     "id": "round-top",
-    "coordinates": { "latitude": 45.0809, "longitude": -72.5465 },
-    "name": { "fr": "Sommet Rond", "en": "Round Top" },
+    "coordinates": {
+      "latitude": 45.0809,
+      "longitude": -72.5465
+    },
+    "name": {
+      "fr": "Sommet Rond",
+      "en": "Round Top"
+    },
+    "highlight": {
+      "fr": "Une vraie randonnée de montagne jusqu’au toit des monts Sutton.",
+      "en": "A real mountain hike to the roof of the Sutton Mountains."
+    },
     "description": {
       "fr": "Le plus haut sommet des monts Sutton, à 968 m, au bout d'une belle randonnée en forêt.",
       "en": "The highest summit of the Sutton Mountains, at 968 m, at the end of a fine forest hike."
     },
+    "facts": {
+      "visitLength": "halfDay",
+      "seasons": ["summer", "fall"],
+      "cost": "paid",
+      "effort": "hard"
+    },
+    "tips": [
+      {
+        "fr": "Comptez 3 à 4 h pour la boucle par le lac Spruce, en bottes de marche.",
+        "en": "Allow 3 to 4 hours for the loop via Spruce Lake, in hiking boots."
+      },
+      {
+        "fr": "Stationnement au bout du chemin Réal.",
+        "en": "Park at the end of chemin Réal."
+      },
+      {
+        "fr": "Fermé pour la fonte des neiges de mi-avril à mi-mai ; très fréquenté les fins de semaine d’automne.",
+        "en": "Closed for snowmelt from mid-April to mid-May; busy on fall weekends."
+      }
+    ],
     "photo": {
       "src": "places/round-top.webp",
       "alt": {
@@ -148,15 +386,38 @@
   },
   {
     "id": "brome-county-museum",
-    "coordinates": { "latitude": 45.2194, "longitude": -72.5084 },
+    "coordinates": {
+      "latitude": 45.2194,
+      "longitude": -72.5084
+    },
     "name": {
       "fr": "Musée historique du comté de Brome",
       "en": "Brome County Historical Museum"
     },
-    "description": {
-      "fr": "Un musée d'histoire locale au cœur de Knowlton, avec un vrai avion de chasse de la Première Guerre mondiale.",
-      "en": "A local history museum in the heart of Knowlton, with a real First World War fighter plane."
+    "highlight": {
+      "fr": "Un vrai avion de chasse de la Première Guerre mondiale, dans un musée de village.",
+      "en": "A real First World War fighter plane, in a small-town museum."
     },
+    "description": {
+      "fr": "Le musée d'histoire locale, au cœur de Knowlton.",
+      "en": "The local history museum, in the heart of Knowlton."
+    },
+    "facts": {
+      "visitLength": "hour",
+      "seasons": ["spring", "summer", "fall"],
+      "cost": "paid",
+      "effort": "easy"
+    },
+    "tips": [
+      {
+        "fr": "De mi-octobre à mi-mai, seuls l’exposition temporaire et le musée des enfants sont ouverts.",
+        "en": "From mid-October to mid-May, only the temporary show and the children's museum are open."
+      },
+      {
+        "fr": "Stationnement gratuit sur le chemin Lakeside.",
+        "en": "Free parking on chemin Lakeside."
+      }
+    ],
     "photo": {
       "src": "places/brome-county-museum.webp",
       "alt": {
@@ -167,12 +428,38 @@
   },
   {
     "id": "lac-bromont-beach",
-    "coordinates": { "latitude": 45.2698, "longitude": -72.6713 },
-    "name": { "fr": "Plage du lac Bromont", "en": "Lac Bromont beach" },
+    "coordinates": {
+      "latitude": 45.2698,
+      "longitude": -72.6713
+    },
+    "name": {
+      "fr": "Plage du lac Bromont",
+      "en": "Lac Bromont beach"
+    },
+    "highlight": {
+      "fr": "Un lac calme, sans bateaux à moteur, entouré de collines.",
+      "en": "A calm lake with no motorboats, ringed by hills."
+    },
     "description": {
       "fr": "Une plage municipale sur un petit lac entouré de collines, à Bromont.",
       "en": "A town beach on a small lake ringed by hills, in Bromont."
     },
+    "facts": {
+      "visitLength": "halfDay",
+      "seasons": ["summer"],
+      "cost": "free",
+      "effort": "easy"
+    },
+    "tips": [
+      {
+        "fr": "Ouverte de la Saint-Jean à la fête du Travail.",
+        "en": "Open from Saint-Jean-Baptiste Day to Labour Day."
+      },
+      {
+        "fr": "Stationnement gratuit, interdit de 21 h à 6 h.",
+        "en": "Free parking, closed to cars from 9 pm to 6 am."
+      }
+    ],
     "photo": {
       "src": "places/lac-bromont-beach.webp",
       "alt": {
@@ -183,12 +470,38 @@
   },
   {
     "id": "missisquoi-valley",
-    "coordinates": { "latitude": 45.0428, "longitude": -72.5411 },
-    "name": { "fr": "Vallée de la Missisquoi", "en": "Missisquoi Valley" },
+    "coordinates": {
+      "latitude": 45.0428,
+      "longitude": -72.5411
+    },
+    "name": {
+      "fr": "Vallée de la Missisquoi",
+      "en": "Missisquoi Valley"
+    },
+    "highlight": {
+      "fr": "Une route tranquille au bord de la rivière, entre les montagnes, près de la frontière.",
+      "en": "Quiet riverside riding between the mountains, near the border."
+    },
     "description": {
       "fr": "Une route de campagne tranquille le long de la rivière Missisquoi, à Glen Sutton. Superbe à vélo.",
       "en": "A quiet country road along the Missisquoi River, in Glen Sutton. Lovely by bike."
     },
+    "facts": {
+      "visitLength": "halfDay",
+      "seasons": ["spring", "summer", "fall"],
+      "cost": "free",
+      "effort": "moderate"
+    },
+    "tips": [
+      {
+        "fr": "Fait partie de la longue boucle du Tour des monts Sutton, en partie non pavée.",
+        "en": "Part of the long Tour des Monts Sutton loop, partly unpaved."
+      },
+      {
+        "fr": "Les boucles qui passent au Vermont demandent un passeport.",
+        "en": "Loops that cross into Vermont need a passport."
+      }
+    ],
     "photo": {
       "src": "places/missisquoi-valley.webp",
       "alt": {

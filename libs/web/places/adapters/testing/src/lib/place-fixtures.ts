@@ -6,6 +6,7 @@ export const placeFixtures: readonly Place[] = [
     id: 'test-lookout',
     coordinates: { latitude: 45.05, longitude: -72.79 },
     name: { fr: 'Belvédère test', en: 'Test lookout' },
+    highlight: { fr: 'Une vue à tester.', en: 'A view to test.' },
     description: { fr: 'Une vue de test.', en: 'A test view.' },
     photo: {
       src: 'places/test-lookout.webp',
@@ -16,7 +17,10 @@ export const placeFixtures: readonly Place[] = [
     id: 'test-beach',
     coordinates: { latitude: 45.22, longitude: -72.52 },
     name: { fr: 'Plage test', en: 'Test beach' },
+    highlight: { fr: 'Du sable pour tester.', en: 'Sand for testing.' },
     description: { fr: 'Une plage de test.', en: 'A test beach.' },
+    facts: { visitLength: 'halfDay', seasons: ['summer'], cost: 'paid' },
+    tips: [{ fr: 'Testez tôt.', en: 'Test early.' }],
     photo: {
       src: 'places/test-beach.webp',
       alt: { fr: 'Plage de test', en: 'Test beach' },

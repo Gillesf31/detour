@@ -18,6 +18,35 @@
     }
   },
   "placeCard": {
-    "close": "Fermer"
+    "close": "Fermer",
+    "facts": {
+      "visitLength": {
+        "label": "Temps à prévoir",
+        "short": "Moins de 30 min",
+        "hour": "Environ 1 h",
+        "halfDay": "Une demi-journée",
+        "day": "Une journée"
+      },
+      "seasons": {
+        "label": "Meilleures saisons",
+        "allYear": "Toute l’année",
+        "spring": "printemps",
+        "summer": "été",
+        "fall": "automne",
+        "winter": "hiver"
+      },
+      "cost": {
+        "label": "Coût",
+        "free": "Gratuit",
+        "paid": "Payant"
+      },
+      "effort": {
+        "label": "Effort",
+        "easy": "Facile",
+        "moderate": "Un peu d’effort",
+        "hard": "Exigeant"
+      }
+    },
+    "tips": "Bon à savoir"
   }
 }

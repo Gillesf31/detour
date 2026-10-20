@@ -4,7 +4,18 @@ const lookout: PlaceData = {
   id: 'mont-pinacle-lookout',
   coordinates: { latitude: 45.0384, longitude: -72.7867 },
   name: { fr: 'Belvédère du mont Pinacle', en: 'Mont Pinacle lookout' },
+  highlight: {
+    fr: 'Toute la vallée à vos pieds.',
+    en: 'The whole valley at your feet.',
+  },
   description: { fr: 'Vue sur la vallée.', en: 'View over the valley.' },
+  facts: {
+    visitLength: 'hour',
+    seasons: ['summer', 'fall'],
+    cost: 'free',
+    effort: 'hard',
+  },
+  tips: [{ fr: 'Stationnez au bord du chemin.', en: 'Park by the road.' }],
   photo: {
     src: 'places/mont-pinacle-lookout.webp',
     alt: { fr: 'Le sommet', en: 'The summit' },
@@ -56,5 +67,94 @@ describe('createPlace', () => {
         photo: { ...lookout.photo, alt: { fr: 'Le sommet', en: '' } },
       }),
     ).toThrow('Localized text needs both French and English');
+  });
+
+  it('rejects a place without a highlight in both languages', () => {
+    expect(() =>
+      createPlace({
+        ...lookout,
+        highlight: { fr: 'Toute la vallée', en: ' ' },
+      }),
+    ).toThrow('Localized text needs both French and English');
+  });
+
+  describe('quick facts', () => {
+    it('may leave any fact out', () => {
+      expect(createPlace({ ...lookout, facts: {} }).facts).toEqual({});
+    });
+
+    it('treats missing facts as none', () => {
+      expect(createPlace({ ...lookout, facts: undefined }).facts).toEqual({});
+    });
+
+    it('rejects an unknown time to plan', () => {
+      expect(() =>
+        createPlace({ ...lookout, facts: { visitLength: 'week' } }),
+      ).toThrow('Unknown time to plan: week');
+    });
+
+    it('rejects an unknown season', () => {
+      expect(() =>
+        createPlace({ ...lookout, facts: { seasons: ['monsoon'] } }),
+      ).toThrow('Unknown season: monsoon');
+    });
+
+    it('rejects an empty list of seasons', () => {
+      expect(() => createPlace({ ...lookout, facts: { seasons: [] } })).toThrow(
+        'A place needs at least one season, or none listed',
+      );
+    });
+
+    it('lists seasons once each, from spring to winter', () => {
+      const place = createPlace({
+        ...lookout,
+        facts: { seasons: ['winter', 'summer', 'winter', 'spring'] },
+      });
+
+      expect(place.facts.seasons).toEqual(['spring', 'summer', 'winter']);
+    });
+
+    it('rejects an unknown cost', () => {
+      expect(() =>
+        createPlace({ ...lookout, facts: { cost: 'cheap' } }),
+      ).toThrow('Unknown cost: cheap');
+    });
+
+    it('rejects an unknown effort', () => {
+      expect(() =>
+        createPlace({ ...lookout, facts: { effort: 'extreme' } }),
+      ).toThrow('Unknown effort: extreme');
+    });
+  });
+
+  describe('tips', () => {
+    const tip = { fr: 'Apportez de l’eau.', en: 'Bring water.' };
+
+    it('treats missing tips as none', () => {
+      expect(createPlace({ ...lookout, tips: undefined }).tips).toEqual([]);
+    });
+
+    it('keeps up to three tips', () => {
+      expect(createPlace({ ...lookout, tips: [tip, tip, tip] }).tips).toEqual([
+        tip,
+        tip,
+        tip,
+      ]);
+    });
+
+    it('rejects more than three tips', () => {
+      expect(() =>
+        createPlace({ ...lookout, tips: [tip, tip, tip, tip] }),
+      ).toThrow('A place has at most 3 tips');
+    });
+
+    it('rejects a tip in one language only', () => {
+      expect(() =>
+        createPlace({
+          ...lookout,
+          tips: [{ fr: 'Apportez de l’eau.', en: '' }],
+        }),
+      ).toThrow('Localized text needs both French and English');
+    });
   });
 });

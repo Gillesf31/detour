@@ -16,16 +16,16 @@ test.beforeEach(async ({ page }) => {
 test('tapping a pin shows the place name, description and photo', async ({
   page,
 }) => {
-  await openPlace(page, 'Mont Pinacle lookout');
+  await openPlace(page, 'View of Mont Pinacle');
 
-  const card = page.getByRole('dialog', { name: 'Mont Pinacle lookout' });
+  const card = page.getByRole('dialog', { name: 'View of Mont Pinacle' });
   await expect(card).toBeVisible();
   await expect(card).toBeInViewport({ ratio: 1 });
   await expect(card.getByRole('heading', { level: 2 })).toHaveText(
-    'Mont Pinacle lookout',
+    'View of Mont Pinacle',
   );
   await expect(card).toContainText(
-    'A short, steep trail to a view over the Frelighsburg valley and the Appalachians.',
+    "Frelighsburg's rounded peak, best admired from the village and the country roads around it.",
   );
   const photo = card.getByRole('img', {
     name: "Mont Pinacle seen across the fields from Abbott's Corner Road",
@@ -34,6 +34,29 @@ test('tapping a pin shows the place name, description and photo', async ({
   await expect
     .poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
+});
+
+test('the card says why to go, the quick facts and tips', async ({ page }) => {
+  await openPlace(page, 'Round Top');
+  const card = page.getByRole('dialog', { name: 'Round Top' });
+
+  await expect(card).toContainText(
+    'A real mountain hike to the roof of the Sutton Mountains.',
+  );
+  await expect(card.getByRole('definition')).toHaveText([
+    'Half a day',
+    'Summer, fall',
+    'Paid',
+    'Demanding',
+  ]);
+  await expect(
+    card.getByRole('heading', { level: 3, name: 'Good to know' }),
+  ).toBeVisible();
+  await expect(card.getByRole('listitem')).toHaveText([
+    'Allow 3 to 4 hours for the loop via Spruce Lake, in hiking boots.',
+    'Park at the end of chemin Réal.',
+    'Closed for snowmelt from mid-April to mid-May; busy on fall weekends.',
+  ]);
 });
 
 test('the selected pin turns accent', async ({ page }) => {
@@ -87,7 +110,7 @@ test('keyboard users open a group, then a place, with Enter', async ({
 });
 
 for (const name of [
-  'Mont Pinacle lookout',
+  'View of Mont Pinacle',
   "L'Orpailleur vineyard",
   'Davignon Park',
   'Douglass Beach',

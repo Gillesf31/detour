@@ -8,7 +8,15 @@ import { PlaceCard, type PlaceCardView } from './place-card';
 describe('PlaceCard', () => {
   const lookout: PlaceCardView = {
     name: 'Mont Pinacle lookout',
+    highlight: 'The whole valley at your feet.',
     description: 'A short, steep trail to a view over the valley.',
+    facts: {
+      visitLength: 'hour',
+      seasons: ['summer', 'fall'],
+      cost: 'free',
+      effort: 'hard',
+    },
+    tips: ['Park by the road.', 'Best at sunset.'],
     photo: {
       src: 'places/mont-pinacle-lookout.webp',
       alt: 'The valley seen from the top',
@@ -53,6 +61,92 @@ describe('PlaceCard', () => {
     expect(element.textContent).toContain(
       'A short, steep trail to a view over the valley.',
     );
+  });
+
+  it('says why to go', async () => {
+    const element = (await render()).nativeElement as HTMLElement;
+
+    expect(element.textContent).toContain('The whole valley at your feet.');
+  });
+
+  describe('quick facts', () => {
+    function facts(element: HTMLElement) {
+      return [...element.querySelectorAll('dl > div')].map((fact) => [
+        fact.querySelector('dt')?.textContent?.trim(),
+        fact.querySelector('dd')?.textContent?.trim(),
+      ]);
+    }
+
+    it('names each fact and its value', async () => {
+      const element = (await render()).nativeElement as HTMLElement;
+
+      expect(facts(element)).toEqual([
+        ['Time to plan', 'About 1 h'],
+        ['Best seasons', 'Summer, fall'],
+        ['Cost', 'Free'],
+        ['Effort', 'Demanding'],
+      ]);
+    });
+
+    it('says all year when every season is good', async () => {
+      const element = (
+        await render({
+          ...lookout,
+          facts: { seasons: ['spring', 'summer', 'fall', 'winter'] },
+        })
+      ).nativeElement as HTMLElement;
+
+      expect(facts(element)).toEqual([['Best seasons', 'All year']]);
+    });
+
+    it('leaves out the facts it does not have', async () => {
+      const element = (await render({ ...lookout, facts: { cost: 'paid' } }))
+        .nativeElement as HTMLElement;
+
+      expect(facts(element)).toEqual([['Cost', 'Paid']]);
+    });
+
+    it('shows no fact list without facts', async () => {
+      const element = (await render({ ...lookout, facts: {} }))
+        .nativeElement as HTMLElement;
+
+      expect(element.querySelector('dl')).toBeNull();
+    });
+
+    it('speaks the language of the page', async () => {
+      const element = (await render(lookout, 'fr'))
+        .nativeElement as HTMLElement;
+
+      expect(facts(element)).toEqual([
+        ['Temps à prévoir', 'Environ 1 h'],
+        ['Meilleures saisons', 'Été, automne'],
+        ['Coût', 'Gratuit'],
+        ['Effort', 'Exigeant'],
+      ]);
+    });
+  });
+
+  describe('tips', () => {
+    it('lists them under good to know', async () => {
+      const element = (await render()).nativeElement as HTMLElement;
+
+      expect(element.querySelector('h3')?.textContent?.trim()).toBe(
+        'Good to know',
+      );
+      expect(
+        [...element.querySelectorAll('li')].map((tip) =>
+          tip.textContent?.trim(),
+        ),
+      ).toEqual(['Park by the road.', 'Best at sunset.']);
+    });
+
+    it('shows no good to know without tips', async () => {
+      const element = (await render({ ...lookout, tips: [] }))
+        .nativeElement as HTMLElement;
+
+      expect(element.querySelector('h3')).toBeNull();
+      expect(element.querySelector('ul')).toBeNull();
+    });
   });
 
   it('shows the photo with its alternative text', async () => {

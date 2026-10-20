@@ -85,6 +85,9 @@ describe('PlacesMapPage', () => {
     const card = element.querySelector('[role="dialog"]');
     expect(card?.querySelector('h2')?.textContent?.trim()).toBe('Test beach');
     expect(card?.textContent).toContain('A test beach.');
+    expect(card?.textContent).toContain('Sand for testing.');
+    expect(card?.querySelector('dl')?.textContent).toContain('Summer');
+    expect(card?.querySelector('li')?.textContent).toContain('Test early.');
     expect(card?.querySelector('img')?.getAttribute('src')).toBe(
       'places/test-beach.webp',
     );
@@ -122,6 +125,9 @@ describe('PlacesMapPage', () => {
     const card = element.querySelector('[role="dialog"]');
     expect(card?.querySelector('h2')?.textContent?.trim()).toBe('Plage test');
     expect(card?.textContent).toContain('Une plage de test.');
+    expect(card?.textContent).toContain('Du sable pour tester.');
+    expect(card?.querySelector('dl')?.textContent).toContain('Été');
+    expect(card?.querySelector('li')?.textContent).toContain('Testez tôt.');
     expect(card?.querySelector('img')?.getAttribute('alt')).toBe(
       'Plage de test',
     );

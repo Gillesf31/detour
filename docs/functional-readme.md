@@ -65,9 +65,29 @@ Every pin comes with an area around it that is easy to tap with a finger. When t
 ### See a place
 
 - Read its name, category, description and why it is worth the trip.
+- See at a glance how long to plan, when to go, whether it is free and how much effort it takes.
+- Read a few practical tips before going.
 - Browse photos of the place.
 - See who suggested it and when.
 - Get directions to it in their usual navigation app.
+
+#### What every place tells
+
+Every place shows the same things, in the same order, with the same small icons. After a few places, visitors know where to look and can compare places at a glance, whether it is a trail, a vineyard or a museum.
+
+1. **Its photo and name.**
+2. **Why go**: one sentence that says what makes it worth the trip, for example "A real mountain hike to the roof of the Sutton Mountains."
+3. **Four quick facts**, each picked from a short list, so they mean the same thing on every place:
+   - **Time to plan**: under 30 minutes, about an hour, half a day or a full day.
+   - **Best seasons**: any of spring, summer, fall and winter, or all year.
+   - **Cost**: free or paid. No prices, as they change too often to keep right.
+   - **Effort**: easy, moderate or demanding.
+4. **Its description**: a few sentences about the place.
+5. **Good to know**: up to three short tips, for example where to park or the best time of day.
+
+A fact nobody has checked yet is left out rather than guessed, and so are the tips when there are none. Opening hours, prices and phone numbers are not shown: they go out of date, and the place's own website is the right source for them.
+
+Because the facts come from short lists, they can later sort the map, for example "free places", "under an hour" or "good in winter" (see Step 4), and feed the seasonal selections (see "Later ideas").
 
 ### Suggest a place
 
@@ -79,7 +99,7 @@ Every pin comes with an area around it that is easy to tap with a finger. When t
 ### Add and edit places
 
 - A small team of content managers, one to three people, adds and edits the places in an online editing tool made for people without technical skills.
-- They write each place's name, description and photo captions in French and in English, and upload its photos.
+- They write each place's name, why go, description, tips and photo captions in French and in English, pick its quick facts, and upload its photos.
 - A place they publish appears on the website shortly after.
 - The editing tool is not chosen yet. Until it is, the developers type the places in themselves, and the photos are temporary stand-ins.
 
@@ -177,7 +197,7 @@ The tiniest version that proves the idea: a map of Brome-Missisquoi showing a fe
 - A website that works on phones and computers.
 - A map of Brome-Missisquoi, drawn in the site's colours, with the relief of the hills. It opens on the whole region, with its border drawn and the land around it faded.
 - A handful of places chosen by the project founders, shown as pins.
-- Tapping or clicking a pin shows the place's name, a short description and a photo. On a phone the place fills the whole screen, and a close button next to its name brings the map back, with the place's pin in the middle.
+- Tapping or clicking a pin shows the place's photo, name, why go, quick facts, description and tips (see "What every place tells"). On a phone the place fills the whole screen, and a close button next to its name brings the map back, with the place's pin in the middle.
 - Places too close together to tap separately show as one group (see "When pins are close together").
 - In French and English.
 

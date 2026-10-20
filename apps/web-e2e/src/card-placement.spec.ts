@@ -3,7 +3,7 @@ import { recordMapTiles } from './support/map-tiles';
 import { mapOf, openPlace, pinOf } from './support/places';
 
 const places = [
-  'Mont Pinacle lookout',
+  'View of Mont Pinacle',
   "L'Orpailleur vineyard",
   'Davignon Park',
   'Douglass Beach',
@@ -80,7 +80,7 @@ test.describe('on a phone', () => {
     test.use({ viewport: { width: 393, height: 660 } });
 
     for (const name of places) {
-      test(`the card for ${name} shows its photo, whole name, description and close button`, async ({
+      test(`the card for ${name} shows its photo, whole name, why go and close button`, async ({
         page,
       }) => {
         await openPlace(page, name);
@@ -90,7 +90,8 @@ test.describe('on a phone', () => {
         for (const part of [
           card.getByRole('img'),
           card.getByRole('heading', { name }),
-          card.getByRole('paragraph'),
+          // Why go, the first lines under the name.
+          card.getByRole('paragraph').first(),
           card.getByRole('button', { name: 'Close' }),
         ]) {
           await expect(part).toBeInViewport({ ratio: 1 });

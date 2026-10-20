@@ -10,7 +10,7 @@ describe('StaticPlaceRepository', () => {
     );
 
     expect(names).toEqual([
-      'Mont Pinacle lookout',
+      'View of Mont Pinacle',
       "L'Orpailleur vineyard",
       'Davignon Park',
       'Douglass Beach',

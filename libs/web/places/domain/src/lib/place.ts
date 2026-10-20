@@ -7,17 +7,59 @@ export interface Photo {
   readonly alt: LocalizedText;
 }
 
+/** How long to plan on site, from under 30 minutes to a full day. */
+export const VISIT_LENGTHS = ['short', 'hour', 'halfDay', 'day'] as const;
+export type VisitLength = (typeof VISIT_LENGTHS)[number];
+
+/** In calendar order, so seasons always list the same way. */
+export const SEASONS = ['spring', 'summer', 'fall', 'winter'] as const;
+export type Season = (typeof SEASONS)[number];
+
+export const COSTS = ['free', 'paid'] as const;
+export type Cost = (typeof COSTS)[number];
+
+export const EFFORTS = ['easy', 'moderate', 'hard'] as const;
+export type Effort = (typeof EFFORTS)[number];
+
+/**
+ * What every place tells at a glance, each picked from a short list so it
+ * means the same on a trail as in a museum. A fact nobody has checked yet
+ * is left out.
+ */
+export interface PlaceFacts {
+  readonly visitLength?: VisitLength;
+  /** The seasons to go, from spring to winter; all four means all year. */
+  readonly seasons?: readonly Season[];
+  readonly cost?: Cost;
+  readonly effort?: Effort;
+}
+
+export const MAX_TIPS = 3;
+
 /** A place worth the trip, shown as a pin on the map. */
 export interface Place {
   readonly id: string;
   readonly coordinates: Coordinates;
   readonly name: LocalizedText;
+  /** Why go: one sentence on what makes it worth the trip. */
+  readonly highlight: LocalizedText;
   readonly description: LocalizedText;
+  readonly facts: PlaceFacts;
+  /** Short practical tips, at most `MAX_TIPS`. */
+  readonly tips: readonly LocalizedText[];
   readonly photo: Photo;
 }
 
 /** A place as it is stored, before its rules are checked. */
-export type PlaceData = Place;
+export interface PlaceData extends Omit<Place, 'facts' | 'tips'> {
+  readonly facts?: {
+    readonly visitLength?: string;
+    readonly seasons?: readonly string[];
+    readonly cost?: string;
+    readonly effort?: string;
+  };
+  readonly tips?: readonly LocalizedText[];
+}
 
 export function createPlace(data: PlaceData): Place {
   if (!data.id?.trim()) {
@@ -26,11 +68,55 @@ export function createPlace(data: PlaceData): Place {
   if (!data.photo?.src?.trim()) {
     throw new Error('A photo needs a file');
   }
+  const tips = data.tips ?? [];
+  if (tips.length > MAX_TIPS) {
+    throw new Error(`A place has at most ${MAX_TIPS} tips`);
+  }
   return {
     id: data.id,
     coordinates: createCoordinates(data.coordinates),
     name: createLocalizedText(data.name),
+    highlight: createLocalizedText(data.highlight),
     description: createLocalizedText(data.description),
+    facts: createFacts(data.facts ?? {}),
+    tips: tips.map(createLocalizedText),
     photo: { src: data.photo.src, alt: createLocalizedText(data.photo.alt) },
   };
+}
+
+function createFacts({
+  visitLength,
+  seasons,
+  cost,
+  effort,
+}: NonNullable<PlaceData['facts']>): PlaceFacts {
+  return {
+    ...(visitLength && {
+      visitLength: oneOf(VISIT_LENGTHS, visitLength, 'time to plan'),
+    }),
+    ...(seasons && { seasons: createSeasons(seasons) }),
+    ...(cost && { cost: oneOf(COSTS, cost, 'cost') }),
+    ...(effort && { effort: oneOf(EFFORTS, effort, 'effort') }),
+  };
+}
+
+function createSeasons(seasons: readonly string[]): readonly Season[] {
+  if (seasons.length === 0) {
+    throw new Error('A place needs at least one season, or none listed');
+  }
+  const picked = new Set(
+    seasons.map((season) => oneOf(SEASONS, season, 'season')),
+  );
+  return SEASONS.filter((season) => picked.has(season));
+}
+
+function oneOf<T extends string>(
+  allowed: readonly T[],
+  value: string,
+  fact: string,
+): T {
+  if (!(allowed as readonly string[]).includes(value)) {
+    throw new Error(`Unknown ${fact}: ${value}`);
+  }
+  return value as T;
 }
