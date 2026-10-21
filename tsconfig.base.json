@@ -33,6 +33,9 @@
       "@bm-map/web/places/adapters/static": [
         "./libs/web/places/adapters/static/src/index.ts"
       ],
+      "@bm-map/web/places/adapters/directus": [
+        "./libs/web/places/adapters/directus/src/index.ts"
+      ],
       "@bm-map/web/places/adapters/testing": [
         "./libs/web/places/adapters/testing/src/index.ts"
       ],

@@ -1,0 +1,145 @@
+import type { PlaceRepository } from '@bm-map/web/places/application';
+import {
+  createPlace,
+  type LocalizedText,
+  type Place,
+} from '@bm-map/web/places/domain';
+
+/** A place as Directus stores it, see cms/schema/schema.json. */
+export interface DirectusPlace {
+  readonly id: string;
+  readonly status: string;
+  readonly latitude: number;
+  readonly longitude: number;
+  readonly visit_length: string | null;
+  readonly seasons: readonly string[] | null;
+  readonly cost: string | null;
+  readonly effort: string | null;
+  /** Id of the photo's Directus file. */
+  readonly photo: string | null;
+  readonly translations: readonly DirectusPlaceTranslation[];
+}
+
+/** A place's text in one language. */
+export interface DirectusPlaceTranslation {
+  readonly languages_code: string;
+  readonly name: string | null;
+  readonly highlight: string | null;
+  readonly description: string | null;
+  readonly photo_alt: string | null;
+  readonly tip_1: string | null;
+  readonly tip_2: string | null;
+  readonly tip_3: string | null;
+}
+
+export interface DirectusOptions {
+  /** Address of the Directus instance, for example https://cms.example.com. */
+  readonly url: string;
+  /** Static token of a Directus user allowed to read published places. */
+  readonly token: string;
+  readonly fetch?: typeof fetch;
+}
+
+type Filter = Readonly<Record<string, unknown>>;
+
+const PUBLISHED: Filter = { status: { _eq: 'published' } };
+
+const FIELDS = [
+  'id',
+  'latitude',
+  'longitude',
+  'visit_length',
+  'seasons',
+  'cost',
+  'effort',
+  'photo',
+  'translations.languages_code',
+  'translations.name',
+  'translations.highlight',
+  'translations.description',
+  'translations.photo_alt',
+  'translations.tip_1',
+  'translations.tip_2',
+  'translations.tip_3',
+].join(',');
+
+const TIPS = ['tip_1', 'tip_2', 'tip_3'] as const;
+
+/**
+ * Reads the published places from Directus's REST API, at build time.
+ * Drafts and archived places never come out of it.
+ */
+export class DirectusPlaceRepository implements PlaceRepository {
+  private readonly url: string;
+  private readonly token: string;
+  private readonly fetch: typeof globalThis.fetch;
+
+  constructor({ url, token, fetch = globalThis.fetch }: DirectusOptions) {
+    this.url = url.replace(/\/+$/, '');
+    this.token = token;
+    this.fetch = fetch;
+  }
+
+  async findAll(): Promise<Place[]> {
+    return (await this.readPlaces(PUBLISHED)).map((place) =>
+      this.toPlace(place),
+    );
+  }
+
+  async findById(id: string): Promise<Place | undefined> {
+    const [place] = await this.readPlaces({
+      _and: [{ id: { _eq: id } }, PUBLISHED],
+    });
+    return place && this.toPlace(place);
+  }
+
+  private async readPlaces(filter: Filter): Promise<DirectusPlace[]> {
+    const query = new URLSearchParams({
+      filter: JSON.stringify(filter),
+      fields: FIELDS,
+      limit: '-1',
+    });
+    const response = await this.fetch(`${this.url}/items/places?${query}`, {
+      headers: { authorization: `Bearer ${this.token}` },
+    });
+    if (!response.ok) {
+      throw new Error(
+        `Directus answered ${response.status} when reading places`,
+      );
+    }
+    return (await response.json()).data;
+  }
+
+  private toPlace(place: DirectusPlace): Place {
+    const fr = place.translations.find((t) => t.languages_code === 'fr');
+    const en = place.translations.find((t) => t.languages_code === 'en');
+    const text = (field: keyof DirectusPlaceTranslation): LocalizedText => ({
+      fr: fr?.[field] ?? '',
+      en: en?.[field] ?? '',
+    });
+    try {
+      return createPlace({
+        id: place.id,
+        coordinates: { latitude: place.latitude, longitude: place.longitude },
+        name: text('name'),
+        highlight: text('highlight'),
+        description: text('description'),
+        facts: {
+          ...(place.visit_length && { visitLength: place.visit_length }),
+          ...(place.seasons?.length && { seasons: place.seasons }),
+          ...(place.cost && { cost: place.cost }),
+          ...(place.effort && { effort: place.effort }),
+        },
+        tips: TIPS.map(text).filter(({ fr, en }) => fr || en),
+        photo: {
+          src: place.photo
+            ? `${this.url}/assets/${place.photo}?width=1200&format=webp`
+            : '',
+          alt: text('photo_alt'),
+        },
+      });
+    } catch (error) {
+      throw new Error(`Place ${place.id}: ${(error as Error).message}`);
+    }
+  }
+}
