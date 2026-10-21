@@ -2,7 +2,7 @@ import { createCoordinates, type Coordinates } from './coordinates';
 import { createLocalizedText, type LocalizedText } from './localized-text';
 
 export interface Photo {
-  /** Path of the image file, relative to the website root. */
+  /** Address of the image file: a path from the website root, or a full URL. */
   readonly src: string;
   readonly alt: LocalizedText;
 }

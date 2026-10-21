@@ -93,21 +93,35 @@ export class DirectusPlaceRepository implements PlaceRepository {
     return place && this.toPlace(place);
   }
 
+  /** The bytes of a place's photo, from its `src`. */
+  async readPhoto(src: string): Promise<Uint8Array> {
+    const response = await this.read(src, 'a photo');
+    return new Uint8Array(await response.arrayBuffer());
+  }
+
   private async readPlaces(filter: Filter): Promise<DirectusPlace[]> {
     const query = new URLSearchParams({
       filter: JSON.stringify(filter),
       fields: FIELDS,
       limit: '-1',
     });
-    const response = await this.fetch(`${this.url}/items/places?${query}`, {
+    const response = await this.read(
+      `${this.url}/items/places?${query}`,
+      'places',
+    );
+    return (await response.json()).data;
+  }
+
+  private async read(address: string, what: string): Promise<Response> {
+    const response = await this.fetch(address, {
       headers: { authorization: `Bearer ${this.token}` },
     });
     if (!response.ok) {
       throw new Error(
-        `Directus answered ${response.status} when reading places`,
+        `Directus answered ${response.status} when reading ${what}`,
       );
     }
-    return (await response.json()).data;
+    return response;
   }
 
   private toPlace(place: DirectusPlace): Place {

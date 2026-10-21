@@ -249,11 +249,20 @@ The places live in [Directus](https://directus.io) 12, self-hosted: one Docker c
 
 `DirectusPlaceRepository` (`places/adapters/directus`) reads published places through Directus's REST API (`/items/places`, with their translations) and turns them into `Place`s with `createPlace`, so Directus data follows the same domain rules as the JSON. It is plain TypeScript with an injected `fetch`, so it runs in Node at build time. A photo's `src` is its Directus address, resized to 1200 px wide WebP. It passes the shared contract suite against a fake Directus; `directus-place-repository.integration.spec.ts` runs the same suite against a real instance when `DIRECTUS_URL` and `DIRECTUS_TOKEN` are set.
 
-**Next, not built yet**: a build step reads the places through `DirectusPlaceRepository`, downloads their photos into the site, and writes a snapshot the website ships, so visitors never call Directus and pages stay prerendered. A Directus Flow then starts a new build when a place is published. Where Directus is hosted is not decided.
+**The published website** is built from a copy of Directus, so visitors never call it and pages stay prerendered:
+
+```bash
+DIRECTUS_URL=https://cms.example.com DIRECTUS_TOKEN=<website build token> pnpm nx run web:build-published
+```
+
+1. `web:pull-places` runs `libs/web/places/adapters/directus/scripts/pull-places.ts` with [tsx](https://tsx.is) (TypeScript in Node, with the workspace's import paths). `takePlaceSnapshot` reads every place through `DirectusPlaceRepository`, downloads each photo with `readPhoto`, and points the place at its copy, `places/<id>.webp`. It writes `dist/places/places.json`, in the shape of `places.json`, and the photos under `dist/places/photos/`. Any error (Directus down, a place breaking a rule, a missing photo) stops the build and names the place.
+2. `web:build:directus` is the normal build with the `directus` configuration of `build-angular`: the production settings, plus a `fileReplacements` that swaps `places.json` for `dist/places/places.json`, so `StaticPlaceRepository` serves the copy on the server and in the browser. Its assets take the photos from `dist/places/photos/` instead of the stand-ins in `apps/web/public/places/`.
+
+`pnpm nx build web` still builds with `places.json`, for development and the end-to-end tests. Not built yet: a Directus Flow that starts this build when a place is published, and where Directus and the website are hosted.
 
 ### `places.json`, for development
 
-`libs/web/places/adapters/static/places.json` holds places written by hand, and `StaticPlaceRepository` serves them. It lets developers run and build the front end without Directus, and it is never the source of the published places. Its photos are stand-ins (see `apps/web/public/places/CREDITS.md`). Until the build reads Directus, the website still shows these places.
+`libs/web/places/adapters/static/places.json` holds places written by hand, and `StaticPlaceRepository` serves them. It lets developers run and build the front end without Directus, and it is never the source of the published places. Its photos are stand-ins (see `apps/web/public/places/CREDITS.md`). `web:build-published` replaces them with the places and photos from Directus.
 
 Each entry looks like this:
 
@@ -298,7 +307,7 @@ UI strings go through [Transloco](https://jsverse.gitbook.io/transloco), not `@a
 
 [seo-aeo.md](./seo-aeo.md) asks for complete HTML in the first response, one URL per language with `hreflang`, a canonical address and a sitemap. With no backend, the build writes every page ahead of time:
 
-- **Build**: `pnpm nx build web` runs the Angular build (`build-angular`: `server: main.server.ts`, `outputMode: static`), then `tools/site/finish-build.mjs`. Output in `dist/apps/web/browser`: `fr/index.html`, `en/index.html`, `sitemap.xml` and `index.html`. Any static host can serve it.
+- **Build**: `pnpm nx build web` runs the Angular build (`build-angular`: `server: main.server.ts`, `outputMode: static`), then `tools/site/finish-build.mjs`. Output in `dist/apps/web/browser`: `fr/index.html`, `en/index.html`, `sitemap.xml` and `index.html`. Any static host can serve it. That build shows `places.json`; the published website is built with `web:build-published`, from Directus (see "Place data").
 - **Which pages**: `shellServerRoutes` (`@bm-map/web/shell/server`) prerenders `:lang` once per language. Every other address (the home page, unknown addresses) is left to the browser: `index.html` is the app shell, which redirects by browser language. A host must serve it at `/` and for unknown addresses, and serve `fr/index.html` at `/fr` ("clean URLs"), as `tools/site/serve.mjs` does.
 - **Head**: `syncPageHead()` in the shell keeps `<title>`, `<meta name="description">`, `<link rel="canonical">` and one `<link rel="alternate" hreflang>` per language plus `x-default` (French) in step with the page, from the translation files and `pathInLanguage()`. Addresses are absolute, from the `SITE_URL` token in `shellConfig`: a placeholder (`https://bm-map.example`) until hosting is chosen.
 - **Sitemap**: `finish-build.mjs` reads `prerendered-routes.json` and the `<head>` of each prerendered page, so the sitemap lists exactly the pages built, with their canonical address and alternates. No `lastmod` yet: places have no "last updated" date.

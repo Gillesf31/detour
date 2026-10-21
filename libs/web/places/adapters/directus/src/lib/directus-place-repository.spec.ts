@@ -152,6 +152,25 @@ describe('DirectusPlaceRepository', () => {
       'Place douglass-beach: Localized text needs both French and English',
     );
   });
+
+  it("reads a place's photo", async () => {
+    const repository = repositoryOf([
+      directusPlace({ id: 'round-top', photo: 'f1a2b3c4' }),
+    ]);
+    const [place] = await repository.findAll();
+
+    const photo = await repository.readPhoto(place.photo.src);
+
+    expect(new TextDecoder().decode(photo)).toBe('photo f1a2b3c4');
+  });
+
+  it('says so when a photo is missing', async () => {
+    const repository = repositoryOf([]);
+
+    await expect(
+      repository.readPhoto(`${URL}/assets/no-such-file?width=1200`),
+    ).rejects.toThrow('Directus answered 404 when reading a photo');
+  });
 });
 
 function repositoryOf(places: DirectusPlace[]): DirectusPlaceRepository {
@@ -200,8 +219,9 @@ type Filter =
   | Record<string, { _eq: string | number } | undefined>;
 
 /**
- * Answers `GET /items/places` like Directus does: only with the right token,
- * and only the items matching the `filter` query parameter (`_eq`, `_and`).
+ * Answers like Directus does, only with the right token: `GET /items/places`
+ * with the items matching the `filter` query parameter (`_eq`, `_and`), and
+ * `GET /assets/<photo>` with the photo's bytes.
  */
 function fakeDirectus(places: DirectusPlace[]): typeof fetch {
   return async (input, init) => {
@@ -212,6 +232,12 @@ function fakeDirectus(places: DirectusPlace[]): typeof fetch {
         { errors: [{ message: 'Forbidden' }] },
         { status: 403 },
       );
+    }
+    const photo = places.find((place) =>
+      url.href.startsWith(`${URL}/assets/${place.photo}?`),
+    )?.photo;
+    if (photo) {
+      return new Response(`photo ${photo}`);
     }
     if (`${url.origin}${url.pathname}` !== `${URL}/items/places`) {
       return Response.json({ errors: [] }, { status: 404 });
