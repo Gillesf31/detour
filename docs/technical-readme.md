@@ -4,7 +4,7 @@ Technical companion to [functional-readme.md](./functional-readme.md), which say
 
 ## Principles
 
-- **Small iterations.** Each roadmap step ships on its own. The MVP has no backend, no accounts and no database.
+- **Small iterations.** Each roadmap step ships on its own. The MVP's only server is a self-hosted Directus where content managers edit places; the website itself stays static, with no server code of ours and no visitor accounts.
 - **TDD.** No production code without a failing test first (red, green, refactor).
 - **Hexagonal architecture.** The domain and use cases are plain TypeScript with no Angular, no ng-native and no HTTP. Everything else is an adapter plugged into a port.
 - **Responsive website only.** One mobile-first Angular website serves phones and computers. Native apps are not on the roadmap; they come back only if usage justifies them (see "Responsive website first").
@@ -20,6 +20,7 @@ Technical companion to [functional-readme.md](./functional-readme.md), which say
 | Map on web                | Leaflet, with a MapLibre GL vector base map on OpenFreeMap tiles                       | Leaflet: tiny API, touch-friendly, enough for pins and popups. MapLibre: a base map in our own colours  |
 | Styling                   | Tailwind CSS v4 (PostCSS), tokens in [design-system.md](./design-system.md)            | Utility classes in templates, mobile-first breakpoints by default, no component style files             |
 | i18n                      | [Transloco](https://jsverse.gitbook.io/transloco) (`@jsverse/transloco`)               | Switches language live without a reload; plain Angular service and pipe, so a mobile app could reuse it |
+| Place content             | [Directus](https://directus.io) 12, self-hosted with Docker, SQLite database           | Editing tool for non-developers with French and English fields and photo upload; read at build time     |
 | Rendering                 | Angular build-time prerendering (`@angular/ssr`, `outputMode: static`), hydration      | Complete HTML for crawlers with no backend, see [seo-aeo.md](./seo-aeo.md) and "Prerendering"           |
 | Unit / component tests    | Vitest                                                                                 | Default in Angular, fast                                                                                |
 | End-to-end tests          | Playwright, desktop and phone viewports, against the built site                        | Every journey runs on both layouts, on the pages crawlers get                                           |
@@ -75,8 +76,8 @@ So the website stays a normal Angular app, and ng-native would only ever be used
 ```
             driving adapters                     driven adapters
    ┌──────────────────────────┐         ┌───────────────────────────┐
-   │ web app (Angular, Leaflet)│         │ StaticPlaceRepository     │ places.json: today; dev only later
-   │ (mobile app, if ever)     │──┐  ┌──│ CMS adapter (to come)     │ headless CMS, not chosen yet
+   │ web app (Angular, Leaflet)│         │ DirectusPlaceRepository   │ Directus, read at build time
+   │ (mobile app, if ever)     │──┐  ┌──│ StaticPlaceRepository     │ places.json, for development
    └──────────────────────────┘  │  │  │ InMemoryPlaceRepository   │ tests
                                  ▼  │  └───────────────────────────┘
                    ┌──────────────────────────────┐
@@ -93,9 +94,9 @@ So the website stays a normal Angular app, and ng-native would only ever be used
 - **Domain**: entities and value objects with their rules, for example `Coordinates` rejects values outside latitude/longitude ranges, and `LocalizedText` requires both `fr` and `en`.
 - **Application**: one use case per user action. A use case depends only on ports (interfaces). MVP use cases: `ListPlaces` (all pins) and `GetPlace` (details of one pin).
 - **Driven port** `PlaceRepository`: `findAll(): Promise<Place[]>`, `findById(id): Promise<Place | undefined>`.
-- **Driven adapters**: `StaticPlaceRepository` reads `places.json` (for now; for development only once the CMS is in, see "Place data"), `InMemoryPlaceRepository` for tests, and later an adapter that reads places from the headless CMS.
+- **Driven adapters**: `DirectusPlaceRepository` reads the published places from Directus, `StaticPlaceRepository` reads `places.json` (for development, see "Place data"), `InMemoryPlaceRepository` for tests.
 - **Driving adapters**: the Angular web UI (and an ng-native UI if mobile apps are ever added). They call use cases and never touch adapters directly.
-- **Wiring**: the shell binds ports to adapters in its `shell.config.ts`, with the Angular `InjectionToken`s of the scope's `data-access` lib (`PLACE_REPOSITORY` → `StaticPlaceRepository`). Feature components provide the use cases they call, built from those tokens. Swapping the JSON file for the headless CMS is one provider change.
+- **Wiring**: the shell binds ports to adapters in its `shell.config.ts`, with the Angular `InjectionToken`s of the scope's `data-access` lib (`PLACE_REPOSITORY` → `StaticPlaceRepository`). Feature components provide the use cases they call, built from those tokens. Visitors never reach Directus: the build reads it (see "Place data").
 - **The map is UI, not domain.** Leaflet and MapLibre stay in the UI layer and receive plain view models (id, coordinates, title).
 
 ### Grouping close pins
@@ -133,9 +134,11 @@ libs/
       domain/                Place, Coordinates, LocalizedText, Photo, pin groups scope:places  type:domain
       application/           use cases + ports                        scope:places  type:application
       adapters/static/       StaticPlaceRepository + places.json      scope:places  type:adapter
+      adapters/directus/     DirectusPlaceRepository                  scope:places  type:adapter
       adapters/testing/      InMemoryPlaceRepository, test fixtures   scope:places  type:testing
       ui-web/                web map + place card components          scope:places  type:ui
   shared/i18n/               UI translations, loader, language routes scope:shared  type:i18n
+cms/                         Directus: Docker setup and places schema (not an Nx project)
 ```
 
 Every project carries one `scope:*` and one `type:*` tag. `@nx/enforce-module-boundaries` in `eslint.config.mjs` checks both, so a lib must pass its scope rule **and** its type rule.
@@ -174,7 +177,7 @@ flowchart TD
   feature["type:feature<br/>places/feature-map"]
   dataAccess["type:data-access<br/>places/data-access"]
   ui["type:ui<br/>places/ui-web"]
-  adapter["type:adapter<br/>places/adapters/static"]
+  adapter["type:adapter<br/>places/adapters/static, adapters/directus"]
   testing["type:testing<br/>places/adapters/testing"]
   i18n["type:i18n<br/>shared/i18n"]
 
@@ -234,21 +237,23 @@ A new business area (for example `suggestions` in step 3) gets its own `scope:*`
 
 ## Place data
 
-### Target: a headless CMS
+### Directus, where places are edited
 
-Real places will live in a headless CMS, where a small team of content managers (one to three people, not developers) adds and edits places and reviews suggestions. The build reads the places from the CMS, so pages stay prerendered; publishing in the CMS triggers a new build. The shell binds `PLACE_REPOSITORY` to a CMS adapter, which passes the shared contract suite like every other adapter.
+The places live in [Directus](https://directus.io) 12, self-hosted: one Docker container, with its data in a SQLite file and its photos in a folder next to it ([cms/](../cms/README.md)). One to three content managers, not developers, add and edit places in its web app.
 
-The CMS is not chosen yet, and neither is when it comes in: no later than step 3, since content managers approve, decline or edit suggestions in it. What the choice must cover:
+- **Schema**: `cms/schema/schema.json`, a Directus schema snapshot, applied to a new instance with `directus schema apply`; `cms/setup.mjs` then adds what a snapshot does not hold (languages, roles, the build user). Change the model in Directus, then export a new snapshot and commit it (see `cms/README.md`).
+- **`places`**: `id` is the place's slug (`mont-pinacle-lookout`), typed by the editor. `status` is `draft`, `published` or `archived`; only `published` places reach the website. `latitude` and `longitude` are numbers. `visit_length`, `cost` and `effort` are drop-downs and `seasons` checkboxes, with the same values as `PlaceFacts` (see below); empty means "not checked yet". `photo` is a Directus file.
+- **`places_translations`**: one row per place and language (`fr`, `en`, from the `languages` collection), shown side by side in Directus's translations field: `name`, `highlight`, `description`, `photo_alt`, and `tip_1` to `tip_3` (as many tips as are filled in, in order, in both languages).
+- **Access**: content managers get the "Content manager" role, which edits places and uploads files. The build reads with the static token of the "Website build" user, which can read places and files and change nothing; it has no app access. Nothing is public.
+- **Licence**: Directus 12's free Core tier allows 3 seats (people who can open the Directus app, the admin included), 25 collections and 5 Flows, and no custom permission rules: the build user can read drafts too, and the adapter keeps only published places. More than two content managers besides the admin needs the free Open Innovation Grant key (see `cms/README.md`).
 
-- Simple editing for non-developers, with a French and an English field for every text.
-- Photo upload, with resizing and alt text in both languages.
-- A few editor accounts, and drafts with an approve, decline or edit step for suggestions.
-- An API the build can read, and a webhook that starts a build on publish.
-- Hosting and cost: open (hosted service, or self-hosted).
+`DirectusPlaceRepository` (`places/adapters/directus`) reads published places through Directus's REST API (`/items/places`, with their translations) and turns them into `Place`s with `createPlace`, so Directus data follows the same domain rules as the JSON. It is plain TypeScript with an injected `fetch`, so it runs in Node at build time. A photo's `src` is its Directus address, resized to 1200 px wide WebP. It passes the shared contract suite against a fake Directus; `directus-place-repository.integration.spec.ts` runs the same suite against a real instance when `DIRECTUS_URL` and `DIRECTUS_TOKEN` are set.
 
-### Today: `places.json`, temporary
+**Next, not built yet**: a build step reads the places through `DirectusPlaceRepository`, downloads their photos into the site, and writes a snapshot the website ships, so visitors never call Directus and pages stay prerendered. A Directus Flow then starts a new build when a place is published. Where Directus is hosted is not decided.
 
-Until the CMS is in, places are written by hand in `libs/web/places/adapters/static/places.json`, reviewed by pull request, and `StaticPlaceRepository` serves them in every build. This is a stopgap: once the CMS is in, `places.json` is only for developers, to run and build the front end without the CMS, and never the source of the published places. Its photos are stand-ins (see `apps/web/public/places/CREDITS.md`).
+### `places.json`, for development
+
+`libs/web/places/adapters/static/places.json` holds places written by hand, and `StaticPlaceRepository` serves them. It lets developers run and build the front end without Directus, and it is never the source of the published places. Its photos are stand-ins (see `apps/web/public/places/CREDITS.md`). Until the build reads Directus, the website still shows these places.
 
 Each entry looks like this:
 
@@ -273,9 +278,9 @@ Each entry looks like this:
 }
 ```
 
-`highlight` is the one-sentence "why go". `facts` and `tips` are optional: leave out any fact nobody has checked, and give at most three tips. Each fact takes one value from a fixed list, checked by `createPlace` in the domain: `visitLength` is `short` (under 30 min), `hour`, `halfDay` or `day`; `seasons` lists any of `spring`, `summer`, `fall`, `winter` (all four reads "All year"); `cost` is `free` or `paid`; `effort` is `easy`, `moderate` or `hard`. The place card turns them into words through Transloco (`placeCard.facts.*`), so a CMS only has to offer the same lists.
+`highlight` is the one-sentence "why go". Directus holds the same fields, laid out as above. `facts` and `tips` are optional: leave out any fact nobody has checked, and give at most three tips. Each fact takes one value from a fixed list, checked by `createPlace` in the domain: `visitLength` is `short` (under 30 min), `hour`, `halfDay` or `day`; `seasons` lists any of `spring`, `summer`, `fall`, `winter` (all four reads "All year"); `cost` is `free` or `paid`; `effort` is `easy`, `moderate` or `hard`. The place card turns them into words through Transloco (`placeCard.facts.*`), so Directus only has to offer the same lists.
 
-Photos are optimized WebP files (about 1200 px wide) shipped with the site, in `apps/web/public/places/`, named after the place id. `photo.src` in the JSON is the path from the site root (`places/<id>.webp`). Place content is bilingual data (in the JSON today, in the CMS later); only UI strings go through Transloco.
+In `places.json`, photos are optimized WebP files (about 1200 px wide) shipped with the site, in `apps/web/public/places/`, named after the place id, and `photo.src` is the path from the site root (`places/<id>.webp`). Place content is bilingual data (in Directus, or `places.json` in development); only UI strings go through Transloco.
 
 ## Internationalization
 
@@ -308,12 +313,12 @@ UI strings go through [Transloco](https://jsverse.gitbook.io/transloco), not `@a
 2. Go inside out: a failing unit test for the domain or use case, make it pass, refactor.
 3. Then the adapter, then the component, each test first.
 
-| Layer             | Test type                                                                                           | Tooling                          |
-| ----------------- | --------------------------------------------------------------------------------------------------- | -------------------------------- |
-| Domain, use cases | Pure unit tests, no TestBed                                                                         | Vitest                           |
-| Adapters          | Contract tests: one shared suite run against every `PlaceRepository` (in-memory, static, later CMS) | Vitest                           |
-| Web components    | Component tests in the UI and feature libs, features with the in-memory repository                  | Vitest + Angular Testing Library |
-| User journeys     | End-to-end, on a phone and a desktop viewport, against the built site                               | Playwright                       |
+| Layer             | Test type                                                                                          | Tooling                          |
+| ----------------- | -------------------------------------------------------------------------------------------------- | -------------------------------- |
+| Domain, use cases | Pure unit tests, no TestBed                                                                        | Vitest                           |
+| Adapters          | Contract tests: one shared suite run against every `PlaceRepository` (in-memory, static, Directus) | Vitest                           |
+| Web components    | Component tests in the UI and feature libs, features with the in-memory repository                 | Vitest + Angular Testing Library |
+| User journeys     | End-to-end, on a phone and a desktop viewport, against the built site                              | Playwright                       |
 
 The contract suite lives in `@bm-map/web/places/application/testing`, next to the port it checks: adapters may import the application layer but not each other.
 
@@ -328,12 +333,14 @@ Included:
 - FR/EN switch, mobile-first responsive layout for phones and computers.
 - Pages prerendered at build time, with canonical, `hreflang` and a sitemap.
 
-Not included: hosting, headless CMS, backend, database, accounts, analytics, PWA, mobile apps.
+- Directus, self-hosted with SQLite, where content managers edit places; the build reads it.
+
+Not included: visitor accounts, a backend of our own, analytics, PWA, mobile apps. Hosting for the website and for Directus is not chosen yet.
 
 ## How later steps plug in
 
 - **Step 2, share a place and get there**: no backend. Each place gets a stable slug and its own route per language, prerendered once per place by `shellServerRoutes`, with the place as text, its own head tags, structured data and preview tags (R1, R2, R5, R9); the sitemap picks the pages up as it does today. Sharing uses that URL (the Web Share API on phones, copy the link elsewhere); directions hand off to the navigation app with the place's coordinates; "near me" uses the browser's geolocation, browser-only (`afterNextRender`).
-- **Step 3, suggestions and moderation**: places come from the headless CMS by then at the latest, since content managers review suggestions in it (see "Place data"). Add use cases (`SuggestPlace`, `ModerateSuggestion`) and an auth port. Whether suggestions are stored by the CMS itself or by a separate backend is decided together with the CMS.
+- **Step 3, suggestions and moderation**: content managers review suggestions in Directus, which can also hold them and the visitor accounts (its users, roles and permissions), so no second backend is planned. Add use cases (`SuggestPlace`, `ModerateSuggestion`) and an auth port; suggestions are written at runtime, so that part of Directus becomes public.
 - **Step 4, filters and search**: new use cases over the same repository port; places need a category in the data.
 - **Step 5, social features**: favourites and reporting are new use cases behind the auth port.
 
@@ -346,3 +353,4 @@ Not planned (see "Responsive website first"). If the signals show up: `nx add @n
 - **ng-native and `expo-maps` are alpha** (marker taps need iOS 18). Keeping them off the roadmap and behind the hexagon means the website does not depend on them.
 - **OpenFreeMap and Terrain Tiles are free services with no guarantee.** OpenFreeMap is open source and can be self-hosted; the elevation tiles are an AWS open dataset. If either goes away, the pins still work: only the base map is missing until we point it elsewhere.
 - **The style follows Liberty's layer ids.** A renamed layer falls back to Liberty's colour; check the map after OpenFreeMap updates Liberty.
+- **Directus's licence can tighten.** Version 12 moved to a source-available licence with a limited free tier. `compose.yaml` pins the version, so an update is a choice; the data stays in a plain SQLite file and the adapter is the only code that knows Directus, so moving to another CMS means one new adapter.

@@ -100,8 +100,9 @@ Because the facts come from short lists, they can later sort the map, for exampl
 
 - A small team of content managers, one to three people, adds and edits the places in an online editing tool made for people without technical skills.
 - They write each place's name, why go, description, tips and photo captions in French and in English, pick its quick facts, and upload its photos.
-- A place they publish appears on the website shortly after.
-- The editing tool is not chosen yet. Until it is, the developers type the places in themselves, and the photos are temporary stand-ins.
+- A place they publish appears on the website shortly after. A place left as a draft stays off the website.
+- The editing tool is [Directus](https://directus.io), an open-source tool we run on our own server, so the places and photos stay ours and there is no monthly subscription.
+- The founders' first places move into it before the website goes online. Their photos are temporary stand-ins until the content managers upload real ones.
 
 ### Moderation
 
@@ -188,7 +189,7 @@ The project is built in small steps. Each step delivers something people can use
 
 ### Step 1: MVP
 
-Status: built, not online yet.
+Status: the map is built; the editing tool is being set up. Not online yet.
 
 The tiniest version that proves the idea: a map of Brome-Missisquoi showing a few cool places.
 
@@ -200,11 +201,11 @@ The tiniest version that proves the idea: a map of Brome-Missisquoi showing a fe
 - Tapping or clicking a pin shows the place's photo, name, why go, quick facts, description and tips (see "What every place tells"). On a phone the place fills the whole screen, and a close button next to its name brings the map back, with the place's pin in the middle.
 - Places too close together to tap separately show as one group (see "When pins are close together").
 - In French and English.
+- Content managers add and edit the places in their editing tool (see "Add and edit places"), and the website shows what they publish.
 
 **Not in the MVP**
 
-- Accounts, suggestions and moderation.
-- The editing tool for content managers: for now the developers type the places in.
+- Visitor accounts, suggestions and moderation.
 - Categories, filters and search.
 - Favourites, sharing and reporting.
 - iOS and Android apps (see "Why a website first, and not an app").
@@ -228,7 +229,7 @@ Make each place easy to share and easy to reach. Nothing in this step needs an a
 - Create an account and sign in.
 - Suggest a place: drop a pin, add a name, description and photos.
 - See whether each suggestion is pending, approved or declined.
-- Content managers approve, decline or edit suggestions in their editing tool, which is in place by this step at the latest (see "Add and edit places").
+- Content managers approve, decline or edit suggestions in their editing tool (see "Add and edit places").
 - Ways to encourage people to sign up, for example their name shown on the places they suggest, a "local explorer" badge, or seasonal challenges.
 
 ### Step 4: Make the map easier to explore
