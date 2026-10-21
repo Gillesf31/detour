@@ -1,0 +1,16 @@
+# Directus, the editing tool for places, with its data in SQLite.
+# See README.md: `docker compose up -d` from this folder.
+services:
+  directus:
+    image: directus/directus:12.4.1
+    ports:
+      - '8055:8055'
+    volumes:
+      - ./database:/directus/database
+      - ./uploads:/directus/uploads
+      - ./schema:/directus/schema:ro
+    env_file: .env
+    environment:
+      DB_CLIENT: sqlite3
+      DB_FILENAME: /directus/database/data.db
+    restart: unless-stopped

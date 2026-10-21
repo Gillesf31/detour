@@ -24,3 +24,8 @@ vitest.config.*.timestamp*
 
 # IDE
 .idea/
+
+# Directus (cms/): secrets, database and uploaded photos
+cms/.env
+cms/database/
+cms/uploads/
