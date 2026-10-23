@@ -1,0 +1,40 @@
+# Builds the website from the places published in Directus.
+# Directus's "Rebuild the website" Flow starts it whenever a place is added,
+# changed or deleted (repository_dispatch); it can also be started by hand
+# from the Actions tab. Needs the DIRECTUS_URL and DIRECTUS_TOKEN secrets.
+name: Publish
+
+on:
+  repository_dispatch:
+    types: [places-published]
+  workflow_dispatch:
+
+# Several edits in a row start one build each: only the last one finishes.
+concurrency:
+  group: publish
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm nx run web:build-published
+        env:
+          DIRECTUS_URL: ${{ secrets.DIRECTUS_URL }}
+          DIRECTUS_TOKEN: ${{ secrets.DIRECTUS_TOKEN }}
+      # The site, ready for a static host. Deploying it comes with hosting.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: website
+          path: dist/apps/web/browser

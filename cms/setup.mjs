@@ -1,6 +1,7 @@
-// Prepares a new Directus once its schema is applied (see README.md):
-// the website's languages, a "Content manager" role, and a read-only
-// "Website build" user whose token the build uses.
+// Prepares Directus once its schema is applied (see README.md): the
+// website's languages, a "Content manager" role, a read-only "Website build"
+// user whose token the build uses, and the Flow that rebuilds the website
+// when places change. Safe to run again: it only adds what is missing.
 //
 //   node --env-file=.env setup.mjs
 import { randomBytes } from 'node:crypto';
@@ -17,10 +18,14 @@ session.accessToken = login.access_token;
 // The server keeps the schema it started with until told to reload it.
 await call('POST', '/utils/cache/clear?system');
 
-await call('POST', '/items/languages', [
+for (const language of [
   { code: 'fr', name: 'Français' },
   { code: 'en', name: 'English' },
-]);
+]) {
+  await once('/items/languages', { code: language.code }, () =>
+    call('POST', '/items/languages', language),
+  );
+}
 
 const contentManager = await policy(
   'Content manager',
@@ -48,39 +53,101 @@ const build = await policy(
   ],
 );
 const buildRole = await role('Website build', 'build', build);
-const token = randomBytes(24).toString('base64url');
-await call('POST', '/users', {
-  first_name: 'Website build',
-  email: 'website-build@example.com',
-  role: buildRole,
-  token,
+await once('/users', { email: 'website-build@example.com' }, async () => {
+  const token = randomBytes(24).toString('base64url');
+  await call('POST', '/users', {
+    first_name: 'Website build',
+    email: 'website-build@example.com',
+    role: buildRole,
+    token,
+  });
+  console.log(`Token of the "Website build" user, for DIRECTUS_TOKEN:
+${token}`);
 });
 
-console.log(`Done. Token of the "Website build" user, for DIRECTUS_TOKEN:
-${token}`);
+// Asks for a new build of the website whenever a place is added, changed
+// or deleted, with the address and token from PUBLISH_WEBHOOK_URL and
+// PUBLISH_WEBHOOK_TOKEN (see compose.yaml).
+await once('/flows', { name: 'Rebuild the website' }, async () => {
+  const { data: flow } = await call('POST', '/flows', {
+    name: 'Rebuild the website',
+    icon: 'publish',
+    description: 'Asks for a new build of the website when places change.',
+    status: 'active',
+    trigger: 'event',
+    accountability: 'all',
+    options: {
+      type: 'action',
+      scope: ['items.create', 'items.update', 'items.delete'],
+      collections: ['places'],
+    },
+  });
+  const { data: request } = await call('POST', '/operations', {
+    flow: flow.id,
+    name: 'Ask for a build',
+    key: 'ask_for_build',
+    type: 'request',
+    position_x: 19,
+    position_y: 1,
+    options: {
+      method: 'POST',
+      url: '{{$env.PUBLISH_WEBHOOK_URL}}',
+      headers: [
+        {
+          header: 'Authorization',
+          value: 'Bearer {{$env.PUBLISH_WEBHOOK_TOKEN}}',
+        },
+        { header: 'Accept', value: 'application/vnd.github+json' },
+      ],
+      body: JSON.stringify({ event_type: 'places-published' }),
+    },
+  });
+  await call('PATCH', `/flows/${flow.id}`, { operation: request.id });
+});
+
+console.log('Directus is set up.');
 
 async function policy(name, description, access, permissions) {
-  const { data } = await call('POST', '/policies', {
-    name,
-    description,
-    admin_access: false,
-    ...access,
+  return once('/policies', { name }, async () => {
+    const { data } = await call('POST', '/policies', {
+      name,
+      description,
+      admin_access: false,
+      ...access,
+    });
+    await call(
+      'POST',
+      '/permissions',
+      permissions.map((permission) => ({ ...permission, policy: data.id })),
+    );
+    return data.id;
   });
-  await call(
-    'POST',
-    '/permissions',
-    permissions.map((permission) => ({ ...permission, policy: data.id })),
-  );
-  return data.id;
 }
 
 async function role(name, icon, policyId) {
-  const { data } = await call('POST', '/roles', {
-    name,
-    icon,
-    policies: [{ policy: policyId }],
+  return once('/roles', { name }, async () => {
+    const { data } = await call('POST', '/roles', {
+      name,
+      icon,
+      policies: [{ policy: policyId }],
+    });
+    return data.id;
   });
-  return data.id;
+}
+
+/**
+ * The id of the item matching `fields` at `path`; if there is none, makes it
+ * with `create` and returns what `create` returns.
+ */
+async function once(path, fields, create) {
+  const filter = Object.fromEntries(
+    Object.entries(fields).map(([field, value]) => [field, { _eq: value }]),
+  );
+  const query = new URLSearchParams({ filter: JSON.stringify(filter) });
+  const {
+    data: [existing],
+  } = await call('GET', `${path}?${query}`);
+  return existing ? existing.id : create();
 }
 
 function crud(collection) {
@@ -104,7 +171,7 @@ async function call(method, path, body) {
         authorization: `Bearer ${session.accessToken}`,
       }),
     },
-    body: JSON.stringify(body),
+    body: body && JSON.stringify(body),
   });
   const text = await response.text();
   if (!response.ok) {

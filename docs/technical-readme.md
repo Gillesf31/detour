@@ -241,7 +241,7 @@ A new business area (for example `suggestions` in step 3) gets its own `scope:*`
 
 The places live in [Directus](https://directus.io) 12, self-hosted: one Docker container, with its data in a SQLite file and its photos in a folder next to it ([cms/](../cms/README.md)). One to three content managers, not developers, add and edit places in its web app.
 
-- **Schema**: `cms/schema/schema.json`, a Directus schema snapshot, applied to a new instance with `directus schema apply`; `cms/setup.mjs` then adds what a snapshot does not hold (languages, roles, the build user). Change the model in Directus, then export a new snapshot and commit it (see `cms/README.md`).
+- **Schema**: `cms/schema/schema.json`, a Directus schema snapshot, applied to a new instance with `directus schema apply`; `cms/setup.mjs` then adds what a snapshot does not hold (languages, roles, the build user, the rebuild Flow). Change the model in Directus, then export a new snapshot and commit it (see `cms/README.md`).
 - **`places`**: `id` is the place's slug (`mont-pinacle-lookout`), typed by the editor. `status` is `draft`, `published` or `archived`; only `published` places reach the website. `latitude` and `longitude` are numbers. `visit_length`, `cost` and `effort` are drop-downs and `seasons` checkboxes, with the same values as `PlaceFacts` (see below); empty means "not checked yet". `photo` is a Directus file.
 - **`places_translations`**: one row per place and language (`fr`, `en`, from the `languages` collection), shown side by side in Directus's translations field: `name`, `highlight`, `description`, `photo_alt`, and `tip_1` to `tip_3` (as many tips as are filled in, in order, in both languages).
 - **Access**: content managers get the "Content manager" role, which edits places and uploads files. The build reads with the static token of the "Website build" user, which can read places and files and change nothing; it has no app access. Nothing is public.
@@ -258,7 +258,9 @@ DIRECTUS_URL=https://cms.example.com DIRECTUS_TOKEN=<website build token> pnpm n
 1. `web:pull-places` runs `libs/web/places/adapters/directus/scripts/pull-places.ts` with [tsx](https://tsx.is) (TypeScript in Node, with the workspace's import paths). `takePlaceSnapshot` reads every place through `DirectusPlaceRepository`, downloads each photo with `readPhoto`, and points the place at its copy, `places/<id>.webp`. It writes `dist/places/places.json`, in the shape of `places.json`, and the photos under `dist/places/photos/`. Any error (Directus down, a place breaking a rule, a missing photo) stops the build and names the place.
 2. `web:build:directus` is the normal build with the `directus` configuration of `build-angular`: the production settings, plus a `fileReplacements` that swaps `places.json` for `dist/places/places.json`, so `StaticPlaceRepository` serves the copy on the server and in the browser. Its assets take the photos from `dist/places/photos/` instead of the stand-ins in `apps/web/public/places/`.
 
-`pnpm nx build web` still builds with `places.json`, for development and the end-to-end tests. Not built yet: a Directus Flow that starts this build when a place is published, and where Directus and the website are hosted.
+`pnpm nx build web` still builds with `places.json`, for development and the end-to-end tests.
+
+**Rebuild on publish**: Directus's "Rebuild the website" Flow (made by `cms/setup.mjs`) runs after every place is added, changed or deleted, its text included, and sends `POST PUBLISH_WEBHOOK_URL` with `{"event_type": "places-published"}`: GitHub's `repository_dispatch` API, with a GitHub token allowed to start workflows (`PUBLISH_WEBHOOK_TOKEN`). That starts `.github/workflows/publish.yml`, which runs `web:build-published` with the `DIRECTUS_URL` and `DIRECTUS_TOKEN` secrets and keeps the site as a `website` artifact. Edits close together start one build each, and only the last one finishes (`concurrency`). A changed place is on the website a few minutes after it is saved. It also rebuilds after a draft is saved, which changes nothing on the website. Not built yet: deploying that artifact, and where Directus and the website are hosted. GitHub's runners must be able to reach Directus.
 
 ### `places.json`, for development
 
@@ -331,7 +333,7 @@ UI strings go through [Transloco](https://jsverse.gitbook.io/transloco), not `@a
 
 The contract suite lives in `@bm-map/web/places/application/testing`, next to the port it checks: adapters may import the application layer but not each other.
 
-CI (GitHub Actions) runs `nx affected -t lint test typecheck build e2e` on every pull request.
+Planned, not set up yet: CI (GitHub Actions) running `nx affected -t lint test typecheck build e2e` on every pull request. Until then, the `pre-push` hook runs them on what a push adds over `origin/main`.
 
 ## MVP technical scope
 

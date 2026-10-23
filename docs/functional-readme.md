@@ -100,7 +100,7 @@ Because the facts come from short lists, they can later sort the map, for exampl
 
 - A small team of content managers, one to three people, adds and edits the places in an online editing tool made for people without technical skills.
 - They write each place's name, why go, description, tips and photo captions in French and in English, pick its quick facts, and upload its photos.
-- A place they publish appears on the website shortly after. A place left as a draft stays off the website.
+- A place they publish, or a change to a published place, is on the website a few minutes after they save it. A place left as a draft stays off the website.
 - The editing tool is [Directus](https://directus.io), an open-source tool we run on our own server, so the places and photos stay ours and there is no monthly subscription.
 - The founders' first places move into it before the website goes online. Their photos are temporary stand-ins until the content managers upload real ones.
 

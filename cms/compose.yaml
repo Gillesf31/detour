@@ -13,4 +13,6 @@ services:
     environment:
       DB_CLIENT: sqlite3
       DB_FILENAME: /directus/database/data.db
+      # Lets the "Rebuild the website" Flow read these two settings.
+      FLOWS_ENV_ALLOW_LIST: PUBLISH_WEBHOOK_URL,PUBLISH_WEBHOOK_TOKEN
     restart: unless-stopped

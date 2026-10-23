@@ -4,18 +4,29 @@ Content managers add and edit places in [Directus](https://directus.io) 12, self
 
 - `compose.yaml`: the Directus container, pinned to one version.
 - `schema/schema.json`: the places model (`languages`, `places`, `places_translations`), a Directus schema snapshot.
-- `setup.mjs`: what a snapshot does not hold: the `fr` and `en` languages, the "Content manager" role, and the read-only "Website build" user and its token.
+- `setup.mjs`: what a snapshot does not hold: the `fr` and `en` languages, the "Content manager" role, the read-only "Website build" user and its token, and the "Rebuild the website" Flow. Safe to run again: it only adds what is missing.
 - `.env.example`: the settings to copy into `.env`. `.env`, `database/` and `uploads/` are never committed.
 
 ## Start a new instance
 
 From this folder, with Docker running:
 
-1. `cp .env.example .env`, then set a long random `SECRET`, the admin's email and password, and `PUBLIC_URL` (the address people open Directus at).
+1. `cp .env.example .env`, then set a long random `SECRET`, the admin's email and password, `PUBLIC_URL` (the address people open Directus at), and the rebuild settings (see "Rebuild the website on publish").
 2. `docker compose up -d`, then wait until `curl http://localhost:8055/server/ping` answers `pong`.
 3. Apply the model: `docker compose exec directus node /directus/cli.js schema apply --yes /directus/schema/schema.json`
 4. `node --env-file=.env setup.mjs`. It prints the "Website build" token once: keep it for the build, as `DIRECTUS_TOKEN`.
 5. Open `PUBLIC_URL`, sign in as the admin, and invite each content manager with the "Content manager" role.
+
+## Rebuild the website on publish
+
+The "Rebuild the website" Flow runs after a place is added, changed or deleted, and asks GitHub to run the Publish workflow (`.github/workflows/publish.yml`), which builds the website from Directus. It reads two settings from `.env`, which `compose.yaml` lets Flows see:
+
+- `PUBLISH_WEBHOOK_URL`: `https://api.github.com/repos/Gillesf31/bm-map/dispatches`.
+- `PUBLISH_WEBHOOK_TOKEN`: a GitHub fine-grained token for this repository only, with the "Contents: Read and write" permission, which `repository_dispatch` needs.
+
+In the repository's Settings, Secrets and variables, Actions, add `DIRECTUS_URL` (the public address of Directus) and `DIRECTUS_TOKEN` (the "Website build" token). Restart Directus after changing `.env`: `docker compose up -d`.
+
+To check the Flow without GitHub, point `PUBLISH_WEBHOOK_URL` at a local listener, for example `http://host.docker.internal:9999/dispatches`, and edit a place: the listener gets the request.
 
 ## Change the model
 
