@@ -256,7 +256,7 @@ DIRECTUS_URL=https://cms.example.com DIRECTUS_TOKEN=<website build token> pnpm n
 ```
 
 1. `web:pull-places` runs `libs/web/places/adapters/directus/scripts/pull-places.ts` with [tsx](https://tsx.is) (TypeScript in Node, with the workspace's import paths). `takePlaceSnapshot` reads every place through `DirectusPlaceRepository`, downloads each photo with `readPhoto`, and points the place at its copy, `places/<id>.webp`. It writes `dist/places/places.json`, in the shape of `places.json`, and the photos under `dist/places/photos/`. Any error (Directus down, a place breaking a rule, a missing photo) stops the build and names the place.
-2. `web:build:directus` is the normal build with the `directus` configuration of `build-angular`: the production settings, plus a `fileReplacements` that swaps `places.json` for `dist/places/places.json`, so `StaticPlaceRepository` serves the copy on the server and in the browser. Its assets take the photos from `dist/places/photos/` instead of the stand-ins in `apps/web/public/places/`.
+2. `web:build:directus` is the normal build with the `directus` configuration of `build-angular`: the production settings, plus a `fileReplacements` that swaps `places.json` for `dist/places/places.json`, so `StaticPlaceRepository` serves the copy on the server and in the browser. Its assets take the photos from `dist/places/photos/` instead of the stand-ins in `apps/web/public/places/`. It runs with `--skip-nx-cache`: Nx does not hash `dist/places/` (ignored by git), so a cached build would bring back the places of an earlier pull.
 
 `pnpm nx build web` still builds with `places.json`, for development and the end-to-end tests.
 

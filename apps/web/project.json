@@ -120,7 +120,10 @@
       "executor": "nx:run-commands",
       "cache": false,
       "options": {
-        "commands": ["nx run web:pull-places", "nx run web:build:directus"],
+        "commands": [
+          "nx run web:pull-places",
+          "nx run web:build:directus --skip-nx-cache"
+        ],
         "parallel": false
       }
     },
