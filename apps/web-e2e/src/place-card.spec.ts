@@ -117,6 +117,17 @@ test('the place card can be closed', async ({ page }) => {
   await expect(pin(page, 'Douglass Beach')).toHaveCSS('color', primary);
 });
 
+test('the place card closes with Escape', async ({ page }) => {
+  await openPlace(page, 'Douglass Beach');
+  const card = page.getByRole('dialog', { name: 'Douglass Beach' });
+  await expect(card).toBeVisible();
+
+  await page.keyboard.press('Escape');
+
+  await expect(card).toBeHidden();
+  await expect(pin(page, 'Douglass Beach')).toHaveCSS('color', primary);
+});
+
 test('keyboard users open a group, then a place, with Enter', async ({
   page,
 }) => {

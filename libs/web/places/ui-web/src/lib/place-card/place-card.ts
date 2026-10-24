@@ -42,6 +42,7 @@ let nextId = 0;
 @Component({
   selector: 'bm-place-card',
   imports: [TranslocoPipe],
+  host: { '(document:keydown.escape)': 'close()' },
   template: `<div
     #dialog
     role="dialog"

@@ -182,6 +182,27 @@ describe('PlaceCard', () => {
     expect(closed).toBe(1);
   });
 
+  it('asks to close when Escape is pressed', async () => {
+    const fixture = await render();
+    let closed = 0;
+    fixture.componentInstance.closed.subscribe(() => closed++);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+    await vi.waitFor(() => expect(closed).toBe(1));
+  });
+
+  it('ignores other keys', async () => {
+    const fixture = await render();
+    let closed = 0;
+    fixture.componentInstance.closed.subscribe(() => closed++);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await fixture.whenStable();
+
+    expect(closed).toBe(0);
+  });
+
   describe('closing', () => {
     function dialogOf(fixture: { nativeElement: unknown }) {
       return (fixture.nativeElement as HTMLElement).querySelector(
