@@ -6,6 +6,24 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["nx", "serve", "web"],
       "port": 4200
+    },
+    {
+      "name": "web-lan",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["nx", "serve", "web", "--host", "0.0.0.0"],
+      "port": 4200
+    },
+    {
+      "name": "web-static",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["nx", "run", "web:serve-static"],
+      "port": 4300
+    },
+    {
+      "name": "web-built",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["tools/site/serve.mjs", "dist/apps/web/browser", "4301"],
+      "port": 4301
     }
   ]
 }

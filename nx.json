@@ -64,5 +64,6 @@
       "unitTestRunner": "vitest-analog",
       "style": "none"
     }
-  }
+  },
+  "analytics": false
 }
