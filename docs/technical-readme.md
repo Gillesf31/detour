@@ -333,7 +333,7 @@ UI strings go through [Transloco](https://jsverse.gitbook.io/transloco), not `@a
 
 The contract suite lives in `@bm-map/web/places/application/testing`, next to the port it checks: adapters may import the application layer but not each other.
 
-Planned, not set up yet: CI (GitHub Actions) running `nx affected -t lint test typecheck build e2e` on every pull request. Until then, the `pre-push` hook runs them on what a push adds over `origin/main`.
+**CI**: `.github/workflows/ci.yml` runs on every pull request and every push to `main`. It runs the same checks as the `pre-push` hook (format, then `nx affected -t lint test build e2e docs:test site:test`) plus commitlint on the commits the change adds, so a push that skipped the hook is still caught. "Affected" compares with the pull request's target branch, or with the previous commit on `main`. The e2e tests run as their own job, in parallel, inside Playwright's Docker image (browsers already installed; installing them on the runner downloads from Ubuntu's apt mirror, which stalled a run). The image tag in `ci.yml` must match `@playwright/test` in the lockfile: bump both together. The Playwright report is kept as an artifact when a run fails. A new push to the same branch cancels the run in progress. Not set up yet: Nx Cloud (remote cache), and making the check required in the branch protection rules (a GitHub setting).
 
 ## MVP technical scope
 

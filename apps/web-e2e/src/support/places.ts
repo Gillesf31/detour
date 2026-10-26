@@ -44,17 +44,30 @@ export async function mapSettled(page: Page): Promise<void> {
       ].join('|'),
     );
   let last: string | undefined;
-  await expect
-    .poll(
-      async () => {
-        const now = await snapshot();
-        const still = now === last;
-        last = now;
-        return still;
-      },
-      { intervals: [300] },
-    )
-    .toBe(true);
+  let before: string | undefined;
+  try {
+    await expect
+      .poll(
+        async () => {
+          const now = await snapshot();
+          const still = now === last;
+          before = last;
+          last = now;
+          return still;
+        },
+        { intervals: [300] },
+      )
+      .toBe(true);
+  } catch (error) {
+    // Name what kept moving, so a failure says where to look.
+    const was = new Set(before?.split('|'));
+    const is = new Set(last?.split('|'));
+    const gone = [...was].filter((part) => !is.has(part));
+    const came = [...is].filter((part) => !was.has(part));
+    throw new Error(
+      `The map kept moving.\nWas: ${gone.join(' ; ')}\nNow: ${came.join(' ; ')}\n\n${(error as Error).message}`,
+    );
+  }
 }
 
 /** Whether a tap at the middle of the locator would land on it. */

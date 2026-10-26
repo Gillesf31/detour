@@ -31,6 +31,11 @@ export default defineConfig({
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
   },
+  // CI runners have two CPUs and no GPU: the map is drawn in software, and
+  // after a zoom it can take more than the default 5 s to settle. A test
+  // that zooms several times needs more than the default 30 s in all.
+  expect: { timeout: process.env['CI'] ? 15_000 : 5_000 },
+  timeout: process.env['CI'] ? 90_000 : 30_000,
   webServer: {
     command: 'pnpm exec nx run web:serve-static',
     url: 'http://localhost:4300',
