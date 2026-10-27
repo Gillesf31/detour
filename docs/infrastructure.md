@@ -36,6 +36,7 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 - **Directus holds personal information**: the content managers' names, emails and passwords today; suggestions and visitor accounts from roadmap step 3. It and its backups stay in Montreal.
 - **Quebec's Law 25** asks for a privacy impact assessment before personal information leaves Quebec, other provinces included. Keeping Directus and its backups in `ca-central-1` avoids that step. This is our reading, not legal advice: confirm before step 3 brings in visitors' data.
 - **GitHub's runners** (in the US) read only published places and photos from Directus, no personal information.
+- **The AWS account** (`004356954647`) is a standard one, made with "Sign up for AWS (advanced)". The newer "Sign up for AWS (new)" makes project accounts locked to one Region picked from the contact address, `us-east-2` for Canada, so it cannot host in Montreal.
 
 ## What we need
 
@@ -93,7 +94,7 @@ Terraform creates and changes the infrastructure, which changes rarely; the Publ
 - **State**: an S3 backend in `ca-central-1` with `use_lockfile = true` (Terraform 1.10 or later), so no DynamoDB table. The state bucket, `bm-map-terraform-state-<account id>`, versioned, is created once by a small bootstrap configuration (`infra/bootstrap/`). State is never committed.
 - **Tests**: `terraform test` suites check the rules that matter (the buckets are never public, only the distribution reads the website bucket, the deploy role trusts only `main` and can only deploy, missing files serve the app shell, caching). They mock the AWS provider, so they run offline, with no AWS account, on every change to `infra/` (`.github/workflows/infra.yml`). The clean-URL function has its own Node tests, the same cases as `tools/site/serve.mjs`.
 - **What it creates**: the Route 53 zone and records, the ACM certificate, the website bucket, CloudFront and its function, the EC2 instance with its security group, Elastic IP, IAM role and cloud-init, the backups bucket and its lifecycle, the Data Lifecycle Manager policy, the SSM parameters (names only; values set by hand), the GitHub OIDC provider and deploy role.
-- **Who runs it**: one person, from their machine, with an AWS SSO profile. A plan-on-pull-request workflow can come later.
+- **Who runs it**: one person, from their machine, signed in with `aws login` as an IAM user with administrator rights and MFA. One account needs no IAM Identity Center or SSO profile. A plan-on-pull-request workflow can come later.
 
 ## Cost
 

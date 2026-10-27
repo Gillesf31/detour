@@ -25,7 +25,7 @@ terraform -chdir=infra/bootstrap test
 
 ## First apply
 
-Needs Terraform 1.10 or later, the AWS CLI, and an AWS SSO profile on the account bm-map lives in, with admin rights. Sign in first: `export AWS_PROFILE=<profile>` and `aws sso login`.
+Needs Terraform 1.10 or later and the AWS CLI 2.32 or later. Sign in to the console as your IAM user on the bm-map account (`004356954647`), then sign the CLI in with that session, in a `bm-map` profile of its own: `export AWS_PROFILE=bm-map`, then `aws login --region ca-central-1` and pick that session. `aws sts get-caller-identity` should show the account `004356954647`. Terraform reads the same profile, its S3 backend included, and the CLI renews the session for up to 12 hours.
 
 1. Create the state bucket: `terraform -chdir=infra/bootstrap apply`. Note its `state_bucket` output. Its own `terraform.tfstate` stays in `bootstrap/`, never committed.
 2. Point `infra/` at it: `terraform -chdir=infra init -reconfigure -backend-config="bucket=<state_bucket>"`.
