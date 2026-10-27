@@ -18,3 +18,9 @@ mock_resource "aws_cloudfront_distribution" {
     arn = "arn:aws:cloudfront::111122223333:distribution/ETEST"
   }
 }
+
+mock_resource "aws_eip" {
+  defaults = {
+    public_ip = "15.156.1.2"
+  }
+}

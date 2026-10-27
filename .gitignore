@@ -33,6 +33,8 @@ cms/uploads/
 
 # Terraform (infra/): provider downloads, local state and saved plans
 .terraform/
+# infra/: your own values (the tests have theirs in infra/tests/)
+infra/terraform.tfvars
 *.tfstate
 *.tfstate.*
 *.tfplan

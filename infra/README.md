@@ -5,10 +5,11 @@ The AWS pieces the published website needs, in `ca-central-1`. What we host and 
 - `bootstrap/`: the bucket that holds the state of everything else. Applied once, by hand.
 - `website.tf`: the private website bucket, CloudFront, its clean-URL function (`website/clean-urls.js`) and browser caching.
 - `deploy.tf`: GitHub's OIDC provider and the role the Publish workflow takes to deploy.
-- `outputs.tf`: what the Publish workflow needs, and the website's address.
+- `cms.tf`: Directus on an EC2 instance, its data volume, Elastic IP, security group, IAM role and secrets (SSM). `cms/` holds what cloud-init puts on the instance: the Compose file added to `../cms/compose.yaml` (Caddy, the data volume) and the Caddyfile.
+- `outputs.tf`: what the Publish workflow needs, and the addresses of the website and Directus.
 - `tests/`, `bootstrap/tests/`: `terraform test` suites. They mock AWS (`tests/mocks/`), so they need no AWS account and create nothing.
 
-Built so far: the website on its `*.cloudfront.net` address, and the deploy role. Not yet: the domain (Route 53, ACM), Directus on EC2, backups.
+Built so far: the website on its `*.cloudfront.net` address, the deploy role, and Directus on EC2 at its Elastic IP's `sslip.io` name. Not yet: the domain (Route 53, ACM), backups.
 
 ## Check the configuration
 
@@ -27,6 +28,8 @@ terraform -chdir=infra/bootstrap test
 
 Needs Terraform 1.10 or later and the AWS CLI 2.32 or later. Sign in to the console as your IAM user on the bm-map account (`004356954647`), then sign the CLI in with that session, in a `bm-map` profile of its own: `export AWS_PROFILE=bm-map`, then `aws login --region ca-central-1` and pick that session. `aws sts get-caller-identity` should show the account `004356954647`. Terraform reads the same profile, its S3 backend included, and the CLI renews the session for up to 12 hours.
 
+Directus's first admin is a variable: put `cms_admin_email = "<your email>"` in `infra/terraform.tfvars` (not committed).
+
 1. Create the state bucket: `terraform -chdir=infra/bootstrap apply`. Note its `state_bucket` output. Its own `terraform.tfstate` stays in `bootstrap/`, never committed.
 2. Point `infra/` at it: `terraform -chdir=infra init -reconfigure -backend-config="bucket=<state_bucket>"`.
 3. If the account already has GitHub's OIDC provider (IAM, Identity providers, `token.actions.githubusercontent.com`), take it over instead of making a second one, which AWS refuses: `terraform -chdir=infra import aws_iam_openid_connect_provider.github arn:aws:iam::<account id>:oidc-provider/token.actions.githubusercontent.com`.
@@ -40,6 +43,40 @@ Needs Terraform 1.10 or later and the AWS CLI 2.32 or later. Sign in to the cons
    ```
 
 6. Open `terraform -chdir=infra output -raw website_url`.
+
+## Set up Directus
+
+The instance installs Docker and starts Directus and Caddy on its own, a few minutes after the apply. Terraform generates Directus's `SECRET` and the admin's password straight into SSM Parameter Store, without keeping them in its state. Admin access is through Session Manager, so the AWS CLI needs its plugin: `brew install --cask session-manager-plugin`.
+
+1. Wait until `curl "$(terraform -chdir=infra output -raw cms_url)/server/ping"` answers `pong`: Caddy has its certificate.
+2. Read the admin's password: `aws ssm get-parameter --name /bm-map/directus/admin-password --with-decryption --query Parameter.Value --output text`.
+3. Apply the model and run `setup.mjs`, from `cms/`, against the instance:
+
+   ```bash
+   export DIRECTUS_URL="$(terraform -chdir=../infra output -raw cms_url)" ADMIN_EMAIL=<cms_admin_email> ADMIN_PASSWORD=<the password>
+   TOKEN=$(curl -fsS "$DIRECTUS_URL/auth/login" -H 'Content-Type: application/json' -d "$(jq -n '{email: env.ADMIN_EMAIL, password: env.ADMIN_PASSWORD}')" | jq -r .data.access_token)
+   curl -fsS "$DIRECTUS_URL/schema/diff?force=true" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' --data @schema/schema.json | jq .data > schema-diff.json
+   curl -fsS "$DIRECTUS_URL/schema/apply" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' --data @schema-diff.json && rm schema-diff.json
+   node setup.mjs
+   ```
+
+   `setup.mjs` prints the "Website build" token once: set it as the repository's `DIRECTUS_TOKEN` secret, and `cms_url` as its `DIRECTUS_URL` secret (see `cms/README.md`).
+
+4. Give the "Rebuild the website" Flow its GitHub token (see `cms/README.md`), typed rather than pasted into the command line, then restart Directus so it reads it:
+
+   ```bash
+   read -rs TOKEN && aws ssm put-parameter --name /bm-map/directus/publish-webhook-token --type SecureString --overwrite --value "$TOKEN"
+   aws ssm start-session --target "$(terraform -chdir=infra output -raw cms_instance_id)"
+   sudo systemctl restart directus
+   ```
+
+5. Open `cms_url`, sign in as the admin, and invite each content manager.
+
+On the instance, Directus and Caddy run as the `directus` systemd service, from `/etc/directus` (`sudo docker compose logs` there). The database, photos and Caddy's certificates are on their own volume, at `/var/lib/directus`.
+
+### Replace the instance
+
+The instance is replaced, not changed: when its cloud-init changes, and to take a new Amazon Linux release, with `terraform -chdir=infra apply -replace=aws_instance.cms`. Terraform stops the old instance, moves the data volume and the Elastic IP to the new one, which finds Directus as it was. If a plan ever says it will destroy `aws_ebs_volume.cms_data`, stop: that is the only copy of the content until backups exist.
 
 ## Try the website before Directus is hosted
 

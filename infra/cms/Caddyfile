@@ -1,0 +1,5 @@
+# Directus over HTTPS (compose.aws.yaml).
+{$CMS_DOMAIN} {
+	encode
+	reverse_proxy directus:8055
+}

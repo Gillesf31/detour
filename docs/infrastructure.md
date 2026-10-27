@@ -26,7 +26,7 @@ flowchart LR
 3. `publish.yml` runs `web:build-published`, which pulls the published places and their photos from Directus.
 4. The new deploy step signs in to AWS with OIDC, syncs `dist/apps/web/browser` to the website bucket and invalidates CloudFront's cache.
 
-Steps 1 to 3 work today. Step 4 and the website's hosting are written (`infra/` and `publish.yml`) but not applied yet; Directus's hosting, the domain and backups are missing.
+Steps 1 to 3 work today. The website's hosting is applied; the deploy step is written (`publish.yml`) and waits for Directus to be hosted, which is written (`infra/cms.tf`) but not applied yet. The domain and backups are missing.
 
 ## Users in Canada
 
@@ -42,13 +42,13 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 
 | Component       | AWS service                                       | What it does                                                    | Today                                                             |
 | --------------- | ------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Website hosting | S3 + CloudFront                                   | Serves the prerendered site (`dist/apps/web/browser`)           | In `infra/website.tf`, not applied                                |
-| Directus server | EC2 + EBS                                         | Where 1 to 3 content managers edit places and upload photos     | Runs locally only (`cms/compose.yaml`)                            |
+| Website hosting | S3 + CloudFront                                   | Serves the prerendered site (`dist/apps/web/browser`)           | In `infra/website.tf`, applied                                    |
+| Directus server | EC2 + EBS                                         | Where 1 to 3 content managers edit places and upload photos     | In `infra/cms.tf`, not applied                                    |
 | Domain and DNS  | Route 53                                          | Public addresses: the site, and `cms.` for Directus             | No domain; `SITE_URL` is the placeholder `https://bm-map.example` |
-| TLS             | ACM (website), Let's Encrypt via Caddy (Directus) | HTTPS for both addresses, renewed automatically                 | None                                                              |
+| TLS             | ACM (website), Let's Encrypt via Caddy (Directus) | HTTPS for both addresses, renewed automatically                 | CloudFront's certificate; Caddy, in `infra/cms.tf`                |
 | Backups         | EBS snapshots + S3                                | The SQLite file and the photos are the only copy of the content | None                                                              |
-| Secrets         | SSM Parameter Store, IAM, GitHub secrets          | Settings and tokens the pieces use to talk to each other        | Directus and webhook secrets documented in `cms/README.md`        |
-| Deploy step     | IAM role for GitHub (OIDC)                        | Puts each new build on the website                              | In `publish.yml` and `infra/deploy.tf`, not applied               |
+| Secrets         | SSM Parameter Store, IAM, GitHub secrets          | Settings and tokens the pieces use to talk to each other        | Directus's in `infra/cms.tf`; GitHub secrets set by hand          |
+| Deploy step     | IAM role for GitHub (OIDC)                        | Puts each new build on the website                              | In `publish.yml` and `infra/deploy.tf`, applied                   |
 | Email           | SES                                               | Lets Directus send password resets                              | None; not needed for launch                                       |
 
 ## The website: S3 and CloudFront
@@ -61,13 +61,14 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 
 ## Directus: EC2
 
-- **Instance**: `t4g.small` (2 vCPU, 2 GB RAM, ARM) with a 20 GB gp3 EBS volume, Amazon Linux. Check that the pinned `directus/directus` image is published for arm64; otherwise take `t3.small`.
-- **What runs on it**: Docker with `cms/compose.yaml`, plus Caddy in front, which gets and renews the Let's Encrypt certificate for `cms.<domain>`. An Application Load Balancer would do the same for about 18 USD a month.
-- **Address**: an Elastic IP, so the `cms.` record does not change when the instance is replaced.
-- **Network**: a security group open on 443 (and 80, for the certificate challenge) only. GitHub's runners must reach Directus, and their addresses change, so we do not restrict by address.
-- **Admin access**: SSM Session Manager, so port 22 stays closed and there is no SSH key to keep.
-- **Settings**: Directus's `SECRET`, admin password and webhook token live in SSM Parameter Store (SecureString). Cloud-init reads them into `.env` at boot, through the instance's IAM role.
-- **Setting up a new instance**: `schema apply` and `setup.mjs` stay manual steps (see `cms/README.md`), run once through Session Manager.
+- **Instance**: `t4g.small` (2 vCPU, 2 GB RAM, ARM; `directus/directus` is published for arm64), Amazon Linux 2023, in the default VPC, in `ca-central-1a`. Two encrypted gp3 volumes of 10 GB: the system, and the data (SQLite, photos, Caddy's certificates).
+- **Replaced, not changed**: the data volume outlives the instance. A change to cloud-init, or a new Amazon Linux release, replaces the instance, and the new one mounts the same volume and finds Directus as it was.
+- **What runs on it**: Docker with `cms/compose.yaml`, plus `infra/cms/compose.aws.yaml`, which adds Caddy in front and keeps the data on the data volume. Caddy gets and renews the Let's Encrypt certificate. An Application Load Balancer would do the same for about 18 USD a month.
+- **Address**: an Elastic IP, so the `cms.` record does not change when the instance is replaced. Until we have a domain, Directus is at the Elastic IP's [sslip.io](https://sslip.io) name (`15-156-1-2.sslip.io` for `15.156.1.2`), a free DNS service Let's Encrypt can certify. Setting `cms_domain` replaces it.
+- **Network**: a security group open on 443 (and 80, for the certificate challenge) only. GitHub's runners must reach Directus, and their addresses change, so we do not restrict by address. Directus's own port is not published: only Caddy reaches it.
+- **Admin access**: SSM Session Manager, so port 22 stays closed and there is no SSH key to keep. The instance requires IMDSv2, out of the containers' reach.
+- **Settings**: Directus's `SECRET`, admin password and webhook token live in SSM Parameter Store (SecureString). Terraform generates the first two without keeping them in its state; the GitHub token is set by hand. A systemd service writes them into `.env` each time it starts Directus, through the instance's IAM role, which may read only these three.
+- **Setting up a new instance**: applying the model and `setup.mjs` stay manual steps, run once from an admin's machine against Directus's address (see `infra/README.md`).
 
 ## Backups
 
@@ -89,11 +90,11 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 
 Terraform creates and changes the infrastructure, which changes rarely; the Publish workflow deploys the website, which changes on every edit. It lives in `infra/` at the root, not an Nx project, like `cms/`. How to test and apply it is in [infra/README.md](../infra/README.md).
 
-- **Built so far**: the state bucket, the website bucket, CloudFront and its function, the GitHub OIDC provider and the deploy role. The rest of "What it creates" below comes with the domain and with Directus.
-- **Providers**: `aws` (default region `ca-central-1`). Later, an `us-east-1` alias for the CloudFront certificate, and `github` for the repository's Actions secrets and variables (`DIRECTUS_URL`, the deploy role's ARN) and the customized `sub` claim.
+- **Built so far**: the state bucket, the website bucket, CloudFront and its function, the GitHub OIDC provider and the deploy role (applied); the EC2 instance and everything around it but backups (not applied). The rest of "What it creates" below comes with the domain and with backups.
+- **Providers**: `aws` (default region `ca-central-1`), and `random` for Directus's generated secrets. Later, an `us-east-1` alias for the CloudFront certificate, and `github` for the repository's Actions secrets and variables (`DIRECTUS_URL`, the deploy role's ARN) and the customized `sub` claim.
 - **State**: an S3 backend in `ca-central-1` with `use_lockfile = true` (Terraform 1.10 or later), so no DynamoDB table. The state bucket, `bm-map-terraform-state-<account id>`, versioned, is created once by a small bootstrap configuration (`infra/bootstrap/`). State is never committed.
 - **Tests**: `terraform test` suites check the rules that matter (the buckets are never public, only the distribution reads the website bucket, the deploy role trusts only `main` and can only deploy, missing files serve the app shell, caching). They mock the AWS provider, so they run offline, with no AWS account, on every change to `infra/` (`.github/workflows/infra.yml`). The clean-URL function has its own Node tests, the same cases as `tools/site/serve.mjs`.
-- **What it creates**: the Route 53 zone and records, the ACM certificate, the website bucket, CloudFront and its function, the EC2 instance with its security group, Elastic IP, IAM role and cloud-init, the backups bucket and its lifecycle, the Data Lifecycle Manager policy, the SSM parameters (names only; values set by hand), the GitHub OIDC provider and deploy role.
+- **What it creates**: the Route 53 zone and records, the ACM certificate, the website bucket, CloudFront and its function, the EC2 instance with its security group, Elastic IP, IAM role and cloud-init, the backups bucket and its lifecycle, the Data Lifecycle Manager policy, the SSM parameters (generated, or set by hand for the GitHub token), the GitHub OIDC provider and deploy role.
 - **Who runs it**: one person, from their machine, signed in with `aws login` as an IAM user with administrator rights and MFA. One account needs no IAM Identity Center or SSO profile. A plan-on-pull-request workflow can come later.
 
 ## Cost

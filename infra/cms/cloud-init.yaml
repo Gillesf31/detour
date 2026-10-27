@@ -1,0 +1,95 @@
+#cloud-config
+# Directus's instance (cms.tf), on Amazon Linux 2023. Runs once, at the
+# instance's first boot: changing it replaces the instance.
+write_files:
+  - path: /etc/directus/compose.yaml
+    encoding: b64
+    content: ${base64encode(compose_yaml)}
+  - path: /etc/directus/compose.aws.yaml
+    encoding: b64
+    content: ${base64encode(compose_aws_yaml)}
+  - path: /etc/directus/Caddyfile
+    encoding: b64
+    content: ${base64encode(caddyfile)}
+
+  # Writes .env at every start of the service, so a secret changed in SSM
+  # takes effect on `systemctl restart directus`.
+  - path: /etc/directus/write-env.sh
+    permissions: '0700'
+    content: |
+      #!/bin/bash
+      set -euo pipefail
+      parameter() {
+        aws ssm get-parameter --region ca-central-1 --with-decryption \
+          --name "$1" --query Parameter.Value --output text
+      }
+      # Read first: a failure inside the heredoc would not stop the script.
+      secret=$(parameter ${secret_parameter})
+      admin_password=$(parameter ${password_parameter})
+      webhook_token=$(parameter ${webhook_parameter})
+      umask 077
+      cat > /etc/directus/.env.new <<EOF
+      COMPOSE_FILE=compose.yaml:compose.aws.yaml
+      CMS_DOMAIN=${cms_domain}
+      PUBLIC_URL=https://${cms_domain}
+      SECRET=$secret
+      ADMIN_EMAIL=${admin_email}
+      ADMIN_PASSWORD=$admin_password
+      PUBLISH_WEBHOOK_URL=${publish_webhook_url}
+      PUBLISH_WEBHOOK_TOKEN=$webhook_token
+      EOF
+      mv /etc/directus/.env.new /etc/directus/.env
+
+  - path: /etc/systemd/system/directus.service
+    content: |
+      [Unit]
+      Description=Directus and Caddy
+      Requires=docker.service
+      After=docker.service network-online.target
+      Wants=network-online.target
+      RequiresMountsFor=/var/lib/directus
+
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      WorkingDirectory=/etc/directus
+      ExecStartPre=/etc/directus/write-env.sh
+      ExecStart=/usr/bin/docker compose up -d --remove-orphans
+      ExecStop=/usr/bin/docker compose down
+      Restart=on-failure
+      RestartSec=10
+
+      [Install]
+      WantedBy=multi-user.target
+
+  - path: /etc/directus/first-boot.sh
+    permissions: '0700'
+    content: |
+      #!/bin/bash
+      set -euo pipefail
+
+      # Docker, and its Compose plugin, which Amazon Linux does not package.
+      dnf install -y docker
+      plugin=/usr/local/lib/docker/cli-plugins/docker-compose
+      mkdir -p "$(dirname "$plugin")"
+      curl -fsSL -o "$plugin" https://github.com/docker/compose/releases/download/v5.6.0/docker-compose-linux-aarch64
+      echo "733ec76717ceb59052a9609b9dadfb523b2df8eab57a54212872d10a58078ea2  $plugin" | sha256sum -c
+      chmod +x "$plugin"
+
+      # The data volume is attached once the instance runs. Formatted only
+      # the first time: a replaced instance finds the data as it was.
+      device=${data_device}
+      until [ -e "$device" ]; do sleep 2; done
+      blkid "$device" || mkfs.xfs "$device"
+      mkdir -p /var/lib/directus
+      echo "UUID=$(blkid -s UUID -o value "$device") /var/lib/directus xfs defaults,nofail 0 2" >> /etc/fstab
+      mount /var/lib/directus
+      mkdir -p /var/lib/directus/database /var/lib/directus/uploads /var/lib/directus/caddy
+      # Directus runs as the image's node user.
+      chown 1000:1000 /var/lib/directus/database /var/lib/directus/uploads
+
+      systemctl daemon-reload
+      systemctl enable --now docker directus
+
+runcmd:
+  - /etc/directus/first-boot.sh

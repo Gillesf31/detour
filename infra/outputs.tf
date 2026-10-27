@@ -19,3 +19,13 @@ output "website_url" {
   description = "The website's address."
   value       = "https://${aws_cloudfront_distribution.website.domain_name}"
 }
+
+output "cms_url" {
+  description = "DIRECTUS_URL: where content managers and the build reach Directus."
+  value       = "https://${local.cms_domain}"
+}
+
+output "cms_instance_id" {
+  description = "Directus's instance, for Session Manager: aws ssm start-session --target <id>."
+  value       = aws_instance.cms.id
+}

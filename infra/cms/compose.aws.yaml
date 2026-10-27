@@ -1,0 +1,24 @@
+# Directus on its EC2 instance (infra/cms.tf), on top of cms/compose.yaml:
+# Caddy in front for HTTPS, the data on the instance's data volume.
+services:
+  directus:
+    # Reached through Caddy only.
+    ports: !reset []
+    volumes:
+      - /var/lib/directus/database:/directus/database
+      - /var/lib/directus/uploads:/directus/uploads
+
+  # Gets and renews the Let's Encrypt certificate for CMS_DOMAIN.
+  caddy:
+    image: caddy:2.11.7
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - /var/lib/directus/caddy:/data
+    environment:
+      CMS_DOMAIN: ${CMS_DOMAIN}
+    depends_on: [directus]
+    restart: unless-stopped
