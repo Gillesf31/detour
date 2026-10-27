@@ -20,7 +20,7 @@ run "deploy_role" {
       Condition = {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-          "token.actions.githubusercontent.com:sub" = "repo:Gillesf31/bm-map:ref:refs/heads/main"
+          "token.actions.githubusercontent.com:sub" = "repo:Gillesf31@47625745/bm-map@1424530711:ref:refs/heads/main"
         }
       }
     }]
@@ -58,11 +58,11 @@ run "another_repository" {
   command = apply
 
   variables {
-    github_repository = "someone/fork"
+    github_repository_subject = "repo:someone@1/fork@2"
   }
 
   assert {
-    condition     = jsondecode(aws_iam_role.deploy.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == "repo:someone/fork:ref:refs/heads/main"
-    error_message = "The trusted repository comes from github_repository."
+    condition     = jsondecode(aws_iam_role.deploy.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == "repo:someone@1/fork@2:ref:refs/heads/main"
+    error_message = "The trusted repository comes from github_repository_subject."
   }
 }
