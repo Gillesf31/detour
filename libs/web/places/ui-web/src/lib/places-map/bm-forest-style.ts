@@ -25,7 +25,36 @@ export const BM_FOREST = {
   halo: '#f8f6f1',
   // primary
   relief: '#1f4d36',
+  highlight: '#ffffff',
 } as const;
+
+/** A colour for each part of the base map. */
+export type MapPalette = Record<keyof typeof BM_FOREST, string>;
+
+/** BM forest at night, for the dark theme: the same parts, in the dark. */
+export const BM_NIGHT: MapPalette = {
+  land: '#1a201c',
+  town: '#222924',
+  building: '#2b322d',
+  wood: '#1f3a2a',
+  park: '#234030',
+  parkEdge: '#2f5a40',
+  grass: '#22352a',
+  wetland: '#203833',
+  water: '#1c3340',
+  river: '#2a4a5a',
+  boundary: '#5d655f',
+  road: '#39413c',
+  roadEdge: '#252c28',
+  mainRoad: '#4a4036',
+  label: '#a3ada6',
+  // ink
+  townName: '#e8ebe6',
+  // surface
+  halo: '#141916',
+  relief: '#000000',
+  highlight: '#3d4a42',
+};
 
 const TERRAIN_TILES =
   'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
@@ -44,63 +73,75 @@ function competesWithPins(id: string): boolean {
   );
 }
 
-function colours({ id, type }: LayerSpecification): Record<string, unknown> {
-  if (id === 'background') return { 'background-color': BM_FOREST.land };
+function colours(
+  { id, type }: LayerSpecification,
+  palette: MapPalette,
+): Record<string, unknown> {
+  if (id === 'background') return { 'background-color': palette.land };
   if (id === 'landcover_wood') {
-    return { 'fill-color': BM_FOREST.wood, 'fill-opacity': 0.9 };
+    return { 'fill-color': palette.wood, 'fill-opacity': 0.9 };
   }
-  if (id === 'park')
-    return { 'fill-color': BM_FOREST.park, 'fill-opacity': 0.8 };
-  if (id === 'park_outline') return { 'line-color': BM_FOREST.parkEdge };
+  if (id === 'park') return { 'fill-color': palette.park, 'fill-opacity': 0.8 };
+  if (id === 'park_outline') return { 'line-color': palette.parkEdge };
   if (id === 'landcover_grass' || id === 'landuse_pitch') {
-    return { 'fill-color': BM_FOREST.grass };
+    return { 'fill-color': palette.grass };
   }
-  if (id === 'landcover_wetland') return { 'fill-color': BM_FOREST.wetland };
+  if (id === 'landcover_wetland') return { 'fill-color': palette.wetland };
   if (id === 'landuse_residential') {
-    return { 'fill-color': BM_FOREST.town, 'fill-opacity': 0.7 };
+    return { 'fill-color': palette.town, 'fill-opacity': 0.7 };
   }
-  if (id === 'building') return { 'fill-color': BM_FOREST.building };
-  if (id === 'water') return { 'fill-color': BM_FOREST.water };
+  if (id === 'building') return { 'fill-color': palette.building };
+  if (id === 'water') return { 'fill-color': palette.water };
   if (id.startsWith('waterway') && type === 'line') {
-    return { 'line-color': BM_FOREST.river };
+    return { 'line-color': palette.river };
   }
-  if (id.startsWith('boundary')) return { 'line-color': BM_FOREST.boundary };
+  if (id.startsWith('boundary')) return { 'line-color': palette.boundary };
   if (
     /^(road|bridge|tunnel)_/.test(id) &&
     type === 'line' &&
     !id.includes('rail') &&
     !id.includes('path')
   ) {
-    if (id.includes('casing')) return { 'line-color': BM_FOREST.roadEdge };
+    if (id.includes('casing')) return { 'line-color': palette.roadEdge };
     if (/motorway|trunk_primary/.test(id)) {
-      return { 'line-color': BM_FOREST.mainRoad };
+      return { 'line-color': palette.mainRoad };
     }
-    return { 'line-color': BM_FOREST.road };
+    return { 'line-color': palette.road };
   }
   return {};
 }
 
-function lettering(layer: LayerSpecification): Record<string, unknown> {
+function lettering(
+  layer: LayerSpecification,
+  palette: MapPalette,
+): Record<string, unknown> {
   if (layer.type !== 'symbol' || !layer.layout?.['text-field']) return {};
   return {
     'text-color': layer.id.startsWith('label_')
-      ? BM_FOREST.townName
-      : BM_FOREST.label,
-    'text-halo-color': BM_FOREST.halo,
+      ? palette.townName
+      : palette.label,
+    'text-halo-color': palette.halo,
     'text-halo-width': 1.5,
   };
 }
 
 /**
- * OpenFreeMap's Liberty style repainted in the BM forest colours, with the
- * hills shaded from elevation tiles. Layers are matched by their Liberty
- * ids: a layer Liberty renames keeps Liberty's colour, nothing breaks.
+ * OpenFreeMap's Liberty style repainted in the BM forest colours, or
+ * another palette such as BM night, with the hills shaded from elevation
+ * tiles. Layers are matched by their Liberty ids: a layer Liberty renames
+ * keeps Liberty's colour, nothing breaks.
  */
-export function bmForest(liberty: StyleSpecification): StyleSpecification {
+export function bmForest(
+  liberty: StyleSpecification,
+  palette: MapPalette = BM_FOREST,
+): StyleSpecification {
   const layers = liberty.layers
     .filter(({ id }) => !competesWithPins(id))
     .map((layer) => {
-      const paint = { ...colours(layer), ...lettering(layer) };
+      const paint = {
+        ...colours(layer, palette),
+        ...lettering(layer, palette),
+      };
       if (Object.keys(paint).length === 0) return layer;
       return {
         ...layer,
@@ -116,9 +157,9 @@ export function bmForest(liberty: StyleSpecification): StyleSpecification {
     source: 'terrain',
     paint: {
       'hillshade-exaggeration': 0.5,
-      'hillshade-shadow-color': BM_FOREST.relief,
-      'hillshade-highlight-color': '#ffffff',
-      'hillshade-accent-color': BM_FOREST.relief,
+      'hillshade-shadow-color': palette.relief,
+      'hillshade-highlight-color': palette.highlight,
+      'hillshade-accent-color': palette.relief,
     },
   };
   layers.splice(

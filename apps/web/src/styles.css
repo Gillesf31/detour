@@ -43,3 +43,53 @@
   --radius-sm: 0.25rem;
   --radius-md: 0.5rem;
 }
+
+/* Dark: the device's setting, unless the visitor picked a theme, which
+   <html data-theme> holds (see libs/shared/theme). Both blocks hold the
+   same values; the contrast test in libs/shared/theme checks them. */
+@layer base {
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --color-primary: #7fc39a;
+    --color-primary-strong: #a3d6b5;
+    --color-primary-soft: #22362b;
+    --color-on-primary: #10241a;
+    --color-accent: #e07a4a;
+    --color-surface: #141916;
+    --color-surface-raised: #1e2521;
+    --color-ink: #e8ebe6;
+    --color-ink-muted: #a3ada6;
+    --color-line: #39413c;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      color-scheme: dark;
+      --color-primary: #7fc39a;
+      --color-primary-strong: #a3d6b5;
+      --color-primary-soft: #22362b;
+      --color-on-primary: #10241a;
+      --color-accent: #e07a4a;
+      --color-surface: #141916;
+      --color-surface-raised: #1e2521;
+      --color-ink: #e8ebe6;
+      --color-ink-muted: #a3ada6;
+      --color-line: #39413c;
+    }
+  }
+}
+
+/* Only for what a token cannot do, such as swapping an icon. */
+@custom-variant dark {
+  &:where([data-theme='dark'], [data-theme='dark'] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(
+      :root:not([data-theme='light']),
+      :root:not([data-theme='light']) *
+    ) {
+      @slot;
+    }
+  }
+}

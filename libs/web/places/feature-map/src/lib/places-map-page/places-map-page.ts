@@ -1,5 +1,6 @@
 import { Component, computed, inject, resource, signal } from '@angular/core';
 import { injectActiveLanguage } from '@bm-map/shared/i18n';
+import { Theme } from '@bm-map/shared/theme';
 import { GetPlace, ListPlaces } from '@bm-map/web/places/application';
 import { PLACE_REPOSITORY } from '@bm-map/web/places/data-access';
 import { inLocale } from '@bm-map/web/places/domain';
@@ -32,6 +33,7 @@ import type {
         [pins]="pins()"
         [selectedId]="selectedId()"
         [cardArea]="card() ? cardArea() : null"
+        [colorScheme]="colorScheme()"
         (pinSelected)="selectedId.set($event)"
       >
         @if (card(); as place) {
@@ -60,6 +62,7 @@ export class PlacesMapPage {
   private readonly listPlaces = inject(ListPlaces);
   private readonly getPlace = inject(GetPlace);
   private readonly language = injectActiveLanguage();
+  protected readonly colorScheme = inject(Theme).scheme;
   private readonly places = resource({
     loader: () => this.listPlaces.execute(),
   });

@@ -6,6 +6,16 @@
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <!-- The theme the visitor picked (libs/shared/theme), before the first
+      paint: the stylesheet follows the device otherwise. -->
+    <script>
+      try {
+        const theme = localStorage.getItem('bm-map.theme');
+        if (theme === 'light' || theme === 'dark') {
+          document.documentElement.dataset.theme = theme;
+        }
+      } catch {}
+    </script>
     <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
     <link rel="preconnect" href="https://s3.amazonaws.com" crossorigin />
   </head>

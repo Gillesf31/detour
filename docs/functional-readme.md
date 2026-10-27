@@ -41,7 +41,8 @@ We will consider phone apps later only if people's use shows we need them, for e
 
 - Open an interactive map of Brome-Missisquoi (Cowansville, Knowlton, Sutton, Dunham, Bedford, Frelighsburg, Lac-Brome and the surrounding towns). It opens on the whole region, as large as the screen allows.
 - See where the region ends: its border is drawn on the map, and the land around it is faded.
-- The map fills the whole screen. The site's name and the language switch float over its top edge in two small rounded labels: on a phone the logo and "BM Map", on a computer the logo and the full title.
+- The map fills the whole screen. The site's name, a light/dark button and the language switch float over its top edge in small rounded labels: on a phone the logo and "BM Map", on a computer the logo and the full title.
+- Read the site in light or dark colours. It follows the phone's or computer's own setting. The round button with a moon (or a sun, in dark) switches to the other look, and the site remembers that choice on that device for the next visits. In dark, the map shows the region at night: dark woods and lakes, light names, and pins in a light green that stands out.
 - At the bottom of the map, a short line tells first-time visitors what to do: pick a pin to see a place worth the trip.
 - The region's border and the places show straight away. The map's woods, roads and names can take a few seconds to appear on a slow connection; until then, a short message says the map is loading.
 - See the region's woods, lakes, roads and the shape of its hills, drawn in the site's own calm colours so the places stand out.
@@ -201,6 +202,7 @@ The tiniest version that proves the idea: a map of Brome-Missisquoi showing a fe
 - Tapping or clicking a pin shows the place's photo, name, why go, quick facts, description and tips (see "What every place tells"). On a phone the place fills the whole screen, and a close button next to its name brings the map back, with the place's pin in the middle.
 - Places too close together to tap separately show as one group (see "When pins are close together").
 - In French and English.
+- In light or dark colours, following the device, with a button to switch.
 - Content managers add and edit the places in their editing tool (see "Add and edit places"), and the website shows what they publish.
 
 **Not in the MVP**

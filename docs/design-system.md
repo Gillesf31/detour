@@ -13,20 +13,29 @@ All tokens are declared once, in `@theme` in [apps/web/src/styles.css](../apps/w
 
 ## Colours
 
-| Token            | Value     | Use                                                                                     |
-| ---------------- | --------- | --------------------------------------------------------------------------------------- |
-| `primary`        | `#1f4d36` | Dark forest green, the brand: map pins, primary buttons, links, focus rings, page title |
-| `primary-strong` | `#163a28` | Hover and pressed state of `primary`                                                    |
-| `primary-soft`   | `#e3efe6` | Selected row, chip background, highlighted area                                         |
-| `on-primary`     | `#ffffff` | Text and icons on `primary` and `primary-strong`                                        |
-| `accent`         | `#b8562b` | Autumn rust, rare: selected pin, "new" badge, seasonal picks. One per screen at most    |
-| `surface`        | `#faf8f3` | Page background                                                                         |
-| `surface-raised` | `#ffffff` | Place card, popup and bottom sheet over the map                                         |
-| `ink`            | `#1c2320` | Body text and headings                                                                  |
-| `ink-muted`      | `#5a645e` | Secondary text: town, author, date                                                      |
-| `line`           | `#dcd8cd` | Hairline borders and dividers, never text                                               |
+| Token            | Light     | Dark      | Use                                                                                  |
+| ---------------- | --------- | --------- | ------------------------------------------------------------------------------------ |
+| `primary`        | `#1f4d36` | `#7fc39a` | Forest green, the brand: map pins, primary buttons, links, focus rings, page title   |
+| `primary-strong` | `#163a28` | `#a3d6b5` | Hover and pressed state of `primary`                                                 |
+| `primary-soft`   | `#e3efe6` | `#22362b` | Selected row, chip background, highlighted area                                      |
+| `on-primary`     | `#ffffff` | `#10241a` | Text and icons on `primary` and `primary-strong`                                     |
+| `accent`         | `#b8562b` | `#e07a4a` | Autumn rust, rare: selected pin, "new" badge, seasonal picks. One per screen at most |
+| `surface`        | `#faf8f3` | `#141916` | Page background                                                                      |
+| `surface-raised` | `#ffffff` | `#1e2521` | Place card, popup and bottom sheet over the map                                      |
+| `ink`            | `#1c2320` | `#e8ebe6` | Body text and headings                                                               |
+| `ink-muted`      | `#5a645e` | `#a3ada6` | Secondary text: town, author, date                                                   |
+| `line`           | `#dcd8cd` | `#39413c` | Hairline borders and dividers, never text                                            |
 
-Every text pair meets WCAG AA (4.5:1): `ink` and `ink-muted` on `surface`, `surface-raised` and `primary-soft`; `on-primary` on `primary`; `primary` and `accent` on `surface-raised`.
+Every text pair meets WCAG AA (4.5:1) in both themes: `ink` and `ink-muted` on `surface`, `surface-raised` and `primary-soft`; `on-primary` on `primary` and `primary-strong`; `primary` and `accent` on `surface-raised`. A unit test in `shared/theme` checks them against `styles.css`.
+
+## Dark mode
+
+Every colour token has a dark value (table above): a forest at night, not pure black. Templates use the same classes in both themes (`bg-surface-raised`, `text-primary`…); only the token values change, so never add a `dark:` class to pick a colour.
+
+- The site follows the device's light or dark setting. The theme button in the header overrides it, and the choice is remembered on that device.
+- `primary` turns a light sage green in dark, so pins and links stay the strongest thing on screen; `on-primary` turns deep green. `primary-strong` gets lighter on hover, not darker.
+- The `dark:` variant exists only for what a token cannot do, such as swapping the moon and sun icons of the theme button.
+- The base map switches to "BM night" (see Map).
 
 ## Typography
 
@@ -46,10 +55,12 @@ Body text stays at 16px so phones do not zoom into form fields.
 
 ## Header
 
-The header floats over the map, which fills the whole screen. It holds two pills, `space-4` from the edges on phones and `space-6` from `md:`, each `rounded-full`, `surface-raised` with a shadow (`shadow-md`), 44px tall:
+The header floats over the map, which fills the whole screen. It holds three pills, `space-4` from the edges on phones and `space-6` from `md:`, each `rounded-full`, `surface-raised` with a shadow (`shadow-md`), 44px tall:
 
 - **Left**: the logo in `primary` (28px), then "BM Map" on phones or the full site title from `md:`, both `text-heading` weight 700 in `primary`. The full title is the page's `<h1>`, kept for screen readers and search engines on phones (`sr-only md:not-sr-only`).
-- **Right**: the language switch, "FR" then "EN" in `text-label`, each 36px tall and at least 44px wide. The current language is filled `primary` with `on-primary` text; the other is a link in `primary`, `primary-soft` on hover, named "Français" or "English" for screen readers.
+- **Right**: the theme button, then the language switch, `space-2` apart.
+- The theme button is round (`size-11`), `primary-soft` on hover, with a 20px moon in light and a sun in dark, in `primary`. It is named "Dark theme" for screen readers and pressed while dark is on.
+- The language switch: "FR" then "EN" in `text-label`, each 36px tall and at least 44px wide. The current language is filled `primary` with `on-primary` text; the other is a link in `primary`, `primary-soft` on hover, named "Français" or "English" for screen readers.
 
 The header sits at `z-5`: over the map and its hint, under a place card (`z-10`), which covers it on phones. The map keeps its first framing and the place cards clear of the header's 68px.
 
@@ -84,28 +95,31 @@ The design system's four steps match Tailwind's default spacing scale, so no tok
 
 The base map is "BM forest": warm paper land, soft green woods, blue-grey water and the hills shaded in `primary`, so the pins stay the strongest thing on screen. It was picked from a side-by-side prototype over stock map styles.
 
-A map style needs plain colour values, so these live in `BM_FOREST` in [bm-forest-style.ts](../libs/web/places/ui-web/src/lib/places-map/bm-forest-style.ts) rather than in `@theme`. Change them there and here together.
+In dark mode it switches to "BM night": the same layers, as a forest at night, so the light pins stand out the same way.
 
-| Colour     | Value     | Use                                        |
-| ---------- | --------- | ------------------------------------------ |
-| `land`     | `#f1eee6` | Land, a touch darker than `surface`        |
-| `town`     | `#e8e4da` | Built-up areas                             |
-| `building` | `#dcd6c9` | Buildings, when zoomed in                  |
-| `wood`     | `#b4d2b8` | Woods and forests                          |
-| `park`     | `#c3dbc7` | Parks and nature reserves                  |
-| `parkEdge` | `#9fc2a6` | Park outlines                              |
-| `grass`    | `#d4e6d3` | Grass, meadows and pitches                 |
-| `wetland`  | `#c6ddd0` | Wetlands                                   |
-| `water`    | `#a6c8d4` | Lakes                                      |
-| `river`    | `#8cb4c3` | Rivers and streams                         |
-| `boundary` | `#9f978a` | Borders between towns, regions, countries  |
-| `road`     | `#ffffff` | Roads                                      |
-| `roadEdge` | `#cdc8bc` | Road outlines                              |
-| `mainRoad` | `#f3e4d6` | Highways and main roads                    |
-| `label`    | `#4a544e` | Road, water and other names                |
-| `townName` | `#1c2320` | Town names (`ink`)                         |
-| `halo`     | `#f8f6f1` | Halo around names                          |
-| `relief`   | `#1f4d36` | Hill shadows (`primary`), at half strength |
+A map style needs plain colour values, so these live in `BM_FOREST` and `BM_NIGHT` in [bm-forest-style.ts](../libs/web/places/ui-web/src/lib/places-map/bm-forest-style.ts) rather than in `@theme`. Change them there and here together.
+
+| Colour      | BM forest | BM night  | Use                                                               |
+| ----------- | --------- | --------- | ----------------------------------------------------------------- |
+| `land`      | `#f1eee6` | `#1a201c` | Land, a touch darker than `surface`                               |
+| `town`      | `#e8e4da` | `#222924` | Built-up areas                                                    |
+| `building`  | `#dcd6c9` | `#2b322d` | Buildings, when zoomed in                                         |
+| `wood`      | `#b4d2b8` | `#1f3a2a` | Woods and forests                                                 |
+| `park`      | `#c3dbc7` | `#234030` | Parks and nature reserves                                         |
+| `parkEdge`  | `#9fc2a6` | `#2f5a40` | Park outlines                                                     |
+| `grass`     | `#d4e6d3` | `#22352a` | Grass, meadows and pitches                                        |
+| `wetland`   | `#c6ddd0` | `#203833` | Wetlands                                                          |
+| `water`     | `#a6c8d4` | `#1c3340` | Lakes                                                             |
+| `river`     | `#8cb4c3` | `#2a4a5a` | Rivers and streams                                                |
+| `boundary`  | `#9f978a` | `#5d655f` | Borders between towns, regions, countries                         |
+| `road`      | `#ffffff` | `#39413c` | Roads                                                             |
+| `roadEdge`  | `#cdc8bc` | `#252c28` | Road outlines                                                     |
+| `mainRoad`  | `#f3e4d6` | `#4a4036` | Highways and main roads                                           |
+| `label`     | `#4a544e` | `#a3ada6` | Road, water and other names                                       |
+| `townName`  | `#1c2320` | `#e8ebe6` | Town names (`ink`)                                                |
+| `halo`      | `#f8f6f1` | `#141916` | Halo around names                                                 |
+| `relief`    | `#1f4d36` | `#000000` | Hill shadows (`primary` by day, black at night), at half strength |
+| `highlight` | `#ffffff` | `#3d4a42` | Lit side of the hills                                             |
 
 On the map:
 
@@ -124,6 +138,7 @@ A `primary` map pin at the end of a dotted `accent` trail: the walk to a place w
 | `logo.svg`    | Full logo, 48px and up                                                                           |
 | `favicon.svg` | Browser tab and other sizes of 32px and under: a bigger pin, with the trail cut down to two dots |
 
+- Both files switch to the dark `primary` and `accent` on a device set to dark, so the browser tab icon stays visible on dark tabs.
 - Inside the app, for example in a header, draw the whole logo in `primary` (or `on-primary` on a `primary` background). That keeps `accent` free for the selected pin, since a screen gets one accent element at most.
 - Next to the name, the logo goes left of "BM Map" set in `text-heading` weight 700, with `space-2` between them.
 

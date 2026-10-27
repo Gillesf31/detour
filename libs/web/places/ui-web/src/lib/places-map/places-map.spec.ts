@@ -3,14 +3,31 @@ import { TestBed } from '@angular/core/testing';
 import type { Language } from '@bm-map/shared/i18n';
 import { provideI18nTesting } from '@bm-map/shared/i18n/testing';
 import { TranslocoService } from '@jsverse/transloco';
-import { Browser, layerGroup, tileLayer } from 'leaflet';
+import { Browser, layerGroup, tileLayer, type Layer } from 'leaflet';
 import { FakeResizeObserver } from '../../testing/fake-resize-observer';
-import { BASE_MAP, PlacesMap, type PlacePin } from './places-map';
+import {
+  BASE_MAP,
+  PlacesMap,
+  type BaseMapLayer,
+  type PlacePin,
+} from './places-map';
+
+/** A layer standing in for the base map, recording how it is painted. */
+function baseMapLayer(layer: Layer = layerGroup()): BaseMapLayer & {
+  painted: string[];
+} {
+  const painted: string[] = [];
+  return Object.assign(layer, {
+    painted,
+    paint: (scheme: string) => painted.push(scheme),
+  });
+}
 
 // jsdom has no WebGL for the vector base map: image tiles stand in for it.
 const baseMapStandIn = {
   provide: BASE_MAP,
-  useValue: async () => tileLayer('https://tiles.test/{z}/{x}/{y}.png'),
+  useValue: async () =>
+    baseMapLayer(tileLayer('https://tiles.test/{z}/{x}/{y}.png')),
 };
 
 const holder: PlacePin = {
@@ -329,7 +346,7 @@ describe('PlacesMap', () => {
 
   describe('while the base map loads', () => {
     async function renderLoading(language: Language = 'en') {
-      const baseMap = layerGroup();
+      const baseMap = baseMapLayer();
       TestBed.overrideProvider(BASE_MAP, { useValue: async () => baseMap });
       const fixture = await render([lookout], language);
       return { fixture, drawn: () => baseMap.fire('load') };
@@ -368,6 +385,42 @@ describe('PlacesMap', () => {
       await fixture.whenStable();
 
       expect(status(fixture.nativeElement)).toBeNull();
+    });
+  });
+
+  describe('in light or dark', () => {
+    async function renderIn(scheme: 'light' | 'dark') {
+      const baseMap = baseMapLayer();
+      const drawnIn: string[] = [];
+      TestBed.overrideProvider(BASE_MAP, {
+        useValue: async (start: string) => {
+          drawnIn.push(start);
+          return baseMap;
+        },
+      });
+      await TestBed.configureTestingModule({
+        imports: [PlacesMap],
+        providers: [provideI18nTesting('en')],
+      }).compileComponents();
+      const fixture = TestBed.createComponent(PlacesMap);
+      fixture.componentRef.setInput('colorScheme', scheme);
+      await fixture.whenStable();
+      return { fixture, baseMap, drawnIn };
+    }
+
+    it('draws the base map in the colours of the page', async () => {
+      const { drawnIn } = await renderIn('dark');
+
+      expect(drawnIn).toEqual(['dark']);
+    });
+
+    it('repaints the base map when the page changes theme', async () => {
+      const { fixture, baseMap } = await renderIn('light');
+
+      fixture.componentRef.setInput('colorScheme', 'dark');
+      await fixture.whenStable();
+
+      expect(baseMap.painted.at(-1)).toBe('dark');
     });
   });
 

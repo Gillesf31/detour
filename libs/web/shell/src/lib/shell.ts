@@ -1,15 +1,16 @@
-import { Component, computed } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import {
   injectActiveLanguage,
   languages,
   pathInLanguage,
 } from '@bm-map/shared/i18n';
+import { Theme } from '@bm-map/shared/theme';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { injectCurrentUrl } from './current-url';
 import { syncPageHead } from './page-head';
 
-/** The page frame: site title and language switch, then the routed feature; and <head>. */
+/** The page frame: site title, theme and language switches, then the routed feature; and <head>. */
 @Component({
   selector: 'bm-shell',
   imports: [RouterOutlet, RouterLink, TranslocoPipe],
@@ -45,33 +46,72 @@ import { syncPageHead } from './page-head';
           {{ 'shell.title' | transloco }}
         </h1>
       </div>
-      <div
-        class="pointer-events-auto flex shrink-0 gap-1 rounded-full bg-surface-raised p-1 shadow-md"
-      >
-        @for (language of switch(); track language.code) {
-          @if (language.current) {
-            <span
-              aria-current="true"
-              [attr.lang]="language.code"
-              class="flex h-9 min-w-11 items-center justify-center rounded-full bg-primary px-3 text-label text-on-primary"
-              >{{ language.short }}</span
-            >
-          } @else {
-            <a
-              [routerLink]="otherLanguagePath()"
-              [attr.lang]="language.code"
-              [attr.hreflang]="language.code"
-              [attr.aria-label]="'shell.otherLanguage' | transloco"
-              class="flex h-9 min-w-11 items-center justify-center rounded-full px-3 text-label text-primary hover:bg-primary-soft hover:text-primary-strong focus-visible:outline-2 focus-visible:outline-primary"
-              >{{ language.short }}</a
-            >
+      <div class="flex shrink-0 gap-2">
+        <!-- Both icons are drawn, the stylesheet shows the right one: a
+          prerendered page knows no theme until the app starts. -->
+        <button
+          type="button"
+          [attr.aria-label]="'shell.darkTheme' | transloco"
+          [attr.aria-pressed]="theme.scheme() === 'dark'"
+          class="pointer-events-auto flex size-11 items-center justify-center rounded-full bg-surface-raised text-primary shadow-md hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+          (click)="theme.toggle()"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            class="size-5 dark:hidden"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
+          </svg>
+          <svg
+            viewBox="0 0 24 24"
+            class="hidden size-5 dark:block"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+            />
+          </svg>
+        </button>
+        <div
+          class="pointer-events-auto flex gap-1 rounded-full bg-surface-raised p-1 shadow-md"
+        >
+          @for (language of switch(); track language.code) {
+            @if (language.current) {
+              <span
+                aria-current="true"
+                [attr.lang]="language.code"
+                class="flex h-9 min-w-11 items-center justify-center rounded-full bg-primary px-3 text-label text-on-primary"
+                >{{ language.short }}</span
+              >
+            } @else {
+              <a
+                [routerLink]="otherLanguagePath()"
+                [attr.lang]="language.code"
+                [attr.hreflang]="language.code"
+                [attr.aria-label]="'shell.otherLanguage' | transloco"
+                class="flex h-9 min-w-11 items-center justify-center rounded-full px-3 text-label text-primary hover:bg-primary-soft hover:text-primary-strong focus-visible:outline-2 focus-visible:outline-primary"
+                >{{ language.short }}</a
+              >
+            }
           }
-        }
+        </div>
       </div>
     </header>
     <router-outlet />`,
 })
 export class Shell {
+  protected readonly theme = inject(Theme);
   private readonly language = injectActiveLanguage();
   private readonly url = injectCurrentUrl();
   protected readonly otherLanguage = computed(

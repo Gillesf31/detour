@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-  <path fill="none" stroke="#b8562b" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 5" d="M5 43c7 0 8-6.5 14-6.5 5.2 0 8.6-1.8 11-5"/>
-  <path fill="#1f4d36" fill-rule="evenodd" d="M31 3c-6.08 0-11 4.92-11 11 0 7.9 11 17.5 11 17.5S42 21.9 42 14c0-6.08-4.92-11-11-11Zm0 7a4 4 0 1 0 0 8a4 4 0 1 0 0-8Z"/>
+  <style>.pin{fill:#1f4d36}.trail{stroke:#b8562b}@media (prefers-color-scheme:dark){.pin{fill:#7fc39a}.trail{stroke:#e07a4a}}</style>
+  <path class="trail" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 5" d="M5 43c7 0 8-6.5 14-6.5 5.2 0 8.6-1.8 11-5"/>
+  <path class="pin" fill-rule="evenodd" d="M31 3c-6.08 0-11 4.92-11 11 0 7.9 11 17.5 11 17.5S42 21.9 42 14c0-6.08-4.92-11-11-11Zm0 7a4 4 0 1 0 0 8a4 4 0 1 0 0-8Z"/>
 </svg>

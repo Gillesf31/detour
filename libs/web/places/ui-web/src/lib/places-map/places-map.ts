@@ -15,6 +15,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import type { ColorScheme } from '@bm-map/shared/theme';
 import {
   groupPins,
   zoomStepsToSeparate,
@@ -57,20 +58,25 @@ const WORLD: LatLngTuple[] = [
 
 /**
  * Draws the land, roads, water and names under the pins, and fires `load`
- * once they show.
+ * once they show. `paint` redraws them in the light or dark colours.
  */
-export type BaseMap = () => Promise<Layer>;
+export interface BaseMapLayer extends Layer {
+  paint(scheme: ColorScheme): void;
+}
+
+/** Makes the base map, in the colours of the page's theme. */
+export type BaseMap = (scheme: ColorScheme) => Promise<BaseMapLayer>;
 
 /** The BM forest vector map, unless a test swaps in a stand-in. */
 export const BASE_MAP = new InjectionToken<BaseMap>('BASE_MAP', {
   providedIn: 'root',
   // MapLibre's chunk and the style it draws download side by side.
-  factory: () => async () => {
+  factory: () => async (scheme) => {
     const [{ bmForestLayer }, liberty] = await Promise.all([
       import('./bm-forest-layer'),
       libertyStyle(),
     ]);
-    return bmForestLayer(liberty);
+    return bmForestLayer(liberty, scheme);
   },
 });
 
@@ -328,6 +334,8 @@ export class PlacesMap {
   readonly selectedId = input<string | null>(null);
   /** Where the selected place's card sits on screen, to frame it and its pin. */
   readonly cardArea = input<ScreenArea | null>(null);
+  /** The page's theme: BM forest by day, BM night in the dark. */
+  readonly colorScheme = input<ColorScheme>('light');
   /** The id of the pin the user tapped, clicked or pressed Enter on. */
   readonly pinSelected = output<string>();
 
@@ -348,6 +356,7 @@ export class PlacesMap {
   /** Until the base map shows its land, roads and names. */
   protected readonly loading = signal(true);
   private readonly baseMap = inject(BASE_MAP);
+  private readonly baseLayer = signal<BaseMapLayer | undefined>(undefined);
   private readonly pendingTasks = inject(PendingTasks);
   private readonly transloco = inject(TranslocoService);
   private readonly translation = toSignal(this.transloco.selectTranslation());
@@ -430,6 +439,8 @@ export class PlacesMap {
       }
     });
 
+    effect(() => this.baseLayer()?.paint(this.colorScheme()));
+
     // Wide screens: the details, or the list of a stack, ride along with
     // their pin.
     effect(() => {
@@ -504,9 +515,11 @@ export class PlacesMap {
         .on('zoomstart click', () => this.stack.set(null));
       let removed = false;
       this.pendingTasks.run(async () => {
-        const baseMap = await this.baseMap();
+        const baseMap = await this.baseMap(untracked(this.colorScheme));
         baseMap.once('load', () => this.loading.set(false));
-        if (!removed) baseMap.addTo(leafletMap);
+        if (removed) return;
+        baseMap.addTo(leafletMap);
+        this.baseLayer.set(baseMap);
       });
       for (const layer of regionLayers()) layer.addTo(leafletMap);
       this.pinLayer.addTo(leafletMap);

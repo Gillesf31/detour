@@ -1,5 +1,5 @@
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
-import { bmForest, BM_FOREST } from './bm-forest-style';
+import { bmForest, BM_FOREST, BM_NIGHT } from './bm-forest-style';
 
 // A few layers of OpenFreeMap's Liberty style, as it names them.
 const liberty: StyleSpecification = {
@@ -207,6 +207,33 @@ describe('bmForest', () => {
     );
     expect(ids.indexOf('hillshade')).toBeLessThan(
       ids.indexOf('waterway_river'),
+    );
+  });
+
+  it('shades the hills in the palette, deep green by day', () => {
+    expect(paint(bmForest(liberty), 'hillshade')).toMatchObject({
+      'hillshade-shadow-color': BM_FOREST.relief,
+      'hillshade-highlight-color': BM_FOREST.highlight,
+    });
+  });
+
+  it('paints the same layers in the night palette', () => {
+    const style = bmForest(liberty, BM_NIGHT);
+
+    expect(paint(style, 'background')['background-color']).toBe(BM_NIGHT.land);
+    expect(paint(style, 'landcover_wood')['fill-color']).toBe(BM_NIGHT.wood);
+    expect(paint(style, 'water')['fill-color']).toBe(BM_NIGHT.water);
+    expect(paint(style, 'road_minor')['line-color']).toBe(BM_NIGHT.road);
+    expect(paint(style, 'label_town')).toMatchObject({
+      'text-color': BM_NIGHT.townName,
+      'text-halo-color': BM_NIGHT.halo,
+    });
+    expect(paint(style, 'hillshade')).toMatchObject({
+      'hillshade-shadow-color': BM_NIGHT.relief,
+      'hillshade-highlight-color': BM_NIGHT.highlight,
+    });
+    expect(style.layers.map(({ id }) => id)).toEqual(
+      bmForest(liberty).layers.map(({ id }) => id),
     );
   });
 

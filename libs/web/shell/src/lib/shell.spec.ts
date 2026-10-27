@@ -12,6 +12,11 @@ import { SITE_URL } from './site-url';
 class RoutedPage {}
 
 describe('Shell', () => {
+  afterEach(() => {
+    delete document.documentElement.dataset['theme'];
+    localStorage.clear();
+  });
+
   async function render(url: string) {
     TestBed.configureTestingModule({
       providers: [
@@ -62,6 +67,35 @@ describe('Shell', () => {
     );
 
     expect(current?.textContent?.trim()).toBe('FR');
+  });
+
+  it('switches between the light and dark themes from the header', async () => {
+    const fixture = await render('/fr');
+    const button: HTMLButtonElement =
+      fixture.nativeElement.querySelector('header button');
+
+    expect(button.getAttribute('aria-label')).toBe('Thème sombre');
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+
+    button.click();
+    await fixture.whenStable();
+
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    expect(document.documentElement.dataset['theme']).toBe('dark');
+
+    button.click();
+    await fixture.whenStable();
+
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+    expect(document.documentElement.dataset['theme']).toBe('light');
+  });
+
+  it('names the theme switch in the language of the page', async () => {
+    const button = (await render('/en')).nativeElement.querySelector(
+      'header button',
+    );
+
+    expect(button?.getAttribute('aria-label')).toBe('Dark theme');
   });
 
   it('names the browser tab after the site, in the language of the page', async () => {

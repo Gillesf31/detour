@@ -5,6 +5,7 @@ import {
   InMemoryPlaceRepository,
   placeFixtures,
 } from '@bm-map/web/places/adapters/testing';
+import { Theme } from '@bm-map/shared/theme';
 import { PLACE_REPOSITORY } from '@bm-map/web/places/data-access';
 import { BASE_MAP } from '@bm-map/web/places/ui-web';
 import { TranslocoService } from '@jsverse/transloco';
@@ -17,7 +18,11 @@ describe('PlacesMapPage', () => {
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800);
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600);
   });
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    delete document.documentElement.dataset['theme'];
+    localStorage.clear();
+  });
 
   async function render(language: Language = 'en') {
     await TestBed.configureTestingModule({
@@ -31,7 +36,10 @@ describe('PlacesMapPage', () => {
         // jsdom has no WebGL for the vector base map.
         {
           provide: BASE_MAP,
-          useValue: async () => tileLayer('https://tiles.test/{z}/{x}/{y}.png'),
+          useValue: async () =>
+            Object.assign(tileLayer('https://tiles.test/{z}/{x}/{y}.png'), {
+              paint: () => undefined,
+            }),
         },
       ],
     }).compileComponents();
@@ -67,6 +75,26 @@ describe('PlacesMapPage', () => {
       'Test lookout',
       'Test beach',
     ]);
+  });
+
+  it('draws the map in the theme the visitor picks', async () => {
+    const painted: string[] = [];
+    TestBed.overrideProvider(BASE_MAP, {
+      useValue: async (scheme: string) => {
+        painted.push(scheme);
+        return Object.assign(tileLayer('https://tiles.test/{z}/{x}/{y}.png'), {
+          paint: (next: string) => painted.push(next),
+        });
+      },
+    });
+    const fixture = await render();
+    // The matchMedia stub never matches: a device set to light.
+    expect(painted[0]).toBe('light');
+
+    TestBed.inject(Theme).toggle();
+    await fixture.whenStable();
+
+    expect(painted.at(-1)).toBe('dark');
   });
 
   it('shows no place card until a pin is picked', async () => {
