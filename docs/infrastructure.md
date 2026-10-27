@@ -12,21 +12,37 @@ Visitors only ever reach CloudFront. Directus is used by content managers and re
 
 ```mermaid
 flowchart LR
-  editor["Content manager"] -->|HTTPS| directus["EC2: Caddy + Directus<br/>SQLite on EBS"]
-  directus -->|"Rebuild the website" Flow<br/>repository_dispatch| gha["GitHub Actions<br/>publish.yml"]
-  gha -->|reads published places<br/>and photos| directus
-  gha -->|OIDC role: s3 sync,<br/>invalidation| site["S3 bucket"]
-  visitor["Visitor"] -->|HTTPS| cdn["CloudFront"]
-  cdn --> site
-  directus -.->|nightly backup| backups["S3 backups bucket"]
+  editor["Content manager"] -->|HTTPS| eip
+  admin["Admin"] -->|Systems Manager<br/>Session Manager| ec2
+  visitor["Visitor"] -->|HTTPS| cdn
+
+  subgraph aws["AWS"]
+    dns["Route 53<br/>(with the domain)"] -.-> eip
+    dns -.-> cdn
+    eip["Elastic IP"] --> ec2["EC2 t4g.small<br/>Caddy + Directus in Docker"]
+    ec2 --- ebs["EBS data volume<br/>SQLite, photos"]
+    ssm["SSM Parameter Store<br/>Directus's secrets"] -->|"read through<br/>the instance's IAM role"| ec2
+    ebs -.->|"daily snapshots<br/>(Data Lifecycle Manager)"| snapshots["EBS snapshots"]
+    ec2 -.->|nightly copy| backups["S3 backups bucket"]
+    cdn["CloudFront<br/>+ CloudFront Function"] -->|Origin Access Control| site["S3 website bucket"]
+    role["IAM role<br/>trusts GitHub's OIDC provider"]
+  end
+
+  ec2 -->|"Rebuild the website" Flow<br/>repository_dispatch| gha["GitHub Actions<br/>publish.yml"]
+  gha -->|reads published places<br/>and photos| eip
+  gha -->|OIDC token| role
+  role -->|s3 sync| site
+  role -->|invalidation| cdn
 ```
+
+Dotted lines are not built yet: the domain and backups. Everything but CloudFront, a global service, runs in `ca-central-1`.
 
 1. A content manager saves a place in Directus.
 2. The "Rebuild the website" Flow calls GitHub's `repository_dispatch` API.
 3. `publish.yml` runs `web:build-published`, which pulls the published places and their photos from Directus.
 4. The new deploy step signs in to AWS with OIDC, syncs `dist/apps/web/browser` to the website bucket and invalidates CloudFront's cache.
 
-Steps 1 to 3 work today. The website's hosting is applied; the deploy step is written (`publish.yml`) and waits for Directus to be hosted, which is written (`infra/cms.tf`) but not applied yet. The domain and backups are missing.
+Steps 1 to 3 work today. The website's hosting and Directus's are applied; Directus is at its Elastic IP's `sslip.io` name until we have a domain. The domain and backups are missing.
 
 ## Users in Canada
 
@@ -43,7 +59,7 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 | Component       | AWS service                                       | What it does                                                    | Today                                                             |
 | --------------- | ------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------- |
 | Website hosting | S3 + CloudFront                                   | Serves the prerendered site (`dist/apps/web/browser`)           | In `infra/website.tf`, applied                                    |
-| Directus server | EC2 + EBS                                         | Where 1 to 3 content managers edit places and upload photos     | In `infra/cms.tf`, not applied                                    |
+| Directus server | EC2 + EBS                                         | Where 1 to 3 content managers edit places and upload photos     | In `infra/cms.tf`, applied                                        |
 | Domain and DNS  | Route 53                                          | Public addresses: the site, and `cms.` for Directus             | No domain; `SITE_URL` is the placeholder `https://bm-map.example` |
 | TLS             | ACM (website), Let's Encrypt via Caddy (Directus) | HTTPS for both addresses, renewed automatically                 | CloudFront's certificate; Caddy, in `infra/cms.tf`                |
 | Backups         | EBS snapshots + S3                                | The SQLite file and the photos are the only copy of the content | None                                                              |
@@ -90,7 +106,7 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 
 Terraform creates and changes the infrastructure, which changes rarely; the Publish workflow deploys the website, which changes on every edit. It lives in `infra/` at the root, not an Nx project, like `cms/`. How to test and apply it is in [infra/README.md](../infra/README.md).
 
-- **Built so far**: the state bucket, the website bucket, CloudFront and its function, the GitHub OIDC provider and the deploy role (applied); the EC2 instance and everything around it but backups (not applied). The rest of "What it creates" below comes with the domain and with backups.
+- **Built so far**: the state bucket, the website bucket, CloudFront and its function, the GitHub OIDC provider, the deploy role, and the EC2 instance with everything around it but backups, all applied. The rest of "What it creates" below comes with the domain and with backups.
 - **Providers**: `aws` (default region `ca-central-1`), and `random` for Directus's generated secrets. Later, an `us-east-1` alias for the CloudFront certificate, and `github` for the repository's Actions secrets and variables (`DIRECTUS_URL`, the deploy role's ARN) and the customized `sub` claim.
 - **State**: an S3 backend in `ca-central-1` with `use_lockfile = true` (Terraform 1.10 or later), so no DynamoDB table. The state bucket, `bm-map-terraform-state-<account id>`, versioned, is created once by a small bootstrap configuration (`infra/bootstrap/`). State is never committed.
 - **Tests**: `terraform test` suites check the rules that matter (the buckets are never public, only the distribution reads the website bucket, the deploy role trusts only `main` and can only deploy, missing files serve the app shell, caching). They mock the AWS provider, so they run offline, with no AWS account, on every change to `infra/` (`.github/workflows/infra.yml`). The clean-URL function has its own Node tests, the same cases as `tools/site/serve.mjs`.
