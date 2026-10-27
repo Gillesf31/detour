@@ -26,7 +26,7 @@ flowchart LR
 3. `publish.yml` runs `web:build-published`, which pulls the published places and their photos from Directus.
 4. The new deploy step signs in to AWS with OIDC, syncs `dist/apps/web/browser` to the website bucket and invalidates CloudFront's cache.
 
-Steps 1 to 3 work today. Step 4, and every hosted piece, is missing.
+Steps 1 to 3 work today. Step 4 and the website's hosting are written (`infra/` and `publish.yml`) but not applied yet; Directus's hosting, the domain and backups are missing.
 
 ## Users in Canada
 
@@ -41,13 +41,13 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 
 | Component       | AWS service                                       | What it does                                                    | Today                                                             |
 | --------------- | ------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Website hosting | S3 + CloudFront                                   | Serves the prerendered site (`dist/apps/web/browser`)           | Not hosted                                                        |
+| Website hosting | S3 + CloudFront                                   | Serves the prerendered site (`dist/apps/web/browser`)           | In `infra/website.tf`, not applied                                |
 | Directus server | EC2 + EBS                                         | Where 1 to 3 content managers edit places and upload photos     | Runs locally only (`cms/compose.yaml`)                            |
 | Domain and DNS  | Route 53                                          | Public addresses: the site, and `cms.` for Directus             | No domain; `SITE_URL` is the placeholder `https://bm-map.example` |
 | TLS             | ACM (website), Let's Encrypt via Caddy (Directus) | HTTPS for both addresses, renewed automatically                 | None                                                              |
 | Backups         | EBS snapshots + S3                                | The SQLite file and the photos are the only copy of the content | None                                                              |
 | Secrets         | SSM Parameter Store, IAM, GitHub secrets          | Settings and tokens the pieces use to talk to each other        | Directus and webhook secrets documented in `cms/README.md`        |
-| Deploy step     | IAM role for GitHub (OIDC)                        | Puts each new build on the website                              | The build is kept as a `website` artifact, not deployed           |
+| Deploy step     | IAM role for GitHub (OIDC)                        | Puts each new build on the website                              | In `publish.yml` and `infra/deploy.tf`, not applied               |
 | Email           | SES                                               | Lets Directus send password resets                              | None; not needed for launch                                       |
 
 ## The website: S3 and CloudFront
@@ -55,8 +55,8 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 - **Bucket**: private, in `ca-central-1`, readable only by CloudFront through Origin Access Control. No S3 website hosting, no public access.
 - **Clean URLs**: a CloudFront Function on viewer requests rewrites `/fr` and `/fr/` to `/fr/index.html` (and the same for `/en`), as `tools/site/serve.mjs` does.
 - **Fallback**: S3 answers 403 for a missing file; a CloudFront custom error response serves `/index.html` with status 200 instead, so the app shell handles `/` and unknown addresses.
-- **Certificate**: CloudFront only takes ACM certificates from `us-east-1`, so Terraform has a second `aws` provider aliased to that region for this one certificate.
-- **Caching**: hashed JS and CSS files cache for a year; HTML files, `sitemap.xml` and photos for a short time. Each deploy invalidates `/*`, well within the 1,000 free paths a month.
+- **Certificate**: until we have a domain, the site uses its `*.cloudfront.net` address and CloudFront's own certificate. CloudFront only takes ACM certificates from `us-east-1`, so the domain brings a second `aws` provider aliased to that region for this one certificate.
+- **Caching**: CloudFront keeps every file until the next deploy, which invalidates `/*`, well within the 1,000 free paths a month. Browsers keep hashed files (`*.js`, `*.css`, `media/*`) for a year, and check everything else again on every visit (`Cache-Control: no-cache`): HTML files, `sitemap.xml`, photos and `maplibre-gl-worker.mjs`, whose name has no hash. Two response headers policies set this, so the deploy is a plain sync.
 
 ## Directus: EC2
 
@@ -79,15 +79,19 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 `publish.yml` gets a deploy step after `web:build-published`:
 
 - `aws-actions/configure-aws-credentials` takes an IAM role through GitHub's OIDC provider. No AWS keys are stored in GitHub.
-- The role trusts only this repository's `main` branch and the Publish workflow, and may only write to the website bucket and invalidate its distribution.
+- The role trusts only this repository's `main` branch, and may only write to the website bucket and invalidate its distribution. Narrowing it to the Publish workflow as well needs a customized `sub` claim on the repository, which comes with the `github` provider.
 - `aws s3 sync dist/apps/web/browser s3://<website bucket> --delete`, then `aws cloudfront create-invalidation --paths '/*'`.
+- The role's ARN, the bucket and the distribution are Terraform's outputs, set as the repository's Actions variables (not secrets: none is secret).
+- The Publish workflow builds from Directus, so it deploys once Directus is hosted. Until then, `infra/README.md` shows how to deploy the development build by hand.
 
 ## Terraform
 
-Terraform creates and changes the infrastructure, which changes rarely; the Publish workflow deploys the website, which changes on every edit. It lives in `infra/` at the root, not an Nx project, like `cms/`.
+Terraform creates and changes the infrastructure, which changes rarely; the Publish workflow deploys the website, which changes on every edit. It lives in `infra/` at the root, not an Nx project, like `cms/`. How to test and apply it is in [infra/README.md](../infra/README.md).
 
-- **Providers**: `aws` (default region `ca-central-1`, plus an `us-east-1` alias for the CloudFront certificate) and `github` for the repository's Actions secrets (`DIRECTUS_URL`, the deploy role's ARN).
-- **State**: an S3 backend in `ca-central-1` with `use_lockfile = true` (Terraform 1.10 or later), so no DynamoDB table. The state bucket is created once by hand, or by a small bootstrap configuration. State is never committed.
+- **Built so far**: the state bucket, the website bucket, CloudFront and its function, the GitHub OIDC provider and the deploy role. The rest of "What it creates" below comes with the domain and with Directus.
+- **Providers**: `aws` (default region `ca-central-1`). Later, an `us-east-1` alias for the CloudFront certificate, and `github` for the repository's Actions secrets and variables (`DIRECTUS_URL`, the deploy role's ARN) and the customized `sub` claim.
+- **State**: an S3 backend in `ca-central-1` with `use_lockfile = true` (Terraform 1.10 or later), so no DynamoDB table. The state bucket, `bm-map-terraform-state-<account id>`, versioned, is created once by a small bootstrap configuration (`infra/bootstrap/`). State is never committed.
+- **Tests**: `terraform test` suites check the rules that matter (the buckets are never public, only the distribution reads the website bucket, the deploy role trusts only `main` and can only deploy, missing files serve the app shell, caching). They mock the AWS provider, so they run offline, with no AWS account, on every change to `infra/` (`.github/workflows/infra.yml`). The clean-URL function has its own Node tests, the same cases as `tools/site/serve.mjs`.
 - **What it creates**: the Route 53 zone and records, the ACM certificate, the website bucket, CloudFront and its function, the EC2 instance with its security group, Elastic IP, IAM role and cloud-init, the backups bucket and its lifecycle, the Data Lifecycle Manager policy, the SSM parameters (names only; values set by hand), the GitHub OIDC provider and deploy role.
 - **Who runs it**: one person, from their machine, with an AWS SSO profile. A plan-on-pull-request workflow can come later.
 

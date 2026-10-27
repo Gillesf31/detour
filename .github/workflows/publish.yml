@@ -1,7 +1,9 @@
-# Builds the website from the places published in Directus.
+# Builds the website from the places published in Directus and deploys it.
 # Directus's "Rebuild the website" Flow starts it whenever a place is added,
 # changed or deleted (repository_dispatch); it can also be started by hand
-# from the Actions tab. Needs the DIRECTUS_URL and DIRECTUS_TOKEN secrets.
+# from the Actions tab. Needs the DIRECTUS_URL and DIRECTUS_TOKEN secrets, and
+# the AWS_DEPLOY_ROLE_ARN, WEBSITE_BUCKET and CLOUDFRONT_DISTRIBUTION_ID
+# variables, which are Terraform's outputs (infra/README.md).
 name: Publish
 
 on:
@@ -16,6 +18,8 @@ concurrency:
 
 permissions:
   contents: read
+  # Signs in to AWS with GitHub's OIDC token: no AWS keys are stored here.
+  id-token: write
 
 jobs:
   build:
@@ -33,8 +37,15 @@ jobs:
         env:
           DIRECTUS_URL: ${{ secrets.DIRECTUS_URL }}
           DIRECTUS_TOKEN: ${{ secrets.DIRECTUS_TOKEN }}
-      # The site, ready for a static host. Deploying it comes with hosting.
-      - uses: actions/upload-artifact@v7
+      # The deploy role only trusts main: a run started by hand on another
+      # branch builds, then fails here.
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
-          name: website
-          path: dist/apps/web/browser
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ca-central-1
+      # Uploads new and changed files first, then deletes the ones the build
+      # no longer has. Browser caching comes from CloudFront (infra/website.tf).
+      - name: Deploy
+        run: aws s3 sync dist/apps/web/browser "s3://${{ vars.WEBSITE_BUCKET }}" --delete
+      - name: Clear CloudFront's cache
+        run: aws cloudfront create-invalidation --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" --paths '/*'

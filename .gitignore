@@ -30,3 +30,9 @@ cms/.env
 cms/build.env
 cms/database/
 cms/uploads/
+
+# Terraform (infra/): provider downloads, local state and saved plans
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan

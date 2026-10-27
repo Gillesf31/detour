@@ -7,6 +7,7 @@ Map of hand-picked places in Brome-Missisquoi (Québec), bilingual FR/EN. Respon
 - [docs/functional-readme.md](docs/functional-readme.md): read before building any user-facing behaviour or writing an acceptance test.
 - [docs/technical-readme.md](docs/technical-readme.md): read before adding a lib, port, adapter or dependency, or changing the stack or workspace layout.
 - [docs/design-system.md](docs/design-system.md): read before styling anything; lists the colour, type, spacing and radius tokens and their Tailwind classes.
+- [docs/infrastructure.md](docs/infrastructure.md): read before changing `infra/` (Terraform), the hosting or the deploy step; [infra/README.md](infra/README.md) says how to test and apply it.
 - The functional README is also read by a non-technical product owner, as an HTML page (`pnpm docs:build`). Write it in plain language and keep implementation details in the technical README.
 
 ## Working rules
