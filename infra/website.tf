@@ -2,7 +2,7 @@
 # CloudFront reads. The Publish workflow syncs each new build into it.
 
 resource "aws_s3_bucket" "website" {
-  bucket_prefix = "bm-map-website-"
+  bucket_prefix = "detour-website-"
 }
 
 resource "aws_s3_bucket_public_access_block" "website" {
@@ -29,17 +29,23 @@ resource "aws_s3_bucket_policy" "website" {
 }
 
 resource "aws_cloudfront_origin_access_control" "website" {
-  name                              = "bm-map-website"
+  name                              = "detour-website"
   origin_access_control_origin_type = "s3"
   signing_behavior                  = "always"
   signing_protocol                  = "sigv4"
 }
 
 resource "aws_cloudfront_function" "clean_urls" {
-  name    = "bm-map-clean-urls"
+  name    = "detour-clean-urls"
   runtime = "cloudfront-js-2.0"
   code    = file("${path.module}/website/clean-urls.js")
   publish = true
+
+  # CloudFront refuses to delete a function the distribution still uses, so a
+  # new name makes the new one first.
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 # Edge caches keep every file until the next deploy invalidates them, so these
@@ -48,7 +54,7 @@ resource "aws_cloudfront_function" "clean_urls" {
 # never change; the rest (pages, sitemap.xml, photos, maplibre-gl-worker.mjs)
 # can change on any deploy.
 resource "aws_cloudfront_response_headers_policy" "long_cache" {
-  name = "bm-map-long-cache"
+  name = "detour-long-cache"
 
   custom_headers_config {
     items {
@@ -60,7 +66,7 @@ resource "aws_cloudfront_response_headers_policy" "long_cache" {
 }
 
 resource "aws_cloudfront_response_headers_policy" "short_cache" {
-  name = "bm-map-short-cache"
+  name = "detour-short-cache"
 
   custom_headers_config {
     items {
@@ -82,7 +88,7 @@ locals {
 
 resource "aws_cloudfront_distribution" "website" {
   enabled         = true
-  comment         = "bm-map website"
+  comment         = "detour website"
   aliases         = local.website_domains
   is_ipv6_enabled = true
   http_version    = "http2and3"

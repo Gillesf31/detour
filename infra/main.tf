@@ -15,7 +15,7 @@ terraform {
   }
 
   backend "s3" {
-    key          = "bm-map.tfstate"
+    key          = "detour.tfstate"
     region       = "ca-central-1"
     encrypt      = true
     use_lockfile = true
@@ -27,7 +27,7 @@ provider "aws" {
 
   default_tags {
     tags = {
-      Project = "bm-map"
+      Project = "detour"
     }
   }
 }
@@ -39,7 +39,7 @@ provider "aws" {
 
   default_tags {
     tags = {
-      Project = "bm-map"
+      Project = "detour"
     }
   }
 }

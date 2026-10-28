@@ -114,9 +114,9 @@ run "cms_settings" {
         aws_ssm_parameter.directus_secret,
         aws_ssm_parameter.directus_admin_password,
         aws_ssm_parameter.publish_webhook_token,
-      ] : parameter.type == "SecureString" && startswith(parameter.name, "/bm-map/directus/")
+      ] : parameter.type == "SecureString" && startswith(parameter.name, "/detour/directus/")
     ])
-    error_message = "Directus's secrets are SecureStrings under /bm-map/directus/."
+    error_message = "Directus's secrets are SecureStrings under /detour/directus/."
   }
 
   assert {
@@ -127,7 +127,7 @@ run "cms_settings" {
   assert {
     condition = alltrue([
       for setting in [
-        "ADMIN_EMAIL=admin@bm-map.test",
+        "ADMIN_EMAIL=admin@detour.test",
         "PUBLIC_URL=https://cms.detour.quebec",
         "CMS_DOMAIN=cms.detour.quebec",
         aws_ssm_parameter.directus_secret.name,

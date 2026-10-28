@@ -12,7 +12,7 @@ resource "aws_iam_openid_connect_provider" "github" {
 # customized `sub` claim on the repository (its job_workflow_ref), which comes
 # with the github provider.
 resource "aws_iam_role" "deploy" {
-  name = "bm-map-website-deploy"
+  name = "detour-website-deploy"
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{

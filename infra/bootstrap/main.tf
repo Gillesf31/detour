@@ -17,7 +17,7 @@ provider "aws" {
 
   default_tags {
     tags = {
-      Project = "bm-map"
+      Project = "detour"
     }
   }
 }
@@ -27,7 +27,7 @@ data "aws_caller_identity" "current" {}
 # S3 refuses to delete a bucket that still holds objects, so the state cannot
 # be lost by destroying this configuration.
 resource "aws_s3_bucket" "state" {
-  bucket = "bm-map-terraform-state-${data.aws_caller_identity.current.account_id}"
+  bucket = "detour-terraform-state-${data.aws_caller_identity.current.account_id}"
 }
 
 resource "aws_s3_bucket_public_access_block" "state" {

@@ -12,7 +12,7 @@ run "state_bucket" {
   command = apply
 
   assert {
-    condition     = output.state_bucket == "bm-map-terraform-state-111122223333"
+    condition     = output.state_bucket == "detour-terraform-state-111122223333"
     error_message = "The state bucket is named after the account, so the name is unique and easy to find."
   }
 

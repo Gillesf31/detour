@@ -26,7 +26,7 @@ data "aws_subnet" "cms" {
 }
 
 resource "aws_security_group" "cms" {
-  name        = "bm-map-cms"
+  name        = "detour-cms"
   description = "Directus: HTTPS, and HTTP for the certificate challenge. No SSH: Session Manager."
   vpc_id      = data.aws_vpc.default.id
 }
@@ -68,21 +68,21 @@ ephemeral "random_password" "directus_admin_password" {
 }
 
 resource "aws_ssm_parameter" "directus_secret" {
-  name             = "/bm-map/directus/secret"
+  name             = "/detour/directus/secret"
   type             = "SecureString"
   value_wo         = ephemeral.random_password.directus_secret.result
   value_wo_version = 1
 }
 
 resource "aws_ssm_parameter" "directus_admin_password" {
-  name             = "/bm-map/directus/admin-password"
+  name             = "/detour/directus/admin-password"
   type             = "SecureString"
   value_wo         = ephemeral.random_password.directus_admin_password.result
   value_wo_version = 1
 }
 
 resource "aws_ssm_parameter" "publish_webhook_token" {
-  name  = "/bm-map/directus/publish-webhook-token"
+  name  = "/detour/directus/publish-webhook-token"
   type  = "SecureString"
   value = "set-by-hand"
 
@@ -92,7 +92,7 @@ resource "aws_ssm_parameter" "publish_webhook_token" {
 }
 
 resource "aws_iam_role" "cms" {
-  name = "bm-map-cms"
+  name = "detour-cms"
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
@@ -128,13 +128,13 @@ resource "aws_iam_role_policy" "cms_settings" {
 }
 
 resource "aws_iam_instance_profile" "cms" {
-  name = "bm-map-cms"
+  name = "detour-cms"
   role = aws_iam_role.cms.name
 }
 
 resource "aws_eip" "cms" {
   domain = "vpc"
-  tags   = { Name = "bm-map-cms" }
+  tags   = { Name = "detour-cms" }
 }
 
 resource "aws_instance" "cms" {
@@ -174,7 +174,7 @@ resource "aws_instance" "cms" {
     encrypted   = true
   }
 
-  tags = { Name = "bm-map-cms" }
+  tags = { Name = "detour-cms" }
 
   lifecycle {
     ignore_changes = [ami]
@@ -195,7 +195,7 @@ resource "aws_ebs_volume" "cms_data" {
   type              = "gp3"
   size              = 10
   encrypted         = true
-  tags              = { Name = "bm-map-cms-data" }
+  tags              = { Name = "detour-cms-data" }
 }
 
 resource "aws_volume_attachment" "cms_data" {

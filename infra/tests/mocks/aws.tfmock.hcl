@@ -3,13 +3,13 @@
 
 mock_resource "aws_s3_bucket" {
   defaults = {
-    arn = "arn:aws:s3:::bm-map-website-test"
+    arn = "arn:aws:s3:::detour-website-test"
   }
 }
 
 mock_resource "aws_cloudfront_function" {
   defaults = {
-    arn = "arn:aws:cloudfront::111122223333:function/bm-map-clean-urls"
+    arn = "arn:aws:cloudfront::111122223333:function/detour-clean-urls"
   }
 }
 

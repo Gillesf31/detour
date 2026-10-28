@@ -27,7 +27,7 @@ terraform -chdir=infra/bootstrap test
 
 ## First apply
 
-Needs Terraform 1.10 or later and the AWS CLI 2.32 or later. Sign in to the console as your IAM user on the bm-map account (`004356954647`), then sign the CLI in with that session, in a `bm-map` profile of its own: `export AWS_PROFILE=bm-map`, then `aws login --region ca-central-1` and pick that session. `aws sts get-caller-identity` should show the account `004356954647`. Terraform reads the same profile, its S3 backend included, and the CLI renews the session for up to 12 hours.
+Needs Terraform 1.10 or later and the AWS CLI 2.32 or later. Sign in to the console as your IAM user on the project's account (`004356954647`), then sign the CLI in with that session, in a `detour` profile of its own: `export AWS_PROFILE=detour`, then `aws login --region ca-central-1` and pick that session. `aws sts get-caller-identity` should show the account `004356954647`. Terraform reads the same profile, its S3 backend included, and the CLI renews the session for up to 12 hours.
 
 Directus's first admin is a variable: put `cms_admin_email = "<your email>"` in `infra/terraform.tfvars` (not committed).
 
@@ -35,7 +35,7 @@ Directus's first admin is a variable: put `cms_admin_email = "<your email>"` in 
 2. Point `infra/` at it: `terraform -chdir=infra init -reconfigure -backend-config="bucket=<state_bucket>"`.
 3. If the account already has GitHub's OIDC provider (IAM, Identity providers, `token.actions.githubusercontent.com`), take it over instead of making a second one, which AWS refuses: `terraform -chdir=infra import aws_iam_openid_connect_provider.github arn:aws:iam::<account id>:oidc-provider/token.actions.githubusercontent.com`.
 4. Create the DNS zone and point the domain at it, as in "Point the domain at Route 53" below: the certificate cannot be issued before.
-5. `terraform -chdir=infra plan -out=bm-map.tfplan`, read the plan, then `terraform -chdir=infra apply bm-map.tfplan`. It waits until ACM has issued the certificate, then CloudFront takes a few minutes.
+5. `terraform -chdir=infra plan -out=detour.tfplan`, read the plan, then `terraform -chdir=infra apply detour.tfplan`. It waits until ACM has issued the certificate, then CloudFront takes a few minutes.
 6. Give the Publish workflow the outputs, as the repository's Actions variables (not secrets: none of them is secret):
 
    ```bash
@@ -66,7 +66,7 @@ Then apply the rest. On infrastructure applied before the domain, the plan also 
 The instance installs Docker and starts Directus and Caddy on its own, a few minutes after the apply. Terraform generates Directus's `SECRET` and the admin's password straight into SSM Parameter Store, without keeping them in its state. Admin access is through Session Manager, so the AWS CLI needs its plugin: `brew install --cask session-manager-plugin`.
 
 1. Wait until `curl "$(terraform -chdir=infra output -raw cms_url)/server/ping"` answers `pong`: Caddy has its certificate.
-2. Read the admin's password: `aws ssm get-parameter --name /bm-map/directus/admin-password --with-decryption --query Parameter.Value --output text`.
+2. Read the admin's password: `aws ssm get-parameter --name /detour/directus/admin-password --with-decryption --query Parameter.Value --output text`.
 3. Apply the model and run `setup.mjs`, from `cms/`, against the instance:
 
    ```bash
@@ -82,7 +82,7 @@ The instance installs Docker and starts Directus and Caddy on its own, a few min
 4. Give the "Rebuild the website" Flow its GitHub token (see `cms/README.md`), typed rather than pasted into the command line, then restart Directus so it reads it:
 
    ```bash
-   read -rs TOKEN && aws ssm put-parameter --name /bm-map/directus/publish-webhook-token --type SecureString --overwrite --value "$TOKEN"
+   read -rs TOKEN && aws ssm put-parameter --name /detour/directus/publish-webhook-token --type SecureString --overwrite --value "$TOKEN"
    aws ssm start-session --target "$(terraform -chdir=infra output -raw cms_instance_id)"
    sudo systemctl restart directus
    ```
@@ -109,4 +109,4 @@ Then check that `/`, `/fr`, `/en` and an unknown address work, that `www.` sends
 
 ## Change the infrastructure
 
-Add or change a `terraform test` assertion first, watch it fail, then change the configuration. Then `terraform -chdir=infra plan -out=bm-map.tfplan`, read what it changes, and apply that plan. Plans (`*.tfplan`) and state files are never committed; the lock files (`.terraform.lock.hcl`) are.
+Add or change a `terraform test` assertion first, watch it fail, then change the configuration. Then `terraform -chdir=infra plan -out=detour.tfplan`, read what it changes, and apply that plan. Plans (`*.tfplan`) and state files are never committed; the lock files (`.terraform.lock.hcl`) are.
