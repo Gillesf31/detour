@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Map of hand-picked places in Brome-Missisquoi (Québec), bilingual FR/EN. Responsive, mobile-first website only (Angular + Leaflet); native apps not planned. Nx + pnpm workspace.
+Détour (detour.quebec): a map of hand-picked places in Brome-Missisquoi (Québec), bilingual FR/EN. Responsive, mobile-first website only (Angular + Leaflet); native apps not planned. Nx + pnpm workspace.
 
 ## Docs
 

@@ -84,7 +84,7 @@ test.describe('on a phone', { tag: '@phone-only' }, () => {
     const header = page.getByRole('banner');
     for (const part of [
       header.getByRole('link', { name: 'Français' }),
-      header.getByText('BM Map', { exact: true }),
+      header.getByText('Détour', { exact: true }),
     ]) {
       await expect
         .poll(() =>

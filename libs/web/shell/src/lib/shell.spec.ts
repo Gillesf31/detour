@@ -21,7 +21,7 @@ describe('Shell', () => {
     TestBed.configureTestingModule({
       providers: [
         provideI18nTesting('fr'),
-        { provide: SITE_URL, useValue: 'https://bm-map.test' },
+        { provide: SITE_URL, useValue: 'https://detour.test' },
         provideRouter(languageRoutes([{ path: '', component: RoutedPage }])),
       ],
     });
@@ -52,7 +52,7 @@ describe('Shell', () => {
     const element: HTMLElement = (await render('/fr')).nativeElement;
     const title = element.querySelector('h1');
     const brand = [...element.querySelectorAll('header span')].find(
-      (span) => span.textContent?.trim() === 'BM Map',
+      (span) => span.textContent?.trim() === 'Détour',
     );
 
     expect(title?.classList).toContain('sr-only');
@@ -151,20 +151,20 @@ describe('Shell', () => {
     it('gives the canonical address of the page', async () => {
       await render('/en?from=mail');
 
-      expect(href('link[rel="canonical"]')).toBe('https://bm-map.test/en');
+      expect(href('link[rel="canonical"]')).toBe('https://detour.test/en');
     });
 
     it('lists the page in both languages, French by default', async () => {
       await render('/en');
 
       expect(href('link[rel="alternate"][hreflang="fr"]')).toBe(
-        'https://bm-map.test/fr',
+        'https://detour.test/fr',
       );
       expect(href('link[rel="alternate"][hreflang="en"]')).toBe(
-        'https://bm-map.test/en',
+        'https://detour.test/en',
       );
       expect(href('link[rel="alternate"][hreflang="x-default"]')).toBe(
-        'https://bm-map.test/fr',
+        'https://detour.test/fr',
       );
     });
 
@@ -175,7 +175,7 @@ describe('Shell', () => {
       await fixture.whenStable();
 
       expect(head().querySelectorAll('link[rel="canonical"]')).toHaveLength(1);
-      expect(href('link[rel="canonical"]')).toBe('https://bm-map.test/fr');
+      expect(href('link[rel="canonical"]')).toBe('https://detour.test/fr');
       expect(head().querySelectorAll('link[rel="alternate"]')).toHaveLength(3);
       expect(head().querySelectorAll('meta[name="description"]')).toHaveLength(
         1,

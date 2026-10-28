@@ -1,4 +1,4 @@
-# Discover Places in Brome-Missisquoi: technical README
+# Détour: technical README
 
 Technical companion to [functional-readme.md](./functional-readme.md), which says _what_ we build and _why_. This document says _how_.
 

@@ -1,6 +1,6 @@
 # Design system
 
-How the website looks: colours, type, spacing and shapes. The full brand book, with usage rules and examples, lives in the [BM Map design system](https://claude.ai/artifact/GeUjPWbUQ3GocE3ZAwgHNs). This page is the developer's summary of the tokens and how they map to Tailwind.
+How the website looks: colours, type, spacing and shapes. The full brand book, with usage rules and examples, lives in the [Détour design system](https://claude.ai/artifact/GeUjPWbUQ3GocE3ZAwgHNs). This page is the developer's summary of the tokens and how they map to Tailwind.
 
 The look is a forest trail map: a deep green that belongs to the Eastern Townships, warm paper around it, and a touch of autumn rust for what deserves attention.
 
@@ -57,7 +57,7 @@ Body text stays at 16px so phones do not zoom into form fields.
 
 The header floats over the map, which fills the whole screen. It holds three pills, `space-4` from the edges on phones and `space-6` from `md:`, each `rounded-full`, `surface-raised` with a shadow (`shadow-md`), 44px tall:
 
-- **Left**: the logo in `primary` (28px), then "BM Map" on phones or the full site title from `md:`, both `text-heading` weight 700 in `primary`. The full title is the page's `<h1>`, kept for screen readers and search engines on phones (`sr-only md:not-sr-only`).
+- **Left**: the logo in `primary` (28px), then "Détour" on phones or the full site title from `md:`, both `text-heading` weight 700 in `primary`. The full title is the page's `<h1>`, kept for screen readers and search engines on phones (`sr-only md:not-sr-only`).
 - **Right**: the theme button, then the language switch, `space-2` apart.
 - The theme button is round (`size-11`), `primary-soft` on hover, with a 20px moon in light and a sun in dark, in `primary`. It is named "Dark theme" for screen readers and pressed while dark is on.
 - The language switch: "FR" then "EN" in `text-label`, each 36px tall and at least 44px wide. The current language is filled `primary` with `on-primary` text; the other is a link in `primary`, `primary-soft` on hover, named "Français" or "English" for screen readers.
@@ -140,7 +140,7 @@ A `primary` map pin at the end of a dotted `accent` trail: the walk to a place w
 
 - Both files switch to the dark `primary` and `accent` on a device set to dark, so the browser tab icon stays visible on dark tabs.
 - Inside the app, for example in a header, draw the whole logo in `primary` (or `on-primary` on a `primary` background). That keeps `accent` free for the selected pin, since a screen gets one accent element at most.
-- Next to the name, the logo goes left of "BM Map" set in `text-heading` weight 700, with `space-2` between them.
+- Next to the name, the logo goes left of "Détour" set in `text-heading` weight 700, with `space-2` between them.
 
 ## Changing a token
 
