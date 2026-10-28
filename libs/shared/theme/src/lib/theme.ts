@@ -12,7 +12,7 @@ import { isPlatformBrowser } from '@angular/common';
 export type ColorScheme = 'light' | 'dark';
 
 // Also read by the script in apps/web/src/index.html, before the app starts.
-const STORAGE_KEY = 'bm-map.theme';
+const STORAGE_KEY = 'detour.theme';
 const DARK_DEVICE = '(prefers-color-scheme: dark)';
 
 function isColorScheme(value: unknown): value is ColorScheme {

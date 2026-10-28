@@ -64,7 +64,7 @@ describe('Theme', () => {
 
     expect(theme.scheme()).toBe('dark');
     expect(document.documentElement.dataset['theme']).toBe('dark');
-    expect(localStorage.getItem('bm-map.theme')).toBe('dark');
+    expect(localStorage.getItem('detour.theme')).toBe('dark');
 
     // A picked theme wins over the device.
     device.turn(false);
@@ -72,7 +72,7 @@ describe('Theme', () => {
 
     expect(theme.scheme()).toBe('light');
     expect(document.documentElement.dataset['theme']).toBe('light');
-    expect(localStorage.getItem('bm-map.theme')).toBe('light');
+    expect(localStorage.getItem('detour.theme')).toBe('light');
   });
 
   it('still switches when the browser blocks storage', () => {
