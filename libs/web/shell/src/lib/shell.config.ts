@@ -23,6 +23,6 @@ export const shellConfig: ApplicationConfig = {
     provideClientHydration(withEventReplay()),
     { provide: PLACE_REPOSITORY, useClass: StaticPlaceRepository },
     // Placeholder until hosting is chosen: canonical, hreflang and sitemap use it.
-    { provide: SITE_URL, useValue: 'https://bm-map.example' },
+    { provide: SITE_URL, useValue: 'https://detour.quebec' },
   ],
 };

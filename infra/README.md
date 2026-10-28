@@ -4,12 +4,13 @@ The AWS pieces the published website needs, in `ca-central-1`. What we host and 
 
 - `bootstrap/`: the bucket that holds the state of everything else. Applied once, by hand.
 - `website.tf`: the private website bucket, CloudFront, its clean-URL function (`website/clean-urls.js`) and browser caching.
+- `domain.tf`: the Route 53 zone for `detour.quebec`, the website's ACM certificate (in `us-east-1`, which CloudFront requires) and the records: the apex and `www.` to CloudFront, `cms.` to Directus.
 - `deploy.tf`: GitHub's OIDC provider and the role the Publish workflow takes to deploy.
 - `cms.tf`: Directus on an EC2 instance, its data volume, Elastic IP, security group, IAM role and secrets (SSM). `cms/` holds what cloud-init puts on the instance: the Compose file added to `../cms/compose.yaml` (Caddy, the data volume) and the Caddyfile.
 - `outputs.tf`: what the Publish workflow needs, and the addresses of the website and Directus.
 - `tests/`, `bootstrap/tests/`: `terraform test` suites. They mock AWS (`tests/mocks/`), so they need no AWS account and create nothing.
 
-Built so far: the website on its `*.cloudfront.net` address, the deploy role, and Directus on EC2 at its Elastic IP's `sslip.io` name. Not yet: the domain (Route 53, ACM), backups.
+Built so far: the website at `detour.quebec`, the deploy role, and Directus on EC2 at `cms.detour.quebec`. Not yet: backups.
 
 ## Check the configuration
 
@@ -33,8 +34,9 @@ Directus's first admin is a variable: put `cms_admin_email = "<your email>"` in 
 1. Create the state bucket: `terraform -chdir=infra/bootstrap apply`. Note its `state_bucket` output. Its own `terraform.tfstate` stays in `bootstrap/`, never committed.
 2. Point `infra/` at it: `terraform -chdir=infra init -reconfigure -backend-config="bucket=<state_bucket>"`.
 3. If the account already has GitHub's OIDC provider (IAM, Identity providers, `token.actions.githubusercontent.com`), take it over instead of making a second one, which AWS refuses: `terraform -chdir=infra import aws_iam_openid_connect_provider.github arn:aws:iam::<account id>:oidc-provider/token.actions.githubusercontent.com`.
-4. `terraform -chdir=infra plan -out=bm-map.tfplan`, read the plan, then `terraform -chdir=infra apply bm-map.tfplan`. CloudFront takes a few minutes.
-5. Give the Publish workflow the outputs, as the repository's Actions variables (not secrets: none of them is secret):
+4. Create the DNS zone and point the domain at it, as in "Point the domain at Route 53" below: the certificate cannot be issued before.
+5. `terraform -chdir=infra plan -out=bm-map.tfplan`, read the plan, then `terraform -chdir=infra apply bm-map.tfplan`. It waits until ACM has issued the certificate, then CloudFront takes a few minutes.
+6. Give the Publish workflow the outputs, as the repository's Actions variables (not secrets: none of them is secret):
 
    ```bash
    gh variable set AWS_DEPLOY_ROLE_ARN --body "$(terraform -chdir=infra output -raw deploy_role_arn)"
@@ -42,7 +44,22 @@ Directus's first admin is a variable: put `cms_admin_email = "<your email>"` in 
    gh variable set CLOUDFRONT_DISTRIBUTION_ID --body "$(terraform -chdir=infra output -raw distribution_id)"
    ```
 
-6. Open `terraform -chdir=infra output -raw website_url`.
+7. Open `terraform -chdir=infra output -raw website_url`.
+
+## Point the domain at Route 53
+
+`detour.quebec` is registered at GoDaddy. Route 53 answers for it once GoDaddy gives out the zone's name servers instead of its own. Once per zone: a new zone gets new name servers.
+
+1. Create the zone alone: `terraform -chdir=infra apply -target=aws_route53_zone.main`.
+2. Read its four name servers: `terraform -chdir=infra output name_servers`.
+3. At GoDaddy: My Products, `detour.quebec`, DNS, Nameservers, Change nameservers, "I'll use my own nameservers". Enter the four, without the final dot, and save. If DNSSEC is on there, turn it off first: Route 53 does not sign the zone.
+4. Wait until `dig +short NS detour.quebec` lists the four `awsdns` servers: usually under an hour, up to 48.
+
+Then apply the rest. On infrastructure applied before the domain, the plan also replaces Directus's instance, whose cloud-init now names `cms.detour.quebec`: the data volume and the Elastic IP move to the new one (see "Replace the instance"). Afterwards:
+
+- `curl https://cms.detour.quebec/server/ping` answers `pong` once Caddy has its certificate, a few minutes after the record answers.
+- Give the build Directus's new address: `gh secret set DIRECTUS_URL --body https://cms.detour.quebec`. Content managers sign in there from now on.
+- Run the Publish workflow (`gh workflow run publish.yml`) so the pages' canonical links name the domain.
 
 ## Set up Directus
 
@@ -88,7 +105,7 @@ aws s3 sync dist/apps/web/browser "s3://$(terraform -chdir=infra output -raw web
 aws cloudfront create-invalidation --distribution-id "$(terraform -chdir=infra output -raw distribution_id)" --paths '/*'
 ```
 
-Then check that `/`, `/fr`, `/en` and an unknown address work, and that the map's worker is served as JavaScript, which it needs to start: `curl -sI <website_url>/maplibre-gl-worker.mjs` shows `content-type: text/javascript`. Until we have a domain, the pages' canonical and `hreflang` links point at the `SITE_URL` placeholder.
+Then check that `/`, `/fr`, `/en` and an unknown address work, that `www.` sends to the same page on the bare domain, and that the map's worker is served as JavaScript, which it needs to start: `curl -sI <website_url>/maplibre-gl-worker.mjs` shows `content-type: text/javascript`.
 
 ## Change the infrastructure
 

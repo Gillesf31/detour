@@ -4,6 +4,11 @@ mock_provider "aws" {
   source = "./tests/mocks"
 }
 
+mock_provider "aws" {
+  alias  = "us_east_1"
+  source = "./tests/mocks"
+}
+
 run "deploy_role" {
   command = apply
 
@@ -46,11 +51,6 @@ run "deploy_role" {
       },
     ]
     error_message = "The deploy role may only sync the website bucket and invalidate its distribution."
-  }
-
-  assert {
-    condition     = output.website_url == "https://${aws_cloudfront_distribution.website.domain_name}"
-    error_message = "The website's address is its CloudFront domain until we have our own."
   }
 }
 

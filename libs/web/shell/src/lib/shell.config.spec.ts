@@ -21,6 +21,6 @@ describe('shellConfig', () => {
   });
 
   it('gives the address the site is published at', () => {
-    expect(TestBed.inject(SITE_URL)).toMatch(/^https:\/\/[^/]+$/);
+    expect(TestBed.inject(SITE_URL)).toBe('https://detour.quebec');
   });
 });

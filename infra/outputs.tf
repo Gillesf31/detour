@@ -17,7 +17,12 @@ output "distribution_id" {
 
 output "website_url" {
   description = "The website's address."
-  value       = "https://${aws_cloudfront_distribution.website.domain_name}"
+  value       = "https://${var.domain}"
+}
+
+output "name_servers" {
+  description = "The Route 53 zone's name servers, to set at GoDaddy (see README.md)."
+  value       = aws_route53_zone.main.name_servers
 }
 
 output "cms_url" {

@@ -4,6 +4,11 @@ mock_provider "aws" {
   source = "./tests/mocks"
 }
 
+mock_provider "aws" {
+  alias  = "us_east_1"
+  source = "./tests/mocks"
+}
+
 run "cms_server" {
   command = apply
 
@@ -38,8 +43,8 @@ run "cms_server" {
   }
 
   assert {
-    condition     = output.cms_url == "https://15-156-1-2.sslip.io"
-    error_message = "Without a domain, Directus is reached at its Elastic IP's sslip.io name."
+    condition     = output.cms_url == "https://cms.detour.quebec"
+    error_message = "Directus is reached at cms. on the domain."
   }
 }
 
@@ -123,26 +128,13 @@ run "cms_settings" {
     condition = alltrue([
       for setting in [
         "ADMIN_EMAIL=admin@bm-map.test",
-        "PUBLIC_URL=https://15-156-1-2.sslip.io",
-        "CMS_DOMAIN=15-156-1-2.sslip.io",
+        "PUBLIC_URL=https://cms.detour.quebec",
+        "CMS_DOMAIN=cms.detour.quebec",
         aws_ssm_parameter.directus_secret.name,
         aws_ssm_parameter.directus_admin_password.name,
         aws_ssm_parameter.publish_webhook_token.name,
       ] : strcontains(aws_instance.cms.user_data, setting)
     ])
     error_message = "Cloud-init writes Directus's settings, its secrets read from SSM."
-  }
-}
-
-run "cms_domain" {
-  command = apply
-
-  variables {
-    cms_domain = "cms.bm-map.ca"
-  }
-
-  assert {
-    condition     = output.cms_url == "https://cms.bm-map.ca" && strcontains(aws_instance.cms.user_data, "CMS_DOMAIN=cms.bm-map.ca")
-    error_message = "With a domain, Directus is reached at cms_domain."
   }
 }

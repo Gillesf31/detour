@@ -83,6 +83,7 @@ locals {
 resource "aws_cloudfront_distribution" "website" {
   enabled         = true
   comment         = "bm-map website"
+  aliases         = local.website_domains
   is_ipv6_enabled = true
   http_version    = "http2and3"
   # North America and Europe, Montreal and Toronto included.
@@ -137,8 +138,9 @@ resource "aws_cloudfront_distribution" "website" {
     }
   }
 
-  # The *.cloudfront.net address until we have a domain (ACM, us-east-1).
   viewer_certificate {
-    cloudfront_default_certificate = true
+    acm_certificate_arn      = aws_acm_certificate_validation.website.certificate_arn
+    ssl_support_method       = "sni-only"
+    minimum_protocol_version = "TLSv1.2_2021"
   }
 }

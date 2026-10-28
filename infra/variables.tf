@@ -15,8 +15,8 @@ variable "cms_admin_email" {
   type        = string
 }
 
-variable "cms_domain" {
-  description = "Directus's address, such as cms.<domain>, its DNS record pointing at the Elastic IP. Unset: the Elastic IP's sslip.io name."
+variable "domain" {
+  description = "The domain, registered at GoDaddy, its name servers pointing at the Route 53 zone: the website at its apex and www, Directus at cms."
   type        = string
-  default     = null
+  default     = "detour.quebec"
 }

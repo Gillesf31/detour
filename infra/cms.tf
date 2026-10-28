@@ -3,9 +3,8 @@
 # on their own EBS volume, so replacing the instance keeps them.
 
 locals {
-  # Until we have a domain, sslip.io turns the Elastic IP into a name Let's
-  # Encrypt can certify: 15-156-1-2.sslip.io resolves to 15.156.1.2.
-  cms_domain = coalesce(var.cms_domain, "${replace(aws_eip.cms.public_ip, ".", "-")}.sslip.io")
+  # Its DNS record, in domain.tf, points at the Elastic IP.
+  cms_domain = "cms.${var.domain}"
 
   # Where the data volume shows up on the instance (Amazon Linux links the
   # NVMe device to this name).

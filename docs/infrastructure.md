@@ -4,7 +4,7 @@ What the published website needs to run, what is missing today, and how we host 
 
 ## Summary
 
-Everything runs on AWS, in the `ca-central-1` region (Montreal). The website is a private S3 bucket behind CloudFront. Directus runs in Docker on one small EC2 instance. DNS is in Route 53. Terraform creates and changes all of it; the GitHub Actions Publish workflow deploys each new build, after a place changes in Directus or a push to `main` passes CI. Expected cost: about 20 to 25 USD a month, plus the domain.
+Everything runs on AWS, in the `ca-central-1` region (Montreal). The website is a private S3 bucket behind CloudFront. Directus runs in Docker on one small EC2 instance. The domain, `detour.quebec`, is registered at GoDaddy and its DNS is in Route 53. Terraform creates and changes all of it; the GitHub Actions Publish workflow deploys each new build, after a place changes in Directus or a push to `main` passes CI. Expected cost: about 20 to 25 USD a month, plus the domain.
 
 ## How it fits together
 
@@ -17,8 +17,8 @@ flowchart LR
   visitor["Visitor"] -->|HTTPS| cdn
 
   subgraph aws["AWS"]
-    dns["Route 53<br/>(with the domain)"] -.-> eip
-    dns -.-> cdn
+    dns["Route 53<br/>detour.quebec"] --> eip
+    dns --> cdn
     eip["Elastic IP"] --> ec2["EC2 t4g.small<br/>Caddy + Directus in Docker"]
     ec2 --- ebs["EBS data volume<br/>SQLite, photos"]
     ssm["SSM Parameter Store<br/>Directus's secrets"] -->|"read through<br/>the instance's IAM role"| ec2
@@ -35,14 +35,14 @@ flowchart LR
   role -->|invalidation| cdn
 ```
 
-Dotted lines are not built yet: the domain and backups. Everything but CloudFront, a global service, runs in `ca-central-1`.
+Dotted lines are not built yet: backups. Everything but CloudFront, a global service, runs in `ca-central-1`.
 
 1. A content manager saves a place in Directus.
 2. The "Rebuild the website" Flow calls GitHub's `repository_dispatch` API.
 3. `publish.yml` runs `web:build-published`, which pulls the published places and their photos from Directus.
 4. The new deploy step signs in to AWS with OIDC, syncs `dist/apps/web/browser` to the website bucket and invalidates CloudFront's cache.
 
-Steps 1 to 3 work today. The website's hosting and Directus's are applied; Directus is at its Elastic IP's `sslip.io` name until we have a domain. The domain and backups are missing.
+Steps 1 to 3 work today. The website is at `https://detour.quebec` (`www.` sends there) and Directus at `https://cms.detour.quebec`. Backups are missing.
 
 ## Users in Canada
 
@@ -56,23 +56,24 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 
 ## What we need
 
-| Component       | AWS service                                       | What it does                                                    | Today                                                             |
-| --------------- | ------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Website hosting | S3 + CloudFront                                   | Serves the prerendered site (`dist/apps/web/browser`)           | In `infra/website.tf`, applied                                    |
-| Directus server | EC2 + EBS                                         | Where 1 to 3 content managers edit places and upload photos     | In `infra/cms.tf`, applied                                        |
-| Domain and DNS  | Route 53                                          | Public addresses: the site, and `cms.` for Directus             | No domain; `SITE_URL` is the placeholder `https://bm-map.example` |
-| TLS             | ACM (website), Let's Encrypt via Caddy (Directus) | HTTPS for both addresses, renewed automatically                 | CloudFront's certificate; Caddy, in `infra/cms.tf`                |
-| Backups         | EBS snapshots + S3                                | The SQLite file and the photos are the only copy of the content | None                                                              |
-| Secrets         | SSM Parameter Store, IAM, GitHub secrets          | Settings and tokens the pieces use to talk to each other        | Directus's in `infra/cms.tf`; GitHub secrets set by hand          |
-| Deploy step     | IAM role for GitHub (OIDC)                        | Puts each new build on the website                              | In `publish.yml` and `infra/deploy.tf`, applied                   |
-| Email           | SES                                               | Lets Directus send password resets                              | None; not needed for launch                                       |
+| Component       | AWS service                                       | What it does                                                    | Today                                                    |
+| --------------- | ------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------- |
+| Website hosting | S3 + CloudFront                                   | Serves the prerendered site (`dist/apps/web/browser`)           | In `infra/website.tf`, applied                           |
+| Directus server | EC2 + EBS                                         | Where 1 to 3 content managers edit places and upload photos     | In `infra/cms.tf`, applied                               |
+| Domain and DNS  | GoDaddy (registrar) + Route 53                    | Public addresses: the site, and `cms.` for Directus             | `detour.quebec`, in `infra/domain.tf`                    |
+| TLS             | ACM (website), Let's Encrypt via Caddy (Directus) | HTTPS for both addresses, renewed automatically                 | ACM, in `infra/domain.tf`; Caddy, in `infra/cms.tf`      |
+| Backups         | EBS snapshots + S3                                | The SQLite file and the photos are the only copy of the content | None                                                     |
+| Secrets         | SSM Parameter Store, IAM, GitHub secrets          | Settings and tokens the pieces use to talk to each other        | Directus's in `infra/cms.tf`; GitHub secrets set by hand |
+| Deploy step     | IAM role for GitHub (OIDC)                        | Puts each new build on the website                              | In `publish.yml` and `infra/deploy.tf`, applied          |
+| Email           | SES                                               | Lets Directus send password resets                              | None; not needed for launch                              |
 
 ## The website: S3 and CloudFront
 
 - **Bucket**: private, in `ca-central-1`, readable only by CloudFront through Origin Access Control. No S3 website hosting, no public access.
 - **Clean URLs**: a CloudFront Function on viewer requests rewrites `/fr` and `/fr/` to `/fr/index.html` (and the same for `/en`), as `tools/site/serve.mjs` does.
 - **Fallback**: S3 answers 403 for a missing file; a CloudFront custom error response serves `/index.html` with status 200 instead, so the app shell handles `/` and unknown addresses.
-- **Certificate**: until we have a domain, the site uses its `*.cloudfront.net` address and CloudFront's own certificate. CloudFront only takes ACM certificates from `us-east-1`, so the domain brings a second `aws` provider aliased to that region for this one certificate.
+- **Domain**: `detour.quebec` stays registered at GoDaddy, whose name servers point at the Route 53 zone, so every record is in Terraform. The site is at the apex; `www.` is an alias of the same distribution, and the clean-URL function sends it to the same page on the apex (301).
+- **Certificate**: one ACM certificate for the apex and `www.`, validated through DNS records in the zone, so ACM renews it on its own. CloudFront only takes ACM certificates from `us-east-1`, so a second `aws` provider is aliased to that region for this one certificate.
 - **Caching**: CloudFront keeps every file until the next deploy, which invalidates `/*`, well within the 1,000 free paths a month. Browsers keep hashed files (`*.js`, `*.css`, `media/*`) for a year, and check everything else again on every visit (`Cache-Control: no-cache`): HTML files, `sitemap.xml`, photos and `maplibre-gl-worker.mjs`, whose name has no hash. Two response headers policies set this, so the deploy is a plain sync.
 
 ## Directus: EC2
@@ -80,7 +81,7 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 - **Instance**: `t4g.small` (2 vCPU, 2 GB RAM, ARM; `directus/directus` is published for arm64), Amazon Linux 2023, in the default VPC, in `ca-central-1a`. Two encrypted gp3 volumes of 10 GB: the system, and the data (SQLite, photos, Caddy's certificates).
 - **Replaced, not changed**: the data volume outlives the instance. A change to cloud-init, or a new Amazon Linux release, replaces the instance, and the new one mounts the same volume and finds Directus as it was.
 - **What runs on it**: Docker with `cms/compose.yaml`, plus `infra/cms/compose.aws.yaml`, which adds Caddy in front and keeps the data on the data volume. Caddy gets and renews the Let's Encrypt certificate. An Application Load Balancer would do the same for about 18 USD a month.
-- **Address**: an Elastic IP, so the `cms.` record does not change when the instance is replaced. Until we have a domain, Directus is at the Elastic IP's [sslip.io](https://sslip.io) name (`15-156-1-2.sslip.io` for `15.156.1.2`), a free DNS service Let's Encrypt can certify. Setting `cms_domain` replaces it.
+- **Address**: `cms.detour.quebec`, an A record to an Elastic IP, so the record does not change when the instance is replaced.
 - **Network**: a security group open on 443 (and 80, for the certificate challenge) only. GitHub's runners must reach Directus, and their addresses change, so we do not restrict by address. Directus's own port is not published: only Caddy reaches it.
 - **Admin access**: SSM Session Manager, so port 22 stays closed and there is no SSH key to keep. The instance requires IMDSv2, out of the containers' reach.
 - **Settings**: Directus's `SECRET`, admin password and webhook token live in SSM Parameter Store (SecureString). Terraform generates the first two without keeping them in its state; the GitHub token is set by hand. A systemd service writes them into `.env` each time it starts Directus, through the instance's IAM role, which may read only these three.
@@ -107,8 +108,8 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 
 Terraform creates and changes the infrastructure, which changes rarely; the Publish workflow deploys the website, which changes on every edit. It lives in `infra/` at the root, not an Nx project, like `cms/`. How to test and apply it is in [infra/README.md](../infra/README.md).
 
-- **Built so far**: the state bucket, the website bucket, CloudFront and its function, the GitHub OIDC provider, the deploy role, and the EC2 instance with everything around it but backups, all applied. The rest of "What it creates" below comes with the domain and with backups.
-- **Providers**: `aws` (default region `ca-central-1`), and `random` for Directus's generated secrets. Later, an `us-east-1` alias for the CloudFront certificate, and `github` for the repository's Actions secrets and variables (`DIRECTUS_URL`, the deploy role's ARN) and the customized `sub` claim.
+- **Built so far**: the state bucket, the website bucket, CloudFront and its function, the Route 53 zone and records, the ACM certificate, the GitHub OIDC provider, the deploy role, and the EC2 instance with everything around it but backups. The rest of "What it creates" below comes with backups.
+- **Providers**: `aws` (default region `ca-central-1`), its `us-east-1` alias for the CloudFront certificate, and `random` for Directus's generated secrets. Later, `github` for the repository's Actions secrets and variables (`DIRECTUS_URL`, the deploy role's ARN) and the customized `sub` claim.
 - **State**: an S3 backend in `ca-central-1` with `use_lockfile = true` (Terraform 1.10 or later), so no DynamoDB table. The state bucket, `bm-map-terraform-state-<account id>`, versioned, is created once by a small bootstrap configuration (`infra/bootstrap/`). State is never committed.
 - **Tests**: `terraform test` suites check the rules that matter (the buckets are never public, only the distribution reads the website bucket, the deploy role trusts only `main` and can only deploy, missing files serve the app shell, caching). They mock the AWS provider, so they run offline, with no AWS account, on every change to `infra/` (`.github/workflows/infra.yml`). The clean-URL function has its own Node tests, the same cases as `tools/site/serve.mjs`.
 - **What it creates**: the Route 53 zone and records, the ACM certificate, the website bucket, CloudFront and its function, the EC2 instance with its security group, Elastic IP, IAM role and cloud-init, the backups bucket and its lifecycle, the Data Lifecycle Manager policy, the SSM parameters (generated, or set by hand for the GitHub token), the GitHub OIDC provider and deploy role.
@@ -125,14 +126,13 @@ Terraform creates and changes the infrastructure, which changes rarely; the Publ
 | CloudFront                | 0 (free tier: 1 TB a month)     |
 | Route 53 zone             | 0.50                            |
 | SSM, SES, IAM, CloudWatch | 0 at our volume                 |
-| Domain (`.ca`)            | About 1 to 2                    |
+| Domain (`.quebec`)        | GoDaddy's yearly price, by 12   |
 | **Total**                 | **About 20 to 25**              |
 
 Prices are approximate and must be checked before we commit. Lightsail (about 12 USD a month for 2 GB, IPv4 included) would cut about 8 USD, but it cannot use an IAM role, so backups would need stored access keys.
 
 ## Open questions
 
-- Which domain name, and does Route 53 register `.ca` names, or do we register elsewhere and point it at Route 53?
 - Does a lawyer or the product owner confirm our reading of Law 25 before step 3?
 - Who gets an alert when Directus is down or a backup fails (a CloudWatch alarm on the instance's status check, sent by email)?
 - A budget alarm in AWS Budgets, and at what amount?
