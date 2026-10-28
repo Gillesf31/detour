@@ -1,5 +1,5 @@
 import { maplibreGL } from '@maplibre/maplibre-gl-leaflet';
-import type { ColorScheme } from '@bm-map/shared/theme';
+import type { ColorScheme } from '@detour/shared/theme';
 import { getVersion, setWorkerUrl, type StyleSpecification } from 'maplibre-gl';
 import { bmForest, BM_FOREST, BM_NIGHT } from './bm-forest-style';
 import type { BaseMapLayer } from './places-map';

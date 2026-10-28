@@ -13,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { SEASONS, type PlaceFacts } from '@bm-map/web/places/domain';
+import { SEASONS, type PlaceFacts } from '@detour/web/places/domain';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import type { ScreenArea } from '../screen-area';
 

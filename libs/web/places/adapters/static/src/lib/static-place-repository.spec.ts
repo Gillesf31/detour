@@ -1,4 +1,4 @@
-import { placeRepositoryContract } from '@bm-map/web/places/application/testing';
+import { placeRepositoryContract } from '@detour/web/places/application/testing';
 import { StaticPlaceRepository } from './static-place-repository';
 
 describe('StaticPlaceRepository', () => {

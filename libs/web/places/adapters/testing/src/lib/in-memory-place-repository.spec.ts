@@ -1,4 +1,4 @@
-import { placeRepositoryContract } from '@bm-map/web/places/application/testing';
+import { placeRepositoryContract } from '@detour/web/places/application/testing';
 import { InMemoryPlaceRepository } from './in-memory-place-repository';
 import { placeFixtures } from './place-fixtures';
 

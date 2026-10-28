@@ -15,13 +15,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import type { ColorScheme } from '@bm-map/shared/theme';
+import type { ColorScheme } from '@detour/shared/theme';
 import {
   groupPins,
   zoomStepsToSeparate,
   type PinGroup,
   type PinPosition,
-} from '@bm-map/web/places/domain';
+} from '@detour/web/places/domain';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   divIcon,

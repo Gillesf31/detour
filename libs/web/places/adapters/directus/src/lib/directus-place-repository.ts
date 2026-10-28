@@ -1,9 +1,9 @@
-import type { PlaceRepository } from '@bm-map/web/places/application';
+import type { PlaceRepository } from '@detour/web/places/application';
 import {
   createPlace,
   type LocalizedText,
   type Place,
-} from '@bm-map/web/places/domain';
+} from '@detour/web/places/domain';
 
 /** A place as Directus stores it, see cms/schema/schema.json. */
 export interface DirectusPlace {

@@ -1,5 +1,5 @@
-import type { PlaceRepository } from '@bm-map/web/places/application';
-import { createPlace, type Place } from '@bm-map/web/places/domain';
+import type { PlaceRepository } from '@detour/web/places/application';
+import { createPlace, type Place } from '@detour/web/places/domain';
 import placesData from '../../places.json';
 
 /** Reads the places curated by hand in places.json, shipped with the site. */

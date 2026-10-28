@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { StaticPlaceRepository } from '@bm-map/web/places/adapters/static';
-import { PLACE_REPOSITORY } from '@bm-map/web/places/data-access';
+import { StaticPlaceRepository } from '@detour/web/places/adapters/static';
+import { PLACE_REPOSITORY } from '@detour/web/places/data-access';
 import { TranslocoService } from '@jsverse/transloco';
 import { shellConfig } from './shell.config';
 import { SITE_URL } from './site-url';

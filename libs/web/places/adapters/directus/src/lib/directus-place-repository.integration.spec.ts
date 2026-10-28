@@ -1,4 +1,4 @@
-import { placeRepositoryContract } from '@bm-map/web/places/application/testing';
+import { placeRepositoryContract } from '@detour/web/places/application/testing';
 import { DirectusPlaceRepository } from './directus-place-repository';
 
 // Runs only against a real Directus holding at least one published place:

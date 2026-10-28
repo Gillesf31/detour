@@ -6,19 +6,19 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { injectActiveLanguage } from '@bm-map/shared/i18n';
-import { Theme } from '@bm-map/shared/theme';
-import { GetPlace, ListPlaces } from '@bm-map/web/places/application';
-import { PLACE_REPOSITORY } from '@bm-map/web/places/data-access';
-import { inLocale } from '@bm-map/web/places/domain';
-import { PlaceCard, PlacesMap } from '@bm-map/web/places/ui-web';
+import { injectActiveLanguage } from '@detour/shared/i18n';
+import { Theme } from '@detour/shared/theme';
+import { GetPlace, ListPlaces } from '@detour/web/places/application';
+import { PLACE_REPOSITORY } from '@detour/web/places/data-access';
+import { inLocale } from '@detour/web/places/domain';
+import { PlaceCard, PlacesMap } from '@detour/web/places/ui-web';
 import { TranslocoPipe } from '@jsverse/transloco';
 // Types only: a value import would load Leaflet on the server.
 import type {
   PlaceCardView,
   PlacePin,
   ScreenArea,
-} from '@bm-map/web/places/ui-web';
+} from '@detour/web/places/ui-web';
 
 /** The map with a pin per place, and the card of the picked one. */
 @Component({

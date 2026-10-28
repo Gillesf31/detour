@@ -1,4 +1,4 @@
-import { createPlace, type Place } from '@bm-map/web/places/domain';
+import { createPlace, type Place } from '@detour/web/places/domain';
 import { GetPlace } from './get-place';
 import type { PlaceRepository } from './place-repository';
 

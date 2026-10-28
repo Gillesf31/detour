@@ -1,13 +1,13 @@
 import { TestBed } from '@angular/core/testing';
-import type { Language } from '@bm-map/shared/i18n';
-import { provideI18nTesting } from '@bm-map/shared/i18n/testing';
+import type { Language } from '@detour/shared/i18n';
+import { provideI18nTesting } from '@detour/shared/i18n/testing';
 import {
   InMemoryPlaceRepository,
   placeFixtures,
-} from '@bm-map/web/places/adapters/testing';
-import { Theme } from '@bm-map/shared/theme';
-import { PLACE_REPOSITORY } from '@bm-map/web/places/data-access';
-import { BASE_MAP } from '@bm-map/web/places/ui-web';
+} from '@detour/web/places/adapters/testing';
+import { Theme } from '@detour/shared/theme';
+import { PLACE_REPOSITORY } from '@detour/web/places/data-access';
+import { BASE_MAP } from '@detour/web/places/ui-web';
 import { TranslocoService } from '@jsverse/transloco';
 import { tileLayer } from 'leaflet';
 import { PlacesMapPage } from './places-map-page';

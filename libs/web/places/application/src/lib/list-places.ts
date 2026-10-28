@@ -1,4 +1,4 @@
-import type { Place } from '@bm-map/web/places/domain';
+import type { Place } from '@detour/web/places/domain';
 import type { PlaceRepository } from './place-repository';
 
 /** Lists every place, to show one pin each on the map. */

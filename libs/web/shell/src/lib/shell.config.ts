@@ -7,9 +7,9 @@ import {
   withEventReplay,
 } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
-import { provideI18n } from '@bm-map/shared/i18n';
-import { StaticPlaceRepository } from '@bm-map/web/places/adapters/static';
-import { PLACE_REPOSITORY } from '@bm-map/web/places/data-access';
+import { provideI18n } from '@detour/shared/i18n';
+import { StaticPlaceRepository } from '@detour/web/places/adapters/static';
+import { PLACE_REPOSITORY } from '@detour/web/places/data-access';
 import { shellRoutes } from './shell.routes';
 import { SITE_URL } from './site-url';
 

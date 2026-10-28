@@ -5,7 +5,7 @@ import {
   injectActiveLanguage,
   languages,
   pathInLanguage,
-} from '@bm-map/shared/i18n';
+} from '@detour/shared/i18n';
 import { translateSignal } from '@jsverse/transloco';
 import { injectCurrentUrl } from './current-url';
 import { SITE_URL } from './site-url';

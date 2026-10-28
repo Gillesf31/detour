@@ -1,4 +1,4 @@
-import type { Place } from '@bm-map/web/places/domain';
+import type { Place } from '@detour/web/places/domain';
 import type { PlaceRepository } from './place-repository';
 
 /** Gets the details of one place, to show when its pin is tapped. */

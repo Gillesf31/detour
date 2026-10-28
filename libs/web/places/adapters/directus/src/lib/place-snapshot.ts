@@ -1,5 +1,5 @@
-import type { PlaceRepository } from '@bm-map/web/places/application';
-import type { Place } from '@bm-map/web/places/domain';
+import type { PlaceRepository } from '@detour/web/places/application';
+import type { Place } from '@detour/web/places/domain';
 
 /** The places and their photos, ready to ship with the website. */
 export interface PlaceSnapshot {

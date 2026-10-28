@@ -4,8 +4,8 @@ import {
   injectActiveLanguage,
   languages,
   pathInLanguage,
-} from '@bm-map/shared/i18n';
-import { Theme } from '@bm-map/shared/theme';
+} from '@detour/shared/i18n';
+import { Theme } from '@detour/shared/theme';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { injectCurrentUrl } from './current-url';
 import { syncPageHead } from './page-head';

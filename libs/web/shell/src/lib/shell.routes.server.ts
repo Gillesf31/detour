@@ -1,5 +1,5 @@
 import { RenderMode, type ServerRoute } from '@angular/ssr';
-import { languages } from '@bm-map/shared/i18n';
+import { languages } from '@detour/shared/i18n';
 
 /** How each address is rendered: see shellRoutes for what it shows. */
 export const shellServerRoutes: ServerRoute[] = [

@@ -15,34 +15,34 @@
     "skipDefaultLibCheck": true,
     "strict": false,
     "paths": {
-      "@bm-map/web/places/application/testing": [
+      "@detour/web/places/application/testing": [
         "./libs/web/places/application/src/testing.ts"
       ],
-      "@bm-map/web/shell": ["./libs/web/shell/src/index.ts"],
-      "@bm-map/web/shell/server": ["./libs/web/shell/src/server.ts"],
-      "@bm-map/web/places/domain": ["./libs/web/places/domain/src/index.ts"],
-      "@bm-map/web/places/application": [
+      "@detour/web/shell": ["./libs/web/shell/src/index.ts"],
+      "@detour/web/shell/server": ["./libs/web/shell/src/server.ts"],
+      "@detour/web/places/domain": ["./libs/web/places/domain/src/index.ts"],
+      "@detour/web/places/application": [
         "./libs/web/places/application/src/index.ts"
       ],
-      "@bm-map/web/places/data-access": [
+      "@detour/web/places/data-access": [
         "./libs/web/places/data-access/src/index.ts"
       ],
-      "@bm-map/web/places/feature-map": [
+      "@detour/web/places/feature-map": [
         "./libs/web/places/feature-map/src/index.ts"
       ],
-      "@bm-map/web/places/adapters/static": [
+      "@detour/web/places/adapters/static": [
         "./libs/web/places/adapters/static/src/index.ts"
       ],
-      "@bm-map/web/places/adapters/directus": [
+      "@detour/web/places/adapters/directus": [
         "./libs/web/places/adapters/directus/src/index.ts"
       ],
-      "@bm-map/web/places/adapters/testing": [
+      "@detour/web/places/adapters/testing": [
         "./libs/web/places/adapters/testing/src/index.ts"
       ],
-      "@bm-map/web/places/ui-web": ["./libs/web/places/ui-web/src/index.ts"],
-      "@bm-map/shared/i18n": ["./libs/shared/i18n/src/index.ts"],
-      "@bm-map/shared/i18n/testing": ["./libs/shared/i18n/src/testing.ts"],
-      "@bm-map/shared/theme": ["./libs/shared/theme/src/index.ts"]
+      "@detour/web/places/ui-web": ["./libs/web/places/ui-web/src/index.ts"],
+      "@detour/shared/i18n": ["./libs/shared/i18n/src/index.ts"],
+      "@detour/shared/i18n/testing": ["./libs/shared/i18n/src/testing.ts"],
+      "@detour/shared/theme": ["./libs/shared/theme/src/index.ts"]
     },
     "resolveJsonModule": true
   },

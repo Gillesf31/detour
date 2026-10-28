@@ -1,4 +1,4 @@
-import { createPlace, type Place } from '@bm-map/web/places/domain';
+import { createPlace, type Place } from '@detour/web/places/domain';
 
 /** Two places for tests, apart from the curated places.json. */
 export const placeFixtures: readonly Place[] = [

@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { Language } from '@bm-map/shared/i18n';
-import { provideI18nTesting } from '@bm-map/shared/i18n/testing';
+import type { Language } from '@detour/shared/i18n';
+import { provideI18nTesting } from '@detour/shared/i18n/testing';
 import { TranslocoService } from '@jsverse/transloco';
 import { Browser, layerGroup, tileLayer, type Layer } from 'leaflet';
 import { FakeResizeObserver } from '../../testing/fake-resize-observer';
