@@ -25,7 +25,7 @@ run "deploy_role" {
       Condition = {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-          "token.actions.githubusercontent.com:sub" = "repo:Gillesf31@47625745/bm-map@1424530711:ref:refs/heads/main"
+          "token.actions.githubusercontent.com:sub" = "repo:Gillesf31@47625745/detour@1424530711:ref:refs/heads/main"
         }
       }
     }]

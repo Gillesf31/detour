@@ -21,7 +21,7 @@ From this folder, with Docker running:
 
 The "Rebuild the website" Flow runs after a place is added, changed or deleted, and asks GitHub to run the Publish workflow (`.github/workflows/publish.yml`), which builds the website from Directus. It reads two settings from `.env`, which `compose.yaml` lets Flows see:
 
-- `PUBLISH_WEBHOOK_URL`: `https://api.github.com/repos/Gillesf31/bm-map/dispatches`.
+- `PUBLISH_WEBHOOK_URL`: `https://api.github.com/repos/Gillesf31/detour/dispatches`.
 - `PUBLISH_WEBHOOK_TOKEN`: a GitHub fine-grained token for this repository only, with the "Contents: Read and write" permission, which `repository_dispatch` needs.
 
 In the repository's Settings, Secrets and variables, Actions, add `DIRECTUS_URL` (the public address of Directus) and `DIRECTUS_TOKEN` (the "Website build" token). Restart Directus after changing `.env`: `docker compose up -d`.

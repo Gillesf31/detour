@@ -98,7 +98,7 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 `publish.yml` gets a deploy step after `web:build-published`:
 
 - `aws-actions/configure-aws-credentials` takes an IAM role through GitHub's OIDC provider. No AWS keys are stored in GitHub.
-- The role trusts only this repository's `main` branch, which GitHub's tokens name by the owner's and the repository's IDs (`repo:Gillesf31@47625745/bm-map@1424530711`), so renaming either keeps it working. It may only write to the website bucket and invalidate its distribution. Narrowing it to the Publish workflow as well needs a customized `sub` claim on the repository, which comes with the `github` provider.
+- The role trusts only this repository's `main` branch, which GitHub's tokens name by the owner and the repository, each with its ID (`repo:Gillesf31@47625745/detour@1424530711`). After renaming either, read the new name with `gh api repos/<owner>/<name>/actions/oidc/customization/sub` and update `github_repository_subject`. It may only write to the website bucket and invalidate its distribution. Narrowing it to the Publish workflow as well needs a customized `sub` claim on the repository, which comes with the `github` provider.
 - `aws s3 sync dist/apps/web/browser s3://<website bucket> --delete`, then `aws cloudfront create-invalidation --paths '/*'`.
 - The role's ARN, the bucket and the distribution are Terraform's outputs, set as the repository's Actions variables (not secrets: none is secret).
 - Publish also runs after each push to `main` whose CI run passes, and deploys the commit CI checked. A red CI run deploys nothing.

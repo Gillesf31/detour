@@ -6,7 +6,7 @@ const source = {
   path: 'docs/functional-readme.md',
   commit: 'abc1234',
   date: '2026-10-18',
-  url: 'https://github.com/Gillesf31/bm-map/blob/abc1234/docs/functional-readme.md',
+  url: 'https://github.com/Gillesf31/detour/blob/abc1234/docs/functional-readme.md',
   dirty: false,
 };
 

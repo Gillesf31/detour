@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { renderDoc } from './render-doc.mjs';
 
-const repoUrl = 'https://github.com/Gillesf31/bm-map';
+const repoUrl = 'https://github.com/Gillesf31/detour';
 const outDir = 'dist/docs';
 
 // Functional docs only: the technical README is written for developers.
