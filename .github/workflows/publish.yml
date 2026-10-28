@@ -1,6 +1,7 @@
 # Builds the website from the places published in Directus and deploys it.
 # Directus's "Rebuild the website" Flow starts it whenever a place is added,
-# changed or deleted (repository_dispatch); it can also be started by hand
+# changed or deleted (repository_dispatch), and CI starts it once all its
+# checks pass on a push to main (workflow_run). It can also be started by hand
 # from the Actions tab. Needs the DIRECTUS_URL and DIRECTUS_TOKEN secrets, and
 # the AWS_DEPLOY_ROLE_ARN, WEBSITE_BUCKET and CLOUDFRONT_DISTRIBUTION_ID
 # variables, which are Terraform's outputs (infra/README.md).
@@ -9,12 +10,11 @@ name: Publish
 on:
   repository_dispatch:
     types: [places-published]
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
-
-# Several edits in a row start one build each: only the last one finishes.
-concurrency:
-  group: publish
-  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -23,10 +23,24 @@ permissions:
 
 jobs:
   build:
+    # After CI, only a green run on a push to main deploys: a pull request
+    # from a fork's own main branch also matches `branches: [main]`.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    # Several edits or pushes in a row start one build each: only the last one
+    # finishes. Set on the job, not the workflow, so a red CI run, which skips
+    # the job, does not cancel a deploy in progress.
+    concurrency:
+      group: publish
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      # After CI, the commit CI checked, which may no longer be main's last.
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
