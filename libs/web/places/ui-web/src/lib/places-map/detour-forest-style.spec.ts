@@ -1,5 +1,9 @@
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
-import { bmForest, BM_FOREST, BM_NIGHT } from './bm-forest-style';
+import {
+  detourForest,
+  DETOUR_FOREST,
+  DETOUR_NIGHT,
+} from './detour-forest-style';
 
 // A few layers of OpenFreeMap's Liberty style, as it names them.
 const liberty: StyleSpecification = {
@@ -134,46 +138,52 @@ function paint(style: StyleSpecification, id: string) {
   return (layer(style, id) as { paint?: Record<string, unknown> }).paint ?? {};
 }
 
-describe('bmForest', () => {
+describe('detourForest', () => {
   it('lays the land on warm paper', () => {
-    expect(paint(bmForest(liberty), 'background')['background-color']).toBe(
-      BM_FOREST.land,
+    expect(paint(detourForest(liberty), 'background')['background-color']).toBe(
+      DETOUR_FOREST.land,
     );
   });
 
   it('paints woods green and water blue', () => {
-    const style = bmForest(liberty);
+    const style = detourForest(liberty);
 
-    expect(paint(style, 'landcover_wood')['fill-color']).toBe(BM_FOREST.wood);
-    expect(paint(style, 'water')['fill-color']).toBe(BM_FOREST.water);
-    expect(paint(style, 'waterway_river')['line-color']).toBe(BM_FOREST.river);
+    expect(paint(style, 'landcover_wood')['fill-color']).toBe(
+      DETOUR_FOREST.wood,
+    );
+    expect(paint(style, 'water')['fill-color']).toBe(DETOUR_FOREST.water);
+    expect(paint(style, 'waterway_river')['line-color']).toBe(
+      DETOUR_FOREST.river,
+    );
   });
 
   it('draws roads white on a soft edge, main roads a touch warmer', () => {
-    const style = bmForest(liberty);
+    const style = detourForest(liberty);
 
-    expect(paint(style, 'road_minor')['line-color']).toBe(BM_FOREST.road);
+    expect(paint(style, 'road_minor')['line-color']).toBe(DETOUR_FOREST.road);
     expect(paint(style, 'road_minor_casing')['line-color']).toBe(
-      BM_FOREST.roadEdge,
+      DETOUR_FOREST.roadEdge,
     );
     expect(paint(style, 'road_trunk_primary')['line-color']).toBe(
-      BM_FOREST.mainRoad,
+      DETOUR_FOREST.mainRoad,
     );
     expect(paint(style, 'road_major_rail')['line-color']).toBe('#bbb');
   });
 
   it('writes names in muted ink on a paper halo, towns in full ink', () => {
-    const style = bmForest(liberty);
+    const style = detourForest(liberty);
 
     expect(paint(style, 'highway-name-minor')).toMatchObject({
-      'text-color': BM_FOREST.label,
-      'text-halo-color': BM_FOREST.halo,
+      'text-color': DETOUR_FOREST.label,
+      'text-halo-color': DETOUR_FOREST.halo,
     });
-    expect(paint(style, 'label_town')['text-color']).toBe(BM_FOREST.townName);
+    expect(paint(style, 'label_town')['text-color']).toBe(
+      DETOUR_FOREST.townName,
+    );
   });
 
   it('leaves out what would compete with our pins', () => {
-    const ids = bmForest(liberty).layers.map(({ id }) => id);
+    const ids = detourForest(liberty).layers.map(({ id }) => id);
 
     for (const left of [
       'poi_r1',
@@ -188,7 +198,7 @@ describe('bmForest', () => {
   });
 
   it('shades the hills from elevation tiles, under the water and roads', () => {
-    const style = bmForest(liberty);
+    const style = detourForest(liberty);
 
     expect(style.sources['terrain']).toMatchObject({
       type: 'raster-dem',
@@ -211,36 +221,40 @@ describe('bmForest', () => {
   });
 
   it('shades the hills in the palette, deep green by day', () => {
-    expect(paint(bmForest(liberty), 'hillshade')).toMatchObject({
-      'hillshade-shadow-color': BM_FOREST.relief,
-      'hillshade-highlight-color': BM_FOREST.highlight,
+    expect(paint(detourForest(liberty), 'hillshade')).toMatchObject({
+      'hillshade-shadow-color': DETOUR_FOREST.relief,
+      'hillshade-highlight-color': DETOUR_FOREST.highlight,
     });
   });
 
   it('paints the same layers in the night palette', () => {
-    const style = bmForest(liberty, BM_NIGHT);
+    const style = detourForest(liberty, DETOUR_NIGHT);
 
-    expect(paint(style, 'background')['background-color']).toBe(BM_NIGHT.land);
-    expect(paint(style, 'landcover_wood')['fill-color']).toBe(BM_NIGHT.wood);
-    expect(paint(style, 'water')['fill-color']).toBe(BM_NIGHT.water);
-    expect(paint(style, 'road_minor')['line-color']).toBe(BM_NIGHT.road);
+    expect(paint(style, 'background')['background-color']).toBe(
+      DETOUR_NIGHT.land,
+    );
+    expect(paint(style, 'landcover_wood')['fill-color']).toBe(
+      DETOUR_NIGHT.wood,
+    );
+    expect(paint(style, 'water')['fill-color']).toBe(DETOUR_NIGHT.water);
+    expect(paint(style, 'road_minor')['line-color']).toBe(DETOUR_NIGHT.road);
     expect(paint(style, 'label_town')).toMatchObject({
-      'text-color': BM_NIGHT.townName,
-      'text-halo-color': BM_NIGHT.halo,
+      'text-color': DETOUR_NIGHT.townName,
+      'text-halo-color': DETOUR_NIGHT.halo,
     });
     expect(paint(style, 'hillshade')).toMatchObject({
-      'hillshade-shadow-color': BM_NIGHT.relief,
-      'hillshade-highlight-color': BM_NIGHT.highlight,
+      'hillshade-shadow-color': DETOUR_NIGHT.relief,
+      'hillshade-highlight-color': DETOUR_NIGHT.highlight,
     });
     expect(style.layers.map(({ id }) => id)).toEqual(
-      bmForest(liberty).layers.map(({ id }) => id),
+      detourForest(liberty).layers.map(({ id }) => id),
     );
   });
 
   it('leaves the style it was given untouched', () => {
     const before = structuredClone(liberty);
 
-    bmForest(liberty);
+    detourForest(liberty);
 
     expect(liberty).toEqual(before);
   });

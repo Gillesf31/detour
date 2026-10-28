@@ -67,16 +67,16 @@ export interface BaseMapLayer extends Layer {
 /** Makes the base map, in the colours of the page's theme. */
 export type BaseMap = (scheme: ColorScheme) => Promise<BaseMapLayer>;
 
-/** The BM forest vector map, unless a test swaps in a stand-in. */
+/** The Détour forest vector map, unless a test swaps in a stand-in. */
 export const BASE_MAP = new InjectionToken<BaseMap>('BASE_MAP', {
   providedIn: 'root',
   // MapLibre's chunk and the style it draws download side by side.
   factory: () => async (scheme) => {
-    const [{ bmForestLayer }, liberty] = await Promise.all([
-      import('./bm-forest-layer'),
+    const [{ detourForestLayer }, liberty] = await Promise.all([
+      import('./detour-forest-layer'),
       libertyStyle(),
     ]);
-    return bmForestLayer(liberty, scheme);
+    return detourForestLayer(liberty, scheme);
   },
 });
 
@@ -218,7 +218,7 @@ const MAP_BUTTON =
   'flex size-11 items-center justify-center rounded-full bg-surface-raised text-ink shadow-md hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary';
 
 @Component({
-  selector: 'bm-places-map',
+  selector: 'dt-places-map',
   imports: [TranslocoPipe],
   // Leaflet's panes stack inside the isolated container; a card over the
   // whole page (z-10) stays out of it, so it covers the page's header.
@@ -334,7 +334,7 @@ export class PlacesMap {
   readonly selectedId = input<string | null>(null);
   /** Where the selected place's card sits on screen, to frame it and its pin. */
   readonly cardArea = input<ScreenArea | null>(null);
-  /** The page's theme: BM forest by day, BM night in the dark. */
+  /** The page's theme: Détour forest by day, Détour night in the dark. */
   readonly colorScheme = input<ColorScheme>('light');
   /** The id of the pin the user tapped, clicked or pressed Enter on. */
   readonly pinSelected = output<string>();
@@ -353,7 +353,7 @@ export class PlacesMap {
   private readonly zoom = signal<number | undefined>(undefined);
   /** The places of a group no zoom can pull apart, once it is tapped. */
   protected readonly stack = signal<Stack | null>(null);
-  protected readonly stackHeadingId = `bm-places-stack-${nextId++}`;
+  protected readonly stackHeadingId = `dt-places-stack-${nextId++}`;
   protected readonly mapButton = MAP_BUTTON;
   /** Until the base map shows its land, roads and names. */
   protected readonly loading = signal(true);

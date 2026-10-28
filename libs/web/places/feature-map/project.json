@@ -2,7 +2,7 @@
   "name": "places-feature-map",
   "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/web/places/feature-map/src",
-  "prefix": "bm",
+  "prefix": "dt",
   "projectType": "library",
   "tags": ["scope:places", "type:feature"],
   "targets": {

@@ -12,7 +12,7 @@ import { syncPageHead } from './page-head';
 
 /** The page frame: site title, theme and language switches, then the routed feature; and <head>. */
 @Component({
-  selector: 'bm-shell',
+  selector: 'dt-shell',
   imports: [RouterOutlet, RouterLink, TranslocoPipe],
   host: { class: 'relative flex h-dvh flex-col' },
   // Pills floating over the page, so the map gets the whole screen: the logo

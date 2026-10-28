@@ -36,14 +36,14 @@ Notes on the stack:
 
 ### The base map
 
-The map's land, woods, water, roads, names and hill shading are the "BM forest" style, chosen from a side-by-side prototype (kept on the `prototype/basemaps` branch). Its colours are in [design-system.md](./design-system.md#map).
+The map's land, woods, water, roads, names and hill shading are the "Détour forest" style, chosen from a side-by-side prototype (kept on the `prototype/basemaps` branch). Its colours are in [design-system.md](./design-system.md#map).
 
 - **Data**: vector tiles from [OpenFreeMap](https://openfreemap.org) (OpenStreetMap data, free, no API key, no usage limit) and elevation tiles from the [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) open dataset on AWS. The map credits OpenStreetMap, OpenFreeMap and Terrain Tiles in its bottom corner.
-- **Style**: `bmForest()` (`places/ui-web`) takes OpenFreeMap's Liberty style, repaints its layers in the BM forest colours, drops what would compete with our pins (points of interest, road shields, airports, one-way arrows, 3D buildings) and adds a hill shading layer. Layers are matched by their Liberty ids: if Liberty renames one, that layer keeps Liberty's colour and nothing breaks.
-- **Loading**: `PlacesMap` gets the base map from the `BASE_MAP` token. By default it loads `bm-forest-layer.ts` with a dynamic import, so MapLibre is a chunk of its own (about 230 KB compressed, plus its worker): the pins and the region show first and the base map appears when ready. Liberty's style is fetched while that chunk loads (`liberty-style.ts`, which imports nothing from MapLibre), and `index.html` preconnects to the tile servers. The base map layer fires Leaflet's `load` event once MapLibre has drawn it; until then the map shows a "loading" status.
-- **Worker**: MapLibre parses tiles in a web worker, `maplibre-gl-worker.mjs`. The build copies it to the site root (the `assets` of `apps/web/project.json`) and `bmForestLayer()` points MapLibre at it, because the bundler moves MapLibre's code away from where it would look. A host must serve `.mjs` files as JavaScript.
+- **Style**: `detourForest()` (`places/ui-web`) takes OpenFreeMap's Liberty style, repaints its layers in the Détour forest colours, drops what would compete with our pins (points of interest, road shields, airports, one-way arrows, 3D buildings) and adds a hill shading layer. Layers are matched by their Liberty ids: if Liberty renames one, that layer keeps Liberty's colour and nothing breaks.
+- **Loading**: `PlacesMap` gets the base map from the `BASE_MAP` token. By default it loads `detour-forest-layer.ts` with a dynamic import, so MapLibre is a chunk of its own (about 230 KB compressed, plus its worker): the pins and the region show first and the base map appears when ready. Liberty's style is fetched while that chunk loads (`liberty-style.ts`, which imports nothing from MapLibre), and `index.html` preconnects to the tile servers. The base map layer fires Leaflet's `load` event once MapLibre has drawn it; until then the map shows a "loading" status.
+- **Worker**: MapLibre parses tiles in a web worker, `maplibre-gl-worker.mjs`. The build copies it to the site root (the `assets` of `apps/web/project.json`) and `detourForestLayer()` points MapLibre at it, because the bundler moves MapLibre's code away from where it would look. A host must serve `.mjs` files as JavaScript.
 - **Region**: `brome-missisquoi.json` (`places/ui-web`) holds the border of the Brome-Missisquoi MRC: OpenStreetMap relation [7926989](https://www.openstreetmap.org/relation/7926989), simplified by Nominatim to about 100 points (`polygon_threshold=0.0005`), as `[latitude, longitude]` pairs. Already covered by the OpenStreetMap credit. `PlacesMap` opens fitted to it, with fractional zoom (`zoomSnap: 0.1`) so the region fills the screen on any size, and draws it as a Leaflet SVG polygon: a line along the border and a faded mask over the rest of the world, under the pins.
-- **Dark**: `bmForest(liberty, BM_NIGHT)` paints the same layers in the night palette. `PlacesMap` takes a `colorScheme` input, passes it to `BASE_MAP` and calls the layer's `paint()` when it changes; `bmForestLayer()` then hands MapLibre the other style with `setStyle()`, which only changes the colours and keeps the loaded tiles.
+- **Dark**: `detourForest(liberty, DETOUR_NIGHT)` paints the same layers in the night palette. `PlacesMap` takes a `colorScheme` input, passes it to `BASE_MAP` and calls the layer's `paint()` when it changes; `detourForestLayer()` then hands MapLibre the other style with `setStyle()`, which only changes the colours and keeps the loaded tiles.
 - **Controls**: the zoom buttons and the credits are our own Tailwind elements, not Leaflet's controls, so they follow the design system.
 
 ### Responsive website first
@@ -366,7 +366,7 @@ The published site never comes from the cache: `web:build-published` builds with
 Included:
 
 - Nx workspace, `web` app, the `places` libs, `shared/i18n` and `shared/theme`.
-- Leaflet map centred on Brome-Missisquoi on the BM forest vector base map, one pin per place, a card with name, description and photo.
+- Leaflet map centred on Brome-Missisquoi on the Détour forest vector base map, one pin per place, a card with name, description and photo.
 - FR/EN switch, mobile-first responsive layout for phones and computers.
 - Pages prerendered at build time, with canonical, `hreflang` and a sitemap.
 

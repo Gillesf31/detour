@@ -45,9 +45,9 @@ const other: PlacePin = {
 
 @Component({
   imports: [PlacesMap],
-  template: `<bm-places-map [pins]="pins" [selectedId]="selectedId()">
+  template: `<dt-places-map [pins]="pins" [selectedId]="selectedId()">
     <p id="details">Details</p>
-  </bm-places-map>`,
+  </dt-places-map>`,
 })
 class MapWithDetails {
   readonly pins = [holder, other];

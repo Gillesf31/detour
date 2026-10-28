@@ -35,7 +35,7 @@ Every colour token has a dark value (table above): a forest at night, not pure b
 - The site follows the device's light or dark setting. The theme button in the header overrides it, and the choice is remembered on that device.
 - `primary` turns a light sage green in dark, so pins and links stay the strongest thing on screen; `on-primary` turns deep green. `primary-strong` gets lighter on hover, not darker.
 - The `dark:` variant exists only for what a token cannot do, such as swapping the moon and sun icons of the theme button.
-- The base map switches to "BM night" (see Map).
+- The base map switches to "Détour night" (see Map).
 
 ## Typography
 
@@ -93,33 +93,33 @@ The design system's four steps match Tailwind's default spacing scale, so no tok
 
 ## Map
 
-The base map is "BM forest": warm paper land, soft green woods, blue-grey water and the hills shaded in `primary`, so the pins stay the strongest thing on screen. It was picked from a side-by-side prototype over stock map styles.
+The base map is "Détour forest": warm paper land, soft green woods, blue-grey water and the hills shaded in `primary`, so the pins stay the strongest thing on screen. It was picked from a side-by-side prototype over stock map styles.
 
-In dark mode it switches to "BM night": the same layers, as a forest at night, so the light pins stand out the same way.
+In dark mode it switches to "Détour night": the same layers, as a forest at night, so the light pins stand out the same way.
 
-A map style needs plain colour values, so these live in `BM_FOREST` and `BM_NIGHT` in [bm-forest-style.ts](../libs/web/places/ui-web/src/lib/places-map/bm-forest-style.ts) rather than in `@theme`. Change them there and here together.
+A map style needs plain colour values, so these live in `DETOUR_FOREST` and `DETOUR_NIGHT` in [detour-forest-style.ts](../libs/web/places/ui-web/src/lib/places-map/detour-forest-style.ts) rather than in `@theme`. Change them there and here together.
 
-| Colour      | BM forest | BM night  | Use                                                               |
-| ----------- | --------- | --------- | ----------------------------------------------------------------- |
-| `land`      | `#f1eee6` | `#1a201c` | Land, a touch darker than `surface`                               |
-| `town`      | `#e8e4da` | `#222924` | Built-up areas                                                    |
-| `building`  | `#dcd6c9` | `#2b322d` | Buildings, when zoomed in                                         |
-| `wood`      | `#b4d2b8` | `#1f3a2a` | Woods and forests                                                 |
-| `park`      | `#c3dbc7` | `#234030` | Parks and nature reserves                                         |
-| `parkEdge`  | `#9fc2a6` | `#2f5a40` | Park outlines                                                     |
-| `grass`     | `#d4e6d3` | `#22352a` | Grass, meadows and pitches                                        |
-| `wetland`   | `#c6ddd0` | `#203833` | Wetlands                                                          |
-| `water`     | `#a6c8d4` | `#1c3340` | Lakes                                                             |
-| `river`     | `#8cb4c3` | `#2a4a5a` | Rivers and streams                                                |
-| `boundary`  | `#9f978a` | `#5d655f` | Borders between towns, regions, countries                         |
-| `road`      | `#ffffff` | `#39413c` | Roads                                                             |
-| `roadEdge`  | `#cdc8bc` | `#252c28` | Road outlines                                                     |
-| `mainRoad`  | `#f3e4d6` | `#4a4036` | Highways and main roads                                           |
-| `label`     | `#4a544e` | `#a3ada6` | Road, water and other names                                       |
-| `townName`  | `#1c2320` | `#e8ebe6` | Town names (`ink`)                                                |
-| `halo`      | `#f8f6f1` | `#141916` | Halo around names                                                 |
-| `relief`    | `#1f4d36` | `#000000` | Hill shadows (`primary` by day, black at night), at half strength |
-| `highlight` | `#ffffff` | `#3d4a42` | Lit side of the hills                                             |
+| Colour      | Détour forest | Détour night | Use                                                               |
+| ----------- | ------------- | ------------ | ----------------------------------------------------------------- |
+| `land`      | `#f1eee6`     | `#1a201c`    | Land, a touch darker than `surface`                               |
+| `town`      | `#e8e4da`     | `#222924`    | Built-up areas                                                    |
+| `building`  | `#dcd6c9`     | `#2b322d`    | Buildings, when zoomed in                                         |
+| `wood`      | `#b4d2b8`     | `#1f3a2a`    | Woods and forests                                                 |
+| `park`      | `#c3dbc7`     | `#234030`    | Parks and nature reserves                                         |
+| `parkEdge`  | `#9fc2a6`     | `#2f5a40`    | Park outlines                                                     |
+| `grass`     | `#d4e6d3`     | `#22352a`    | Grass, meadows and pitches                                        |
+| `wetland`   | `#c6ddd0`     | `#203833`    | Wetlands                                                          |
+| `water`     | `#a6c8d4`     | `#1c3340`    | Lakes                                                             |
+| `river`     | `#8cb4c3`     | `#2a4a5a`    | Rivers and streams                                                |
+| `boundary`  | `#9f978a`     | `#5d655f`    | Borders between towns, regions, countries                         |
+| `road`      | `#ffffff`     | `#39413c`    | Roads                                                             |
+| `roadEdge`  | `#cdc8bc`     | `#252c28`    | Road outlines                                                     |
+| `mainRoad`  | `#f3e4d6`     | `#4a4036`    | Highways and main roads                                           |
+| `label`     | `#4a544e`     | `#a3ada6`    | Road, water and other names                                       |
+| `townName`  | `#1c2320`     | `#e8ebe6`    | Town names (`ink`)                                                |
+| `halo`      | `#f8f6f1`     | `#141916`    | Halo around names                                                 |
+| `relief`    | `#1f4d36`     | `#000000`    | Hill shadows (`primary` by day, black at night), at half strength |
+| `highlight` | `#ffffff`     | `#3d4a42`    | Lit side of the hills                                             |
 
 On the map:
 

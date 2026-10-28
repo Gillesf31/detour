@@ -2,7 +2,7 @@
   "name": "shared-theme",
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/shared/theme/src",
-  "prefix": "bm",
+  "prefix": "dt",
   "projectType": "library",
   "tags": ["scope:shared", "type:ui"],
   "targets": {

@@ -1,10 +1,10 @@
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
 
 /**
- * The BM forest base map colours, listed in docs/design-system.md. A map
+ * The Détour forest base map colours, listed in docs/design-system.md. A map
  * style needs plain colour values, so these mirror the design tokens.
  */
-export const BM_FOREST = {
+export const DETOUR_FOREST = {
   land: '#f1eee6',
   town: '#e8e4da',
   building: '#dcd6c9',
@@ -29,10 +29,10 @@ export const BM_FOREST = {
 } as const;
 
 /** A colour for each part of the base map. */
-export type MapPalette = Record<keyof typeof BM_FOREST, string>;
+export type MapPalette = Record<keyof typeof DETOUR_FOREST, string>;
 
-/** BM forest at night, for the dark theme: the same parts, in the dark. */
-export const BM_NIGHT: MapPalette = {
+/** Détour forest at night, for the dark theme: the same parts, in the dark. */
+export const DETOUR_NIGHT: MapPalette = {
   land: '#1a201c',
   town: '#222924',
   building: '#2b322d',
@@ -126,14 +126,14 @@ function lettering(
 }
 
 /**
- * OpenFreeMap's Liberty style repainted in the BM forest colours, or
- * another palette such as BM night, with the hills shaded from elevation
+ * OpenFreeMap's Liberty style repainted in the Détour forest colours, or
+ * another palette such as Détour night, with the hills shaded from elevation
  * tiles. Layers are matched by their Liberty ids: a layer Liberty renames
  * keeps Liberty's colour, nothing breaks.
  */
-export function bmForest(
+export function detourForest(
   liberty: StyleSpecification,
-  palette: MapPalette = BM_FOREST,
+  palette: MapPalette = DETOUR_FOREST,
 ): StyleSpecification {
   const layers = liberty.layers
     .filter(({ id }) => !competesWithPins(id))

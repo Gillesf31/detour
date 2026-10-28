@@ -40,7 +40,7 @@ let nextId = 0;
  * above the selected pin.
  */
 @Component({
-  selector: 'bm-place-card',
+  selector: 'dt-place-card',
   imports: [TranslocoPipe],
   host: { '(document:keydown.escape)': 'close()' },
   template: `<div
@@ -191,7 +191,7 @@ export class PlaceCard {
   /** Where the card sits on screen, so the map can frame it and its pin. */
   readonly areaChange = output<ScreenArea>();
 
-  protected readonly headingId = `bm-place-card-${nextId++}`;
+  protected readonly headingId = `dt-place-card-${nextId++}`;
   protected readonly hasFacts = computed(
     () => Object.keys(this.place().facts).length > 0,
   );

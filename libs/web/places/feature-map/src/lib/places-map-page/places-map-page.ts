@@ -23,7 +23,7 @@ import type {
 /** The map with a pin per place, and the card of the picked one. */
 @Component({
   imports: [PlacesMap, PlaceCard, TranslocoPipe],
-  selector: 'bm-places-map-page',
+  selector: 'dt-places-map-page',
   host: { class: 'relative flex min-h-0 flex-1 flex-col' },
   // The hint floats over the bottom of the map, clear of the credits, and
   // under a place card (z-10). Deferred: Leaflet needs a browser, so
@@ -35,7 +35,7 @@ import type {
       {{ 'map.hint' | transloco }}
     </p>
     @defer (on immediate) {
-      <bm-places-map
+      <dt-places-map
         class="min-h-0 flex-1"
         [pins]="pins()"
         [selectedId]="selectedId()"
@@ -45,14 +45,14 @@ import type {
         (mapClicked)="placeCard()?.close()"
       >
         @if (card(); as place) {
-          <bm-place-card
+          <dt-place-card
             #placeCard
             [place]="place"
             (areaChange)="cardArea.set($event)"
             (closed)="selectedId.set(null)"
           />
         }
-      </bm-places-map>
+      </dt-places-map>
     } @placeholder {
       <div class="min-h-0 flex-1"></div>
     }`,
