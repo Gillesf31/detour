@@ -43,31 +43,33 @@ for (const [language, text] of [
   });
 }
 
-test('the switch shows the page in the other language, card included', async ({
-  page,
-  isMobile,
-}) => {
-  // eslint-disable-next-line playwright/no-skipped-test -- one layout's journey
-  test.skip(isMobile, 'On a phone the card covers the page until closed');
-  await page.goto('/en');
-  await openPlace(page, english.place);
+// On a phone the card covers the page until closed.
+test(
+  'the switch shows the page in the other language, card included',
+  { tag: '@desktop-only' },
+  async ({ page }) => {
+    await page.goto('/en');
+    await openPlace(page, english.place);
 
-  await page.getByRole('link', { name: english.switch }).click();
+    await page.getByRole('link', { name: english.switch }).click();
 
-  await expect(page).toHaveURL('/fr');
-  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    french.title,
-  );
-  await expect(page.getByRole('dialog', { name: french.place })).toBeVisible();
+    await expect(page).toHaveURL('/fr');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      french.title,
+    );
+    await expect(
+      page.getByRole('dialog', { name: french.place }),
+    ).toBeVisible();
 
-  await page.getByRole('link', { name: french.switch }).click();
+    await page.getByRole('link', { name: french.switch }).click();
 
-  await expect(page).toHaveURL('/en');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    english.title,
-  );
-});
+    await expect(page).toHaveURL('/en');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      english.title,
+    );
+  },
+);
 
 for (const [path, current, other, otherName] of [
   ['/en', 'EN', 'FR', 'Français'],

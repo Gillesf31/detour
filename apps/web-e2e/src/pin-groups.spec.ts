@@ -89,25 +89,25 @@ test('zooming back out brings close places together again', async ({
   );
 });
 
-test('the open place keeps its own pin when zooming out', async ({
-  page,
-  isMobile,
-}) => {
-  // eslint-disable-next-line playwright/no-skipped-test -- one layout's journey
-  test.skip(isMobile, 'On a phone the card covers the page until closed');
-  await openPlace(page, 'Douglass Beach');
-  await expect(
-    page.getByRole('dialog', { name: 'Douglass Beach' }),
-  ).toBeVisible();
+// On a phone the card covers the page until closed.
+test(
+  'the open place keeps its own pin when zooming out',
+  { tag: '@desktop-only' },
+  async ({ page }) => {
+    await openPlace(page, 'Douglass Beach');
+    await expect(
+      page.getByRole('dialog', { name: 'Douglass Beach' }),
+    ).toBeVisible();
 
-  for (let zoomOuts = 0; zoomOuts < 3; zoomOuts++) {
-    await page.getByRole('button', { name: 'Zoom out' }).click();
-  }
-  await mapSettled(page);
+    for (let zoomOuts = 0; zoomOuts < 3; zoomOuts++) {
+      await page.getByRole('button', { name: 'Zoom out' }).click();
+    }
+    await mapSettled(page);
 
-  await expect(pinOf(page, 'Douglass Beach')).toHaveCSS('color', accent);
-  await expect(groupOf(page, 'Douglass Beach')).toHaveCount(0);
-  await expect(
-    page.getByRole('dialog', { name: 'Douglass Beach' }),
-  ).toBeVisible();
-});
+    await expect(pinOf(page, 'Douglass Beach')).toHaveCSS('color', accent);
+    await expect(groupOf(page, 'Douglass Beach')).toHaveCount(0);
+    await expect(
+      page.getByRole('dialog', { name: 'Douglass Beach' }),
+    ).toBeVisible();
+  },
+);

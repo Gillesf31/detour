@@ -42,15 +42,25 @@ export default defineConfig({
     reuseExistingServer: true,
     cwd: workspaceRoot,
   },
-  /* Every journey runs on a phone and a desktop viewport (mobile-first). */
+  /*
+   * Every journey runs on a phone and a desktop viewport (mobile-first). A
+   * journey for one layout only is tagged @phone-only or @desktop-only and
+   * left out of the other project, rather than skipped: skipped tests still
+   * count when CI splits the tests into shards.
+   */
   projects: [
     {
       name: 'phone',
-      use: { ...devices['Pixel 7'] },
+      // The Pixel 7's 2.625× density makes CI draw the map in software at
+      // about seven times the pixels, which doubles every phone test. Layout
+      // and touch stay the phone's: same viewport, isMobile, hasTouch.
+      use: { ...devices['Pixel 7'], deviceScaleFactor: 1 },
+      grepInvert: /@desktop-only/,
     },
     {
       name: 'desktop',
       use: { ...devices['Desktop Chrome'] },
+      grepInvert: /@phone-only/,
     },
   ],
 });

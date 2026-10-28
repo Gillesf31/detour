@@ -33,10 +33,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/en');
 });
 
-test.describe('on a phone', () => {
-  // eslint-disable-next-line playwright/no-skipped-test -- one layout's journey
-  test.skip(({ isMobile }) => !isMobile, 'Phone layout only');
-
+test.describe('on a phone', { tag: '@phone-only' }, () => {
   for (const name of places) {
     test(`the card for ${name} fills the screen, its pin centred on the map behind`, async ({
       page,
@@ -130,10 +127,7 @@ test.describe('on a phone', () => {
   });
 });
 
-test.describe('on a computer', () => {
-  // eslint-disable-next-line playwright/no-skipped-test -- one layout's journey
-  test.skip(({ isMobile }) => isMobile, 'Wide layout only');
-
+test.describe('on a computer', { tag: '@desktop-only' }, () => {
   for (const name of places) {
     test(`the card for ${name} opens just above its pin`, async ({ page }) => {
       await openPlace(page, name);

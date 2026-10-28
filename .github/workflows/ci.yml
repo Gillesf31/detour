@@ -58,7 +58,9 @@ jobs:
   # pnpm-lock.yaml, or Playwright cannot find its browsers.
   #
   # The tests are split into four jobs that run side by side: on a runner's two
-  # CPUs, the map is drawn in software and each test takes several seconds.
+  # CPUs, the map is drawn in software and each test takes several seconds
+  # (the phone project runs at 1x pixel density to keep that down). Playwright
+  # splits by test count, in order, so each shard should get a similar share.
   e2e:
     name: End-to-end tests (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest

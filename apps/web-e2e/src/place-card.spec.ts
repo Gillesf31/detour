@@ -69,22 +69,22 @@ test('the selected pin turns accent', async ({ page }) => {
   );
 });
 
-test('clicking another pin shows that place instead', async ({
-  page,
-  isMobile,
-}) => {
-  // eslint-disable-next-line playwright/no-skipped-test -- one layout's journey
-  test.skip(isMobile, 'On a phone the card covers the page until closed');
-  await openPlace(page, 'Davignon Park');
-  await openPlace(page, 'Douglass Beach');
+// On a phone the card covers the page until closed.
+test(
+  'clicking another pin shows that place instead',
+  { tag: '@desktop-only' },
+  async ({ page }) => {
+    await openPlace(page, 'Davignon Park');
+    await openPlace(page, 'Douglass Beach');
 
-  await expect(
-    page.getByRole('dialog', { name: 'Douglass Beach' }),
-  ).toBeVisible();
-  await expect(page.getByRole('dialog')).toHaveCount(1);
-  await expect(pin(page, 'Davignon Park')).toHaveCSS('color', primary);
-  await expect(pin(page, 'Douglass Beach')).toHaveCSS('color', accent);
-});
+    await expect(
+      page.getByRole('dialog', { name: 'Douglass Beach' }),
+    ).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    await expect(pin(page, 'Davignon Park')).toHaveCSS('color', primary);
+    await expect(pin(page, 'Douglass Beach')).toHaveCSS('color', accent);
+  },
+);
 
 test('the card eases in and out', async ({ page }) => {
   await openPlace(page, 'Douglass Beach');
@@ -128,44 +128,44 @@ test('the place card closes with Escape', async ({ page }) => {
   await expect(pin(page, 'Douglass Beach')).toHaveCSS('color', primary);
 });
 
-test('on a computer, clicking the map outside the card closes it', async ({
-  page,
-  isMobile,
-}) => {
-  // eslint-disable-next-line playwright/no-skipped-test -- one layout's journey
-  test.skip(isMobile, 'On a phone the card covers the page until closed');
-  await openPlace(page, 'Douglass Beach');
-  const card = page.getByRole('dialog', { name: 'Douglass Beach' });
-  await expect(card).toBeVisible();
+// On a phone the card covers the page until closed.
+test(
+  'on a computer, clicking the map outside the card closes it',
+  { tag: '@desktop-only' },
+  async ({ page }) => {
+    await openPlace(page, 'Douglass Beach');
+    const card = page.getByRole('dialog', { name: 'Douglass Beach' });
+    await expect(card).toBeVisible();
 
-  // The land west of the region, clear of the header, pins and card.
-  await mapOf(page).click({ position: { x: 40, y: 120 } });
+    // The land west of the region, clear of the header, pins and card.
+    await mapOf(page).click({ position: { x: 40, y: 120 } });
 
-  await expect(card).toBeHidden();
-  await expect(pin(page, 'Douglass Beach')).toHaveCSS('color', primary);
-});
+    await expect(card).toBeHidden();
+    await expect(pin(page, 'Douglass Beach')).toHaveCSS('color', primary);
+  },
+);
 
-test('on a computer, dragging the map keeps the card open', async ({
-  page,
-  isMobile,
-}) => {
-  // eslint-disable-next-line playwright/no-skipped-test -- one layout's journey
-  test.skip(isMobile, 'On a phone the card covers the page until closed');
-  await openPlace(page, 'Douglass Beach');
-  const card = page.getByRole('dialog', { name: 'Douglass Beach' });
-  await expect(card).toBeVisible();
+// On a phone the card covers the page until closed.
+test(
+  'on a computer, dragging the map keeps the card open',
+  { tag: '@desktop-only' },
+  async ({ page }) => {
+    await openPlace(page, 'Douglass Beach');
+    const card = page.getByRole('dialog', { name: 'Douglass Beach' });
+    await expect(card).toBeVisible();
 
-  const map = await mapOf(page).boundingBox();
-  expect(map).not.toBeNull();
-  const { x, y } = map as NonNullable<typeof map>;
-  await page.mouse.move(x + 40, y + 120);
-  await page.mouse.down();
-  await page.mouse.move(x + 140, y + 220, { steps: 10 });
-  await page.mouse.up();
+    const map = await mapOf(page).boundingBox();
+    expect(map).not.toBeNull();
+    const { x, y } = map as NonNullable<typeof map>;
+    await page.mouse.move(x + 40, y + 120);
+    await page.mouse.down();
+    await page.mouse.move(x + 140, y + 220, { steps: 10 });
+    await page.mouse.up();
 
-  await expect(card).toBeVisible();
-  await expect(pin(page, 'Douglass Beach')).toHaveCSS('color', accent);
-});
+    await expect(card).toBeVisible();
+    await expect(pin(page, 'Douglass Beach')).toHaveCSS('color', accent);
+  },
+);
 
 test('keyboard users open a group, then a place, with Enter', async ({
   page,
@@ -186,31 +186,31 @@ for (const name of [
   'Davignon Park',
   'Douglass Beach',
 ]) {
-  test(`the card never hides the pin of ${name}`, async ({
-    page,
-    isMobile,
-  }) => {
-    // eslint-disable-next-line playwright/no-skipped-test -- one layout's journey
-    test.skip(isMobile, 'On a phone the card covers the page until closed');
-    await openPlace(page, name);
-    const card = page.getByRole('dialog', { name });
-    await expect(card).toBeVisible();
+  // On a phone the card covers the page until closed.
+  test(
+    `the card never hides the pin of ${name}`,
+    { tag: '@desktop-only' },
+    async ({ page }) => {
+      await openPlace(page, name);
+      const card = page.getByRole('dialog', { name });
+      await expect(card).toBeVisible();
 
-    await expect(pin(page, name)).toBeInViewport({ ratio: 1 });
-    await expect
-      .poll(async () => {
-        const [pinBox, cardBox] = await Promise.all([
-          pin(page, name).boundingBox(),
-          card.boundingBox(),
-        ]);
-        if (!pinBox || !cardBox) return 'missing';
-        const apart =
-          pinBox.x + pinBox.width <= cardBox.x ||
-          cardBox.x + cardBox.width <= pinBox.x ||
-          pinBox.y + pinBox.height <= cardBox.y ||
-          cardBox.y + cardBox.height <= pinBox.y;
-        return apart ? 'apart' : 'overlapping';
-      })
-      .toBe('apart');
-  });
+      await expect(pin(page, name)).toBeInViewport({ ratio: 1 });
+      await expect
+        .poll(async () => {
+          const [pinBox, cardBox] = await Promise.all([
+            pin(page, name).boundingBox(),
+            card.boundingBox(),
+          ]);
+          if (!pinBox || !cardBox) return 'missing';
+          const apart =
+            pinBox.x + pinBox.width <= cardBox.x ||
+            cardBox.x + cardBox.width <= pinBox.x ||
+            pinBox.y + pinBox.height <= cardBox.y ||
+            cardBox.y + cardBox.height <= pinBox.y;
+          return apart ? 'apart' : 'overlapping';
+        })
+        .toBe('apart');
+    },
+  );
 }
