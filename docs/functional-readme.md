@@ -199,7 +199,7 @@ The tiniest version that proves the idea: a map of Brome-Missisquoi showing a fe
 - A website that works on phones and computers.
 - A map of Brome-Missisquoi, drawn in the site's colours, with the relief of the hills. It opens on the whole region, with its border drawn and the land around it faded.
 - A handful of places chosen by the project founders, shown as pins.
-- Tapping or clicking a pin shows the place's photo, name, why go, quick facts, description and tips (see "What every place tells"). On a phone the place fills the whole screen, and a close button next to its name brings the map back, with the place's pin in the middle.
+- Tapping or clicking a pin shows the place's photo, name, why go, quick facts, description and tips (see "What every place tells"). On a phone the place fills the whole screen, and a close button next to its name brings the map back, with the place's pin in the middle. On a computer the place opens in a box just above its pin; the close button, the Escape key or a click on the map around it closes it. Dragging the map to look around keeps it open.
 - Places too close together to tap separately show as one group (see "When pins are close together").
 - In French and English.
 - In light or dark colours, following the device, with a button to switch.

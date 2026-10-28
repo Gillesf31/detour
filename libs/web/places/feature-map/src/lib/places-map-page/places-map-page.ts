@@ -1,4 +1,11 @@
-import { Component, computed, inject, resource, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  resource,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { injectActiveLanguage } from '@bm-map/shared/i18n';
 import { Theme } from '@bm-map/shared/theme';
 import { GetPlace, ListPlaces } from '@bm-map/web/places/application';
@@ -35,9 +42,11 @@ import type {
         [cardArea]="card() ? cardArea() : null"
         [colorScheme]="colorScheme()"
         (pinSelected)="selectedId.set($event)"
+        (mapClicked)="placeCard()?.close()"
       >
         @if (card(); as place) {
           <bm-place-card
+            #placeCard
             [place]="place"
             (areaChange)="cardArea.set($event)"
             (closed)="selectedId.set(null)"
@@ -69,6 +78,8 @@ export class PlacesMapPage {
 
   protected readonly selectedId = signal<string | null>(null);
   protected readonly cardArea = signal<ScreenArea | null>(null);
+  /** Shown while a place is picked; eases out like its close button. */
+  protected readonly placeCard = viewChild<PlaceCard>('placeCard');
   private readonly selectedPlace = resource({
     params: () => this.selectedId() ?? undefined,
     loader: ({ params: id }) => this.getPlace.execute(id),

@@ -138,6 +138,19 @@ describe('PlacesMapPage', () => {
     expect(pins(element)[1].classList).not.toContain('text-accent');
   });
 
+  it('closes the card when the map around it is clicked', async () => {
+    const fixture = await render();
+    const element = fixture.nativeElement as HTMLElement;
+    pins(element)[1].click();
+    await fixture.whenStable();
+
+    element.querySelector<HTMLElement>('.leaflet-container')?.click();
+    await fixture.whenStable();
+
+    expect(element.querySelector('[role="dialog"]')).toBeNull();
+    expect(pins(element)[1].classList).not.toContain('text-accent');
+  });
+
   it('shows the pins and the card in French on the French page', async () => {
     const fixture = await render('fr');
     const element = fixture.nativeElement as HTMLElement;

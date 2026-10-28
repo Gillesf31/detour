@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { recordMapTiles } from './support/map-tiles';
-import { groupOf, openPlace, pinOf } from './support/places';
+import { groupOf, mapOf, openPlace, pinOf } from './support/places';
 
 // Design system colours, see docs/design-system.md.
 const primary = 'rgb(31, 77, 54)';
@@ -126,6 +126,45 @@ test('the place card closes with Escape', async ({ page }) => {
 
   await expect(card).toBeHidden();
   await expect(pin(page, 'Douglass Beach')).toHaveCSS('color', primary);
+});
+
+test('on a computer, clicking the map outside the card closes it', async ({
+  page,
+  isMobile,
+}) => {
+  // eslint-disable-next-line playwright/no-skipped-test -- one layout's journey
+  test.skip(isMobile, 'On a phone the card covers the page until closed');
+  await openPlace(page, 'Douglass Beach');
+  const card = page.getByRole('dialog', { name: 'Douglass Beach' });
+  await expect(card).toBeVisible();
+
+  // The land west of the region, clear of the header, pins and card.
+  await mapOf(page).click({ position: { x: 40, y: 120 } });
+
+  await expect(card).toBeHidden();
+  await expect(pin(page, 'Douglass Beach')).toHaveCSS('color', primary);
+});
+
+test('on a computer, dragging the map keeps the card open', async ({
+  page,
+  isMobile,
+}) => {
+  // eslint-disable-next-line playwright/no-skipped-test -- one layout's journey
+  test.skip(isMobile, 'On a phone the card covers the page until closed');
+  await openPlace(page, 'Douglass Beach');
+  const card = page.getByRole('dialog', { name: 'Douglass Beach' });
+  await expect(card).toBeVisible();
+
+  const map = await mapOf(page).boundingBox();
+  expect(map).not.toBeNull();
+  const { x, y } = map as NonNullable<typeof map>;
+  await page.mouse.move(x + 40, y + 120);
+  await page.mouse.down();
+  await page.mouse.move(x + 140, y + 220, { steps: 10 });
+  await page.mouse.up();
+
+  await expect(card).toBeVisible();
+  await expect(pin(page, 'Douglass Beach')).toHaveCSS('color', accent);
 });
 
 test('keyboard users open a group, then a place, with Enter', async ({

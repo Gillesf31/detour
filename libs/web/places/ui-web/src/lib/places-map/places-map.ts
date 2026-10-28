@@ -338,6 +338,8 @@ export class PlacesMap {
   readonly colorScheme = input<ColorScheme>('light');
   /** The id of the pin the user tapped, clicked or pressed Enter on. */
   readonly pinSelected = output<string>();
+  /** A click on the map itself: not a drag, nor a pin or the details. */
+  readonly mapClicked = output<void>();
 
   private readonly container =
     viewChild.required<ElementRef<HTMLElement>>('container');
@@ -512,7 +514,8 @@ export class PlacesMap {
       this.zoom.set(leafletMap.getZoom());
       leafletMap
         .on('zoomend', () => this.zoom.set(leafletMap.getZoom()))
-        .on('zoomstart click', () => this.stack.set(null));
+        .on('zoomstart click', () => this.stack.set(null))
+        .on('click', () => this.mapClicked.emit());
       let removed = false;
       this.pendingTasks.run(async () => {
         const baseMap = await this.baseMap(untracked(this.colorScheme));

@@ -238,7 +238,7 @@ export class PlaceCard {
   }
 
   /** Eases out, then asks to close. */
-  protected close(): void {
+  close(): void {
     if (this.leaving()) return;
     this.leaving.set(true);
     afterNextRender(

@@ -93,6 +93,13 @@ describe('PlacesMap', () => {
     return pin;
   }
 
+  /** The map itself, under its pins. */
+  function mapPane(element: HTMLElement): HTMLElement {
+    const pane = element.querySelector<HTMLElement>('.leaflet-container');
+    if (!pane) throw new Error('No map');
+    return pane;
+  }
+
   function pinNames(element: HTMLElement): string[] {
     return [
       ...element.querySelectorAll('.leaflet-marker-pane [role="button"]'),
@@ -280,6 +287,26 @@ describe('PlacesMap', () => {
         expect(picked).toEqual(['lookout']);
       },
     );
+
+    it('tells when the map around the pins is clicked', async () => {
+      const fixture = await render([lookout, beach]);
+      let clicked = 0;
+      fixture.componentInstance.mapClicked.subscribe(() => clicked++);
+
+      mapPane(fixture.nativeElement).click();
+
+      expect(clicked).toBe(1);
+    });
+
+    it('does not count a click on a pin as a click on the map', async () => {
+      const fixture = await render([lookout, beach]);
+      let clicked = 0;
+      fixture.componentInstance.mapClicked.subscribe(() => clicked++);
+
+      pinNamed(fixture.nativeElement, 'Douglass Beach').click();
+
+      expect(clicked).toBe(0);
+    });
 
     it('ignores other keys on a pin', async () => {
       const fixture = await render([lookout]);
@@ -861,6 +888,24 @@ describe('PlacesMap', () => {
       expect(markerOf(element, '#details').style.transform).toBe(
         pinNamed(element, 'Holder').style.transform,
       );
+    });
+
+    it('does not count a click in them as a click on the map', async () => {
+      onScreensThatAreWide(true);
+      const fixture = await renderWithDetails();
+      fixture.componentInstance.selectedId.set('holder');
+      await fixture.whenStable();
+      const map = fixture.debugElement.query(
+        (node) => node.componentInstance instanceof PlacesMap,
+      ).componentInstance as PlacesMap;
+      let clicked = 0;
+      map.mapClicked.subscribe(() => clicked++);
+
+      (fixture.nativeElement as HTMLElement)
+        .querySelector<HTMLElement>('#details')
+        ?.click();
+
+      expect(clicked).toBe(0);
     });
 
     it('moves them to the next place picked', async () => {
