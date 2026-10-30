@@ -76,7 +76,7 @@ Every pin comes with an area around it that is easy to tap with a finger. When t
 
 Every place shows the same things, in the same order, with the same small icons. After a few places, visitors know where to look and can compare places at a glance, whether it is a trail, a vineyard or a museum.
 
-1. **Its photo and name.**
+1. **Its photos and name.** (see "Photos of a place")
 2. **Why go**: one sentence that says what makes it worth the trip, for example "A real mountain hike to the roof of the Sutton Mountains."
 3. **Four quick facts**, each picked from a short list, so they mean the same thing on every place:
    - **Time to plan**: under 30 minutes, about an hour, half a day or a full day.
@@ -87,6 +87,15 @@ Every place shows the same things, in the same order, with the same small icons.
 5. **Good to know**: up to three short tips, for example where to park or the best time of day.
 
 A fact nobody has checked yet is left out rather than guessed, and so are the tips when there are none. Opening hours, prices and phone numbers are not shown: they go out of date, and the place's own website is the right source for them.
+
+#### Photos of a place
+
+Every place has at least one photo, and can have as many as the content managers want to show.
+
+- **One photo**: it shows at the top of the place, on its own.
+- **Several photos**: they show one at a time, in the order the content managers chose, starting with the first. Visitors swipe the photo sideways on a phone, or use the round arrows on either side of it, to see the next or previous one; after the last photo comes the first again. Small dots under the photos say how many there are and which one is showing.
+- Each photo has a short caption in French and in English, read aloud by screen readers, which also announce "photo 2 of 3".
+- Opening a place always starts on its first photo.
 
 Because the facts come from short lists, they can later sort the map, for example "free places", "under an hour" or "good in winter" (see Step 4), and feed the seasonal selections (see "Later ideas").
 
@@ -100,7 +109,7 @@ Because the facts come from short lists, they can later sort the map, for exampl
 ### Add and edit places
 
 - A small team of content managers, one to three people, adds and edits the places in an online editing tool made for people without technical skills.
-- They write each place's name, why go, description, tips and photo captions in French and in English, pick its quick facts, and upload its photos.
+- They write each place's name, why go, description, tips and photo captions in French and in English, pick its quick facts, and upload its photos: at least one, as many as they like, in the order they choose by dragging them. The first one is the one visitors see first.
 - A place they publish, or a change to a published place, is on the website a few minutes after they save it. A place left as a draft stays off the website.
 - The editing tool is [Directus](https://directus.io), an open-source tool we run on our own server, so the places and photos stay ours and there is no monthly subscription.
 - The founders' first places move into it before the website goes online. Their photos are temporary stand-ins until the content managers upload real ones.
@@ -199,7 +208,7 @@ The tiniest version that proves the idea: a map of Brome-Missisquoi showing a fe
 - A website that works on phones and computers.
 - A map of Brome-Missisquoi, drawn in the site's colours, with the relief of the hills. It opens on the whole region, with its border drawn and the land around it faded.
 - A handful of places chosen by the project founders, shown as pins.
-- Tapping or clicking a pin shows the place's photo, name, why go, quick facts, description and tips (see "What every place tells"). On a phone the place fills the whole screen, and a close button next to its name brings the map back, with the place's pin in the middle. On a computer the place opens in a box just above its pin; the close button, the Escape key or a click on the map around it closes it. Dragging the map to look around keeps it open.
+- Tapping or clicking a pin shows the place's photos, name, why go, quick facts, description and tips (see "What every place tells"). On a phone the place fills the whole screen, and a close button next to its name brings the map back, with the place's pin in the middle. On a computer the place opens in a box just above its pin; the close button, the Escape key or a click on the map around it closes it. Dragging the map to look around keeps it open.
 - Places too close together to tap separately show as one group (see "When pins are close together").
 - In French and English.
 - In light or dark colours, following the device, with a button to switch.

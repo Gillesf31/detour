@@ -8,10 +8,12 @@ export const placeFixtures: readonly Place[] = [
     name: { fr: 'Belvédère test', en: 'Test lookout' },
     highlight: { fr: 'Une vue à tester.', en: 'A view to test.' },
     description: { fr: 'Une vue de test.', en: 'A test view.' },
-    photo: {
-      src: 'places/test-lookout.webp',
-      alt: { fr: 'Vue de test', en: 'Test view' },
-    },
+    photos: [
+      {
+        src: 'places/test-lookout.webp',
+        alt: { fr: 'Vue de test', en: 'Test view' },
+      },
+    ],
   }),
   createPlace({
     id: 'test-beach',
@@ -21,9 +23,11 @@ export const placeFixtures: readonly Place[] = [
     description: { fr: 'Une plage de test.', en: 'A test beach.' },
     facts: { visitLength: 'halfDay', seasons: ['summer'], cost: 'paid' },
     tips: [{ fr: 'Testez tôt.', en: 'Test early.' }],
-    photo: {
-      src: 'places/test-beach.webp',
-      alt: { fr: 'Plage de test', en: 'Test beach' },
-    },
+    photos: [
+      {
+        src: 'places/test-beach.webp',
+        alt: { fr: 'Plage de test', en: 'Test beach' },
+      },
+    ],
   }),
 ];

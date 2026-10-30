@@ -3,7 +3,8 @@
 Content managers add and edit places in [Directus](https://directus.io) 12, self-hosted: one Docker container, its data in a SQLite file (`database/`) and its photos in `uploads/`. The model and how the website reads it are in "Place data" in the [technical README](../docs/technical-readme.md).
 
 - `compose.yaml`: the Directus container, pinned to one version.
-- `schema/schema.json`: the places model (`languages`, `places`, `places_translations`), a Directus schema snapshot.
+- `schema/schema.json`: the places model (`languages`, `places`, `places_translations`, `places_photos`, `places_photos_translations`), a Directus schema snapshot.
+- `move-photos.mjs`: moves an instance made when places had a single photo to the current model (see "Several photos per place").
 - `setup.mjs`: what a snapshot does not hold: the `fr` and `en` languages, the "Content manager" role, the read-only "Website build" user and its token, and the "Rebuild the website" Flow. Safe to run again: it only adds what is missing.
 - `.env.example`: the settings to copy into `.env`. `.env`, `database/` and `uploads/` are never committed.
 
@@ -27,6 +28,16 @@ The "Rebuild the website" Flow runs after a place is added, changed or deleted, 
 In the repository's Settings, Secrets and variables, Actions, add `DIRECTUS_URL` (the public address of Directus) and `DIRECTUS_TOKEN` (the "Website build" token). Restart Directus after changing `.env`: `docker compose up -d`.
 
 To check the Flow without GitHub, point `PUBLISH_WEBHOOK_URL` at a local listener, for example `http://host.docker.internal:9999/dispatches`, and edit a place: the listener gets the request.
+
+## Several photos per place
+
+Places used to have one photo (`places.photo`, its caption in `places_translations.photo_alt`); they now have a list of photos (`places_photos`). To move an instance that holds places from before, back up `database/` and `uploads/`, then from this folder:
+
+1. `node --env-file=.env move-photos.mjs`. It saves each place's photo and caption in `database/photos-before-move.json`, applies `schema/schema.json`, then makes that photo the place's first one. If it stops halfway, run it again: it picks up from the saved file.
+2. `node --env-file=.env setup.mjs`, so the "Content manager" and "Website build" roles can use the new collections.
+3. Open a place in Directus and check its "Photos" list, then delete `database/photos-before-move.json`.
+
+A new instance needs none of this: step 3 of "Start a new instance" applies the current model.
 
 ## Change the model
 

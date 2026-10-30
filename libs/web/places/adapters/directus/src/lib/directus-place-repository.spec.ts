@@ -1,6 +1,7 @@
 import { placeRepositoryContract } from '@detour/web/places/application/testing';
 import {
   DirectusPlaceRepository,
+  type DirectusPhoto,
   type DirectusPlace,
 } from './directus-place-repository';
 
@@ -25,13 +26,23 @@ describe('DirectusPlaceRepository', () => {
         seasons: ['fall', 'spring'],
         cost: 'free',
         effort: 'moderate',
-        photo: 'f1a2b3c4',
+        photos: [
+          directusPhoto('e5f6a7b8', {
+            sort: 2,
+            fr: 'Le village en bas',
+            en: 'The village below',
+          }),
+          directusPhoto('f1a2b3c4', {
+            sort: 1,
+            fr: "La montagne à l'automne",
+            en: 'The mountain in fall',
+          }),
+        ],
         translations: [
           translation('en', {
             name: 'View of Mont Pinacle',
             highlight: 'The best view.',
             description: 'A short climb.',
-            photo_alt: 'The mountain in fall',
             tip_1: 'Wear boots.',
             tip_2: 'Go early.',
           }),
@@ -39,7 +50,6 @@ describe('DirectusPlaceRepository', () => {
             name: 'Vue sur le mont Pinacle',
             highlight: 'La plus belle vue.',
             description: 'Une courte montée.',
-            photo_alt: "La montagne à l'automne",
             tip_1: 'Mettez des bottes.',
             tip_2: 'Partez tôt.',
           }),
@@ -63,10 +73,17 @@ describe('DirectusPlaceRepository', () => {
         { fr: 'Mettez des bottes.', en: 'Wear boots.' },
         { fr: 'Partez tôt.', en: 'Go early.' },
       ],
-      photo: {
-        src: `${URL}/assets/f1a2b3c4?width=1200&format=webp`,
-        alt: { fr: "La montagne à l'automne", en: 'The mountain in fall' },
-      },
+      // In the order editors put them.
+      photos: [
+        {
+          src: `${URL}/assets/f1a2b3c4?width=1200&format=webp`,
+          alt: { fr: "La montagne à l'automne", en: 'The mountain in fall' },
+        },
+        {
+          src: `${URL}/assets/e5f6a7b8?width=1200&format=webp`,
+          alt: { fr: 'Le village en bas', en: 'The village below' },
+        },
+      ],
     });
   });
 
@@ -109,7 +126,7 @@ describe('DirectusPlaceRepository', () => {
 
     const [place] = await repository.findAll();
 
-    expect(place.photo.src).toMatch(new RegExp(`^${URL}/assets/`));
+    expect(place.photos[0].src).toMatch(new RegExp(`^${URL}/assets/`));
   });
 
   it('says so when Directus refuses to answer', async () => {
@@ -153,13 +170,49 @@ describe('DirectusPlaceRepository', () => {
     );
   });
 
+  it('names the place without a photo', async () => {
+    const repository = repositoryOf([
+      directusPlace({ id: 'missisquoi-museum', photos: [] }),
+    ]);
+
+    await expect(repository.findAll()).rejects.toThrow(
+      'Place missisquoi-museum: A place needs at least one photo',
+    );
+  });
+
+  it('names the place whose photo has no file', async () => {
+    const repository = repositoryOf([
+      directusPlace({
+        id: 'freeport-covered-bridge',
+        photos: [directusPhoto(null)],
+      }),
+    ]);
+
+    await expect(repository.findAll()).rejects.toThrow(
+      'Place freeport-covered-bridge: A photo needs a file',
+    );
+  });
+
+  it('names the place whose photo caption is in one language only', async () => {
+    const repository = repositoryOf([
+      directusPlace({
+        id: 'lac-bromont-beach',
+        photos: [directusPhoto('a1b2c3d4', { fr: 'La plage', en: null })],
+      }),
+    ]);
+
+    await expect(repository.findAll()).rejects.toThrow(
+      'Place lac-bromont-beach: Localized text needs both French and English',
+    );
+  });
+
   it("reads a place's photo", async () => {
     const repository = repositoryOf([
-      directusPlace({ id: 'round-top', photo: 'f1a2b3c4' }),
+      directusPlace({ id: 'round-top', photos: [directusPhoto('f1a2b3c4')] }),
     ]);
     const [place] = await repository.findAll();
 
-    const photo = await repository.readPhoto(place.photo.src);
+    const photo = await repository.readPhoto(place.photos[0].src);
 
     expect(new TextDecoder().decode(photo)).toBe('photo f1a2b3c4');
   });
@@ -191,9 +244,27 @@ function directusPlace(place: Partial<DirectusPlace>): DirectusPlace {
     seasons: null,
     cost: null,
     effort: null,
-    photo: 'photo-file-id',
+    photos: [directusPhoto('photo-file-id')],
     translations: [translation('fr', {}), translation('en', {})],
     ...place,
+  };
+}
+
+function directusPhoto(
+  file: string | null,
+  {
+    sort = null,
+    fr = 'Photo fr',
+    en = 'Photo en',
+  }: { sort?: number | null; fr?: string | null; en?: string | null } = {},
+): DirectusPhoto {
+  return {
+    file,
+    sort,
+    translations: [
+      { languages_code: 'fr', alt: fr },
+      { languages_code: 'en', alt: en },
+    ],
   };
 }
 
@@ -206,7 +277,6 @@ function translation(
     name: `Nom ${languages_code}`,
     highlight: `Pourquoi ${languages_code}`,
     description: `Description ${languages_code}`,
-    photo_alt: `Photo ${languages_code}`,
     tip_1: null,
     tip_2: null,
     tip_3: null,
@@ -233,11 +303,11 @@ function fakeDirectus(places: DirectusPlace[]): typeof fetch {
         { status: 403 },
       );
     }
-    const photo = places.find((place) =>
-      url.href.startsWith(`${URL}/assets/${place.photo}?`),
-    )?.photo;
+    const photo = places
+      .flatMap(({ photos }) => photos)
+      .find(({ file }) => url.href.startsWith(`${URL}/assets/${file}?`));
     if (photo) {
-      return new Response(`photo ${photo}`);
+      return new Response(`photo ${photo.file}`);
     }
     if (`${url.origin}${url.pathname}` !== `${URL}/items/places`) {
       return Response.json({ errors: [] }, { status: 404 });

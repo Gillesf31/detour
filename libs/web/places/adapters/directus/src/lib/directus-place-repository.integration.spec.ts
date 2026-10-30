@@ -12,14 +12,16 @@ describe.skipIf(!url || !token)('DirectusPlaceRepository on Directus', () => {
 
   placeRepositoryContract(repository);
 
-  it('gives each place a photo Directus serves as WebP', async () => {
-    for (const { photo } of await repository().findAll()) {
-      const response = await fetch(photo.src, {
-        headers: { authorization: `Bearer ${token}` },
-      });
+  it('gives each place photos Directus serves as WebP', async () => {
+    for (const { photos } of await repository().findAll()) {
+      for (const { src } of photos) {
+        const response = await fetch(src, {
+          headers: { authorization: `Bearer ${token}` },
+        });
 
-      expect(response.status).toBe(200);
-      expect(response.headers.get('content-type')).toBe('image/webp');
+        expect(response.status).toBe(200);
+        expect(response.headers.get('content-type')).toBe('image/webp');
+      }
     }
   });
 });

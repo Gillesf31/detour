@@ -16,11 +16,14 @@ const lookout: PlaceData = {
     effort: 'hard',
   },
   tips: [{ fr: 'Stationnez au bord du chemin.', en: 'Park by the road.' }],
-  photo: {
-    src: 'places/mont-pinacle-lookout.webp',
-    alt: { fr: 'Le sommet', en: 'The summit' },
-  },
+  photos: [
+    {
+      src: 'places/mont-pinacle-lookout.webp',
+      alt: { fr: 'Le sommet', en: 'The summit' },
+    },
+  ],
 };
+const [summit] = lookout.photos;
 
 describe('createPlace', () => {
   it('builds a place from its data', () => {
@@ -54,19 +57,38 @@ describe('createPlace', () => {
     ).toThrow('Localized text needs both French and English');
   });
 
-  it('rejects a photo without a file', () => {
-    expect(() =>
-      createPlace({ ...lookout, photo: { ...lookout.photo, src: '' } }),
-    ).toThrow('A photo needs a file');
-  });
+  describe('photos', () => {
+    const valley = {
+      src: 'places/mont-pinacle-lookout-2.webp',
+      alt: { fr: 'La vallée', en: 'The valley' },
+    };
 
-  it('rejects a photo without alternative text in both languages', () => {
-    expect(() =>
-      createPlace({
-        ...lookout,
-        photo: { ...lookout.photo, alt: { fr: 'Le sommet', en: '' } },
-      }),
-    ).toThrow('Localized text needs both French and English');
+    it('keeps several photos, in order', () => {
+      expect(
+        createPlace({ ...lookout, photos: [valley, summit] }).photos,
+      ).toEqual([valley, summit]);
+    });
+
+    it('rejects a place without a photo', () => {
+      expect(() => createPlace({ ...lookout, photos: [] })).toThrow(
+        'A place needs at least one photo',
+      );
+    });
+
+    it('rejects a photo without a file', () => {
+      expect(() =>
+        createPlace({ ...lookout, photos: [summit, { ...valley, src: ' ' }] }),
+      ).toThrow('A photo needs a file');
+    });
+
+    it('rejects a photo without alternative text in both languages', () => {
+      expect(() =>
+        createPlace({
+          ...lookout,
+          photos: [{ ...summit, alt: { fr: 'Le sommet', en: '' } }],
+        }),
+      ).toThrow('Localized text needs both French and English');
+    });
   });
 
   it('rejects a place without a highlight in both languages', () => {

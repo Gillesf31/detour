@@ -107,10 +107,10 @@ export class PlacesMapPage {
         description: inLocale(place.description, this.language()),
         facts: place.facts,
         tips: place.tips.map((tip) => inLocale(tip, this.language())),
-        photo: {
-          src: place.photo.src,
-          alt: inLocale(place.photo.alt, this.language()),
-        },
+        photos: place.photos.map(({ src, alt }) => ({
+          src,
+          alt: inLocale(alt, this.language()),
+        })),
       }
     );
   });

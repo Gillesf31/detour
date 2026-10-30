@@ -1,6 +1,6 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { recordMapTiles } from './support/map-tiles';
-import { groupOf, mapOf, openPlace, pinOf } from './support/places';
+import { groupOf, mapOf, mapSettled, openPlace, pinOf } from './support/places';
 
 // Design system colours, see docs/design-system.md.
 const primary = 'rgb(31, 77, 54)';
@@ -35,6 +35,97 @@ test('tapping a pin shows the place name, description and photo', async ({
     .poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
 });
+
+test('a place with one photo shows it without a carousel', async ({ page }) => {
+  await openPlace(page, 'View of Mont Pinacle');
+  const card = page.getByRole('dialog', { name: 'View of Mont Pinacle' });
+  await expect(card.getByRole('img')).toBeVisible();
+
+  await expect(card.getByRole('region', { name: 'Photos' })).toHaveCount(0);
+  await expect(card.getByRole('button', { name: 'Next photo' })).toHaveCount(0);
+});
+
+test.describe('a place with several photos', () => {
+  const first = 'The forested Round Top seen between the firs';
+  const second = 'Round Top under snow above the fields, from Route 139';
+  const third = 'Round Top seen across Brome Lake';
+
+  test('shows them one at a time, with buttons to the others', async ({
+    page,
+  }) => {
+    await openPlace(page, 'Round Top');
+    const photos = page
+      .getByRole('dialog', { name: 'Round Top' })
+      .getByRole('region', { name: 'Photos' });
+
+    await expect(photos.getByRole('img', { name: first })).toBeInViewport();
+    await expect(photos.getByRole('group', { name: '1 of 3' })).toBeVisible();
+    await expect(photos.getByRole('img', { name: second })).toHaveCount(0);
+
+    await photos.getByRole('button', { name: 'Next photo' }).click();
+    await expect(photos.getByRole('img', { name: second })).toBeInViewport();
+    await expect(photos.getByRole('img', { name: first })).toHaveCount(0);
+
+    await photos.getByRole('button', { name: 'Next photo' }).click();
+    await expect(photos.getByRole('img', { name: third })).toBeInViewport();
+
+    // From the last photo, the next one is the first again.
+    await photos.getByRole('button', { name: 'Next photo' }).click();
+    await expect(photos.getByRole('img', { name: first })).toBeInViewport();
+
+    await photos.getByRole('button', { name: 'Previous photo' }).click();
+    await expect(photos.getByRole('img', { name: third })).toBeInViewport();
+  });
+
+  test('swiping the photo shows the next one, and back', async ({ page }) => {
+    await openPlace(page, 'Round Top');
+    const photos = page
+      .getByRole('dialog', { name: 'Round Top' })
+      .getByRole('region', { name: 'Photos' });
+    await expect(photos.getByRole('img', { name: first })).toBeInViewport();
+    await mapSettled(page);
+    const before = await pin(page, 'Round Top').boundingBox();
+
+    await swipe(page, photos, 'left');
+    await expect(photos.getByRole('img', { name: second })).toBeInViewport();
+
+    await swipe(page, photos, 'right');
+    await expect(photos.getByRole('img', { name: first })).toBeInViewport();
+    // The map under the card stays put.
+    expect(await pin(page, 'Round Top').boundingBox()).toEqual(before);
+  });
+
+  test('a new place starts on its first photo', async ({ page }) => {
+    await openPlace(page, 'Round Top');
+    const card = page.getByRole('dialog', { name: 'Round Top' });
+    await card.getByRole('button', { name: 'Next photo' }).click();
+    await card.getByRole('button', { name: 'Close' }).click();
+    await expect(card).toBeHidden();
+
+    await openPlace(page, 'Round Top');
+
+    await expect(card.getByRole('img', { name: first })).toBeInViewport();
+  });
+});
+
+/** Drags a finger, or the mouse, across most of `area`. */
+async function swipe(
+  page: Page,
+  area: Locator,
+  direction: 'left' | 'right',
+): Promise<void> {
+  const box = await area.boundingBox();
+  if (!box) throw new Error('Nothing to swipe');
+  const y = box.y + box.height / 2;
+  const [from, to] =
+    direction === 'left'
+      ? [box.x + box.width * 0.8, box.x + box.width * 0.2]
+      : [box.x + box.width * 0.2, box.x + box.width * 0.8];
+  await page.mouse.move(from, y);
+  await page.mouse.down();
+  await page.mouse.move(to, y, { steps: 10 });
+  await page.mouse.up();
+}
 
 test('the card says why to go, the quick facts and tips', async ({ page }) => {
   await openPlace(page, 'Round Top');

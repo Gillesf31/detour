@@ -15,6 +15,10 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { SEASONS, type PlaceFacts } from '@detour/web/places/domain';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import {
+  PhotoCarousel,
+  type PhotoView,
+} from '../photo-carousel/photo-carousel';
 import type { ScreenArea } from '../screen-area';
 
 /**
@@ -27,7 +31,8 @@ export interface PlaceCardView {
   description: string;
   facts: PlaceFacts;
   tips: string[];
-  photo: { src: string; alt: string };
+  /** At least one; several show in a carousel. */
+  photos: PhotoView[];
 }
 
 let nextId = 0;
@@ -41,7 +46,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'dt-place-card',
-  imports: [TranslocoPipe],
+  imports: [PhotoCarousel, TranslocoPipe],
   host: { '(document:keydown.escape)': 'close()' },
   template: `<div
     #dialog
@@ -54,11 +59,18 @@ let nextId = 0;
     <!-- On computers the card stays short enough to sit above its pin, and
       a long place scrolls inside it. -->
     <div class="md:max-h-120 md:overflow-y-auto md:rounded-md">
-      <img
-        [src]="place().photo.src"
-        [alt]="place().photo.alt"
-        class="aspect-video w-full! bg-primary-soft object-cover md:rounded-t-md"
-      />
+      @if (place().photos.length > 1) {
+        <dt-photo-carousel
+          [photos]="place().photos"
+          class="block md:overflow-hidden md:rounded-t-md"
+        />
+      } @else {
+        <img
+          [src]="place().photos[0].src"
+          [alt]="place().photos[0].alt"
+          class="aspect-video w-full! bg-primary-soft object-cover md:rounded-t-md"
+        />
+      }
       <!-- Stays at the top while a long place scrolls, so the close button
       is always in reach. -->
       <div

@@ -49,6 +49,12 @@
         "hard": "Exigeant"
       }
     },
-    "tips": "Bon à savoir"
+    "tips": "Bon à savoir",
+    "photos": {
+      "label": "Photos",
+      "previous": "Photo précédente",
+      "next": "Photo suivante",
+      "slide": "{{number}} sur {{count}}"
+    }
   }
 }

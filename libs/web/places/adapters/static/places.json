@@ -33,13 +33,15 @@
         "en": "Don't park on chemin du Pinacle: you will get a ticket."
       }
     ],
-    "photo": {
-      "src": "places/mont-pinacle-lookout.webp",
-      "alt": {
-        "fr": "Le mont Pinacle vu des champs, depuis le chemin d'Abbott's Corner",
-        "en": "Mont Pinacle seen across the fields from Abbott's Corner Road"
+    "photos": [
+      {
+        "src": "places/mont-pinacle-lookout.webp",
+        "alt": {
+          "fr": "Le mont Pinacle vu des champs, depuis le chemin d'Abbott's Corner",
+          "en": "Mont Pinacle seen across the fields from Abbott's Corner Road"
+        }
       }
-    }
+    ]
   },
   {
     "id": "orpailleur-vineyard",
@@ -75,13 +77,15 @@
         "en": "The restaurant is open from June to October."
       }
     ],
-    "photo": {
-      "src": "places/orpailleur-vineyard.webp",
-      "alt": {
-        "fr": "Rangs de vigne au-dessus d'une vallée boisée",
-        "en": "Rows of vines above a wooded valley"
+    "photos": [
+      {
+        "src": "places/orpailleur-vineyard.webp",
+        "alt": {
+          "fr": "Rangs de vigne au-dessus d'une vallée boisée",
+          "en": "Rows of vines above a wooded valley"
+        }
       }
-    }
+    ]
   },
   {
     "id": "davignon-park",
@@ -117,13 +121,15 @@
         "en": "Playground, picnic tables and toilets."
       }
     ],
-    "photo": {
-      "src": "places/davignon-park.webp",
-      "alt": {
-        "fr": "Quai et pédalos sur le lac Davignon",
-        "en": "Dock and pedal boats on Lac Davignon"
+    "photos": [
+      {
+        "src": "places/davignon-park.webp",
+        "alt": {
+          "fr": "Quai et pédalos sur le lac Davignon",
+          "en": "Dock and pedal boats on Lac Davignon"
+        }
       }
-    }
+    ]
   },
   {
     "id": "douglass-beach",
@@ -163,13 +169,15 @@
         "en": "Check the town's website before swimming: water quality varies."
       }
     ],
-    "photo": {
-      "src": "places/douglass-beach.webp",
-      "alt": {
-        "fr": "Coucher de soleil sur le lac Brome, entre les pins",
-        "en": "Sunset over Brome Lake through the pines"
+    "photos": [
+      {
+        "src": "places/douglass-beach.webp",
+        "alt": {
+          "fr": "Coucher de soleil sur le lac Brome, entre les pins",
+          "en": "Sunset over Brome Lake through the pines"
+        }
       }
-    }
+    ]
   },
   {
     "id": "missisquoi-museum",
@@ -209,13 +217,15 @@
         "en": "Free parking."
       }
     ],
-    "photo": {
-      "src": "places/missisquoi-museum.webp",
-      "alt": {
-        "fr": "Le moulin Cornell en brique rouge et sa roue, à côté d'une petite chute sur la rivière",
-        "en": "The red-brick Cornell mill and its wheel, beside a small weir on the river"
+    "photos": [
+      {
+        "src": "places/missisquoi-museum.webp",
+        "alt": {
+          "fr": "Le moulin Cornell en brique rouge et sa roue, à côté d'une petite chute sur la rivière",
+          "en": "The red-brick Cornell mill and its wheel, beside a small weir on the river"
+        }
       }
-    }
+    ]
   },
   {
     "id": "freligh-mill",
@@ -251,13 +261,15 @@
         "en": "The inside opens only on rare guided-tour days."
       }
     ],
-    "photo": {
-      "src": "places/freligh-mill.webp",
-      "alt": {
-        "fr": "Le moulin Freligh en pierre et en bois, au-dessus des rapides",
-        "en": "The stone-and-timber Freligh Mill above the rapids"
+    "photos": [
+      {
+        "src": "places/freligh-mill.webp",
+        "alt": {
+          "fr": "Le moulin Freligh en pierre et en bois, au-dessus des rapides",
+          "en": "The stone-and-timber Freligh Mill above the rapids"
+        }
       }
-    }
+    ]
   },
   {
     "id": "freeport-covered-bridge",
@@ -293,13 +305,15 @@
         "en": "Cars still use it, one lane at a time: watch for traffic."
       }
     ],
-    "photo": {
-      "src": "places/freeport-covered-bridge.webp",
-      "alt": {
-        "fr": "L'entrée du pont couvert rouge, entre les arbres",
-        "en": "The entrance of the red covered bridge, among the trees"
+    "photos": [
+      {
+        "src": "places/freeport-covered-bridge.webp",
+        "alt": {
+          "fr": "L'entrée du pont couvert rouge, entre les arbres",
+          "en": "The entrance of the red covered bridge, among the trees"
+        }
       }
-    }
+    ]
   },
   {
     "id": "balthazar-covered-bridge",
@@ -330,13 +344,15 @@
         "en": "Cars still use it: watch for traffic."
       }
     ],
-    "photo": {
-      "src": "places/balthazar-covered-bridge.webp",
-      "alt": {
-        "fr": "Le pont couvert rouge au-dessus de la rivière et de ses rochers, en automne",
-        "en": "The red covered bridge above the river and its rocks, in autumn"
+    "photos": [
+      {
+        "src": "places/balthazar-covered-bridge.webp",
+        "alt": {
+          "fr": "Le pont couvert rouge au-dessus de la rivière et de ses rochers, en automne",
+          "en": "The red covered bridge above the river and its rocks, in autumn"
+        }
       }
-    }
+    ]
   },
   {
     "id": "round-top",
@@ -376,13 +392,29 @@
         "en": "Closed for snowmelt from mid-April to mid-May; busy on fall weekends."
       }
     ],
-    "photo": {
-      "src": "places/round-top.webp",
-      "alt": {
-        "fr": "Le Sommet Rond couvert de forêt, vu entre les sapins",
-        "en": "The forested Round Top seen between the firs"
+    "photos": [
+      {
+        "src": "places/round-top.webp",
+        "alt": {
+          "fr": "Le Sommet Rond couvert de forêt, vu entre les sapins",
+          "en": "The forested Round Top seen between the firs"
+        }
+      },
+      {
+        "src": "places/round-top-2.webp",
+        "alt": {
+          "fr": "Le Sommet Rond enneigé au-dessus des champs, depuis la route 139",
+          "en": "Round Top under snow above the fields, from Route 139"
+        }
+      },
+      {
+        "src": "places/round-top-3.webp",
+        "alt": {
+          "fr": "Le Sommet Rond vu de l'autre rive du lac Brome",
+          "en": "Round Top seen across Brome Lake"
+        }
       }
-    }
+    ]
   },
   {
     "id": "brome-county-museum",
@@ -418,13 +450,15 @@
         "en": "Free parking on chemin Lakeside."
       }
     ],
-    "photo": {
-      "src": "places/brome-county-museum.webp",
-      "alt": {
-        "fr": "Un biplan Fokker de la Première Guerre mondiale exposé au musée",
-        "en": "A First World War Fokker biplane on display in the museum"
+    "photos": [
+      {
+        "src": "places/brome-county-museum.webp",
+        "alt": {
+          "fr": "Un biplan Fokker de la Première Guerre mondiale exposé au musée",
+          "en": "A First World War Fokker biplane on display in the museum"
+        }
       }
-    }
+    ]
   },
   {
     "id": "lac-bromont-beach",
@@ -460,13 +494,15 @@
         "en": "Free parking, closed to cars from 9 pm to 6 am."
       }
     ],
-    "photo": {
-      "src": "places/lac-bromont-beach.webp",
-      "alt": {
-        "fr": "Le lac Bromont vu du ciel, entouré de collines aux couleurs de l'automne",
-        "en": "Lac Bromont from above, ringed by hills in autumn colours"
+    "photos": [
+      {
+        "src": "places/lac-bromont-beach.webp",
+        "alt": {
+          "fr": "Le lac Bromont vu du ciel, entouré de collines aux couleurs de l'automne",
+          "en": "Lac Bromont from above, ringed by hills in autumn colours"
+        }
       }
-    }
+    ]
   },
   {
     "id": "missisquoi-valley",
@@ -502,12 +538,14 @@
         "en": "Loops that cross into Vermont need a passport."
       }
     ],
-    "photo": {
-      "src": "places/missisquoi-valley.webp",
-      "alt": {
-        "fr": "Champs et forêts au pied du mont Burnt, vus depuis la route",
-        "en": "Fields and woods below Mont Burnt, seen from the road"
+    "photos": [
+      {
+        "src": "places/missisquoi-valley.webp",
+        "alt": {
+          "fr": "Champs et forêts au pied du mont Burnt, vus depuis la route",
+          "en": "Fields and woods below Mont Burnt, seen from the road"
+        }
       }
-    }
+    ]
   }
 ]

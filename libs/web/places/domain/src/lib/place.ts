@@ -47,7 +47,8 @@ export interface Place {
   readonly facts: PlaceFacts;
   /** Short practical tips, at most `MAX_TIPS`. */
   readonly tips: readonly LocalizedText[];
-  readonly photo: Photo;
+  /** At least one; the first one opens the place. */
+  readonly photos: readonly Photo[];
 }
 
 /** A place as it is stored, before its rules are checked. */
@@ -65,8 +66,8 @@ export function createPlace(data: PlaceData): Place {
   if (!data.id?.trim()) {
     throw new Error('A place needs an id');
   }
-  if (!data.photo?.src?.trim()) {
-    throw new Error('A photo needs a file');
+  if (!data.photos?.length) {
+    throw new Error('A place needs at least one photo');
   }
   const tips = data.tips ?? [];
   if (tips.length > MAX_TIPS) {
@@ -80,8 +81,15 @@ export function createPlace(data: PlaceData): Place {
     description: createLocalizedText(data.description),
     facts: createFacts(data.facts ?? {}),
     tips: tips.map(createLocalizedText),
-    photo: { src: data.photo.src, alt: createLocalizedText(data.photo.alt) },
+    photos: data.photos.map(createPhoto),
   };
+}
+
+function createPhoto({ src, alt }: Photo): Photo {
+  if (!src?.trim()) {
+    throw new Error('A photo needs a file');
+  }
+  return { src, alt: createLocalizedText(alt) };
 }
 
 function createFacts({

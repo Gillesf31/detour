@@ -15,9 +15,20 @@ export interface DirectusPlace {
   readonly seasons: readonly string[] | null;
   readonly cost: string | null;
   readonly effort: string | null;
-  /** Id of the photo's Directus file. */
-  readonly photo: string | null;
+  readonly photos: readonly DirectusPhoto[];
   readonly translations: readonly DirectusPlaceTranslation[];
+}
+
+/** One photo of a place, from `places_photos`. */
+export interface DirectusPhoto {
+  /** Id of the photo's Directus file. */
+  readonly file: string | null;
+  /** Where editors dragged it in the place's list of photos. */
+  readonly sort: number | null;
+  readonly translations: readonly {
+    readonly languages_code: string;
+    readonly alt: string | null;
+  }[];
 }
 
 /** A place's text in one language. */
@@ -26,7 +37,6 @@ export interface DirectusPlaceTranslation {
   readonly name: string | null;
   readonly highlight: string | null;
   readonly description: string | null;
-  readonly photo_alt: string | null;
   readonly tip_1: string | null;
   readonly tip_2: string | null;
   readonly tip_3: string | null;
@@ -52,12 +62,14 @@ const FIELDS = [
   'seasons',
   'cost',
   'effort',
-  'photo',
+  'photos.file',
+  'photos.sort',
+  'photos.translations.languages_code',
+  'photos.translations.alt',
   'translations.languages_code',
   'translations.name',
   'translations.highlight',
   'translations.description',
-  'translations.photo_alt',
   'translations.tip_1',
   'translations.tip_2',
   'translations.tip_3',
@@ -125,12 +137,8 @@ export class DirectusPlaceRepository implements PlaceRepository {
   }
 
   private toPlace(place: DirectusPlace): Place {
-    const fr = place.translations.find((t) => t.languages_code === 'fr');
-    const en = place.translations.find((t) => t.languages_code === 'en');
-    const text = (field: keyof DirectusPlaceTranslation): LocalizedText => ({
-      fr: fr?.[field] ?? '',
-      en: en?.[field] ?? '',
-    });
+    const text = (field: keyof DirectusPlaceTranslation): LocalizedText =>
+      inBothLanguages(place.translations, field);
     try {
       return createPlace({
         id: place.id,
@@ -145,15 +153,32 @@ export class DirectusPlaceRepository implements PlaceRepository {
           ...(place.effort && { effort: place.effort }),
         },
         tips: TIPS.map(text).filter(({ fr, en }) => fr || en),
-        photo: {
-          src: place.photo
-            ? `${this.url}/assets/${place.photo}?width=1200&format=webp`
+        photos: [...place.photos].sort(bySort).map((photo) => ({
+          src: photo.file
+            ? `${this.url}/assets/${photo.file}?width=1200&format=webp`
             : '',
-          alt: text('photo_alt'),
-        },
+          alt: inBothLanguages(photo.translations, 'alt'),
+        })),
       });
     } catch (error) {
       throw new Error(`Place ${place.id}: ${(error as Error).message}`);
     }
   }
+}
+
+function inBothLanguages<T extends { readonly languages_code: string }>(
+  translations: readonly T[],
+  field: keyof T,
+): LocalizedText {
+  const fr = translations.find((t) => t.languages_code === 'fr');
+  const en = translations.find((t) => t.languages_code === 'en');
+  return {
+    fr: (fr?.[field] as string | null | undefined) ?? '',
+    en: (en?.[field] as string | null | undefined) ?? '',
+  };
+}
+
+/** Photos without a place in the list go last, as Directus shows them. */
+function bySort(a: DirectusPhoto, b: DirectusPhoto): number {
+  return (a.sort ?? Infinity) - (b.sort ?? Infinity);
 }

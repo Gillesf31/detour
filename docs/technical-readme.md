@@ -245,12 +245,13 @@ A new business area (for example `suggestions` in step 3) gets its own `scope:*`
 The places live in [Directus](https://directus.io) 12, self-hosted: one Docker container, with its data in a SQLite file and its photos in a folder next to it ([cms/](../cms/README.md)). One to three content managers, not developers, add and edit places in its web app.
 
 - **Schema**: `cms/schema/schema.json`, a Directus schema snapshot, applied to a new instance with `directus schema apply`; `cms/setup.mjs` then adds what a snapshot does not hold (languages, roles, the build user, the rebuild Flow). Change the model in Directus, then export a new snapshot and commit it (see `cms/README.md`).
-- **`places`**: `id` is the place's slug (`mont-pinacle-lookout`), typed by the editor. `status` is `draft`, `published` or `archived`; only `published` places reach the website. `latitude` and `longitude` are numbers. `visit_length`, `cost` and `effort` are drop-downs and `seasons` checkboxes, with the same values as `PlaceFacts` (see below); empty means "not checked yet". `photo` is a Directus file.
-- **`places_translations`**: one row per place and language (`fr`, `en`, from the `languages` collection), shown side by side in Directus's translations field: `name`, `highlight`, `description`, `photo_alt`, and `tip_1` to `tip_3` (as many tips as are filled in, in order, in both languages).
-- **Access**: content managers get the "Content manager" role, which edits places and uploads files. The build reads with the static token of the "Website build" user, which can read places and files and change nothing; it has no app access. Nothing is public.
+- **`places`**: `id` is the place's slug (`mont-pinacle-lookout`), typed by the editor. `status` is `draft`, `published` or `archived`; only `published` places reach the website. `latitude` and `longitude` are numbers. `visit_length`, `cost` and `effort` are drop-downs and `seasons` checkboxes, with the same values as `PlaceFacts` (see below); empty means "not checked yet". `photos` lists the place's photos (see `places_photos`).
+- **`places_translations`**: one row per place and language (`fr`, `en`, from the `languages` collection), shown side by side in Directus's translations field: `name`, `highlight`, `description`, and `tip_1` to `tip_3` (as many tips as are filled in, in order, in both languages).
+- **`places_photos`**: one row per photo of a place: `place`, `file` (a Directus file) and `sort`, the order editors drag them into in the place's "Photos" list. Its own translations, `places_photos_translations`, hold `alt` in `fr` and `en`. A place needs at least one photo; deleting a place deletes its photo rows, not the files.
+- **Access**: content managers get the "Content manager" role, which edits places and their photos and uploads files. The build reads with the static token of the "Website build" user, which can read places and files and change nothing; it has no app access. Nothing is public.
 - **Licence**: Directus 12's free Core tier allows 3 seats (people who can open the Directus app, the admin included), 25 collections and 5 Flows, and no custom permission rules: the build user can read drafts too, and the adapter keeps only published places. More than two content managers besides the admin needs the free Open Innovation Grant key (see `cms/README.md`).
 
-`DirectusPlaceRepository` (`places/adapters/directus`) reads published places through Directus's REST API (`/items/places`, with their translations) and turns them into `Place`s with `createPlace`, so Directus data follows the same domain rules as the JSON. It is plain TypeScript with an injected `fetch`, so it runs in Node at build time. A photo's `src` is its Directus address, resized to 1200 px wide WebP. It passes the shared contract suite against a fake Directus; `directus-place-repository.integration.spec.ts` runs the same suite against a real instance when `DIRECTUS_URL` and `DIRECTUS_TOKEN` are set.
+`DirectusPlaceRepository` (`places/adapters/directus`) reads published places through Directus's REST API (`/items/places`, with their translations and photos) and turns them into `Place`s with `createPlace`, so Directus data follows the same domain rules as the JSON. It is plain TypeScript with an injected `fetch`, so it runs in Node at build time. It puts the photos in their `sort` order; a photo's `src` is its Directus address, resized to 1200 px wide WebP. It passes the shared contract suite against a fake Directus; `directus-place-repository.integration.spec.ts` runs the same suite against a real instance when `DIRECTUS_URL` and `DIRECTUS_TOKEN` are set.
 
 **The published website** is built from a copy of Directus, so visitors never call it and pages stay prerendered:
 
@@ -258,7 +259,7 @@ The places live in [Directus](https://directus.io) 12, self-hosted: one Docker c
 DIRECTUS_URL=https://cms.example.com DIRECTUS_TOKEN=<website build token> pnpm nx run web:build-published
 ```
 
-1. `web:pull-places` runs `libs/web/places/adapters/directus/scripts/pull-places.ts` with [tsx](https://tsx.is) (TypeScript in Node, with the workspace's import paths). `takePlaceSnapshot` reads every place through `DirectusPlaceRepository`, downloads each photo with `readPhoto`, and points the place at its copy, `places/<id>.webp`. It writes `dist/places/places.json`, in the shape of `places.json`, and the photos under `dist/places/photos/`. Any error (Directus down, a place breaking a rule, a missing photo) stops the build and names the place.
+1. `web:pull-places` runs `libs/web/places/adapters/directus/scripts/pull-places.ts` with [tsx](https://tsx.is) (TypeScript in Node, with the workspace's import paths). `takePlaceSnapshot` reads every place through `DirectusPlaceRepository`, downloads each photo with `readPhoto`, and points the place at its copies: `places/<id>.webp` for the first photo, then `places/<id>-2.webp`, `places/<id>-3.webp` and so on. It writes `dist/places/places.json`, in the shape of `places.json`, and the photos under `dist/places/photos/`. Any error (Directus down, a place breaking a rule, a missing photo) stops the build and names the place.
 2. `web:build:directus` is the normal build with the `directus` configuration of `build-angular`: the production settings, plus a `fileReplacements` that swaps `places.json` for `dist/places/places.json`, so `StaticPlaceRepository` serves the copy on the server and in the browser. Its assets take the photos from `dist/places/photos/` instead of the stand-ins in `apps/web/public/places/`. It runs with `--skip-nx-cache`: Nx does not hash `dist/places/` (ignored by git), so a cached build would bring back the places of an earlier pull.
 
 `pnpm nx build web` still builds with `places.json`, for development and the end-to-end tests.
@@ -285,16 +286,18 @@ Each entry looks like this:
     "effort": "easy"
   },
   "tips": [{ "fr": "…", "en": "…" }],
-  "photo": {
-    "src": "places/mont-pinacle.webp",
-    "alt": { "fr": "…", "en": "…" }
-  }
+  "photos": [
+    {
+      "src": "places/mont-pinacle.webp",
+      "alt": { "fr": "…", "en": "…" }
+    }
+  ]
 }
 ```
 
-`highlight` is the one-sentence "why go". Directus holds the same fields, laid out as above. `facts` and `tips` are optional: leave out any fact nobody has checked, and give at most three tips. Each fact takes one value from a fixed list, checked by `createPlace` in the domain: `visitLength` is `short` (under 30 min), `hour`, `halfDay` or `day`; `seasons` lists any of `spring`, `summer`, `fall`, `winter` (all four reads "All year"); `cost` is `free` or `paid`; `effort` is `easy`, `moderate` or `hard`. The place card turns them into words through Transloco (`placeCard.facts.*`), so Directus only has to offer the same lists.
+`highlight` is the one-sentence "why go". `photos` needs at least one photo; the first one opens the place, and the place card shows two or more in a carousel. Directus holds the same fields, laid out as above. `facts` and `tips` are optional: leave out any fact nobody has checked, and give at most three tips. Each fact takes one value from a fixed list, checked by `createPlace` in the domain: `visitLength` is `short` (under 30 min), `hour`, `halfDay` or `day`; `seasons` lists any of `spring`, `summer`, `fall`, `winter` (all four reads "All year"); `cost` is `free` or `paid`; `effort` is `easy`, `moderate` or `hard`. The place card turns them into words through Transloco (`placeCard.facts.*`), so Directus only has to offer the same lists.
 
-In `places.json`, photos are optimized WebP files (about 1200 px wide) shipped with the site, in `apps/web/public/places/`, named after the place id, and `photo.src` is the path from the site root (`places/<id>.webp`). Place content is bilingual data (in Directus, or `places.json` in development); only UI strings go through Transloco.
+In `places.json`, photos are optimized WebP files (about 1200 px wide) shipped with the site, in `apps/web/public/places/`, named after the place id (`places/<id>.webp`, then `places/<id>-2.webp` for a second photo, and so on), and each photo's `src` is the path from the site root. Place content is bilingual data (in Directus, or `places.json` in development); only UI strings go through Transloco.
 
 ## Internationalization
 

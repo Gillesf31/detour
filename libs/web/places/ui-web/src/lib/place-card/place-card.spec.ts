@@ -17,10 +17,12 @@ describe('PlaceCard', () => {
       effort: 'hard',
     },
     tips: ['Park by the road.', 'Best at sunset.'],
-    photo: {
-      src: 'places/mont-pinacle-lookout.webp',
-      alt: 'The valley seen from the top',
-    },
+    photos: [
+      {
+        src: 'places/mont-pinacle-lookout.webp',
+        alt: 'The valley seen from the top',
+      },
+    ],
   };
 
   async function render(
@@ -155,6 +157,33 @@ describe('PlaceCard', () => {
     const photo = element.querySelector('img');
     expect(photo?.getAttribute('src')).toBe('places/mont-pinacle-lookout.webp');
     expect(photo?.getAttribute('alt')).toBe('The valley seen from the top');
+  });
+
+  it('shows a single photo without a carousel', async () => {
+    const element = (await render()).nativeElement as HTMLElement;
+
+    expect(
+      element.querySelector('[aria-roledescription="carousel"]'),
+    ).toBeNull();
+    expect(element.querySelector('button[aria-label="Next photo"]')).toBeNull();
+  });
+
+  it('shows several photos in a carousel, the first one first', async () => {
+    const element = (
+      await render({
+        ...lookout,
+        photos: [
+          ...lookout.photos,
+          { src: 'places/mont-pinacle-lookout-2.webp', alt: 'The orchards' },
+        ],
+      })
+    ).nativeElement as HTMLElement;
+
+    const carousel = element.querySelector('[aria-roledescription="carousel"]');
+    expect(carousel?.querySelectorAll('img')).toHaveLength(2);
+    expect(carousel?.querySelector('img')?.alt).toBe(
+      'The valley seen from the top',
+    );
   });
 
   it('gives each card its own heading id', async () => {

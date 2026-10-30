@@ -68,6 +68,8 @@ The map page's hint ("Pick a pin…") floats at the bottom centre, 40px up so th
 
 On a place card, sections are `space-4` apart and always in the same order: the "why go" line in `text-body` on a `primary-soft` box (`rounded-md`), the quick facts as a two-column grid of `text-body-sm` with a 20px outline icon in `primary` each, the description in `text-body`, then "Good to know" as a `text-heading` over a `text-body-sm` bulleted list. On computers the card is at most 480px tall (`max-h-120`) and scrolls inside, with the name and close button pinned at the top.
 
+A place with several photos shows them in a carousel at the top of the card, in the same 16:9 frame as a single photo. The previous and next buttons sit on either side, vertically centred, `space-2` from the edge: 44px round buttons (`size-11 rounded-full`) in `surface-raised` at 80% with a shadow, a 24px chevron in `primary`, full `surface-raised` on hover. The dots sit at the bottom centre on a `rounded-full` pill in `surface-raised` at 80%: 8px each, `primary` for the photo showing, `ink-muted` at 40% for the others. A photo slides in over 300ms (`ease-out`), with no movement for visitors who ask for less.
+
 The place card eases in over 200ms (`ease-out`): it fades in while rising 24px on phones, or 8px and from 95% size out of its pin on computers. Closing plays the same in reverse over 150ms (`ease-in`) before the card goes. Visitors who ask their device for less motion get no movement (`motion-reduce:transition-none`).
 
 ## Spacing

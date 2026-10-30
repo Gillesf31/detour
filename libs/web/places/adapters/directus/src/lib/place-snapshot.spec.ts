@@ -12,7 +12,7 @@ describe('takePlaceSnapshot', () => {
       async (src) => new TextEncoder().encode(`photo at ${src}`),
     );
 
-    expect(snapshot.places.map(({ photo }) => photo.src)).toEqual([
+    expect(snapshot.places.map(({ photos }) => photos[0].src)).toEqual([
       'places/round-top.webp',
       'places/davignon-park.webp',
     ]);
@@ -24,6 +24,29 @@ describe('takePlaceSnapshot', () => {
           'photo at https://cms.example.com/assets/b2',
         ],
       ]),
+    );
+  });
+
+  it('numbers the photos after the first, in order', async () => {
+    const snapshot = await takePlaceSnapshot(
+      repositoryOf([
+        place(
+          'round-top',
+          'https://cms.example.com/assets/a1',
+          'https://cms.example.com/assets/a2',
+          'https://cms.example.com/assets/a3',
+        ),
+      ]),
+      async (src) => new TextEncoder().encode(`photo at ${src}`),
+    );
+
+    expect(snapshot.places[0].photos.map(({ src }) => src)).toEqual([
+      'places/round-top.webp',
+      'places/round-top-2.webp',
+      'places/round-top-3.webp',
+    ]);
+    expect(decoded(snapshot.photos).get('places/round-top-3.webp')).toBe(
+      'photo at https://cms.example.com/assets/a3',
     );
   });
 
@@ -39,7 +62,7 @@ describe('takePlaceSnapshot', () => {
 
     expect(kept).toEqual({
       ...original,
-      photo: { ...original.photo, src: 'places/round-top.webp' },
+      photos: [{ ...original.photos[0], src: 'places/round-top.webp' }],
     });
   });
 
@@ -64,7 +87,7 @@ function repositoryOf(places: Place[]): PlaceRepository {
   };
 }
 
-function place(id: string, src: string): Place {
+function place(id: string, ...srcs: string[]): Place {
   return createPlace({
     id,
     coordinates: { latitude: 45.2, longitude: -72.7 },
@@ -73,7 +96,7 @@ function place(id: string, src: string): Place {
     description: { fr: 'Description', en: 'Description' },
     facts: { cost: 'free' },
     tips: [{ fr: 'Astuce', en: 'Tip' }],
-    photo: { src, alt: { fr: 'Photo', en: 'Photo' } },
+    photos: srcs.map((src) => ({ src, alt: { fr: 'Photo', en: 'Photo' } })),
   });
 }
 

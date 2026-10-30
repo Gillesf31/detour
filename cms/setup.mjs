@@ -34,6 +34,8 @@ const contentManager = await policy(
   [
     ...crud('places'),
     ...crud('places_translations'),
+    ...crud('places_photos'),
+    ...crud('places_photos_translations'),
     ...crud('directus_files'),
     read('languages'),
     read('directus_folders'),
@@ -48,6 +50,8 @@ const build = await policy(
   [
     read('places'),
     read('places_translations'),
+    read('places_photos'),
+    read('places_photos_translations'),
     read('languages'),
     read('directus_files'),
   ],
@@ -107,21 +111,23 @@ await once('/flows', { name: 'Rebuild the website' }, async () => {
 
 console.log('Directus is set up.');
 
+/** The policy's id, with any of its permissions it was missing. */
 async function policy(name, description, access, permissions) {
-  return once('/policies', { name }, async () => {
+  const id = await once('/policies', { name }, async () => {
     const { data } = await call('POST', '/policies', {
       name,
       description,
       admin_access: false,
       ...access,
     });
-    await call(
-      'POST',
-      '/permissions',
-      permissions.map((permission) => ({ ...permission, policy: data.id })),
-    );
     return data.id;
   });
+  for (const { collection, action, fields } of permissions) {
+    await once('/permissions', { policy: id, collection, action }, () =>
+      call('POST', '/permissions', { policy: id, collection, action, fields }),
+    );
+  }
+  return id;
 }
 
 async function role(name, icon, policyId) {
