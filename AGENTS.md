@@ -22,11 +22,13 @@ Détour (detour.quebec): a map of hand-picked places in Brome-Missisquoi (Québe
 - **Two kinds of text.** Place content is bilingual data (`LocalizedText`, both `fr` and `en` required), edited in Directus (self-hosted, see the technical README's "Place data"); `places.json` is for development only. UI strings use Transloco (`@jsverse/transloco`), never `@angular/localize` or `i18n` attributes: add every new key to both `fr.json` and `en.json` in `libs/shared/i18n`.
 - **Responsive website only.** Mobile-first layout; an end-to-end test runs on both a phone and a desktop viewport only when the layout changes what the visitor sees or does. No native app or ng-native unless the technical README's "Responsive website first" signals show up.
 - **Tailwind only.** Style with Tailwind utility classes in templates. No component style files (`styleUrl`/`styles`); `apps/web/src/styles.css` only imports Tailwind (and Leaflet's stylesheet, in a layer) and holds the design system's `@theme` tokens. Use token classes (`bg-primary`, `text-ink-muted`, `text-title`), never raw hex or arbitrary values.
+- **Stories, not tests.** Each component in a `type:ui` lib has a colocated `*.stories.ts` (Storybook, see the technical README's "Storybook"): one story per visible state, with plain view-model fixtures. Stories are a catalogue; the component spec still proves the behaviour.
 - **Stay in MVP scope**: no backend, database, accounts or analytics until the roadmap step that needs them.
 
 ## TDD tooling (`.claude/`)
 
 - `/bdd-workshop` finds a feature's scenarios; `/tdd-analyze` turns a requirement into an ordered test list in `workspace/current/tdd.md`; `/tdd` (gated) or `/tdd-auto` runs it red → green → refactor.
+- `/storybook` sets Storybook up in a `type:ui` lib and writes its components' stories (a catalogue, not tests).
 - The `tdd-*` skills hold the rules those agents follow: `tdd-workflow-engine` (sequence, TPP, violations, commands), then one skill per test level (`tdd-core-patterns`, `tdd-contract-patterns`, `tdd-component-patterns`, `tdd-e2e-patterns`). When a skill and this file disagree, this file wins: fix the skill.
 
 ## Git

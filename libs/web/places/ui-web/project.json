@@ -15,6 +15,47 @@
     },
     "lint": {
       "executor": "@nx/eslint:lint"
-    }
+    },
+    "storybook": {
+      "executor": "@storybook/angular:start-storybook",
+      "continuous": true,
+      "options": {
+        "port": 4400,
+        "configDir": "libs/web/places/ui-web/.storybook",
+        "tsConfig": "libs/web/places/ui-web/.storybook/tsconfig.json",
+        "styles": [
+          "node_modules/maplibre-gl/dist/maplibre-gl.css",
+          "apps/web/src/styles.css"
+        ],
+        "experimentalZoneless": true,
+        "compodoc": false
+      },
+      "configurations": {
+        "ci": {
+          "quiet": true
+        }
+      }
+    },
+    "build-storybook": {
+      "executor": "@storybook/angular:build-storybook",
+      "outputs": ["{options.outputDir}"],
+      "options": {
+        "outputDir": "dist/storybook/places-ui-web",
+        "configDir": "libs/web/places/ui-web/.storybook",
+        "tsConfig": "libs/web/places/ui-web/.storybook/tsconfig.json",
+        "styles": [
+          "node_modules/maplibre-gl/dist/maplibre-gl.css",
+          "apps/web/src/styles.css"
+        ],
+        "experimentalZoneless": true,
+        "compodoc": false
+      },
+      "configurations": {
+        "ci": {
+          "quiet": true
+        }
+      }
+    },
+    "typecheck-stories": {}
   }
 }

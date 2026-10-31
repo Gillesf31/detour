@@ -45,8 +45,8 @@ jobs:
       - name: Format
         run: pnpm exec nx format:check --base="$BASE"
 
-      - name: Lint, test, build
-        run: pnpm exec nx affected -t lint test build --base="$BASE"
+      - name: Lint, test, build, type-check stories
+        run: pnpm exec nx affected -t lint test build typecheck-stories --base="$BASE"
 
       - name: Docs and site tools tests
         run: pnpm exec nx affected -t docs:test site:test --base="$BASE"

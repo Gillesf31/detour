@@ -24,6 +24,12 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["tools/site/serve.mjs", "dist/apps/web/browser", "4301"],
       "port": 4301
+    },
+    {
+      "name": "storybook-places-ui-web",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["nx", "storybook", "places-ui-web"],
+      "port": 4400
     }
   ]
 }
