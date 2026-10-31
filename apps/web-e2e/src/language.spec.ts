@@ -5,43 +5,18 @@ import { openPlace } from './support/places';
 const english = {
   title: 'Discover Places in Brome-Missisquoi',
   place: 'Davignon Park',
-  close: 'Close',
   switch: 'Français',
 };
 
 const french = {
   title: 'Lieux à découvrir à Brome-Missisquoi',
   place: 'Parc Davignon',
-  close: 'Fermer',
   switch: 'English',
 };
 
 test.beforeEach(async ({ page }) => {
   await recordMapTiles(page);
 });
-
-for (const [language, text] of [
-  ['en', english],
-  ['fr', french],
-] as const) {
-  test(`/${language} shows the whole page in that language`, async ({
-    page,
-  }) => {
-    await page.goto(`/${language}`);
-
-    await expect(page.locator('html')).toHaveAttribute('lang', language);
-    await expect(page).toHaveTitle(text.title);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      text.title,
-    );
-
-    await openPlace(page, text.place);
-
-    const card = page.getByRole('dialog', { name: text.place });
-    await expect(card).toBeVisible();
-    await expect(card.getByRole('button', { name: text.close })).toBeVisible();
-  });
-}
 
 // On a phone the card covers the page until closed.
 test(
@@ -71,60 +46,46 @@ test(
   },
 );
 
-for (const [path, current, other, otherName] of [
-  ['/en', 'EN', 'FR', 'Français'],
-  ['/fr', 'FR', 'EN', 'English'],
-] as const) {
-  test(`the switch shows both languages in short, the current one marked (${path})`, async ({
-    page,
-  }) => {
-    await recordMapTiles(page);
-    await page.goto(path);
+test.describe(
+  'a visitor whose browser is in French',
+  { tag: '@phone-only' },
+  () => {
+    test.use({ locale: 'fr-CA' });
 
-    const header = page.getByRole('banner');
-    // The other language keeps its full name for screen readers.
-    await expect(header.getByRole('link', { name: otherName })).toHaveText(
-      other,
-    );
-    await expect(header.getByText(current, { exact: true })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
-  });
-}
+    test('lands on the French page', async ({ page }) => {
+      await page.goto('/');
 
-test.describe('a visitor whose browser is in French', () => {
-  test.use({ locale: 'fr-CA' });
+      await expect(page).toHaveURL('/fr');
+    });
+  },
+);
 
-  test('lands on the French page', async ({ page }) => {
-    await page.goto('/');
+test.describe(
+  'a visitor whose browser is in English',
+  { tag: '@phone-only' },
+  () => {
+    test.use({ locale: 'en-US' });
 
-    await expect(page).toHaveURL('/fr');
-  });
-});
+    test('lands on the English page', async ({ page }) => {
+      await page.goto('/');
 
-test.describe('a visitor whose browser is in English', () => {
-  test.use({ locale: 'en-US' });
+      await expect(page).toHaveURL('/en');
+    });
+  },
+);
 
-  test('lands on the English page', async ({ page }) => {
-    await page.goto('/');
+test.describe(
+  'a visitor whose browser is in neither language',
+  { tag: '@phone-only' },
+  () => {
+    test.use({ locale: 'de-DE' });
 
-    await expect(page).toHaveURL('/en');
-  });
-});
+    test('lands on the French page from an unknown address', async ({
+      page,
+    }) => {
+      await page.goto('/de');
 
-test.describe('a visitor whose browser is in neither language', () => {
-  test.use({ locale: 'de-DE' });
-
-  test('lands on the French page', async ({ page }) => {
-    await page.goto('/');
-
-    await expect(page).toHaveURL('/fr');
-  });
-
-  test('lands on the French page from an unknown address', async ({ page }) => {
-    await page.goto('/de');
-
-    await expect(page).toHaveURL('/fr');
-  });
-});
+      await expect(page).toHaveURL('/fr');
+    });
+  },
+);

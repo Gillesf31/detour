@@ -18,16 +18,18 @@ const curatedPlaces = [
   'Missisquoi Valley',
 ];
 
-test('map shows every curated place, as a pin or in a group', async ({
-  page,
-}) => {
-  await recordMapTiles(page);
+test(
+  'map shows every curated place, as a pin or in a group',
+  { tag: '@phone-only' },
+  async ({ page }) => {
+    await recordMapTiles(page);
 
-  await page.goto('/en');
+    await page.goto('/en');
 
-  for (const name of curatedPlaces) {
-    const marker = pinOf(page, name).or(groupOf(page, name));
-    await expect(marker, `${name} has a pin or a group`).toHaveCount(1);
-    await expect(marker).toBeInViewport();
-  }
-});
+    for (const name of curatedPlaces) {
+      const marker = pinOf(page, name).or(groupOf(page, name));
+      await expect(marker, `${name} has a pin or a group`).toHaveCount(1);
+      await expect(marker).toBeInViewport();
+    }
+  },
+);

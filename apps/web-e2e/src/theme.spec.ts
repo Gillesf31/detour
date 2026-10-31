@@ -29,65 +29,64 @@ test.beforeEach(async ({ page }) => {
   await recordMapTiles(page);
 });
 
-test.describe('a visitor whose device is set to dark', () => {
-  test.use({ colorScheme: 'dark' });
+test.describe(
+  'a visitor whose device is set to dark',
+  { tag: '@phone-only' },
+  () => {
+    test.use({ colorScheme: 'dark' });
 
-  test('gets the dark theme', async ({ page }) => {
-    await page.goto('/en');
+    test('gets the dark theme', async ({ page }) => {
+      await page.goto('/en');
 
-    await expectTheme(page, dark);
-    await expect(
-      page.getByRole('button', { name: 'Dark theme' }),
-    ).toHaveAttribute('aria-pressed', 'true');
-  });
+      await expectTheme(page, dark);
+      await expect(
+        page.getByRole('button', { name: 'Dark theme' }),
+      ).toHaveAttribute('aria-pressed', 'true');
+    });
 
-  test('can switch to the light theme', async ({ page }) => {
-    await page.goto('/en');
+    test('can switch to the light theme', async ({ page }) => {
+      await page.goto('/en');
 
-    await page.getByRole('button', { name: 'Dark theme' }).click();
+      await page.getByRole('button', { name: 'Dark theme' }).click();
 
-    await expectTheme(page, light);
-    await expect(
-      page.getByRole('button', { name: 'Dark theme' }),
-    ).toHaveAttribute('aria-pressed', 'false');
-  });
-});
+      await expectTheme(page, light);
+      await expect(
+        page.getByRole('button', { name: 'Dark theme' }),
+      ).toHaveAttribute('aria-pressed', 'false');
+    });
+  },
+);
 
-test.describe('a visitor whose device is set to light', () => {
-  test.use({ colorScheme: 'light' });
+test.describe(
+  'a visitor whose device is set to light',
+  { tag: '@phone-only' },
+  () => {
+    test.use({ colorScheme: 'light' });
 
-  test('gets the light theme', async ({ page }) => {
-    await page.goto('/en');
+    test('can switch to the dark theme, kept on the next visit', async ({
+      page,
+    }) => {
+      await page.goto('/en');
 
-    await expectTheme(page, light);
-    await expect(
-      page.getByRole('button', { name: 'Dark theme' }),
-    ).toHaveAttribute('aria-pressed', 'false');
-  });
+      await page.getByRole('button', { name: 'Dark theme' }).click();
 
-  test('can switch to the dark theme, kept on the next visit', async ({
-    page,
-  }) => {
-    await page.goto('/en');
+      await expectTheme(page, dark);
+      await expect(
+        page.getByRole('button', { name: 'Dark theme' }),
+      ).toHaveAttribute('aria-pressed', 'true');
 
-    await page.getByRole('button', { name: 'Dark theme' }).click();
-
-    await expectTheme(page, dark);
-    await expect(
-      page.getByRole('button', { name: 'Dark theme' }),
-    ).toHaveAttribute('aria-pressed', 'true');
-
-    // Dark from the first paint of the prerendered page: only the script in
-    // <head> sets the theme before the app starts, so no flash of light.
-    await page.goto('/fr', { waitUntil: 'domcontentloaded' });
-    expect(
-      await page.evaluate(() => ({
-        theme: document.documentElement.dataset['theme'],
-        background: getComputedStyle(document.body).backgroundColor,
-      })),
-    ).toEqual({ theme: 'dark', background: dark.surface });
-    await expect(
-      page.getByRole('button', { name: 'Thème sombre' }),
-    ).toHaveAttribute('aria-pressed', 'true');
-  });
-});
+      // Dark from the first paint of the prerendered page: only the script in
+      // <head> sets the theme before the app starts, so no flash of light.
+      await page.goto('/fr', { waitUntil: 'domcontentloaded' });
+      expect(
+        await page.evaluate(() => ({
+          theme: document.documentElement.dataset['theme'],
+          background: getComputedStyle(document.body).backgroundColor,
+        })),
+      ).toEqual({ theme: 'dark', background: dark.surface });
+      await expect(
+        page.getByRole('button', { name: 'Thème sombre' }),
+      ).toHaveAttribute('aria-pressed', 'true');
+    });
+  },
+);

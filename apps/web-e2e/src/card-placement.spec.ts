@@ -2,19 +2,20 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import { recordMapTiles } from './support/map-tiles';
 import { mapOf, openPlace, pinOf } from './support/places';
 
-const places = [
-  'View of Mont Pinacle',
-  "L'Orpailleur vineyard",
-  'Davignon Park',
-  'Douglass Beach',
-  'Missisquoi Museum',
-  'Freligh Mill',
-  'Freeport covered bridge',
-  'Balthazar covered bridge',
-  'Round Top',
+// The rules behind where a card goes are unit tested (framing.spec.ts); these
+// check them in a browser on the places that push them furthest.
+/** The southernmost and northernmost places, which the map pans furthest. */
+const farNorthAndSouth = ['View of Mont Pinacle', 'Balthazar covered bridge'];
+/** The longest name and the longest "why go", which take the most room. */
+const longestText = [
   'Brome County Historical Museum',
-  'Lac Bromont beach',
-  'Missisquoi Valley',
+  'Balthazar covered bridge',
+];
+/** The places nearest each edge of the region. */
+const nearEachEdge = [
+  ...farNorthAndSouth,
+  'Missisquoi Museum',
+  'Brome County Historical Museum',
 ];
 
 const map = mapOf;
@@ -34,7 +35,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('on a phone', { tag: '@phone-only' }, () => {
-  for (const name of places) {
+  for (const name of farNorthAndSouth) {
     test(`the card for ${name} fills the screen, its pin centred on the map behind`, async ({
       page,
     }) => {
@@ -105,7 +106,7 @@ test.describe('on a phone', { tag: '@phone-only' }, () => {
     // An iPhone 15 in Safari: the bars leave about 660 px of page.
     test.use({ viewport: { width: 393, height: 660 } });
 
-    for (const name of places) {
+    for (const name of longestText) {
       test(`the card for ${name} shows its photo, whole name, why go and close button`, async ({
         page,
       }) => {
@@ -128,7 +129,7 @@ test.describe('on a phone', { tag: '@phone-only' }, () => {
 });
 
 test.describe('on a computer', { tag: '@desktop-only' }, () => {
-  for (const name of places) {
+  for (const name of nearEachEdge) {
     test(`the card for ${name} opens just above its pin`, async ({ page }) => {
       await openPlace(page, name);
       const card = page.getByRole('dialog', { name });
@@ -166,7 +167,9 @@ test.describe('on a computer', { tag: '@desktop-only' }, () => {
     });
   }
 
-  test('the card follows its pin when the map moves', async ({ page }) => {
+  test('dragging the map keeps the card open, following its pin', async ({
+    page,
+  }) => {
     await openPlace(page, 'Davignon Park');
     const card = page.getByRole('dialog', { name: 'Davignon Park' });
     await expect(card).toBeVisible();
@@ -180,6 +183,7 @@ test.describe('on a computer', { tag: '@desktop-only' }, () => {
     });
     await page.mouse.up();
 
+    await expect(card).toBeVisible();
     await expect
       .poll(async () => {
         const [after, pinBox] = await Promise.all([

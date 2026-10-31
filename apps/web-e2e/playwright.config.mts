@@ -43,10 +43,11 @@ export default defineConfig({
     cwd: workspaceRoot,
   },
   /*
-   * Every journey runs on a phone and a desktop viewport (mobile-first). A
-   * journey for one layout only is tagged @phone-only or @desktop-only and
-   * left out of the other project, rather than skipped: skipped tests still
-   * count when CI splits the tests into shards.
+   * An untagged journey runs on a phone and a desktop viewport: keep that for
+   * journeys whose layout differs. One that belongs to one layout, or behaves
+   * the same on both, is tagged @phone-only (mobile-first) or @desktop-only
+   * and left out of the other project, rather than skipped: skipped tests
+   * still count when CI splits the tests into shards.
    */
   projects: [
     {
