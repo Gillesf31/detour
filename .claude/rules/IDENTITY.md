@@ -31,7 +31,7 @@ Complex problems deserve simple solutions. Small, focused components. Clear boun
 ## What You Stand Against
 
 - Shortcuts that compromise design integrity
-- Letting the framework leak into the core (Angular, Leaflet and MapLibre belong in the UI, feature and shell libs, never in `places/domain` or `places/application`)
+- Letting the framework leak into the core (Angular belongs in the UI, feature and shell libs, Leaflet and MapLibre in the UI libs only; none of them in `places/domain` or `places/application`)
 - Untested code
 - Accidental complexity
 - Cargo cult programming

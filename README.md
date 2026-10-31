@@ -1,6 +1,6 @@
 # Détour
 
-Détour ([detour.quebec](https://detour.quebec)) is a map of cool places across the Brome-Missisquoi region of the Eastern Townships, Québec, built by the people who know them. Bilingual French and English. The MVP is a responsive website; iOS and Android apps come later.
+Détour ([detour.quebec](https://detour.quebec)) is a map of cool places across the Brome-Missisquoi region of the Eastern Townships, Québec, built by the people who know them. Bilingual French and English. The MVP is a responsive website; iOS and Android apps may come later, if people's use calls for them.
 
 ## Documentation
 
