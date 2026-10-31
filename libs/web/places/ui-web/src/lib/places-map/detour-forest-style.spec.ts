@@ -4,6 +4,8 @@ import {
   DETOUR_FOREST,
   DETOUR_NIGHT,
 } from './detour-forest-style';
+// OpenFreeMap's Liberty style as served on 2026-10-31.
+import wholeLiberty from './liberty.fixture.json';
 
 // A few layers of OpenFreeMap's Liberty style, as it names them.
 const liberty: StyleSpecification = {
@@ -157,7 +159,7 @@ describe('detourForest', () => {
     );
   });
 
-  it('draws roads white on a soft edge, main roads a touch warmer', () => {
+  it('draws roads white on a soft edge, main roads a touch warmer, rails grey', () => {
     const style = detourForest(liberty);
 
     expect(paint(style, 'road_minor')['line-color']).toBe(DETOUR_FOREST.road);
@@ -167,7 +169,9 @@ describe('detourForest', () => {
     expect(paint(style, 'road_trunk_primary')['line-color']).toBe(
       DETOUR_FOREST.mainRoad,
     );
-    expect(paint(style, 'road_major_rail')['line-color']).toBe('#bbb');
+    expect(paint(style, 'road_major_rail')['line-color']).toBe(
+      DETOUR_FOREST.rail,
+    );
   });
 
   it('writes names in muted ink on a paper halo, towns in full ink', () => {
@@ -249,6 +253,43 @@ describe('detourForest', () => {
     expect(style.layers.map(({ id }) => id)).toEqual(
       detourForest(liberty).layers.map(({ id }) => id),
     );
+  });
+
+  describe.each([
+    ['Détour forest', DETOUR_FOREST],
+    ['Détour night', DETOUR_NIGHT],
+  ])('over the whole Liberty style, in %s', (_, palette) => {
+    const style = detourForest(
+      wholeLiberty as unknown as StyleSpecification,
+      palette,
+    );
+    const painted = style.layers.map((layer) => ({
+      id: layer.id,
+      paint: (layer as { paint?: Record<string, unknown> }).paint ?? {},
+    }));
+
+    it('takes every colour from the palette, none from Liberty', () => {
+      const foreign = painted.flatMap(({ id, paint }) =>
+        Object.entries(paint)
+          .filter(([property]) => property.endsWith('-color'))
+          .filter(
+            ([, value]) => !Object.values(palette).includes(value as string),
+          )
+          .map(
+            ([property, value]) => `${id} ${property} ${JSON.stringify(value)}`,
+          ),
+      );
+
+      expect(foreign).toEqual([]);
+    });
+
+    it('draws no Liberty pattern, whose light images ignore the palette', () => {
+      const patterned = painted
+        .filter(({ paint }) => 'fill-pattern' in paint)
+        .map(({ id }) => id);
+
+      expect(patterned).toEqual([]);
+    });
   });
 
   it('leaves the style it was given untouched', () => {

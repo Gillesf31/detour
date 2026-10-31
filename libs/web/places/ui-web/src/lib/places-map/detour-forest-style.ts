@@ -19,6 +19,7 @@ export const DETOUR_FOREST = {
   road: '#ffffff',
   roadEdge: '#cdc8bc',
   mainRoad: '#f3e4d6',
+  rail: '#b5afa3',
   label: '#4a544e',
   // ink
   townName: '#1c2320',
@@ -47,6 +48,7 @@ export const DETOUR_NIGHT: MapPalette = {
   road: '#39413c',
   roadEdge: '#252c28',
   mainRoad: '#4a4036',
+  rail: '#525b55',
   label: '#a3ada6',
   // ink
   townName: '#e8ebe6',
@@ -81,27 +83,45 @@ function colours(
   if (id === 'landcover_wood') {
     return { 'fill-color': palette.wood, 'fill-opacity': 0.9 };
   }
-  if (id === 'park') return { 'fill-color': palette.park, 'fill-opacity': 0.8 };
+  if (id === 'park') {
+    return {
+      'fill-color': palette.park,
+      'fill-opacity': 0.8,
+      'fill-outline-color': palette.parkEdge,
+    };
+  }
   if (id === 'park_outline') return { 'line-color': palette.parkEdge };
-  if (id === 'landcover_grass' || id === 'landuse_pitch') {
+  if (/^landuse_(pitch|track|cemetery)$/.test(id) || id === 'landcover_grass') {
     return { 'fill-color': palette.grass };
   }
   if (id === 'landcover_wetland') return { 'fill-color': palette.wetland };
+  if (id === 'landcover_sand' || id === 'landcover_ice') {
+    return { 'fill-color': palette.land };
+  }
   if (id === 'landuse_residential') {
     return { 'fill-color': palette.town, 'fill-opacity': 0.7 };
   }
-  if (id === 'building') return { 'fill-color': palette.building };
+  // School and hospital grounds, airfields: built-up land like a town.
+  if (/^landuse_(school|hospital)$/.test(id) || id === 'aeroway_fill') {
+    return { 'fill-color': palette.town };
+  }
+  if (id.startsWith('aeroway_') && type === 'line') {
+    return { 'line-color': palette.road };
+  }
+  if (id === 'road_area_pattern') return { 'fill-color': palette.road };
+  if (id === 'building') {
+    return {
+      'fill-color': palette.building,
+      'fill-outline-color': palette.building,
+    };
+  }
   if (id === 'water') return { 'fill-color': palette.water };
   if (id.startsWith('waterway') && type === 'line') {
     return { 'line-color': palette.river };
   }
   if (id.startsWith('boundary')) return { 'line-color': palette.boundary };
-  if (
-    /^(road|bridge|tunnel)_/.test(id) &&
-    type === 'line' &&
-    !id.includes('rail') &&
-    !id.includes('path')
-  ) {
+  if (/^(road|bridge|tunnel)_/.test(id) && type === 'line') {
+    if (id.includes('rail')) return { 'line-color': palette.rail };
     if (id.includes('casing')) return { 'line-color': palette.roadEdge };
     if (/motorway|trunk_primary/.test(id)) {
       return { 'line-color': palette.mainRoad };
@@ -125,6 +145,14 @@ function lettering(
   };
 }
 
+// Liberty fills wetlands and pedestrian areas with light images, drawn over
+// any fill colour: they would stay light at night.
+function withoutPattern(paint: object): object {
+  return Object.fromEntries(
+    Object.entries(paint).filter(([property]) => property !== 'fill-pattern'),
+  );
+}
+
 /**
  * OpenFreeMap's Liberty style repainted in the Détour forest colours, or
  * another palette such as Détour night, with the hills shaded from elevation
@@ -145,7 +173,10 @@ export function detourForest(
       if (Object.keys(paint).length === 0) return layer;
       return {
         ...layer,
-        paint: { ...(layer as { paint?: object }).paint, ...paint },
+        paint: withoutPattern({
+          ...(layer as { paint?: object }).paint,
+          ...paint,
+        }),
       } as LayerSpecification;
     });
 

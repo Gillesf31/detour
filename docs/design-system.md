@@ -104,7 +104,7 @@ A map style needs plain colour values, so these live in `DETOUR_FOREST` and `DET
 | Colour      | Détour forest | Détour night | Use                                                               |
 | ----------- | ------------- | ------------ | ----------------------------------------------------------------- |
 | `land`      | `#f1eee6`     | `#1a201c`    | Land, a touch darker than `surface`                               |
-| `town`      | `#e8e4da`     | `#222924`    | Built-up areas                                                    |
+| `town`      | `#e8e4da`     | `#222924`    | Built-up areas, school and hospital grounds, airfields            |
 | `building`  | `#dcd6c9`     | `#2b322d`    | Buildings, when zoomed in                                         |
 | `wood`      | `#b4d2b8`     | `#1f3a2a`    | Woods and forests                                                 |
 | `park`      | `#c3dbc7`     | `#234030`    | Parks and nature reserves                                         |
@@ -114,9 +114,10 @@ A map style needs plain colour values, so these live in `DETOUR_FOREST` and `DET
 | `water`     | `#a6c8d4`     | `#1c3340`    | Lakes                                                             |
 | `river`     | `#8cb4c3`     | `#2a4a5a`    | Rivers and streams                                                |
 | `boundary`  | `#9f978a`     | `#5d655f`    | Borders between towns, regions, countries                         |
-| `road`      | `#ffffff`     | `#39413c`    | Roads                                                             |
+| `road`      | `#ffffff`     | `#39413c`    | Roads, paths, pedestrian areas and runways                        |
 | `roadEdge`  | `#cdc8bc`     | `#252c28`    | Road outlines                                                     |
 | `mainRoad`  | `#f3e4d6`     | `#4a4036`    | Highways and main roads                                           |
+| `rail`      | `#b5afa3`     | `#525b55`    | Railways                                                          |
 | `label`     | `#4a544e`     | `#a3ada6`    | Road, water and other names                                       |
 | `townName`  | `#1c2320`     | `#e8ebe6`    | Town names (`ink`)                                                |
 | `halo`      | `#f8f6f1`     | `#141916`    | Halo around names                                                 |
