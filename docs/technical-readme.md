@@ -23,7 +23,7 @@ Technical companion to [functional-readme.md](./functional-readme.md), which say
 | Place content             | [Directus](https://directus.io) 12, self-hosted with Docker, SQLite database           | Editing tool for non-developers with French and English fields and photo upload; read at build time     |
 | Rendering                 | Angular build-time prerendering (`@angular/ssr`, `outputMode: static`), hydration      | Complete HTML for crawlers with no backend, see [seo-aeo.md](./seo-aeo.md) and "Prerendering"           |
 | Unit / component tests    | Vitest                                                                                 | Default in Angular, fast                                                                                |
-| End-to-end tests          | Playwright, desktop and phone viewports, against the built site                        | Every journey runs on both layouts, on the pages crawlers get                                           |
+| End-to-end tests          | Playwright, desktop and phone viewports, against the built site                        | A few user journeys, on the pages crawlers get; slow, so only what needs a real browser                 |
 | Mobile apps (not planned) | [ng-native](https://ng-native.com/) (Angular Native, on Expo SDK 57) with `<expo-map>` | Only if usage calls for it, see "If we ever add mobile apps"                                            |
 
 Notes on the stack:
@@ -59,7 +59,7 @@ Mobile-first rules for the website:
 
 - Design for a phone screen first, then widen for computers.
 - Touch targets at least 44×44 px; the map and place card stay usable one-handed.
-- Playwright runs every acceptance test on a phone viewport and a desktop viewport. A journey that belongs to one layout only is tagged `@phone-only` or `@desktop-only`, and the other project leaves it out (`grepInvert` in `playwright.config.mts`) instead of skipping it: Playwright splits tests into shards by count, skipped ones included, so skips unbalance the shards.
+- Playwright has a phone project and a desktop project, and an untagged test runs in both. Run a journey on both only when the layout changes what the visitor sees or does. A journey that belongs to one layout, or behaves the same on both, is tagged `@phone-only` or `@desktop-only` (phone first), and the other project leaves it out (`grepInvert` in `playwright.config.mts`) instead of skipping it: Playwright splits tests into shards by count, skipped ones included, so skips unbalance the shards.
 
 Next options, cheapest first, only when a need shows up:
 
@@ -334,16 +334,18 @@ UI strings go through [Transloco](https://jsverse.gitbook.io/transloco), not `@a
 
 ## TDD workflow
 
-1. Start from the behaviour in the functional README, written as an acceptance test (Playwright), for example "clicking a pin shows the place's name, description and photo".
+1. Start from the behaviour in the functional README. If it is a new user journey, write its main path as one failing end-to-end test (Playwright), for example "clicking a pin shows the place's name, description and photo".
 2. Go inside out: a failing unit test for the domain or use case, make it pass, refactor.
 3. Then the adapter, then the component, each test first.
+
+Test each rule at the lowest level that can prove it. Edge cases, variants and error states go in unit or component tests, not in Playwright: end-to-end tests run against the built site in a browser, take several seconds each on CI and break more easily. Playwright is for the main path of each journey and for what only a real browser shows: prerendered HTML and `<head>` tags, routing and redirects, phone and desktop layouts, and the map (Leaflet and MapLibre, which jsdom cannot run).
 
 | Layer             | Test type                                                                                          | Tooling                          |
 | ----------------- | -------------------------------------------------------------------------------------------------- | -------------------------------- |
 | Domain, use cases | Pure unit tests, no TestBed                                                                        | Vitest                           |
 | Adapters          | Contract tests: one shared suite run against every `PlaceRepository` (in-memory, static, Directus) | Vitest                           |
 | Web components    | Component tests in the UI and feature libs, features with the in-memory repository                 | Vitest + Angular Testing Library |
-| User journeys     | End-to-end, on a phone and a desktop viewport, against the built site                              | Playwright                       |
+| User journeys     | End-to-end, main path only, against the built site; both viewports when the layout differs         | Playwright                       |
 
 The contract suite lives in `@detour/web/places/application/testing`, next to the port it checks: adapters may import the application layer but not each other.
 
