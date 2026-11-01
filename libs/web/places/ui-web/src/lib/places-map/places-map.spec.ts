@@ -3,11 +3,19 @@ import { TestBed } from '@angular/core/testing';
 import type { Language } from '@detour/shared/i18n';
 import { provideI18nTesting } from '@detour/shared/i18n/testing';
 import { TranslocoService } from '@jsverse/transloco';
-import { Browser, layerGroup, tileLayer, type Layer } from 'leaflet';
+import {
+  Browser,
+  CRS,
+  latLng,
+  layerGroup,
+  tileLayer,
+  type Layer,
+} from 'leaflet';
 import { FakeResizeObserver } from '../../testing/fake-resize-observer';
 import {
   BASE_MAP,
   PlacesMap,
+  type AreaLabel,
   type BaseMapLayer,
   type PlacePin,
 } from './places-map';
@@ -113,6 +121,28 @@ describe('PlacesMap', () => {
     const region = element.querySelector('[role="region"]');
     expect(region?.getAttribute('aria-label')).toBe('Map of Brome-Missisquoi');
   });
+
+  it.each([
+    [
+      'en',
+      'Places cover Brome-Missisquoi only. Coming soon to Détour: La Haute-Yamaska, Memphrémagog, Le Haut-Richelieu, Rouville.',
+    ],
+    [
+      'fr',
+      'Les lieux couvrent seulement Brome-Missisquoi. Bientôt sur Détour : La Haute-Yamaska, Memphrémagog, Le Haut-Richelieu, Rouville.',
+    ],
+  ] as const)(
+    'tells screen readers that places cover Brome-Missisquoi only, and names its four Coming soon neighbours, in the language of the page (%s)',
+    async (language, sentence) => {
+      const element = (await render([], language)).nativeElement as HTMLElement;
+
+      const region = element.querySelector('[role="region"]');
+      const descriptionId = region?.getAttribute('aria-describedby');
+      expect(
+        element.querySelector(`[id="${descriptionId}"]`)?.textContent?.trim(),
+      ).toBe(sentence);
+    },
+  );
 
   function zoomButton(element: HTMLElement, name: string): HTMLButtonElement {
     const button = element.querySelector<HTMLButtonElement>(
@@ -935,6 +965,90 @@ describe('PlacesMap', () => {
       const element = fixture.nativeElement as HTMLElement;
       expect(element.querySelector('#details')).not.toBeNull();
       expect(element.querySelector('.leaflet-marker-pane #details')).toBeNull();
+    });
+  });
+
+  describe('areas around the region', () => {
+    const rouville: AreaLabel = {
+      name: 'Rouville',
+      kind: 'comingSoon',
+      latitude: 45.43,
+      longitude: -73.1,
+    };
+
+    async function renderWithAreas(areas: AreaLabel[], pins: PlacePin[] = []) {
+      const fixture = await render(pins);
+      fixture.componentRef.setInput('areas', areas);
+      await fixture.whenStable();
+      return fixture;
+    }
+
+    /** The text of each area label, when the map has no pins. */
+    function labelTexts(element: HTMLElement): string[] {
+      return [
+        ...element.querySelectorAll(
+          '.leaflet-marker-pane .leaflet-marker-icon',
+        ),
+      ].map((label) => label.textContent?.trim() ?? '');
+    }
+
+    function areaLabel(
+      element: HTMLElement,
+      text: string,
+    ): HTMLElement | undefined {
+      return [
+        ...element.querySelectorAll<HTMLElement>(
+          '.leaflet-marker-pane .leaflet-marker-icon',
+        ),
+      ].find((marker) => marker.textContent?.trim() === text);
+    }
+
+    /** Where a marker's point is on the map, in pixels. */
+    function spot(marker: HTMLElement | undefined) {
+      return (
+        marker && {
+          x: parseFloat(marker.style.left),
+          y: parseFloat(marker.style.top),
+        }
+      );
+    }
+
+    it("shows an area's name then its message on the map, centred on the point given for its area", async () => {
+      const element = (await renderWithAreas([rouville], [lookout]))
+        .nativeElement as HTMLElement;
+
+      // As far from the lookout's pin as Rouville's point is from the lookout.
+      const zoom = Math.max(...tileZooms(element));
+      const project = ({ latitude, longitude }: AreaLabel | PlacePin) =>
+        CRS.EPSG3857.latLngToPoint(latLng(latitude, longitude), zoom).round();
+      const offset = project(rouville).subtract(project(lookout));
+      const pin = spot(pinNamed(element, 'Mont Pinacle lookout'));
+      expect(
+        spot(areaLabel(element, 'Rouville · Coming soon to Détour')),
+      ).toEqual({ x: (pin?.x ?? 0) + offset.x, y: (pin?.y ?? 0) + offset.y });
+    });
+
+    it("says Coming soon to Détour, No places here yet or Détour stays in Québec after each area's name, by its kind", async () => {
+      const ontario: AreaLabel = {
+        name: 'Ontario',
+        kind: 'noPlacesYet',
+        latitude: 45.4,
+        longitude: -75.7,
+      };
+      const vermont: AreaLabel = {
+        name: 'Vermont',
+        kind: 'outsideQuebec',
+        latitude: 44.9,
+        longitude: -72.7,
+      };
+      const element = (await renderWithAreas([rouville, ontario, vermont]))
+        .nativeElement as HTMLElement;
+
+      expect(labelTexts(element)).toEqual([
+        'Rouville · Coming soon to Détour',
+        'Ontario · No places here yet',
+        'Vermont · Détour stays in Québec',
+      ]);
     });
   });
 

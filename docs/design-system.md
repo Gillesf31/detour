@@ -128,6 +128,7 @@ On the map:
 
 - **Pins** are `primary`, with a soft drop shadow. The selected pin turns `accent` and grows by a quarter, from its tip.
 - **Region border**: a 2px line in `primary` at 60% (`stroke-primary/60`). Outside the region the map is faded under `surface` at 60% (`fill-surface/60`), so the region reads as the place to look.
+- **Area labels** name each area around the region and what Détour says about it ("Rouville · Coming soon to Détour"), centred on the area: one line in `text-caption` `ink-muted`, on a `rounded-full` pill of `surface-raised` at 80% opacity, like the credits, with no shadow so they stay quieter than the pins. Night colours are still an open question (see [locked-areas.md](locked-areas.md), Q8).
 - **Zoom buttons** sit on the right, under the language switch (`top-19`, `md:top-23`): 44px round buttons (`size-11 rounded-full`), `surface-raised` with a shadow, `primary-soft` on hover.
 - **Loading message** sits top centre, under the header, while the base map loads: a `rounded-full` pill in `surface-raised` with a shadow, `text-body-sm` `ink-muted`.
 - **Credits** sit bottom right in `text-caption` `ink-muted`, on `surface-raised` at 80% opacity, with underlined links.

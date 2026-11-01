@@ -17,6 +17,12 @@
     "stack": {
       "title": "{{count}} places at this spot",
       "close": "Close the list"
+    },
+    "areas": {
+      "comingSoon": "Coming soon to Détour",
+      "noPlacesYet": "No places here yet",
+      "outsideQuebec": "Détour stays in Québec",
+      "description": "Places cover Brome-Missisquoi only. Coming soon to Détour: {{names}}."
     }
   },
   "placeCard": {

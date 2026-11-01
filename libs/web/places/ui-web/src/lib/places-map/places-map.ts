@@ -17,8 +17,10 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import type { ColorScheme } from '@detour/shared/theme';
 import {
+  comingSoonAreas,
   groupPins,
   zoomStepsToSeparate,
+  type AreaKind,
   type PinGroup,
   type PinPosition,
 } from '@detour/web/places/domain';
@@ -88,6 +90,14 @@ export interface PlacePin {
   title: string;
 }
 
+/** What the map needs to label one area around the region: plain data. */
+export interface AreaLabel {
+  name: string;
+  kind: AreaKind;
+  latitude: number;
+  longitude: number;
+}
+
 const PIN_SVG = `<svg viewBox="0 0 24 24" class="size-9 drop-shadow-md" aria-hidden="true">
   <path fill="currentColor" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" />
   <circle cx="12" cy="9" r="2.5" class="fill-on-primary" />
@@ -141,6 +151,16 @@ function groupIcon(count: number) {
     iconSize: [PIN_HEIGHT, PIN_HEIGHT],
     iconAnchor: [PIN_HEIGHT / 2, PIN_HEIGHT],
   });
+}
+
+/** An area's name then what Détour says about it, centred on its point. */
+function areaIcon(text: string) {
+  const html = document.createElement('span');
+  html.className =
+    'block w-max -translate-x-1/2 -translate-y-1/2 rounded-full bg-surface-raised/80 px-2 text-caption text-ink-muted';
+  html.textContent = text;
+
+  return divIcon({ html, className: '', iconSize: [0, 0] });
 }
 
 /**
@@ -227,8 +247,12 @@ const MAP_BUTTON =
       #container
       role="region"
       [attr.aria-label]="'map.label' | transloco"
+      [attr.aria-describedby]="descriptionId"
       class="isolate size-full"
     ></div>
+    <p [id]="descriptionId" class="sr-only">
+      {{ 'map.areas.description' | transloco: { names: comingSoonNames } }}
+    </p>
     <div
       class="absolute top-19 right-4 flex flex-col gap-2 md:top-23 md:right-6"
     >
@@ -332,6 +356,8 @@ const MAP_BUTTON =
 export class PlacesMap {
   readonly pins = input<readonly PlacePin[]>([]);
   readonly selectedId = input<string | null>(null);
+  /** The areas around the region, each labelled at its point. */
+  readonly areas = input<readonly AreaLabel[]>([]);
   /** Where the selected place's card sits on screen, to frame it and its pin. */
   readonly cardArea = input<ScreenArea | null>(null);
   /** The page's theme: Détour forest by day, Détour night in the dark. */
@@ -344,6 +370,7 @@ export class PlacesMap {
   private readonly container =
     viewChild.required<ElementRef<HTMLElement>>('container');
   private readonly pinLayer = layerGroup();
+  private readonly areaLayer = layerGroup();
   /** One marker per place, kept while the places stay the same. */
   private readonly markers = computed(
     () => new Map(this.pins().map((pin) => [pin.id, this.placeMarker(pin)])),
@@ -354,6 +381,8 @@ export class PlacesMap {
   /** The places of a group no zoom can pull apart, once it is tapped. */
   protected readonly stack = signal<Stack | null>(null);
   protected readonly stackHeadingId = `dt-places-stack-${nextId++}`;
+  protected readonly descriptionId = `dt-places-map-description-${nextId++}`;
+  protected readonly comingSoonNames = comingSoonAreas.join(', ');
   protected readonly mapButton = MAP_BUTTON;
   /** Until the base map shows its land, roads and names. */
   protected readonly loading = signal(true);
@@ -443,6 +472,18 @@ export class PlacesMap {
 
     effect(() => this.baseLayer()?.paint(this.colorScheme()));
 
+    effect(() => {
+      const areas = this.areas();
+      this.translation();
+      this.areaLayer.clearLayers();
+      for (const { name, kind, latitude, longitude } of areas) {
+        const message = this.transloco.translate(`map.areas.${kind}`);
+        marker([latitude, longitude], {
+          icon: areaIcon(`${name} · ${message}`),
+        }).addTo(this.areaLayer);
+      }
+    });
+
     // Wide screens: the details, or the list of a stack, ride along with
     // their pin.
     effect(() => {
@@ -525,6 +566,7 @@ export class PlacesMap {
         this.baseLayer.set(baseMap);
       });
       for (const layer of regionLayers()) layer.addTo(leafletMap);
+      this.areaLayer.addTo(leafletMap);
       this.pinLayer.addTo(leafletMap);
 
       const details = this.details().nativeElement;

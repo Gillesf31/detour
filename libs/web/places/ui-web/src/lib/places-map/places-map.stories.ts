@@ -8,6 +8,7 @@ import { rectangle, svg } from 'leaflet';
 import {
   BASE_MAP,
   PlacesMap,
+  type AreaLabel,
   type BaseMap,
   type BaseMapLayer,
   type PlacePin,
@@ -84,6 +85,34 @@ const bromeCountyMuseum: PlacePin = {
 
 const apart = [lookout, davignonPark, roundTop];
 
+/* One area of each kind around the region, near its edges. */
+const areasAround: AreaLabel[] = [
+  {
+    name: 'Rouville',
+    kind: 'comingSoon',
+    latitude: 45.43,
+    longitude: -73.1,
+  },
+  {
+    name: 'Memphrémagog',
+    kind: 'comingSoon',
+    latitude: 45.15,
+    longitude: -72.25,
+  },
+  {
+    name: 'Coaticook',
+    kind: 'noPlacesYet',
+    latitude: 45.1,
+    longitude: -71.75,
+  },
+  {
+    name: 'Vermont',
+    kind: 'outsideQuebec',
+    latitude: 44.9,
+    longitude: -72.7,
+  },
+];
+
 /** The map fills the screen, as on the map page. */
 const meta = {
   title: 'Places/Places map',
@@ -112,6 +141,10 @@ export const FewPins: Story = {};
 
 export const GroupedPins: Story = {
   args: { pins: [...apart, douglassBeach, bromeCountyMuseum] },
+};
+
+export const AreasAround: Story = {
+  args: { areas: areasAround },
 };
 
 export const SelectedPin: Story = {
