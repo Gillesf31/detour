@@ -421,10 +421,15 @@ export class PlacesMap {
     return this.areas().map((area) => {
       const message = this.transloco.translate(`map.areas.${area.kind}`);
       const icon = areaIcon(`${area.name} · ${message}`);
-      return {
-        area,
-        marker: marker([area.latitude, area.longitude], { icon }),
-      };
+      // Screen readers hear the map's description instead, and there is
+      // nothing to do with a label: no Tab stop, nothing read out.
+      const label = marker([area.latitude, area.longitude], {
+        icon,
+        keyboard: false,
+      }).on('add', () =>
+        label.getElement()?.setAttribute('aria-hidden', 'true'),
+      );
+      return { area, marker: label };
     });
   });
   /** The places of a group no zoom can pull apart, once it is tapped. */

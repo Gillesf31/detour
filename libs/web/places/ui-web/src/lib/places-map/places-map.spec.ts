@@ -1084,6 +1084,65 @@ describe('PlacesMap', () => {
 
       expect(areaLabel(element, text)).toBeDefined();
     });
+
+    it('changes the area messages to the new language when it changes, keeping the names as written and the map where it is', async () => {
+      const memphremagog: AreaLabel = {
+        name: 'Memphrémagog',
+        kind: 'comingSoon',
+        latitude: 45.15,
+        longitude: -72.25,
+      };
+      const vermont: AreaLabel = {
+        name: 'Vermont',
+        kind: 'outsideQuebec',
+        latitude: 44.9,
+        longitude: -72.7,
+      };
+      const fixture = await renderWithAreas([memphremagog, vermont]);
+      const element = fixture.nativeElement as HTMLElement;
+      const mapPosition = () => {
+        const pane = element.querySelector<HTMLElement>('.leaflet-map-pane');
+        return [pane?.style.left, pane?.style.top, pane?.style.transform];
+      };
+      const zooms = tileZooms(element);
+      const position = mapPosition();
+
+      TestBed.inject(TranslocoService).setActiveLang('fr');
+      await fixture.whenStable();
+
+      expect(labelTexts(element)).toEqual([
+        'Memphrémagog · Bientôt sur Détour',
+        'Vermont · Détour reste au Québec',
+      ]);
+      expect(tileZooms(element)).toEqual(zooms);
+      expect(mapPosition()).toEqual(position);
+    });
+
+    it('treats a click on an area label as a click on the map, with nothing to open', async () => {
+      const fixture = await renderWithAreas([rouville], [lookout]);
+      let clicked = 0;
+      const picked: string[] = [];
+      fixture.componentInstance.mapClicked.subscribe(() => clicked++);
+      fixture.componentInstance.pinSelected.subscribe((id) => picked.push(id));
+
+      areaLabel(
+        fixture.nativeElement,
+        'Rouville · Coming soon to Détour',
+      )?.click();
+
+      expect(clicked).toBe(1);
+      expect(picked).toEqual([]);
+    });
+
+    it('keeps area labels out of the keyboard and out of what screen readers read', async () => {
+      const element = (await renderWithAreas([rouville]))
+        .nativeElement as HTMLElement;
+
+      const label = areaLabel(element, 'Rouville · Coming soon to Détour');
+      expect(label?.hasAttribute('tabindex')).toBe(false);
+      expect(label?.hasAttribute('role')).toBe(false);
+      expect(label?.getAttribute('aria-hidden')).toBe('true');
+    });
   });
 
   describe('a map that starts without room', () => {
