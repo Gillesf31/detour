@@ -4,8 +4,7 @@
 # checks pass on a push to main (workflow_run). It can also be started by hand
 # from the Actions tab. Needs the DIRECTUS_URL and DIRECTUS_TOKEN secrets, and
 # the AWS_DEPLOY_ROLE_ARN, WEBSITE_BUCKET and CLOUDFRONT_DISTRIBUTION_ID
-# variables, which are Terraform's outputs (infra/README.md). The NTFY_TOPIC
-# secret, if set, sends a push notification when a deploy succeeds or fails.
+# variables, which are Terraform's outputs (infra/README.md).
 name: Publish
 
 on:
@@ -62,37 +61,5 @@ jobs:
       # no longer has. Browser caching comes from CloudFront (infra/website.tf).
       - name: Deploy
         run: aws s3 sync dist/apps/web/browser "s3://${{ vars.WEBSITE_BUCKET }}" --delete
-      # Visitors get the new build once the invalidation is done, usually a
-      # minute or two later: the notification below waits for it.
       - name: Clear CloudFront's cache
-        run: |
-          id=$(aws cloudfront create-invalidation --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" --paths '/*' --query Invalidation.Id --output text)
-          aws cloudfront wait invalidation-completed --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" --id "$id"
-      # Tells the admin's phone whether detour.quebec is up to date, through
-      # ntfy (https://ntfy.sh). Anyone who knows the topic can read and post to
-      # it, so its name is a secret; without the secret, nothing is sent. A run
-      # cancelled by a newer one sends nothing, and a notification that cannot
-      # be sent does not fail the deploy.
-      - name: Notify
-        if: ${{ !cancelled() }}
-        continue-on-error: true
-        env:
-          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-          OUTCOME: ${{ job.status }}
-          EVENT: ${{ github.event_name }}
-          COMMIT_MESSAGE: ${{ github.event.workflow_run.head_commit.message }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          [ -n "$NTFY_TOPIC" ] || exit 0
-          case "$EVENT" in
-            repository_dispatch) trigger="After a change in Directus." ;;
-            workflow_run) trigger="After a push to main: ${COMMIT_MESSAGE%%$'\n'*}" ;;
-            *) trigger="Started by hand." ;;
-          esac
-          if [ "$OUTCOME" = success ]; then
-            title="detour.quebec is up to date" tags=white_check_mark priority=default
-          else
-            title="Publish failed" tags=x priority=high
-          fi
-          curl -fsS --retry 3 -H "Title: $title" -H "Tags: $tags" -H "Priority: $priority" -H "Click: $RUN_URL" \
-            -d "$trigger" "https://ntfy.sh/$NTFY_TOPIC"
+        run: aws cloudfront create-invalidation --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" --paths '/*'
