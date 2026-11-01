@@ -40,7 +40,8 @@ We will consider phone apps later only if people's use shows we need them, for e
 ### Explore the map
 
 - Open an interactive map of Brome-Missisquoi (Cowansville, Knowlton, Sutton, Dunham, Bedford, Frelighsburg, Lac-Brome and the surrounding towns). It opens on the whole region, as large as the screen allows.
-- See where the region ends: its border is drawn on the map, and the land around it is faded. Labels on that land say which areas are coming soon and which have no places yet (see [Areas outside Brome-Missisquoi](locked-areas.md)).
+- See where the region ends: its border is drawn on the map, and the land around it is faded.
+- See why the land around the region has no places. Short labels on it give each nearby area's name and a message: "Coming soon to Détour" for the four neighbours that come next (La Haute-Yamaska, Memphrémagog, Le Haut-Richelieu and Rouville), "No places here yet" for other areas of Québec, and "Détour stays in Québec" for Vermont and New Hampshire. A label steps aside rather than cover a place, and comes back when zooming in makes room. Labels can't be tapped. Screen readers hear one sentence naming the four neighbours instead of every label. For now only the nearest areas have a label (see [Areas outside Brome-Missisquoi](locked-areas.md)).
 - The map fills the whole screen. The site's name, a light/dark button and the language switch float over its top edge in small rounded labels: on a phone the logo and "Détour", on a computer the logo and the full title.
 - Read the site in light or dark colours. It follows the phone's or computer's own setting. The round button with a moon (or a sun, in dark) switches to the other look, and the site remembers that choice on that device for the next visits. In dark, the map shows the region at night: dark woods and lakes, light names, and pins in a light green that stands out.
 - At the bottom of the map, a short line tells first-time visitors what to do: pick a pin to see a place worth the trip.
@@ -190,7 +191,8 @@ The website is available in French and English, as the region is home to both co
 - Each language has its own web address, so a link sent to a friend opens in the language it was shared in.
 - The first visit opens in the language of the visitor's phone or computer. If that is neither French nor English, the website opens in French.
 - A switch at the top right of every page shows "FR" and "EN", with the current language highlighted. Picking the other one switches the page straight away; screen readers announce it by its full name, "Français" or "English". The map stays where it is, and on a computer an open place stays open, now in the other language. On a phone the place covers the switch, so visitors close it first.
-- Everything switches: titles, buttons, map controls, and each place's name, description and photo caption.
+- Everything switches: titles, buttons, map controls, the messages on the land around the region, and each place's name, description and photo caption.
+- The names of the areas around the region stay as written in both languages; only their message changes, for example "Memphrémagog · Bientôt sur Détour" and "Memphrémagog · Coming soon to Détour".
 - Search engines and AI assistants find both versions and know they are the same page in two languages.
 
 ## Roadmap

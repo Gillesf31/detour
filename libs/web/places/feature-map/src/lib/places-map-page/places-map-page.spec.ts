@@ -77,6 +77,21 @@ describe('PlacesMapPage', () => {
     ]);
   });
 
+  it('labels the areas around the region on the map, each by its kind', async () => {
+    const element = (await render()).nativeElement as HTMLElement;
+
+    const labels = [
+      ...element.querySelectorAll('.leaflet-marker-pane .leaflet-marker-icon'),
+    ].map((label) => label.textContent?.trim());
+    expect(labels).toEqual(
+      expect.arrayContaining([
+        'La Haute-Yamaska · Coming soon to Détour',
+        'Coaticook · No places here yet',
+        'Vermont · Détour stays in Québec',
+      ]),
+    );
+  });
+
   it('draws the map in the theme the visitor picks', async () => {
     const painted: string[] = [];
     TestBed.overrideProvider(BASE_MAP, {

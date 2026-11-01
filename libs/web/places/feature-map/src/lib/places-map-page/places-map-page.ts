@@ -10,11 +10,16 @@ import { injectActiveLanguage } from '@detour/shared/i18n';
 import { Theme } from '@detour/shared/theme';
 import { GetPlace, ListPlaces } from '@detour/web/places/application';
 import { PLACE_REPOSITORY } from '@detour/web/places/data-access';
-import { inLocale } from '@detour/web/places/domain';
+import {
+  areasAroundTheRegion,
+  inLocale,
+  kindOfArea,
+} from '@detour/web/places/domain';
 import { PlaceCard, PlacesMap } from '@detour/web/places/ui-web';
 import { TranslocoPipe } from '@jsverse/transloco';
 // Types only: a value import would load Leaflet on the server.
 import type {
+  AreaLabel,
   PlaceCardView,
   PlacePin,
   ScreenArea,
@@ -38,6 +43,7 @@ import type {
       <dt-places-map
         class="min-h-0 flex-1"
         [pins]="pins()"
+        [areas]="areas"
         [selectedId]="selectedId()"
         [cardArea]="card() ? cardArea() : null"
         [colorScheme]="colorScheme()"
@@ -75,6 +81,15 @@ export class PlacesMapPage {
   private readonly places = resource({
     loader: () => this.listPlaces.execute(),
   });
+
+  /** The areas around the region, labelled by their kind. */
+  protected readonly areas: AreaLabel[] = areasAroundTheRegion.flatMap(
+    (area) => {
+      const kind = kindOfArea(area);
+      const { latitude, longitude } = area.labelPoint;
+      return kind ? [{ name: area.name, kind, latitude, longitude }] : [];
+    },
+  );
 
   protected readonly selectedId = signal<string | null>(null);
   protected readonly cardArea = signal<ScreenArea | null>(null);

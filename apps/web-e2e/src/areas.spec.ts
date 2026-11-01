@@ -2,8 +2,7 @@ import { test, expect } from '@playwright/test';
 import { recordMapTiles } from './support/map-tiles';
 import { mapOf, mapSettled } from './support/places';
 
-// Red until the map page gets the real areas, blocked on open questions 1, 4 and 9 of docs/locked-areas.md.
-test.fixme(
+test(
   'zooming out from Brome-Missisquoi shows its neighbours as coming soon to Détour',
   { tag: '@phone-only' },
   async ({ page }) => {

@@ -2,7 +2,9 @@
 
 Détour only has places in Brome-Missisquoi for now. This page says what the map tells visitors about the land around it, so nobody wonders why it is empty.
 
-Decided in a workshop on 1 November 2026. Not built yet.
+Decided in a workshop on 1 November 2026. Rules 1 to 5 are built; rule 6 is not.
+
+**The list of areas on the map is provisional.** Until open questions 1, 4 and 9 are answered, the map labels a hand-picked list of nearby areas: the four Coming soon MRCs, Le Val-Saint-François, Acton, Coaticook, La Vallée-du-Richelieu, Les Maskoutains, Vermont and New Hampshire. Each label sits on a point picked by hand, roughly in the middle of its area and on land. Areas whose name is still an open question (Sherbrooke, Longueuil, the Montréal area, New York, New Brunswick) and Ontario have no label yet.
 
 ## The three kinds of area
 
@@ -112,5 +114,6 @@ Examples:
 ## To update in the functional README once built
 
 - "Starting with Brome-Missisquoi": the next regions are the four bordering MRCs, two of them in Montérégie, not only "neighbouring regions of the Eastern Townships".
-- "Explore the map": zooming out stops around the region.
-- "Languages": area names stay as written; only the messages are translated.
+- "Explore the map": zooming out stops around the region (rule 6, not built yet).
+
+"Explore the map" and "Languages" already describe the labels, their messages and the names that stay as written.

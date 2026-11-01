@@ -90,6 +90,7 @@ So the website stays a normal Angular app, and ng-native would only ever be used
                    │ domain: Place, Coordinates,   │
                    │   LocalizedText, Photo,       │
                    │   groupPins (pin groups)      │
+                   │   kindOfArea, labelsThatFit   │
                    └──────────────────────────────┘
 ```
 
@@ -109,6 +110,16 @@ The rule in "When pins are close together" (functional README) is domain code, `
 - **`zoomStepsToSeparate(pins, tapArea)`** says how many zoom steps (each one doubles distances on screen) the pins of a group need to stop being too close, or `Infinity` when they share a spot.
 
 `PlacesMap` (`places/ui-web`) feeds them Leaflet's pixel positions at the current zoom (`map.project`, which does not change when the map pans), so it regroups on `zoomend` and when the pins or the selection change, not while panning. A place keeps the same marker while it stays on its own, so focus is not lost; groups are redrawn. Tapping a group zooms in by `zoomStepsToSeparate`, capped by Leaflet's `getBoundsZoom` so all its places stay on the map (those still too close then form a smaller group) and by the closest zoom (`maxZoom`, 18). It opens the list of its places instead when `groupPins` would still make them one group at the closest zoom.
+
+### Areas around the region
+
+The labels in [Areas outside Brome-Missisquoi](locked-areas.md) follow the same split as the groups: rules in `places/domain`, drawing in `PlacesMap`.
+
+- **`kindOfArea(area)`** (`area-kinds.ts`) says what an area's label tells: Coming soon for the MRCs in `comingSoonAreas`, Détour stays in Québec for US states, No places here yet for the rest, nothing for Brome-Missisquoi itself.
+- **`areasAroundTheRegion`** (`areas-around.ts`) is the list of labelled areas, each with its name, whether it is an MRC, a province or a state, and the point its label sits on. It is hand-written and provisional until the area shapes are chosen (open questions 1, 4 and 9). It lives in the domain so `PlacesMapPage` can import it outside its `@defer` block without loading Leaflet; the page maps it to `AreaLabel` view models for the `areas` input.
+- **`labelsThatFit(labels, places)`** (`area-labels.ts`) takes screen boxes in pixels and keeps the labels that touch no pin or group tap area and no more important label already kept (Coming soon, then Détour stays in Québec, then No places yet). Ties keep the list's order.
+
+`PlacesMap` draws each label as a Leaflet marker with no keyboard access and `aria-hidden`, translated from its kind with `map.areas.<kind>`. It has no click listener, so a click on it reaches the map. After each zoom the map puts every label on, measures them all at once (`offsetWidth`/`offsetHeight`), runs `labelsThatFit` against the tap areas `groupPins` returns and removes the rest. Screen readers get one sentence through the map region's `aria-describedby` instead. If labels ever move into MapLibre (open question 7), the measuring and hiding would move there too.
 
 ## Thin apps: app, shell, features
 

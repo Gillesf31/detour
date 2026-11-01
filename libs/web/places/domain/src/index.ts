@@ -4,3 +4,4 @@ export * from './lib/place';
 export * from './lib/pin-groups';
 export * from './lib/area-kinds';
 export * from './lib/area-labels';
+export * from './lib/areas-around';
