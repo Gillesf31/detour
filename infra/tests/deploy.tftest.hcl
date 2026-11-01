@@ -46,11 +46,11 @@ run "deploy_role" {
       },
       {
         Effect   = "Allow"
-        Action   = "cloudfront:CreateInvalidation"
+        Action   = ["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"]
         Resource = aws_cloudfront_distribution.website.arn
       },
     ]
-    error_message = "The deploy role may only sync the website bucket and invalidate its distribution."
+    error_message = "The deploy role may only sync the website bucket, and invalidate its distribution and wait for that to finish."
   }
 }
 

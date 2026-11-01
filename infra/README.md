@@ -44,7 +44,8 @@ Directus's first admin is a variable: put `cms_admin_email = "<your email>"` in 
    gh variable set CLOUDFRONT_DISTRIBUTION_ID --body "$(terraform -chdir=infra output -raw distribution_id)"
    ```
 
-7. Open `terraform -chdir=infra output -raw website_url`.
+7. To get a push notification on your phone when a deploy succeeds or fails, install the ntfy app, subscribe to a topic name nobody can guess (anyone who knows it can read it), and give it to the Publish workflow, typed rather than pasted into the command line: `read -rs TOPIC && gh secret set NTFY_TOPIC --body "$TOPIC"`. Without it, Publish sends nothing.
+8. Open `terraform -chdir=infra output -raw website_url`.
 
 ## Point the domain at Route 53
 

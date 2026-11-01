@@ -29,7 +29,8 @@ resource "aws_iam_role" "deploy" {
   })
 }
 
-# What `aws s3 sync --delete` and `aws cloudfront create-invalidation` need.
+# What `aws s3 sync --delete`, `aws cloudfront create-invalidation` and
+# `aws cloudfront wait invalidation-completed` need.
 resource "aws_iam_role_policy" "deploy" {
   name = "deploy-website"
   role = aws_iam_role.deploy.id
@@ -48,7 +49,7 @@ resource "aws_iam_role_policy" "deploy" {
       },
       {
         Effect   = "Allow"
-        Action   = "cloudfront:CreateInvalidation"
+        Action   = ["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"]
         Resource = aws_cloudfront_distribution.website.arn
       },
     ]
