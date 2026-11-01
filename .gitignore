@@ -10,6 +10,10 @@ dist/
 # Claude Code
 .claude/worktrees
 .claude/settings.local.json
+.claude/agent-memory/
+
+# TDD plans written by the tdd-analyze agent
+workspace/
 
 # Playwright
 test-results/
