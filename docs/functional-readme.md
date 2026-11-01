@@ -40,7 +40,7 @@ We will consider phone apps later only if people's use shows we need them, for e
 ### Explore the map
 
 - Open an interactive map of Brome-Missisquoi (Cowansville, Knowlton, Sutton, Dunham, Bedford, Frelighsburg, Lac-Brome and the surrounding towns). It opens on the whole region, as large as the screen allows.
-- See where the region ends: its border is drawn on the map, and the land around it is faded.
+- See where the region ends: its border is drawn on the map, and the land around it is faded. Labels on that land say which areas are coming soon and which have no places yet (see [Areas outside Brome-Missisquoi](locked-areas.md)).
 - The map fills the whole screen. The site's name, a light/dark button and the language switch float over its top edge in small rounded labels: on a phone the logo and "Détour", on a computer the logo and the full title.
 - Read the site in light or dark colours. It follows the phone's or computer's own setting. The round button with a moon (or a sun, in dark) switches to the other look, and the site remembers that choice on that device for the next visits. In dark, the map shows the region at night: dark woods and lakes, light names, and pins in a light green that stands out.
 - At the bottom of the map, a short line tells first-time visitors what to do: pick a pin to see a place worth the trip.
