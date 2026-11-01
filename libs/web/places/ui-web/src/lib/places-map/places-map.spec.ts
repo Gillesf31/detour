@@ -1050,6 +1050,40 @@ describe('PlacesMap', () => {
         'Vermont · Détour stays in Québec',
       ]);
     });
+
+    it('hides an area label that would cover a place or a group, and shows it again once zooming in makes room', async () => {
+      // jsdom lays nothing out: every label measures 100 × 20 px.
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(
+        100,
+      );
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(
+        20,
+      );
+      // With the beach, one group in Knowlton at the region zoom.
+      const museum: PlacePin = {
+        id: 'museum',
+        latitude: 45.2194,
+        longitude: -72.5084,
+        title: 'Brome County Historical Museum',
+      };
+      // 60 px east of that group at the region zoom, 120 px one zoom in:
+      // half the label and half the group's tap area take 72 px.
+      const memphremagog: AreaLabel = {
+        name: 'Memphrémagog',
+        kind: 'comingSoon',
+        latitude: 45.223,
+        longitude: -72.4338,
+      };
+      const text = 'Memphrémagog · Coming soon to Détour';
+      const fixture = await renderWithAreas([memphremagog], [beach, museum]);
+      const element = fixture.nativeElement as HTMLElement;
+      expect(areaLabel(element, text)).toBeUndefined();
+
+      zoomButton(element, 'Zoom in').click();
+      await fixture.whenStable();
+
+      expect(areaLabel(element, text)).toBeDefined();
+    });
   });
 
   describe('a map that starts without room', () => {

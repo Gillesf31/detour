@@ -19,8 +19,10 @@ import type { ColorScheme } from '@detour/shared/theme';
 import {
   comingSoonAreas,
   groupPins,
+  labelsThatFit,
   zoomStepsToSeparate,
   type AreaKind,
+  type Box,
   type PinGroup,
   type PinPosition,
 } from '@detour/web/places/domain';
@@ -42,6 +44,7 @@ import {
   type LatLng,
   type LatLngTuple,
   type LeafletKeyboardEvent,
+  type Point,
 } from 'leaflet';
 import type { ScreenArea } from '../screen-area';
 import region from './brome-missisquoi.json';
@@ -161,6 +164,28 @@ function areaIcon(text: string) {
   html.textContent = text;
 
   return divIcon({ html, className: '', iconSize: [0, 0] });
+}
+
+/** The room a label takes on screen, centred on its point. */
+function labelBox({ x, y }: Point, label: HTMLElement): Box {
+  const halfWidth = label.offsetWidth / 2;
+  const halfHeight = label.offsetHeight / 2;
+  return {
+    left: x - halfWidth,
+    right: x + halfWidth,
+    top: y - halfHeight,
+    bottom: y + halfHeight,
+  };
+}
+
+/** The tap area of a pin or a group, which stands on its tip. */
+function tapArea({ x, y }: { x: number; y: number }): Box {
+  return {
+    left: x - PIN_HEIGHT / 2,
+    right: x + PIN_HEIGHT / 2,
+    top: y - PIN_HEIGHT,
+    bottom: y,
+  };
 }
 
 /**
@@ -378,6 +403,30 @@ export class PlacesMap {
   private groupMarkers: Marker[] = [];
   protected readonly leafletMap = signal<LeafletMap | undefined>(undefined);
   private readonly zoom = signal<number | undefined>(undefined);
+  /**
+   * Where each place's pin is at this zoom, and the markers they make: a
+   * place on its own, or a group of places too close to tap apart.
+   */
+  private readonly layout = computed(() => {
+    const leafletMap = this.leafletMap();
+    const zoom = this.zoom();
+    if (!leafletMap || zoom === undefined) return undefined;
+    const positions = this.positions(leafletMap, zoom);
+    const groups = groupPins(positions, PIN_HEIGHT, this.selectedId());
+    return { leafletMap, zoom, positions, groups };
+  });
+  /** One label per area around the region, in the language of the page. */
+  private readonly areaMarkers = computed(() => {
+    this.translation();
+    return this.areas().map((area) => {
+      const message = this.transloco.translate(`map.areas.${area.kind}`);
+      const icon = areaIcon(`${area.name} · ${message}`);
+      return {
+        area,
+        marker: marker([area.latitude, area.longitude], { icon }),
+      };
+    });
+  });
   /** The places of a group no zoom can pull apart, once it is tapped. */
   protected readonly stack = signal<Stack | null>(null);
   protected readonly stackHeadingId = `dt-places-stack-${nextId++}`;
@@ -415,12 +464,11 @@ export class PlacesMap {
     // its marker, so a focused pin keeps focus; groups are drawn anew.
     let drawn: Map<string, Marker> | undefined;
     effect(() => {
-      const leafletMap = this.leafletMap();
-      const zoom = this.zoom();
+      const layout = this.layout();
       const markers = this.markers();
-      const selectedId = this.selectedId();
       this.translation();
-      if (!leafletMap || zoom === undefined) return;
+      if (!layout) return;
+      const { leafletMap, zoom, positions, groups } = layout;
 
       if (markers !== drawn) {
         this.pinLayer.clearLayers();
@@ -429,9 +477,8 @@ export class PlacesMap {
       for (const group of this.groupMarkers) this.pinLayer.removeLayer(group);
       this.groupMarkers = [];
 
-      const positions = this.positions(leafletMap, zoom);
       let focus: Marker | undefined;
-      for (const group of groupPins(positions, PIN_HEIGHT, selectedId)) {
+      for (const group of groups) {
         if (group.ids.length === 1) {
           const pin = markers.get(group.ids[0]);
           if (pin) this.pinLayer.addLayer(pin);
@@ -472,15 +519,28 @@ export class PlacesMap {
 
     effect(() => this.baseLayer()?.paint(this.colorScheme()));
 
+    // Places come first: a label that would cover a pin or a group, or a
+    // more important label, steps aside until zooming makes room for it.
     effect(() => {
-      const areas = this.areas();
-      this.translation();
+      const layout = this.layout();
+      const labels = this.areaMarkers();
+      if (!layout) return;
+      const { leafletMap, zoom, groups } = layout;
+
+      // Every label goes on the map first, so they are all measured at once.
       this.areaLayer.clearLayers();
-      for (const { name, kind, latitude, longitude } of areas) {
-        const message = this.transloco.translate(`map.areas.${kind}`);
-        marker([latitude, longitude], {
-          icon: areaIcon(`${name} · ${message}`),
-        }).addTo(this.areaLayer);
+      for (const { marker } of labels) this.areaLayer.addLayer(marker);
+      const boxes = labels.map(({ area, marker }) => ({
+        marker,
+        kind: area.kind,
+        ...labelBox(
+          leafletMap.project([area.latitude, area.longitude], zoom),
+          marker.getElement()?.firstElementChild as HTMLElement,
+        ),
+      }));
+      const shown = labelsThatFit(boxes, groups.map(tapArea));
+      for (const { marker } of boxes.filter((box) => !shown.includes(box))) {
+        this.areaLayer.removeLayer(marker);
       }
     });
 

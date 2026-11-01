@@ -3,3 +3,4 @@ export * from './lib/localized-text';
 export * from './lib/place';
 export * from './lib/pin-groups';
 export * from './lib/area-kinds';
+export * from './lib/area-labels';
