@@ -19,6 +19,15 @@ Détour (detour.quebec): a bilingual FR/EN map of hand-picked places in Brome-Mi
 - **Stay in MVP scope**: no visitor accounts, analytics, backend of our own or mobile app until the roadmap step that needs them (technical README, "MVP technical scope").
 - **This file wins.** When a skill or agent in `.claude/` disagrees with it, fix the skill or agent.
 
+## Commands for the user's terminal
+
+When you give the user a command that reaches AWS (`terraform` other than `fmt` and `test`, `aws`, or a `gh` command that reads a Terraform output), assume a fresh terminal and give the commands that make it ready first, each in its own block, before the command itself:
+
+1. `cd` to the repository root, since the infra commands use `-chdir=infra`.
+2. `export AWS_PROFILE=detour AWS_REGION=ca-central-1`
+3. `aws sts get-caller-identity`: it must show the account `004356954647`. If it fails or shows another account, `aws login --region ca-central-1` and pick the IAM user's console session, then check again.
+4. For Terraform, if `infra/.terraform/` is missing (a fresh clone), `terraform -chdir=infra init -backend-config="bucket=<state_bucket>"` first (`infra/README.md`, "First apply").
+
 ## Git
 
 - Trunk-based: commit to `main`. When a branch is needed, keep it small and short-lived (`feat/<short-topic>`) and merge it back quickly.
