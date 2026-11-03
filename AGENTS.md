@@ -32,6 +32,7 @@ When you give the user a command that reaches AWS (`terraform` other than `fmt` 
 
 - Trunk-based: commit to `main`. When a branch is needed, keep it small and short-lived (`feat/<short-topic>`) and merge it back quickly.
 - Commit messages, PR bodies and branch names describe the change only: no `Co-Authored-By` trailers, no mention of AI tools.
+- **A push to `main` deploys.** It starts the CI workflow, and when CI passes, the Publish workflow deploys the site. After you push, watch both in the background (`gh run watch --exit-status`), CI first, then the Publish run for the same commit, and tell the user when the site is live (with the run link) or which step failed.
 
 <!-- nx configuration start-->
 <!-- Leave the start & end comments to automatically receive updates. -->
