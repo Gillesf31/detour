@@ -39,7 +39,7 @@ test(
 );
 
 test(
-  'the popup opens the full page, which closes back to the popup',
+  'the popup opens the full page, which closes back to the bare map',
   { tag: '@desktop-only' },
   async ({ page }) => {
     await page.goto('/fr');
@@ -60,8 +60,7 @@ test(
     await place.getByRole('button', { name: 'Fermer' }).click();
 
     await expect(page).toHaveURL('/fr');
-    await expect(place).toBeVisible();
-    await expect.poll(async () => (await place.boundingBox())?.width).toBe(320);
-    await expect(pinOf(page, 'Plage Douglass')).toHaveCSS('color', accent);
+    await expect(place).toBeHidden();
+    await expect(pinOf(page, 'Plage Douglass')).not.toHaveCSS('color', accent);
   },
 );

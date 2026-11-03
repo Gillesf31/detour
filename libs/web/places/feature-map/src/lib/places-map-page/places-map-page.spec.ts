@@ -302,16 +302,15 @@ describe('PlacesMapPage', () => {
       expect(dialogs(element)[0].classList).toContain('md:pt-20');
     });
 
-    it('goes back to the popup when the full page closes', async () => {
+    it('goes back to the bare map when the full page closes', async () => {
       const harness = await render('/en/places/test-beach');
       const element = elementOf(harness);
 
       await click(harness, closeButton(element));
 
       expect(url()).toBe('/en');
-      const [popup] = dialogs(element);
-      expect(popup.querySelector('h2')?.textContent?.trim()).toBe('Test beach');
-      expect(popup.classList).toContain('md:w-80');
+      expect(dialogs(element)).toEqual([]);
+      expect(pins(element)[1].classList).not.toContain('text-accent');
     });
 
     it('closes the popup and clears the pin', async () => {

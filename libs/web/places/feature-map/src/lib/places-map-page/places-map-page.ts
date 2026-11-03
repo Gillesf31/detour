@@ -189,11 +189,9 @@ export class PlacesMapPage {
     else void this.router.navigateByUrl(this.pagePath(id));
   }
 
-  /** Back to the map: on computers, with the place's popup open. */
-  protected async closePage(): Promise<void> {
-    const id = this.openPlace()?.id;
-    await this.router.navigateByUrl(`/${this.language()}`);
-    if (id && this.wide()) this.selectedId.set(id);
+  /** Back to the map, with no place open. */
+  protected closePage(): void {
+    void this.router.navigateByUrl(`/${this.language()}`);
   }
 
   private placeOfTheAddress(): Place | undefined {
