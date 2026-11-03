@@ -72,9 +72,10 @@ let nextId = 0;
         />
       }
       <!-- Stays at the top while a long place scrolls, so the close button
-      is always in reach. -->
+      is always in reach. Its bottom padding keeps the scrolled text clear
+      of the name. -->
       <div
-        class="sticky top-0 flex items-start gap-2 bg-surface-raised p-4 pb-0"
+        class="sticky top-0 flex items-start gap-2 bg-surface-raised p-4 pb-2"
       >
         <h2 [id]="headingId" class="flex-1 pt-2 text-title text-ink">
           {{ place().name }}
@@ -95,7 +96,7 @@ let nextId = 0;
           </svg>
         </button>
       </div>
-      <div class="flex flex-col gap-4 p-4 pt-2">
+      <div class="flex flex-col gap-4 p-4 pt-0">
         <p class="rounded-md bg-primary-soft px-3 py-2 text-body text-ink">
           {{ place().highlight }}
         </p>

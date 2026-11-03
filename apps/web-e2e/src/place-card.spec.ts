@@ -61,6 +61,29 @@ test(
   },
 );
 
+test('a long place scrolls clear of its name', async ({ page }) => {
+  // Short enough for the phone's card to scroll too.
+  const width = await page.evaluate(() => window.innerWidth);
+  await page.setViewportSize({ width, height: 500 });
+  await openPlace(page, 'Round Top');
+  const card = page.getByRole('dialog', { name: 'Round Top' });
+  const name = card.getByRole('heading', { level: 2 });
+
+  await card
+    .getByText('Park at the end of chemin Réal.')
+    .scrollIntoViewIfNeeded();
+
+  // The name stays at the top, with a band of card under it that the
+  // scrolled text does not reach.
+  await expect(name).toBeInViewport({ ratio: 1 });
+  const under = await name.evaluate((heading) => {
+    const { left, right, bottom } = heading.getBoundingClientRect();
+    const reached = document.elementFromPoint((left + right) / 2, bottom + 12);
+    return heading.parentElement?.contains(reached) ?? false;
+  });
+  expect(under).toBe(true);
+});
+
 /** Drags a finger, or the mouse, across most of `area`. */
 async function swipe(
   page: Page,
