@@ -6,6 +6,7 @@
 //
 //   node --env-file=.env setup.mjs
 import { randomBytes } from 'node:crypto';
+import { writeFile } from 'node:fs/promises';
 
 const url = process.env.DIRECTUS_URL ?? 'http://localhost:8055';
 
@@ -95,8 +96,16 @@ await once('/users', { email: 'places-editor@example.com' }, async () => {
     role: editorRole,
     token,
   });
-  console.log(`Token of the "Places editor" user, for cms/editor.env:
-${token}`);
+  // Written rather than printed: the add-place skill reads it from there.
+  const file = /^http:\/\/(localhost|127\.0\.0\.1)\b/.test(url)
+    ? 'editor.local.env'
+    : 'editor.env';
+  await writeFile(
+    new URL(file, import.meta.url),
+    `DIRECTUS_URL=${url.replace(/\/+$/, '')}\nDIRECTUS_TOKEN=${token}\n`,
+    { mode: 0o600 },
+  );
+  console.log(`Wrote the token of the "Places editor" user to cms/${file}.`);
 });
 
 // Asks for a new build of the website whenever a place is added, changed

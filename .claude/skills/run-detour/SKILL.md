@@ -24,7 +24,7 @@ Stop Directus with `docker compose stop` from `cms/`. After a place is edited in
 1. Writes `cms/.env` if missing: random `SECRET` and admin password, `PUBLIC_URL=http://localhost:8055`, `PUBLISH_WEBHOOK_URL` at a port nothing listens on. Keeps an existing one, and stops if its `PUBLIC_URL` is not localhost or its webhook is GitHub's.
 2. `docker compose up -d`, then waits for `/server/ping` to answer `pong` (2 minutes at most).
 3. On a new database only: `schema apply` of `cms/schema/schema.json`.
-4. `node --env-file=.env setup.mjs`, and writes the "Website build" token it prints to `cms/build.env` and the "Places editor" token to `cms/editor.local.env` (for the `add-place` skill with `--env local`).
+4. `node --env-file=.env setup.mjs`, and writes the "Website build" token it prints to `cms/build.env`; `setup.mjs` itself writes the "Places editor" token to `cms/editor.local.env` (for the `add-place` skill with `--env local`).
 5. `node --env-file=.env seed-demo.mjs`: adds the `places.json` places Directus lacks, published, with their photos from `apps/web/public/places/`.
 6. Counts the published places with the build token; stops at 0.
 

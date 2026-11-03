@@ -77,7 +77,7 @@ The instance installs Docker and starts Directus and Caddy on its own, a few min
    node setup.mjs
    ```
 
-   `setup.mjs` prints the "Website build" token once: set it as the repository's `DIRECTUS_TOKEN` secret, and `cms_url` as its `DIRECTUS_URL` secret (see `cms/README.md`). It also prints the "Places editor" token once, for `cms/editor.env` (`cms/README.md`, "Enter places with Claude"). On an instance set up before, running it again adds only the "Places editor" user and prints only its token.
+   `setup.mjs` prints the "Website build" token once: set it as the repository's `DIRECTUS_TOKEN` secret, and `cms_url` as its `DIRECTUS_URL` secret (see `cms/README.md`). It also writes the "Places editor" token to `cms/editor.env`, for the `add-place` skill (`cms/README.md`, "Enter places with Claude"). On an instance set up before, running it again adds only that user.
 
 4. Give the "Rebuild the website" Flow its GitHub token (see `cms/README.md`), typed rather than pasted into the command line, then restart Directus so it reads it:
 

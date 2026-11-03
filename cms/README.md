@@ -29,12 +29,12 @@ For a local instance, point `PUBLISH_WEBHOOK_URL` at an address nothing listens 
 
 The agents' `add-place` skill (`.claude/skills/add-place/`) enters places through Directus's API rather than its forms: give it a few photos and a place, it looks the place up, writes the text in French and English, shows the draft, then saves it as a draft and publishes it when asked. It writes its drafts and the photos it prepares to `drafts/`.
 
-It signs in as the "Places editor" user, which `setup.mjs` makes: it can add and change places, their photos and files, has no app access and so takes no seat. Its token is printed once, when `setup.mjs` makes the user:
+It signs in as the "Places editor" user, which `setup.mjs` makes: it can add and change places, their photos and files, has no app access and so takes no seat. When `setup.mjs` makes the user, it writes its address and token to `editor.env` (or `editor.local.env` for a localhost Directus) instead of printing the token:
 
-- Hosted: run `setup.mjs` against the instance once (`infra/README.md`, "Set up Directus", step 3), then write `DIRECTUS_URL=https://cms.detour.quebec` and `DIRECTUS_TOKEN=<the token>` to `editor.env`.
-- Local: the `run-detour` skill writes `editor.local.env`.
+- Hosted: run `setup.mjs` against the instance once (`infra/README.md`, "Set up Directus", step 3).
+- Local: the `run-detour` skill runs it.
 
-If the token is lost, generate a new one in Directus (Users, Places editor, Token) and save it in the same file. The skill runs `libs/web/places/adapters/directus/scripts/edit-places.ts`, which checks a place against the domain rules before sending it and never deletes anything.
+If the file is lost, generate a new token in Directus (User Directory, Places editor, Token, then save the user) and write `DIRECTUS_URL=<address>` and `DIRECTUS_TOKEN=<token>` to the file. The skill runs `libs/web/places/adapters/directus/scripts/edit-places.ts`, which checks a place against the domain rules before sending it and never deletes anything.
 
 ## Rebuild the website on publish
 
