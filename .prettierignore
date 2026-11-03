@@ -5,3 +5,6 @@
 /.nx/workspace-data
 pnpm-lock.yaml
 .angular
+
+# Skills installed by the skills CLI (skills-lock.json), kept as their authors wrote them
+/.agents
