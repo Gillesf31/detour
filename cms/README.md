@@ -6,7 +6,8 @@ Content managers add and edit places in [Directus](https://directus.io) 12, self
 - `schema/schema.json`: the places model (`languages`, `places`, `places_translations`, `places_photos`, `places_photos_translations`), a Directus schema snapshot.
 - `move-photos.mjs`: moves an instance made when places had a single photo to the current model (see "Several photos per place").
 - `setup.mjs`: what a snapshot does not hold: the `fr` and `en` languages, the "Content manager" role, the read-only "Website build" user and its token, and the "Rebuild the website" Flow. Safe to run again: it only adds what is missing.
-- `.env.example`: the settings to copy into `.env`. `.env`, `database/` and `uploads/` are never committed.
+- `seed-demo.mjs`: fills a local instance with demo places (see "Demo places").
+- `.env.example`: the settings to copy into `.env`. `.env`, `build.env`, `database/`, `uploads/` and `backups/` are never committed.
 
 ## Start a new instance
 
@@ -17,6 +18,12 @@ From this folder, with Docker running:
 3. Apply the model: `docker compose exec directus node /directus/cli.js schema apply --yes /directus/schema/schema.json`
 4. `node --env-file=.env setup.mjs`. It prints the "Website build" token once: keep it for the build, as `DIRECTUS_TOKEN`.
 5. Open `PUBLIC_URL`, sign in as the admin, and invite each content manager with the "Content manager" role.
+
+## Demo places
+
+On a local instance, after step 4, `node --env-file=.env seed-demo.mjs` adds every place of `places.json` (`libs/web/places/adapters/static/`), published, with its stand-in photos from `apps/web/public/places/`. Safe to run again: it only adds the places Directus does not have, and never changes one it has. Never run it against the hosted instance: these are not real places.
+
+For a local instance, point `PUBLISH_WEBHOOK_URL` at an address nothing listens on, such as `http://host.docker.internal:9/dispatches`, so editing a place does not deploy the website. The agents' `run-detour` skill (`.claude/skills/run-detour/`) does all of this from zero and keeps the build token in `build.env`.
 
 ## Rebuild the website on publish
 
