@@ -62,10 +62,18 @@ else
   echo "Existing database: keeping its model. Apply schema/schema.json by hand if it is behind (cms/README.md)."
 fi
 
-step "4/6 Languages, roles, build user, rebuild Flow (setup.mjs)"
+step "4/6 Languages, roles, build and editor users, rebuild Flow (setup.mjs)"
 OUT="$(node --env-file=.env setup.mjs)"
-TOKEN="$(printf '%s\n' "$OUT" | awk 'f { print; exit } /Token of the "Website build" user/ { f = 1 }')"
-printf '%s\n' "$OUT" | grep -v -x -F "${TOKEN:-no token printed}" || true
+token_after() { printf '%s\n' "$OUT" | awk -v label="$1" 'f { print; exit } index($0, label) { f = 1 }'; }
+TOKEN="$(token_after 'Token of the "Website build" user')"
+EDITOR_TOKEN="$(token_after 'Token of the "Places editor" user')"
+printf '%s\n' "$OUT" | grep -v -x -F -e "${TOKEN:-no token printed}" -e "${EDITOR_TOKEN:-no token printed}" || true
+if [ -n "$EDITOR_TOKEN" ]; then
+  printf 'DIRECTUS_URL=%s\nDIRECTUS_TOKEN=%s\n' "$URL" "$EDITOR_TOKEN" > editor.local.env
+  echo "Wrote the new \"Places editor\" token to cms/editor.local.env."
+elif [ ! -f editor.local.env ]; then
+  die "cms/editor.local.env is missing and the \"Places editor\" user already exists, so setup.mjs printed no token. In Directus, open Users, Places editor, generate a Token, save it, and write DIRECTUS_URL=$URL and DIRECTUS_TOKEN=<token> to cms/editor.local.env."
+fi
 if [ -n "$TOKEN" ]; then
   printf 'DIRECTUS_URL=%s\nDIRECTUS_TOKEN=%s\n' "$URL" "$TOKEN" > build.env
   echo "Wrote the new \"Website build\" token to cms/build.env."

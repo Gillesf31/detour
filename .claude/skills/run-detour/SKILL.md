@@ -24,7 +24,7 @@ Stop Directus with `docker compose stop` from `cms/`. After a place is edited in
 1. Writes `cms/.env` if missing: random `SECRET` and admin password, `PUBLIC_URL=http://localhost:8055`, `PUBLISH_WEBHOOK_URL` at a port nothing listens on. Keeps an existing one, and stops if its `PUBLIC_URL` is not localhost or its webhook is GitHub's.
 2. `docker compose up -d`, then waits for `/server/ping` to answer `pong` (2 minutes at most).
 3. On a new database only: `schema apply` of `cms/schema/schema.json`.
-4. `node --env-file=.env setup.mjs`, and writes the "Website build" token it prints to `cms/build.env`.
+4. `node --env-file=.env setup.mjs`, and writes the "Website build" token it prints to `cms/build.env` and the "Places editor" token to `cms/editor.local.env` (for the `add-place` skill with `--env local`).
 5. `node --env-file=.env seed-demo.mjs`: adds the `places.json` places Directus lacks, published, with their photos from `apps/web/public/places/`.
 6. Counts the published places with the build token; stops at 0.
 
@@ -33,7 +33,7 @@ Stop Directus with `docker compose stop` from `cms/`. After a place is edited in
 - Never delete `cms/database/` or `cms/uploads/`: they are not in git, so they are the only copy of what content managers typed. A start from zero goes through `reset-cms.sh`, which moves them.
 - Never set `DIRECTUS_URL` to the hosted Directus (`infra/`, AWS): the scripts refuse anything but localhost. Building from the hosted one is the Publish workflow's job.
 - Never point `PUBLISH_WEBHOOK_URL` in `cms/.env` at `api.github.com`: every local edit would deploy detour.quebec.
-- Never commit `cms/.env`, `cms/build.env` or `cms/backups/`; all three are in `.gitignore`.
+- Never commit `cms/.env`, `cms/build.env`, `cms/editor.local.env` or `cms/backups/`; all four are in `.gitignore`.
 - "build.env is missing and the Website build user already exists": the token was printed once and lost. Generate a new one in Directus (Users, Website build, Token), as the error says.
 - An existing database keeps its own model: after a pull that changed `cms/schema/schema.json`, apply it by hand (`cms/README.md`, "Start a new instance", step 3). `move-photos.mjs` is only for a database from before several photos per place.
 - `seed-demo.mjs` never updates a place it finds: a changed `places.json` place reaches Directus only after a reset, or after deleting that place in Directus.

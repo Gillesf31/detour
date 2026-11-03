@@ -1,7 +1,8 @@
 // Prepares Directus once its schema is applied (see README.md): the
 // website's languages, a "Content manager" role, a read-only "Website build"
-// user whose token the build uses, and the Flow that rebuilds the website
-// when places change. Safe to run again: it only adds what is missing.
+// user whose token the build uses, a "Places editor" user whose token enters
+// places through the API, and the Flow that rebuilds the website when places
+// change. Safe to run again: it only adds what is missing.
 //
 //   node --env-file=.env setup.mjs
 import { randomBytes } from 'node:crypto';
@@ -66,6 +67,35 @@ await once('/users', { email: 'website-build@example.com' }, async () => {
     token,
   });
   console.log(`Token of the "Website build" user, for DIRECTUS_TOKEN:
+${token}`);
+});
+
+// What an admin's agent uses to enter places through the API
+// (.claude/skills/add-place): the content manager's rights, without the app,
+// so it takes no seat.
+const editor = await policy(
+  'Places editor (API)',
+  'Adds and edits places and their photos through the API, without the app.',
+  { app_access: false },
+  [
+    ...crud('places'),
+    ...crud('places_translations'),
+    ...crud('places_photos'),
+    ...crud('places_photos_translations'),
+    ...crud('directus_files'),
+    read('languages'),
+  ],
+);
+const editorRole = await role('Places editor (API)', 'smart_toy', editor);
+await once('/users', { email: 'places-editor@example.com' }, async () => {
+  const token = randomBytes(24).toString('base64url');
+  await call('POST', '/users', {
+    first_name: 'Places editor',
+    email: 'places-editor@example.com',
+    role: editorRole,
+    token,
+  });
+  console.log(`Token of the "Places editor" user, for cms/editor.env:
 ${token}`);
 });
 

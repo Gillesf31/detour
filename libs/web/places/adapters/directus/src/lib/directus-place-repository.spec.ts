@@ -1,9 +1,6 @@
 import { placeRepositoryContract } from '@detour/web/places/application/testing';
-import {
-  DirectusPlaceRepository,
-  type DirectusPhoto,
-  type DirectusPlace,
-} from './directus-place-repository';
+import type { DirectusPhoto, DirectusPlace } from './directus-place';
+import { DirectusPlaceRepository } from './directus-place-repository';
 
 const URL = 'https://cms.example.com';
 const TOKEN = 'build-token';

@@ -265,6 +265,8 @@ The places live in [Directus](https://directus.io) 12, self-hosted: one Docker c
 
 `DirectusPlaceRepository` (`places/adapters/directus`) reads published places through Directus's REST API (`/items/places`, with their translations and photos) and turns them into `Place`s with `createPlace`, so Directus data follows the same domain rules as the JSON. It is plain TypeScript with an injected `fetch`, so it runs in Node at build time. It puts the photos in their `sort` order; a photo's `src` is its Directus address, resized to 1200 px wide WebP. It passes the shared contract suite against a fake Directus; `directus-place-repository.integration.spec.ts` runs the same suite against a real instance when `DIRECTUS_URL` and `DIRECTUS_TOKEN` are set.
 
+**Entering places from Claude**: `DirectusPlaceEditor` (`places/adapters/directus`) lists, reads, adds and changes places through the same REST API, drafts included, with the "Places editor" user's token; it never deletes. `toPlaceData` and `toDirectusPlace` (`directus-place.ts`) are the two directions of the mapping, shared with `DirectusPlaceRepository`, and a round-trip test checks that what the editor writes is what the repository reads. `scripts/edit-places.ts` is its command line (`list`, `show`, `check`, `push`, `publish`, `unpublish`), used by the agents' `add-place` skill (see `cms/README.md`, "Enter places with Claude"). It is an admin's tool: the website never writes to Directus.
+
 **The published website** is built from a copy of Directus, so visitors never call it and pages stay prerendered:
 
 ```bash

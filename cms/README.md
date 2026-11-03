@@ -5,9 +5,9 @@ Content managers add and edit places in [Directus](https://directus.io) 12, self
 - `compose.yaml`: the Directus container, pinned to one version.
 - `schema/schema.json`: the places model (`languages`, `places`, `places_translations`, `places_photos`, `places_photos_translations`), a Directus schema snapshot.
 - `move-photos.mjs`: moves an instance made when places had a single photo to the current model (see "Several photos per place").
-- `setup.mjs`: what a snapshot does not hold: the `fr` and `en` languages, the "Content manager" role, the read-only "Website build" user and its token, and the "Rebuild the website" Flow. Safe to run again: it only adds what is missing.
+- `setup.mjs`: what a snapshot does not hold: the `fr` and `en` languages, the "Content manager" role, the read-only "Website build" user and its token, the "Places editor" user and its token (see "Enter places with Claude"), and the "Rebuild the website" Flow. Safe to run again: it only adds what is missing.
 - `seed-demo.mjs`: fills a local instance with demo places (see "Demo places").
-- `.env.example`: the settings to copy into `.env`. `.env`, `build.env`, `database/`, `uploads/` and `backups/` are never committed.
+- `.env.example`: the settings to copy into `.env`. `.env`, `build.env`, `editor.env`, `editor.local.env`, `drafts/`, `database/`, `uploads/` and `backups/` are never committed.
 
 ## Start a new instance
 
@@ -24,6 +24,17 @@ From this folder, with Docker running:
 On a local instance, after step 4, `node --env-file=.env seed-demo.mjs` adds every place of `places.json` (`libs/web/places/adapters/static/`), published, with its stand-in photos from `apps/web/public/places/`. Safe to run again: it only adds the places Directus does not have, and never changes one it has. Never run it against the hosted instance: these are not real places.
 
 For a local instance, point `PUBLISH_WEBHOOK_URL` at an address nothing listens on, such as `http://host.docker.internal:9/dispatches`, so editing a place does not deploy the website. The agents' `run-detour` skill (`.claude/skills/run-detour/`) does all of this from zero and keeps the build token in `build.env`.
+
+## Enter places with Claude
+
+The agents' `add-place` skill (`.claude/skills/add-place/`) enters places through Directus's API rather than its forms: give it a few photos and a place, it looks the place up, writes the text in French and English, shows the draft, then saves it as a draft and publishes it when asked. It writes its drafts and the photos it prepares to `drafts/`.
+
+It signs in as the "Places editor" user, which `setup.mjs` makes: it can add and change places, their photos and files, has no app access and so takes no seat. Its token is printed once, when `setup.mjs` makes the user:
+
+- Hosted: run `setup.mjs` against the instance once (`infra/README.md`, "Set up Directus", step 3), then write `DIRECTUS_URL=https://cms.detour.quebec` and `DIRECTUS_TOKEN=<the token>` to `editor.env`.
+- Local: the `run-detour` skill writes `editor.local.env`.
+
+If the token is lost, generate a new one in Directus (Users, Places editor, Token) and save it in the same file. The skill runs `libs/web/places/adapters/directus/scripts/edit-places.ts`, which checks a place against the domain rules before sending it and never deletes anything.
 
 ## Rebuild the website on publish
 
