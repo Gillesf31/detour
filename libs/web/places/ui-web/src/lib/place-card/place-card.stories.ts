@@ -1,4 +1,9 @@
-import type { Meta, StoryObj } from '@storybook/angular';
+import { provideRouter } from '@angular/router';
+import {
+  applicationConfig,
+  type Meta,
+  type StoryObj,
+} from '@storybook/angular';
 import { SEASONS } from '@detour/web/places/domain';
 import { PlaceCard, type PlaceCardView } from './place-card';
 
@@ -112,6 +117,12 @@ const meta = {
   title: 'Places/Place card',
   component: PlaceCard,
   args: { place: davignonPark },
+  // The link to the full page needs a router; it goes nowhere here.
+  decorators: [
+    applicationConfig({
+      providers: [provideRouter([{ path: '**', children: [] }])],
+    }),
+  ],
   argTypes: {
     closed: { action: 'closed' },
     areaChange: { action: 'areaChange' },
@@ -141,4 +152,14 @@ export const WithoutFacts: Story = {
 
 export const WithoutTips: Story = {
   args: { place: { ...davignonPark, tips: [] } },
+};
+
+/** The popup's link to the place's own page shows from md: up. */
+export const WithFullPageLink: Story = {
+  args: { fullPage: '/fr/lieux/davignon-park' },
+};
+
+/** The place's own page: photos beside the text on computers. */
+export const FullPage: Story = {
+  args: { place: roundTop, full: true },
 };

@@ -4,12 +4,24 @@ import { Title } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { languageRoutes } from '@detour/shared/i18n';
+import { showPageHead } from '@detour/shared/page-head';
 import { provideI18nTesting } from '@detour/shared/i18n/testing';
 import { Shell } from './shell';
 import { SITE_URL } from './site-url';
 
 @Component({ template: 'Routed page' })
 class RoutedPage {}
+
+@Component({ template: 'Test beach' })
+class PlacePage {
+  constructor() {
+    showPageHead(() => ({
+      title: 'Test beach',
+      description: 'Sand for testing.',
+      image: 'places/test-beach.webp',
+    }));
+  }
+}
 
 describe('Shell', () => {
   afterEach(() => {
@@ -22,7 +34,12 @@ describe('Shell', () => {
       providers: [
         provideI18nTesting('fr'),
         { provide: SITE_URL, useValue: 'https://detour.test' },
-        provideRouter(languageRoutes([{ path: '', component: RoutedPage }])),
+        provideRouter(
+          languageRoutes([
+            { path: '', component: RoutedPage },
+            { path: 'places/beach', component: PlacePage },
+          ]),
+        ),
       ],
     });
     const harness = await RouterTestingHarness.create();
@@ -133,7 +150,7 @@ describe('Shell', () => {
     afterEach(() =>
       head()
         .querySelectorAll(
-          'link[rel="canonical"], link[rel="alternate"], meta[name="description"]',
+          'link[rel="canonical"], link[rel="alternate"], meta[name="description"], meta[property^="og:"], meta[name^="twitter:"]',
         )
         .forEach((tag) => tag.remove()),
     );
@@ -166,6 +183,71 @@ describe('Shell', () => {
       expect(href('link[rel="alternate"][hreflang="x-default"]')).toBe(
         'https://detour.test/fr',
       );
+    });
+
+    const meta = (selector: string) =>
+      head().querySelector(`meta[${selector}]`)?.getAttribute('content');
+
+    it("gives a page's own title and description instead of the site's", async () => {
+      await render('/en/places/beach');
+
+      expect(TestBed.inject(Title).getTitle()).toBe('Test beach · Détour');
+      expect(meta('name="description"')).toBe('Sand for testing.');
+    });
+
+    it('gives the canonical address of a page in its own words', async () => {
+      await render('/en/places/beach');
+
+      expect(href('link[rel="canonical"]')).toBe(
+        'https://detour.test/en/places/beach',
+      );
+      expect(href('link[rel="alternate"][hreflang="fr"]')).toBe(
+        'https://detour.test/fr/lieux/beach',
+      );
+    });
+
+    it('previews a shared link with the title, description and address', async () => {
+      await render('/fr');
+
+      expect(meta('property="og:type"')).toBe('website');
+      expect(meta('property="og:site_name"')).toBe('Détour');
+      expect(meta('property="og:locale"')).toBe('fr_CA');
+      expect(meta('property="og:title"')).toBe(
+        'Lieux à découvrir à Brome-Missisquoi',
+      );
+      expect(meta('property="og:description"')).toMatch(
+        /^Une carte de lieux choisis/,
+      );
+      expect(meta('property="og:url"')).toBe('https://detour.test/fr');
+      expect(meta('property="og:image"')).toBeUndefined();
+      expect(meta('name="twitter:card"')).toBe('summary');
+    });
+
+    it("previews a page's link with its own photo, at full width", async () => {
+      await render('/en/places/beach');
+
+      expect(meta('property="og:locale"')).toBe('en_CA');
+      expect(meta('property="og:title"')).toBe('Test beach');
+      expect(meta('property="og:description"')).toBe('Sand for testing.');
+      expect(meta('property="og:url"')).toBe(
+        'https://detour.test/en/places/beach',
+      );
+      expect(meta('property="og:image"')).toBe(
+        'https://detour.test/places/test-beach.webp',
+      );
+      expect(meta('name="twitter:card"')).toBe('summary_large_image');
+    });
+
+    it("goes back to the site's head when the page goes", async () => {
+      const fixture = await render('/en/places/beach');
+
+      await TestBed.inject(Router).navigateByUrl('/en');
+      await fixture.whenStable();
+
+      expect(TestBed.inject(Title).getTitle()).toBe(
+        'Discover Places in Brome-Missisquoi',
+      );
+      expect(meta('property="og:image"')).toBeUndefined();
     });
 
     it('updates the tags in place on each new page', async () => {

@@ -1,4 +1,4 @@
-import { isLanguage, pathInLanguage, pickLanguage } from './language';
+import { isLanguage, pathInLanguage, pickLanguage, segments } from './language';
 
 describe('isLanguage', () => {
   it('accepts French and English', () => {
@@ -31,7 +31,17 @@ describe('pickLanguage', () => {
 describe('pathInLanguage', () => {
   it('gives the same page in another language', () => {
     expect(pathInLanguage('/fr', 'en')).toBe('/en');
-    expect(pathInLanguage('/en/places/beach', 'fr')).toBe('/fr/places/beach');
+    expect(pathInLanguage('/en/about', 'fr')).toBe('/fr/about');
+  });
+
+  it("translates the words of the address, not the place's id", () => {
+    expect(pathInLanguage('/en/places/beach', 'fr')).toBe('/fr/lieux/beach');
+    expect(pathInLanguage('/fr/lieux/beach', 'en')).toBe('/en/places/beach');
+    expect(pathInLanguage('/fr/lieux/places', 'en')).toBe('/en/places/places');
+  });
+
+  it('fixes a word written in the other language', () => {
+    expect(pathInLanguage('/en/lieux/beach', 'en')).toBe('/en/places/beach');
   });
 
   it('keeps the page in its own language', () => {
@@ -44,6 +54,13 @@ describe('pathInLanguage', () => {
 
   it('puts an address without a language under the given one', () => {
     expect(pathInLanguage('/', 'en')).toBe('/en');
-    expect(pathInLanguage('/places', 'fr')).toBe('/fr/places');
+    expect(pathInLanguage('/about', 'fr')).toBe('/fr/about');
+    expect(pathInLanguage('/places/beach', 'fr')).toBe('/fr/lieux/beach');
+  });
+});
+
+describe('segments', () => {
+  it('names the place pages in each language', () => {
+    expect(segments.places).toEqual({ fr: 'lieux', en: 'places' });
   });
 });

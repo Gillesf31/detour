@@ -1,0 +1,8 @@
+# shared-page-head
+
+What a page says about itself in `<head>`; see [docs/technical-readme.md](../../../docs/technical-readme.md#prerendering-for-search-engines-and-answer-engines).
+
+- `showPageHead(head)`: called by a page, gives its title, description and image while it is shown. A function, so it follows the language.
+- `PageHead`: the shell reads `page()`, the head of the page shown, or `undefined` for the site's own title and description.
+
+Run `pnpm nx test shared-page-head` to execute the unit tests.

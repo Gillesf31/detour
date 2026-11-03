@@ -27,6 +27,7 @@
   },
   "placeCard": {
     "close": "Fermer",
+    "fullPage": "Ouvrir en pleine page",
     "facts": {
       "visitLength": {
         "label": "Temps à prévoir",

@@ -46,6 +46,22 @@ test(
   },
 );
 
+test(
+  "the switch keeps a place's page open, at its address in the other language",
+  { tag: '@desktop-only' },
+  async ({ page }) => {
+    await page.goto('/en/places/davignon-park');
+
+    await page.getByRole('link', { name: english.switch }).click();
+
+    await expect(page).toHaveURL('/fr/lieux/davignon-park');
+    await expect(
+      page.getByRole('dialog', { name: french.place }),
+    ).toBeVisible();
+    await expect(page).toHaveTitle('Parc Davignon · Détour');
+  },
+);
+
 test.describe(
   'a visitor whose browser is in French',
   { tag: '@phone-only' },

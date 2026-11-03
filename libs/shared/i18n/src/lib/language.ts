@@ -15,9 +15,27 @@ export function pickLanguage(browserLanguages: readonly string[]): Language {
   return spoken ?? languages[0];
 }
 
-/** The same page in `language`: `/en/places/x` → `/fr/places/x`. */
+/**
+ * The words of the addresses, in each language: a place's page is
+ * `/fr/lieux/<id>` and `/en/places/<id>`. Published addresses never change.
+ */
+export const segments = {
+  places: { fr: 'lieux', en: 'places' },
+} as const satisfies Record<string, Record<Language, string>>;
+
+/** The same page in `language`: `/en/places/x` → `/fr/lieux/x`. */
 export function pathInLanguage(url: string, language: Language): string {
   const [, first, ...rest] = url.split(/[?#]/)[0].split('/');
-  const page = isLanguage(first) ? rest : [first, ...rest];
-  return ['', language, ...page.filter(Boolean)].join('/');
+  const [page, ...more] = (isLanguage(first) ? rest : [first, ...rest]).filter(
+    Boolean,
+  );
+  const word = Object.values(segments).find((words) =>
+    (Object.values(words) as string[]).includes(page),
+  );
+  return [
+    '',
+    language,
+    ...(page ? [word?.[language] ?? page] : []),
+    ...more,
+  ].join('/');
 }

@@ -76,6 +76,62 @@ for (const [language, text] of Object.entries(pages)) {
   );
 }
 
+test.describe(
+  "a place's page without JavaScript",
+  { tag: '@phone-only' },
+  () => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto('/fr/lieux/round-top');
+    });
+
+    test('is complete HTML: the place, in its language', async ({ page }) => {
+      await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+      await expect(page).toHaveTitle('Sommet Rond · Détour');
+      await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+        'Sommet Rond',
+      );
+      await expect(page.getByText('Bon à savoir')).toBeVisible();
+      await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+        'content',
+        /^Une vraie randonnée de montagne/,
+      );
+    });
+
+    test('links to the same place in the other language', async ({ page }) => {
+      await expect(page.getByRole('link', { name: 'English' })).toHaveAttribute(
+        'href',
+        '/en/places/round-top',
+      );
+    });
+
+    test('declares its own address in both languages', async ({ page }) => {
+      const head = page.locator('head');
+      const absolute = (path: string) => new RegExp(`^https://[^/]+${path}$`);
+
+      await expect(head.locator('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        absolute('/fr/lieux/round-top'),
+      );
+      await expect(
+        head.locator('link[rel="alternate"][hreflang="en"]'),
+      ).toHaveAttribute('href', absolute('/en/places/round-top'));
+    });
+
+    test('previews a shared link with its name and photo', async ({ page }) => {
+      const head = page.locator('head');
+
+      await expect(head.locator('meta[property="og:title"]')).toHaveAttribute(
+        'content',
+        'Sommet Rond',
+      );
+      await expect(head.locator('meta[property="og:image"]')).toHaveAttribute(
+        'content',
+        /^https:\/\/[^/]+\/places\/round-top\.webp$/,
+      );
+    });
+  },
+);
+
 test(
   'the sitemap lists both languages, each with its alternates',
   { tag: '@phone-only' },
@@ -88,7 +144,13 @@ test(
     const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
       ([, loc]) => new URL(loc).pathname,
     );
-    expect(urls.sort()).toEqual(['/en', '/fr']);
-    expect(sitemap.match(/<xhtml:link rel="alternate"/g)).toHaveLength(6);
+    expect(urls).toEqual(expect.arrayContaining(['/en', '/fr']));
+    expect(urls).toEqual(
+      expect.arrayContaining(['/en/places/round-top', '/fr/lieux/round-top']),
+    );
+    // Three alternates per page: French, English and the default.
+    expect(sitemap.match(/<xhtml:link rel="alternate"/g)).toHaveLength(
+      urls.length * 3,
+    );
   },
 );

@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
 import type { Language } from '@detour/shared/i18n';
 import { provideI18nTesting } from '@detour/shared/i18n/testing';
 import { FakeResizeObserver } from '../../testing/fake-resize-observer';
@@ -31,7 +32,11 @@ describe('PlaceCard', () => {
   ) {
     await TestBed.configureTestingModule({
       imports: [PlaceCard],
-      providers: [provideI18nTesting(language)],
+      providers: [
+        provideI18nTesting(language),
+        // Any address, for the link to the full page.
+        provideRouter([{ path: '**', children: [] }]),
+      ],
     }).compileComponents();
     const fixture = TestBed.createComponent(PlaceCard);
     fixture.componentRef.setInput('place', place);
@@ -195,6 +200,97 @@ describe('PlaceCard', () => {
     expect(first.querySelector('h2')?.id).not.toBe(
       (second.nativeElement as HTMLElement).querySelector('h2')?.id,
     );
+  });
+
+  describe('as a popup', () => {
+    const fullPageLink = (element: HTMLElement) =>
+      element.querySelector<HTMLAnchorElement>(
+        'a[aria-label="Open full page"]',
+      );
+
+    it('links to the full page of the place, on computers', async () => {
+      const fixture = await render();
+      fixture.componentRef.setInput('fullPage', '/en/places/mont-pinacle');
+      await fixture.whenStable();
+
+      const link = fullPageLink(fixture.nativeElement);
+      expect(link?.getAttribute('href')).toBe('/en/places/mont-pinacle');
+      // A phone's card already fills the screen.
+      expect(link?.classList).toContain('hidden');
+      expect(link?.classList).toContain('md:flex');
+    });
+
+    it('follows the link inside the site', async () => {
+      const fixture = await render();
+      fixture.componentRef.setInput('fullPage', '/en/places/mont-pinacle');
+      await fixture.whenStable();
+
+      fullPageLink(fixture.nativeElement)?.click();
+      await fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/en/places/mont-pinacle');
+    });
+
+    it('has no link when there is no full page', async () => {
+      expect(fullPageLink((await render()).nativeElement)).toBeNull();
+    });
+
+    it('names the link in the language of the page', async () => {
+      const fixture = await render(lookout, 'fr');
+      fixture.componentRef.setInput('fullPage', '/fr/lieux/mont-pinacle');
+      await fixture.whenStable();
+
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector(
+          'a[aria-label="Ouvrir en pleine page"]',
+        ),
+      ).not.toBeNull();
+    });
+
+    it('sits over its pin on computers', async () => {
+      const dialog = (
+        (await render()).nativeElement as HTMLElement
+      ).querySelector('[role="dialog"]');
+
+      expect(dialog?.classList).toContain('md:w-80');
+    });
+  });
+
+  describe('as a full page', () => {
+    async function renderFull() {
+      const fixture = await render();
+      fixture.componentRef.setInput('full', true);
+      await fixture.whenStable();
+      return fixture.nativeElement as HTMLElement;
+    }
+
+    it('fills the screen on computers too, under the header', async () => {
+      const dialog = (await renderFull()).querySelector('[role="dialog"]');
+
+      expect(dialog?.classList).toContain('fixed');
+      expect(dialog?.classList).toContain('inset-0');
+      expect(dialog?.classList).not.toContain('md:w-80');
+      expect(dialog?.classList).toContain('md:pt-20');
+    });
+
+    it('puts the photos beside the text on computers', async () => {
+      const element = await renderFull();
+
+      expect(
+        element.querySelector('img')?.closest('.md\\:grid-cols-2'),
+      ).not.toBeNull();
+    });
+
+    it('has no link to itself', async () => {
+      const fixture = await render();
+      fixture.componentRef.setInput('fullPage', '/en/places/mont-pinacle');
+      fixture.componentRef.setInput('full', true);
+      await fixture.whenStable();
+
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector('a'),
+      ).toBeNull();
+    });
   });
 
   it('asks to close when the close button is pressed', async () => {

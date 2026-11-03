@@ -1,6 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import type { Language } from '@detour/shared/i18n';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { languageRoutes } from '@detour/shared/i18n';
 import { provideI18nTesting } from '@detour/shared/i18n/testing';
+import { PageHead } from '@detour/shared/page-head';
 import {
   InMemoryPlaceRepository,
   placeFixtures,
@@ -8,9 +11,8 @@ import {
 import { Theme } from '@detour/shared/theme';
 import { PLACE_REPOSITORY } from '@detour/web/places/data-access';
 import { BASE_MAP } from '@detour/web/places/ui-web';
-import { TranslocoService } from '@jsverse/transloco';
 import { tileLayer } from 'leaflet';
-import { PlacesMapPage } from './places-map-page';
+import { placesRoutes } from '../places.routes';
 
 describe('PlacesMapPage', () => {
   // Room for the region, so pins far apart stand on their own, not grouped.
@@ -24,11 +26,12 @@ describe('PlacesMapPage', () => {
     localStorage.clear();
   });
 
-  async function render(language: Language = 'en') {
-    await TestBed.configureTestingModule({
-      imports: [PlacesMapPage],
+  /** The page at `url`, through the site's routes, on a phone by default. */
+  async function render(url = '/en') {
+    TestBed.configureTestingModule({
       providers: [
-        provideI18nTesting(language),
+        provideI18nTesting('en'),
+        provideRouter(languageRoutes(placesRoutes)),
         {
           provide: PLACE_REPOSITORY,
           useValue: new InMemoryPlaceRepository(placeFixtures),
@@ -42,11 +45,31 @@ describe('PlacesMapPage', () => {
             }),
         },
       ],
-    }).compileComponents();
-    const fixture = TestBed.createComponent(PlacesMapPage);
-    await fixture.whenStable();
-    return fixture;
+    });
+    const harness = await RouterTestingHarness.create(url);
+    await harness.fixture.whenStable();
+    return harness;
   }
+
+  /** As on a computer: the md: breakpoint matches. */
+  function onAComputer() {
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: query === '(min-width: 48rem)',
+          media: query,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+        }) as unknown as MediaQueryList,
+    );
+  }
+
+  const elementOf = (harness: RouterTestingHarness) =>
+    harness.fixture.nativeElement as HTMLElement;
+  const url = () => TestBed.inject(Router).url;
+  const dialogs = (element: HTMLElement) => [
+    ...element.querySelectorAll<HTMLElement>('[role="dialog"]'),
+  ];
 
   function pins(element: HTMLElement): HTMLElement[] {
     return [
@@ -56,20 +79,29 @@ describe('PlacesMapPage', () => {
     ];
   }
 
+  async function click(harness: RouterTestingHarness, target?: HTMLElement) {
+    target?.click();
+    await harness.fixture.whenStable();
+  }
+
+  const closeButton = (element: HTMLElement) =>
+    element.querySelector<HTMLButtonElement>('button[aria-label="Close"]') ??
+    undefined;
+
   it.each([
     ['en', 'Pick a pin to see a place worth the trip.'],
     ['fr', 'Choisissez une épingle pour découvrir un lieu.'],
   ] as const)(
     'tells first-time visitors what to do, in %s',
     async (language, hint) => {
-      const element = (await render(language)).nativeElement as HTMLElement;
+      const element = elementOf(await render(`/${language}`));
 
       expect(element.querySelector('p')?.textContent?.trim()).toBe(hint);
     },
   );
 
   it('shows a pin for each place, named in English', async () => {
-    const element = (await render()).nativeElement as HTMLElement;
+    const element = elementOf(await render());
 
     expect(pins(element).map((pin) => pin.textContent?.trim())).toEqual([
       'Test lookout',
@@ -78,7 +110,7 @@ describe('PlacesMapPage', () => {
   });
 
   it('labels the areas around the region on the map, each by its kind', async () => {
-    const element = (await render()).nativeElement as HTMLElement;
+    const element = elementOf(await render());
 
     const labels = [
       ...element.querySelectorAll('.leaflet-marker-pane .leaflet-marker-icon'),
@@ -102,108 +134,227 @@ describe('PlacesMapPage', () => {
         });
       },
     });
-    const fixture = await render();
+    const harness = await render();
     // The matchMedia stub never matches: a device set to light.
     expect(painted[0]).toBe('light');
 
     TestBed.inject(Theme).toggle();
-    await fixture.whenStable();
+    await harness.fixture.whenStable();
 
     expect(painted.at(-1)).toBe('dark');
   });
 
-  it('shows no place card until a pin is picked', async () => {
-    const element = (await render()).nativeElement as HTMLElement;
-
-    expect(element.querySelector('[role="dialog"]')).toBeNull();
+  it('shows no place until a pin is picked', async () => {
+    expect(dialogs(elementOf(await render()))).toEqual([]);
   });
 
-  it('shows the picked place in English on its card', async () => {
-    const fixture = await render();
-    const element = fixture.nativeElement as HTMLElement;
+  describe("a place's own page", () => {
+    it('opens from its address, with the place in English', async () => {
+      const element = elementOf(await render('/en/places/test-beach'));
 
-    pins(element)[1].click();
-    await fixture.whenStable();
+      const [page] = dialogs(element);
+      expect(page.querySelector('h2')?.textContent?.trim()).toBe('Test beach');
+      expect(page.textContent).toContain('A test beach.');
+      expect(page.textContent).toContain('Sand for testing.');
+      expect(page.querySelector('dl')?.textContent).toContain('Summer');
+      expect(page.querySelector('li')?.textContent).toContain('Test early.');
+      expect(page.querySelector('img')?.getAttribute('src')).toBe(
+        'places/test-beach.webp',
+      );
+      expect(page.querySelector('img')?.getAttribute('alt')).toBe('Test beach');
+      expect(pins(element)[1].classList).toContain('text-accent');
+    });
 
-    const card = element.querySelector('[role="dialog"]');
-    expect(card?.querySelector('h2')?.textContent?.trim()).toBe('Test beach');
-    expect(card?.textContent).toContain('A test beach.');
-    expect(card?.textContent).toContain('Sand for testing.');
-    expect(card?.querySelector('dl')?.textContent).toContain('Summer');
-    expect(card?.querySelector('li')?.textContent).toContain('Test early.');
-    expect(card?.querySelector('img')?.getAttribute('src')).toBe(
-      'places/test-beach.webp',
-    );
-    expect(card?.querySelector('img')?.getAttribute('alt')).toBe('Test beach');
-    expect(pins(element)[1].classList).toContain('text-accent');
+    it('opens from its French address, in French', async () => {
+      const element = elementOf(await render('/fr/lieux/test-beach'));
+
+      const [page] = dialogs(element);
+      expect(page.querySelector('h2')?.textContent?.trim()).toBe('Plage test');
+      expect(page.textContent).toContain('Une plage de test.');
+      expect(page.textContent).toContain('Du sable pour tester.');
+      expect(page.querySelector('dl')?.textContent).toContain('Été');
+      expect(page.querySelector('li')?.textContent).toContain('Testez tôt.');
+      expect(page.querySelector('img')?.getAttribute('alt')).toBe(
+        'Plage de test',
+      );
+    });
+
+    it('fills the screen on computers too', async () => {
+      onAComputer();
+      const [page] = dialogs(elementOf(await render('/en/places/test-beach')));
+
+      expect(page.classList).toContain('md:pt-20');
+    });
+
+    it('hides the hint under it', async () => {
+      const element = elementOf(await render('/en/places/test-beach'));
+
+      expect(element.textContent).not.toContain('Pick a pin');
+    });
+
+    it("gives the place's name, why go and first photo to the page head", async () => {
+      await render('/en/places/test-beach');
+
+      expect(TestBed.inject(PageHead).page()).toEqual({
+        title: 'Test beach',
+        description: 'Sand for testing.',
+        image: 'places/test-beach.webp',
+      });
+    });
+
+    it('sends an unknown place to the map', async () => {
+      const element = elementOf(await render('/en/places/nowhere'));
+
+      expect(url()).toBe('/en');
+      expect(dialogs(element)).toEqual([]);
+    });
+
+    it('stays open in the other language', async () => {
+      const harness = await render('/en/places/test-beach');
+
+      await harness.navigateByUrl('/fr/lieux/test-beach');
+      await harness.fixture.whenStable();
+
+      const element = elementOf(harness);
+      expect(pins(element).map((pin) => pin.textContent?.trim())).toEqual([
+        'Belvédère test',
+        'Plage test',
+      ]);
+      expect(dialogs(element)[0].querySelector('h2')?.textContent?.trim()).toBe(
+        'Plage test',
+      );
+      expect(TestBed.inject(PageHead).page()?.title).toBe('Plage test');
+    });
+
+    it("goes back to the site's page head once closed", async () => {
+      const harness = await render('/en/places/test-beach');
+
+      await click(harness, closeButton(elementOf(harness)));
+
+      expect(TestBed.inject(PageHead).page()).toBeUndefined();
+    });
   });
 
-  it('closes the card and clears the selected pin', async () => {
-    const fixture = await render();
-    const element = fixture.nativeElement as HTMLElement;
-    pins(element)[1].click();
-    await fixture.whenStable();
+  describe('on a phone', () => {
+    it("opens the picked place's own page", async () => {
+      const harness = await render();
+      const element = elementOf(harness);
 
-    element
-      .querySelector<HTMLButtonElement>('button[aria-label="Close"]')
-      ?.click();
-    await fixture.whenStable();
+      await click(harness, pins(element)[1]);
 
-    expect(element.querySelector('[role="dialog"]')).toBeNull();
-    expect(pins(element)[1].classList).not.toContain('text-accent');
+      expect(url()).toBe('/en/places/test-beach');
+      expect(dialogs(element)).toHaveLength(1);
+      expect(dialogs(element)[0].querySelector('h2')?.textContent?.trim()).toBe(
+        'Test beach',
+      );
+    });
+
+    it('opens it at its French address on the French page', async () => {
+      const harness = await render('/fr');
+
+      await click(harness, pins(elementOf(harness))[1]);
+
+      expect(url()).toBe('/fr/lieux/test-beach');
+    });
+
+    it('goes back to the map and clears the pin on close', async () => {
+      const harness = await render('/en/places/test-beach');
+      const element = elementOf(harness);
+
+      await click(harness, closeButton(element));
+
+      expect(url()).toBe('/en');
+      expect(dialogs(element)).toEqual([]);
+      expect(pins(element)[1].classList).not.toContain('text-accent');
+    });
   });
 
-  it('closes the card when the map around it is clicked', async () => {
-    const fixture = await render();
-    const element = fixture.nativeElement as HTMLElement;
-    pins(element)[1].click();
-    await fixture.whenStable();
+  describe('on a computer', () => {
+    beforeEach(onAComputer);
 
-    element.querySelector<HTMLElement>('.leaflet-container')?.click();
-    await fixture.whenStable();
+    it('shows the picked place in a popup, on the same page', async () => {
+      const harness = await render();
+      const element = elementOf(harness);
 
-    expect(element.querySelector('[role="dialog"]')).toBeNull();
-    expect(pins(element)[1].classList).not.toContain('text-accent');
-  });
+      await click(harness, pins(element)[1]);
 
-  it('shows the pins and the card in French on the French page', async () => {
-    const fixture = await render('fr');
-    const element = fixture.nativeElement as HTMLElement;
+      expect(url()).toBe('/en');
+      const [popup] = dialogs(element);
+      expect(popup.querySelector('h2')?.textContent?.trim()).toBe('Test beach');
+      expect(popup.classList).toContain('md:w-80');
+      expect(pins(element)[1].classList).toContain('text-accent');
+    });
 
-    expect(pins(element).map((pin) => pin.textContent?.trim())).toEqual([
-      'Belvédère test',
-      'Plage test',
-    ]);
+    it("links the popup to the place's own page", async () => {
+      const harness = await render('/fr');
+      const element = elementOf(harness);
+      await click(harness, pins(element)[1]);
 
-    pins(element)[1].click();
-    await fixture.whenStable();
+      await click(
+        harness,
+        element.querySelector<HTMLElement>(
+          'a[aria-label="Ouvrir en pleine page"]',
+        ) ?? undefined,
+      );
 
-    const card = element.querySelector('[role="dialog"]');
-    expect(card?.querySelector('h2')?.textContent?.trim()).toBe('Plage test');
-    expect(card?.textContent).toContain('Une plage de test.');
-    expect(card?.textContent).toContain('Du sable pour tester.');
-    expect(card?.querySelector('dl')?.textContent).toContain('Été');
-    expect(card?.querySelector('li')?.textContent).toContain('Testez tôt.');
-    expect(card?.querySelector('img')?.getAttribute('alt')).toBe(
-      'Plage de test',
-    );
-  });
+      expect(url()).toBe('/fr/lieux/test-beach');
+      expect(dialogs(element)).toHaveLength(1);
+      expect(dialogs(element)[0].classList).toContain('md:pt-20');
+    });
 
-  it('keeps the card open in the new language when the language changes', async () => {
-    const fixture = await render('en');
-    const element = fixture.nativeElement as HTMLElement;
-    pins(element)[1].click();
-    await fixture.whenStable();
+    it('goes back to the popup when the full page closes', async () => {
+      const harness = await render('/en/places/test-beach');
+      const element = elementOf(harness);
 
-    TestBed.inject(TranslocoService).setActiveLang('fr');
-    await fixture.whenStable();
+      await click(harness, closeButton(element));
 
-    expect(pins(element).map((pin) => pin.textContent?.trim())).toEqual([
-      'Belvédère test',
-      'Plage test',
-    ]);
-    const card = element.querySelector('[role="dialog"]');
-    expect(card?.querySelector('h2')?.textContent?.trim()).toBe('Plage test');
-    expect(pins(element)[1].classList).toContain('text-accent');
+      expect(url()).toBe('/en');
+      const [popup] = dialogs(element);
+      expect(popup.querySelector('h2')?.textContent?.trim()).toBe('Test beach');
+      expect(popup.classList).toContain('md:w-80');
+    });
+
+    it('closes the popup and clears the pin', async () => {
+      const harness = await render();
+      const element = elementOf(harness);
+      await click(harness, pins(element)[1]);
+
+      await click(harness, closeButton(element));
+
+      expect(dialogs(element)).toEqual([]);
+      expect(pins(element)[1].classList).not.toContain('text-accent');
+    });
+
+    it('closes the popup when the map around it is clicked', async () => {
+      const harness = await render();
+      const element = elementOf(harness);
+      await click(harness, pins(element)[1]);
+
+      await click(
+        harness,
+        element.querySelector<HTMLElement>('.leaflet-container') ?? undefined,
+      );
+
+      expect(dialogs(element)).toEqual([]);
+      expect(pins(element)[1].classList).not.toContain('text-accent');
+    });
+
+    it('keeps the popup open in the new language', async () => {
+      const harness = await render('/en');
+      const element = elementOf(harness);
+      await click(harness, pins(element)[1]);
+
+      await harness.navigateByUrl('/fr');
+      await harness.fixture.whenStable();
+
+      expect(pins(element).map((pin) => pin.textContent?.trim())).toEqual([
+        'Belvédère test',
+        'Plage test',
+      ]);
+      expect(dialogs(element)[0].querySelector('h2')?.textContent?.trim()).toBe(
+        'Plage test',
+      );
+      expect(pins(element)[1].classList).toContain('text-accent');
+    });
   });
 });

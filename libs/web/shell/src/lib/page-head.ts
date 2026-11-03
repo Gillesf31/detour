@@ -1,19 +1,25 @@
 import { DOCUMENT } from '@angular/common';
-import { effect, inject } from '@angular/core';
+import { computed, effect, inject } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import {
   injectActiveLanguage,
   languages,
   pathInLanguage,
 } from '@detour/shared/i18n';
+import { PageHead } from '@detour/shared/page-head';
 import { translateSignal } from '@jsverse/transloco';
 import { injectCurrentUrl } from './current-url';
 import { SITE_URL } from './site-url';
 
+/** The region of each language, for previews of shared links. */
+const locales = { fr: 'fr_CA', en: 'en_CA' } as const;
+
 /**
  * Keeps <head> in step with the page: title, description, canonical address
  * and the page in each language (French by default), for search engines and
- * answer engines. Prerendering writes them into the HTML of each page.
+ * answer engines, and the preview of a shared link. The site's own title and
+ * description, unless the page gives its own. Prerendering writes them into
+ * the HTML of each page.
  */
 export function syncPageHead(): void {
   const document = inject(DOCUMENT);
@@ -23,7 +29,12 @@ export function syncPageHead(): void {
   const url = injectCurrentUrl();
   const language = injectActiveLanguage();
   const siteTitle = translateSignal('shell.title');
-  const description = translateSignal('shell.description');
+  const siteDescription = translateSignal('shell.description');
+  const brand = translateSignal('shell.brand');
+  const page = inject(PageHead).page;
+  const description = computed(() => page()?.description ?? siteDescription());
+  const address = (path: string) => `${siteUrl}${path}`;
+  const canonical = computed(() => address(pathInLanguage(url(), language())));
 
   const link = (rel: string, hreflang?: string) => {
     const selector = `link[rel="${rel}"]${hreflang ? `[hreflang="${hreflang}"]` : ''}`;
@@ -37,17 +48,35 @@ export function syncPageHead(): void {
     return tag;
   };
 
-  effect(() => title.setTitle(siteTitle()));
+  effect(() => {
+    const own = page()?.title;
+    title.setTitle(own ? `${own} · ${brand()}` : siteTitle());
+  });
   effect(() => meta.updateTag({ name: 'description', content: description() }));
   effect(() => {
-    const address = (path: string) => `${siteUrl}${path}`;
-    const page = url();
-    link('canonical').href = address(pathInLanguage(page, language()));
+    link('canonical').href = canonical();
     for (const other of languages) {
-      link('alternate', other).href = address(pathInLanguage(page, other));
+      link('alternate', other).href = address(pathInLanguage(url(), other));
     }
     link('alternate', 'x-default').href = address(
-      pathInLanguage(page, languages[0]),
+      pathInLanguage(url(), languages[0]),
     );
+  });
+  effect(() => {
+    const image = page()?.image;
+    const property = (name: string, content: string) =>
+      meta.updateTag({ property: `og:${name}`, content });
+    property('type', 'website');
+    property('site_name', brand());
+    property('locale', locales[language()]);
+    property('title', page()?.title ?? siteTitle());
+    property('description', description());
+    property('url', canonical());
+    if (image) property('image', new URL(image, `${siteUrl}/`).href);
+    else meta.removeTag('property="og:image"');
+    meta.updateTag({
+      name: 'twitter:card',
+      content: image ? 'summary_large_image' : 'summary',
+    });
   });
 }

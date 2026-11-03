@@ -27,6 +27,7 @@
   },
   "placeCard": {
     "close": "Close",
+    "fullPage": "Open full page",
     "facts": {
       "visitLength": {
         "label": "Time to plan",

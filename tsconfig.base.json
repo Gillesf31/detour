@@ -40,8 +40,12 @@
         "./libs/web/places/adapters/testing/src/index.ts"
       ],
       "@detour/web/places/ui-web": ["./libs/web/places/ui-web/src/index.ts"],
+      "@detour/web/places/ui-web/place-card": [
+        "./libs/web/places/ui-web/src/place-card.ts"
+      ],
       "@detour/shared/i18n": ["./libs/shared/i18n/src/index.ts"],
       "@detour/shared/i18n/testing": ["./libs/shared/i18n/src/testing.ts"],
+      "@detour/shared/page-head": ["./libs/shared/page-head/src/index.ts"],
       "@detour/shared/theme": ["./libs/shared/theme/src/index.ts"]
     },
     "resolveJsonModule": true

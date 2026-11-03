@@ -190,7 +190,7 @@ The website is available in French and English, as the region is home to both co
 
 - Each language has its own web address, so a link sent to a friend opens in the language it was shared in.
 - The first visit opens in the language of the visitor's phone or computer. If that is neither French nor English, the website opens in French.
-- A switch at the top right of every page shows "FR" and "EN", with the current language highlighted. Picking the other one switches the page straight away; screen readers announce it by its full name, "Français" or "English". The map stays where it is, and on a computer an open place stays open, now in the other language. On a phone the place covers the switch, so visitors close it first.
+- A switch at the top right of every page shows "FR" and "EN", with the current language highlighted. Picking the other one switches the page straight away; screen readers announce it by its full name, "Français" or "English". The map stays where it is, and on a computer an open place stays open, now in the other language, at its address in that language. On a phone the place covers the switch, so visitors close it first.
 - Everything switches: titles, buttons, map controls, the messages on the land around the region, and each place's name, description and photo caption.
 - The names of the areas around the region stay as written in both languages; only their message changes, for example "Memphrémagog · Bientôt sur Détour" and "Memphrémagog · Coming soon to Détour".
 - Search engines and AI assistants find both versions and know they are the same page in two languages.
@@ -210,7 +210,7 @@ The tiniest version that proves the idea: a map of Brome-Missisquoi showing a fe
 - A website that works on phones and computers.
 - A map of Brome-Missisquoi, drawn in the site's colours, with the relief of the hills. It opens on the whole region, with its border drawn and the land around it faded.
 - A handful of places chosen by the project founders, shown as pins.
-- Tapping or clicking a pin shows the place's photos, name, why go, quick facts, description and tips (see "What every place tells"). On a phone the place fills the whole screen, and a close button next to its name brings the map back, with the place's pin in the middle. On a computer the place opens in a box just above its pin; the close button, the Escape key or a click on the map around it closes it. Dragging the map to look around keeps it open.
+- Tapping or clicking a pin shows the place's photos, name, why go, quick facts, description and tips (see "What every place tells"). On a phone the place fills the whole screen, at its own web address (see Step 2), and a close button next to its name brings the map back, with the place's pin in the middle. On a computer the place opens in a box just above its pin; the close button, the Escape key or a click on the map around it closes it. Dragging the map to look around keeps it open. A button next to its name opens the place's own page, which fills the screen, photos on the left and text on the right, with the site's name and switches still at the top; closing it brings back the box over the pin.
 - Places too close together to tap separately show as one group (see "When pins are close together").
 - In French and English.
 - In light or dark colours, following the device, with a button to switch.
@@ -229,8 +229,8 @@ The tiniest version that proves the idea: a map of Brome-Missisquoi showing a fe
 
 Make each place easy to share and easy to reach. Nothing in this step needs an account, so it works with the founders' handful of places, before suggestions open.
 
-- Each place has its own web address, in French and in English. Opening it shows the map with that place's details open.
-- That page also shows the place's name, description and photo as plain text, so search engines and AI assistants can read it, and a shared link shows a preview in messaging apps.
+- Each place has its own web address, in French and in English, for example detour.quebec/fr/lieux/round-top and detour.quebec/en/places/round-top. Opening it shows the place's own page over the map, on phones and computers. Done.
+- That page also shows the place's name, description and photo as plain text, so search engines and AI assistants can read it, and a shared link shows a preview in messaging apps, with the place's name, why go and first photo. Done.
 - Share a link to a place with friends. On a phone, this opens the phone's usual share menu.
 - Directions to a place in the person's usual navigation app.
 - Show the person's position on the map, to see which places are close by.
