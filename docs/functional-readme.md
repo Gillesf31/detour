@@ -26,7 +26,7 @@ We start with a website that works well on phones, and no iOS or Android app for
 - **Nothing to install.** Visitors rarely install an app for a single region. They find places through a search engine, a link from a friend or a tourism site, and a website opens straight away.
 - **Easy to share.** Every place has its own link that opens on any phone or computer.
 - **One thing to build and maintain.** No app stores, store reviews or yearly fees, so the effort goes into the map and its places.
-- **The website already covers what people need**: the map, place details, their position, directions in their usual navigation app, and suggesting places.
+- **The website already covers what people need**: the map, place details, their position, directions in a navigation app, and suggesting places.
 
 We will consider phone apps later only if people's use shows we need them, for example:
 
@@ -71,7 +71,7 @@ Every pin comes with an area around it that is easy to tap with a finger. When t
 - Read a few practical tips before going.
 - Browse photos of the place.
 - See who suggested it and when.
-- Get directions to it in their usual navigation app.
+- Get directions to it in a navigation app (see "Getting directions").
 
 #### What every place tells
 
@@ -84,8 +84,9 @@ Every place shows the same things, in the same order, with the same small icons.
    - **Best seasons**: any of spring, summer, fall and winter, or all year.
    - **Cost**: free or paid. No prices, as they change too often to keep right.
    - **Effort**: easy, moderate or demanding.
-4. **Its description**: a few sentences about the place.
-5. **Good to know**: up to three short tips, for example where to park or the best time of day.
+4. **Directions**, from Step 2 (see "Getting directions").
+5. **Its description**: a few sentences about the place.
+6. **Good to know**: up to three short tips, for example where to park or the best time of day.
 
 A fact nobody has checked yet is left out rather than guessed, and so are the tips when there are none. Opening hours, prices and phone numbers are not shown: they go out of date, and the place's own website is the right source for them.
 
@@ -100,6 +101,27 @@ Every place has at least one photo, and can have as many as the content managers
 
 Because the facts come from short lists, they can later sort the map, for example "free places", "under an hour" or "good in winter" (see Step 4), and feed the seasonal selections (see "Later ideas").
 
+#### Getting directions
+
+This comes with Step 2. The directions come right after the quick facts, or right after "why go" when a place has no quick facts, wherever the place shows: in the box on a computer, full screen on a phone, and on its own page.
+
+A website can't reliably tell which navigation app someone prefers, so what visitors see depends on their device:
+
+- **iPhone and iPad**: two links side by side, Apple Maps (called "Plans" in French) and Google Maps. One tap opens the route. Nothing is remembered, so both links are there on every visit. If the Google Maps app isn't installed, the Google Maps website opens with the destination filled in.
+- **Android phone**: one button that opens the phone's default navigation app, or asks which one to use. The app may show the place first, and one more tap on its own directions button starts the route.
+- **Computer, Mac or not**: one button that opens Google Maps in a new tab with the destination filled in. Détour stays open, for planning a day out.
+- **Any other device**: a link to Google Maps.
+
+Waze has no link of its own for now. Android phones can still offer it, and we will add a link for iPhones if people ask for one.
+
+**Where the route ends.** The route ends at the place's arrival point if it has one, and otherwise at its pin. An arrival point is for places where the spot to drive to isn't the spot on the map: Round Top is about its summit, but visitors park at the end of chemin Réal, and the view of Mont Pinacle needs somewhere legal to stop, off chemin du Pinacle. A place along a road, like Missisquoi Valley, gets one chosen point on it. The pin stays where it is either way. The navigation app picks the way there and how to travel, so Détour doesn't control the route.
+
+**The right place, in the right language.** The location itself is sent to the navigation app, never a search for the name, so a place can't be confused with another one of the same name. Its name goes along in the language of the page, where the app allows it. The app itself stays in the phone's language.
+
+**Coming back.** Visitors who return from the navigation app find the place still open where they left it.
+
+Phones and browsers don't all behave the same way here, so we will try all of this on real devices before it goes online.
+
 ### Suggest a place
 
 - Suggest a new place by dropping a pin on the map or using their current location.
@@ -111,6 +133,7 @@ Because the facts come from short lists, they can later sort the map, for exampl
 
 - A small team of content managers, one to three people, adds and edits the places in an online editing tool made for people without technical skills.
 - They write each place's name, why go, description, tips and photo captions in French and in English, pick its quick facts, and upload its photos: at least one, as many as they like, in the order they choose by dragging them. The first one is the one visitors see first.
+- From Step 2, they can also give a place an arrival point, when the spot to drive to isn't its pin (see "Getting directions").
 - A place they publish, or a change to a published place, is on the website a few minutes after they save it. A place left as a draft stays off the website.
 - The editing tool is [Directus](https://directus.io), an open-source tool we run on our own server, so the places and photos stay ours and there is no monthly subscription.
 - The founders' first places move into it before the website goes online. Their photos are temporary stand-ins until the content managers upload real ones.
@@ -232,10 +255,10 @@ Make each place easy to share and easy to reach. Nothing in this step needs an a
 - Each place has its own web address, in French and in English, for example detour.quebec/fr/lieux/round-top and detour.quebec/en/places/round-top. Opening it shows the place's own page over the map, on phones and computers. Done.
 - That page also shows the place's name, description and photo as plain text, so search engines and AI assistants can read it, and a shared link shows a preview in messaging apps, with the place's name, why go and first photo. Done.
 - Share a link to a place with friends. On a phone, this opens the phone's usual share menu.
-- Directions to a place in the person's usual navigation app.
+- Directions to a place: Apple Maps or Google Maps on an iPhone or iPad, the phone's own choice on Android, and Google Maps in a new tab on a computer. The route ends at the place's arrival point if it has one, otherwise at its pin (see "Getting directions").
 - Show the person's position on the map, to see which places are close by.
 
-**This step is a success when** people send a place to someone else, or ask for directions to it.
+**This step is a success when** people send a place to someone else, or ask for directions to it. The website doesn't count requests for directions, so we find out by asking people.
 
 ### Step 3: Let people suggest places
 

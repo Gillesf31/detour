@@ -52,7 +52,7 @@ The map's land, woods, water, roads, names and hill shading are the "Détour for
 We build one responsive website and no native app. Reasons:
 
 - **Audience.** Visitors find places through search, shared links and tourism sites; few install an app for one region. A website needs no install and every place has a shareable URL.
-- **Features.** Everything on the roadmap works in a browser: Leaflet map, geolocation for "near me" (step 2), directions by handing off to the phone's navigation app, forms and photo upload for suggestions.
+- **Features.** Everything on the roadmap works in a browser: Leaflet map, geolocation for "near me" (step 2), directions by handing off to a navigation app (on computers, Google Maps in a new tab), forms and photo upload for suggestions.
 - **Cost.** No store accounts, reviews, EAS builds, Google Maps API key, second UI lib or second test surface.
 - **Risk.** ng-native and `expo-maps` are both alpha.
 
@@ -410,7 +410,7 @@ Not included: visitor accounts, a backend of our own, analytics, PWA, mobile app
 
 ## How later steps plug in
 
-- **Step 2, share a place and get there**: no backend. Done: each place has its own route per language, prerendered once per place by `shellServerRoutes`, with the place as text, its own head tags and preview tags (R1, R2, R9), and the sitemap lists them (see "Prerendering"). Still to do: structured data (R5). Sharing uses that URL (the Web Share API on phones, copy the link elsewhere); directions hand off to the navigation app with the place's coordinates; "near me" uses the browser's geolocation, browser-only (`afterNextRender`).
+- **Step 2, share a place and get there**: no backend. Done: each place has its own route per language, prerendered once per place by `shellServerRoutes`, with the place as text, its own head tags and preview tags (R1, R2, R9), and the sitemap lists them (see "Prerendering"). Still to do: structured data (R5). Sharing uses that URL (the Web Share API on phones, copy the link elsewhere); "near me" uses the browser's geolocation, browser-only (`afterNextRender`). Directions hand off to a navigation app with coordinates, never a search by name: the place's optional arrival point (a new field in the domain and in Directus, checked like `Coordinates`), else its own coordinates. The links depend on the operating system, not the screen width: Apple Maps and Google Maps on iOS and iPadOS, the system's standard link on Android, Google Maps in a new tab everywhere else. The prerendered page holds a real Google Maps link, so directions work before or without browser code. Tests can fix the links Détour builds, but only real devices prove which app they open. Clicks aren't counted (no analytics).
 - **Step 3, suggestions and moderation**: content managers review suggestions in Directus, which can also hold them and the visitor accounts (its users, roles and permissions), so no second backend is planned. Add use cases (`SuggestPlace`, `ModerateSuggestion`) and an auth port; suggestions are written at runtime, so that part of Directus becomes public.
 - **Step 4, filters and search**: new use cases over the same repository port; places need a category in the data.
 - **Step 5, social features**: favourites and reporting are new use cases behind the auth port.
