@@ -133,7 +133,7 @@ Phones and browsers don't all behave the same way here. We went online before tr
 
 - A small team of content managers, one to three people, adds and edits the places in an online editing tool made for people without technical skills.
 - They write each place's name, why go, description, tips and photo captions in French and in English, pick its quick facts, and upload its photos: at least one, as many as they like, in the order they choose by dragging them. The first one is the one visitors see first.
-- From Step 2, they can also give a place an arrival point, when the spot to drive to isn't its pin (see "Getting directions").
+- They can also give a place an arrival point, when the spot to drive to isn't its pin (see "Getting directions"). It takes a latitude and a longitude; with only one of them, the route ends at the pin.
 - A place they publish, or a change to a published place, is on the website a few minutes after they save it. A place left as a draft stays off the website.
 - The editing tool is [Directus](https://directus.io), an open-source tool we run on our own server, so the places and photos stay ours and there is no monthly subscription.
 - The founders' first places move into it before the website goes online. Their photos are temporary stand-ins until the content managers upload real ones.
@@ -255,7 +255,7 @@ Make each place easy to share and easy to reach. Nothing in this step needs an a
 - Each place has its own web address, in French and in English, for example detour.quebec/fr/lieux/round-top and detour.quebec/en/places/round-top. Opening it shows the place's own page over the map, on phones and computers. Done.
 - That page also shows the place's name, description and photo as plain text, so search engines and AI assistants can read it, and a shared link shows a preview in messaging apps, with the place's name, why go and first photo. Done.
 - Share a link to a place with friends. On a phone, this opens the phone's usual share menu.
-- Directions to a place: Apple Maps or Google Maps on an iPhone or iPad, the phone's own choice on Android, and Google Maps in a new tab on a computer. The route ends at the place's arrival point if it has one, otherwise at its pin (see "Getting directions"). Done, except that content managers can't enter arrival points yet, so routes end at the pin for now.
+- Directions to a place: Apple Maps or Google Maps on an iPhone or iPad, the phone's own choice on Android, and Google Maps in a new tab on a computer. The route ends at the place's arrival point if it has one, otherwise at its pin (see "Getting directions"). Done.
 - Show the person's position on the map, to see which places are close by.
 
 **This step is a success when** people send a place to someone else, or ask for directions to it. The website doesn't count requests for directions, so we find out by asking people.

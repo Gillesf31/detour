@@ -84,6 +84,39 @@ describe('DirectusPlaceRepository', () => {
     });
   });
 
+  it("reads a place's arrival point", async () => {
+    const repository = repositoryOf([
+      directusPlace({
+        id: 'round-top',
+        arrival_latitude: 45.09,
+        arrival_longitude: -72.55,
+      }),
+    ]);
+
+    expect((await repository.findById('round-top'))?.arrivalPoint).toEqual({
+      latitude: 45.09,
+      longitude: -72.55,
+    });
+  });
+
+  it.each([
+    { arrival_latitude: null, arrival_longitude: null },
+    { arrival_latitude: 45.09, arrival_longitude: null },
+    { arrival_latitude: null, arrival_longitude: -72.55 },
+  ])(
+    'has no arrival point when one is missing or half filled in (%o)',
+    async (arrival) => {
+      const repository = repositoryOf([
+        directusPlace({ id: 'round-top', ...arrival }),
+      ]);
+
+      const place = await repository.findById('round-top');
+
+      expect(place).toBeDefined();
+      expect(place).not.toHaveProperty('arrivalPoint');
+    },
+  );
+
   it('leaves out the facts and tips nobody filled in', async () => {
     const repository = repositoryOf([
       directusPlace({
@@ -237,6 +270,8 @@ function directusPlace(place: Partial<DirectusPlace>): DirectusPlace {
     status: 'published',
     latitude: 45.2,
     longitude: -72.7,
+    arrival_latitude: null,
+    arrival_longitude: null,
     visit_length: null,
     seasons: null,
     cost: null,

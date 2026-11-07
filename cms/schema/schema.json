@@ -29,7 +29,9 @@
         "unarchive_value": null,
         "versioning": false
       },
-      "schema": { "name": "languages" }
+      "schema": {
+        "name": "languages"
+      }
     },
     {
       "collection": "places",
@@ -57,7 +59,9 @@
         "unarchive_value": "draft",
         "versioning": false
       },
-      "schema": { "name": "places" }
+      "schema": {
+        "name": "places"
+      }
     },
     {
       "collection": "places_photos",
@@ -85,7 +89,9 @@
         "unarchive_value": null,
         "versioning": false
       },
-      "schema": { "name": "places_photos" }
+      "schema": {
+        "name": "places_photos"
+      }
     },
     {
       "collection": "places_photos_translations",
@@ -113,7 +119,9 @@
         "unarchive_value": null,
         "versioning": false
       },
-      "schema": { "name": "places_photos_translations" }
+      "schema": {
+        "name": "places_photos_translations"
+      }
     },
     {
       "collection": "places_translations",
@@ -141,7 +149,9 @@
         "unarchive_value": null,
         "versioning": false
       },
-      "schema": { "name": "places_translations" }
+      "schema": {
+        "name": "places_translations"
+      }
     }
   ],
   "fields": [
@@ -247,7 +257,10 @@
         "hidden": false,
         "interface": "input",
         "note": "Short name used in the place address, for example mont-pinacle-lookout. Lowercase letters, digits and dashes.",
-        "options": { "slug": true, "trim": true },
+        "options": {
+          "slug": true,
+          "trim": true
+        },
         "readonly": false,
         "required": true,
         "searchable": true,
@@ -293,9 +306,18 @@
         "note": "Only published places are on the website.",
         "options": {
           "choices": [
-            { "text": "Draft", "value": "draft" },
-            { "text": "Published", "value": "published" },
-            { "text": "Archived", "value": "archived" }
+            {
+              "text": "Draft",
+              "value": "draft"
+            },
+            {
+              "text": "Published",
+              "value": "published"
+            },
+            {
+              "text": "Archived",
+              "value": "archived"
+            }
           ]
         },
         "readonly": false,
@@ -417,6 +439,94 @@
     },
     {
       "collection": "places",
+      "field": "arrival_latitude",
+      "type": "float",
+      "meta": {
+        "collection": "places",
+        "conditions": null,
+        "display": null,
+        "display_options": null,
+        "field": "arrival_latitude",
+        "group": null,
+        "hidden": false,
+        "interface": "input",
+        "note": "Where the route ends, when it is not the pin: where to park, for example. Leave both empty to end at the pin.",
+        "options": null,
+        "readonly": false,
+        "required": false,
+        "searchable": true,
+        "sort": 5,
+        "special": null,
+        "translations": null,
+        "validation": null,
+        "validation_message": null,
+        "width": "half"
+      },
+      "schema": {
+        "name": "arrival_latitude",
+        "table": "places",
+        "data_type": "float",
+        "default_value": null,
+        "max_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "is_nullable": true,
+        "is_unique": false,
+        "is_indexed": false,
+        "is_primary_key": false,
+        "is_generated": false,
+        "generation_expression": null,
+        "has_auto_increment": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null
+      }
+    },
+    {
+      "collection": "places",
+      "field": "arrival_longitude",
+      "type": "float",
+      "meta": {
+        "collection": "places",
+        "conditions": null,
+        "display": null,
+        "display_options": null,
+        "field": "arrival_longitude",
+        "group": null,
+        "hidden": false,
+        "interface": "input",
+        "note": "Both are needed, or the route ends at the pin.",
+        "options": null,
+        "readonly": false,
+        "required": false,
+        "searchable": true,
+        "sort": 6,
+        "special": null,
+        "translations": null,
+        "validation": null,
+        "validation_message": null,
+        "width": "half"
+      },
+      "schema": {
+        "name": "arrival_longitude",
+        "table": "places",
+        "data_type": "float",
+        "default_value": null,
+        "max_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "is_nullable": true,
+        "is_unique": false,
+        "is_indexed": false,
+        "is_primary_key": false,
+        "is_generated": false,
+        "generation_expression": null,
+        "has_auto_increment": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null
+      }
+    },
+    {
+      "collection": "places",
       "field": "visit_length",
       "type": "string",
       "meta": {
@@ -432,16 +542,28 @@
         "options": {
           "allowNone": true,
           "choices": [
-            { "text": "Under 30 min", "value": "short" },
-            { "text": "About 1 h", "value": "hour" },
-            { "text": "Half a day", "value": "halfDay" },
-            { "text": "A full day", "value": "day" }
+            {
+              "text": "Under 30 min",
+              "value": "short"
+            },
+            {
+              "text": "About 1 h",
+              "value": "hour"
+            },
+            {
+              "text": "Half a day",
+              "value": "halfDay"
+            },
+            {
+              "text": "A full day",
+              "value": "day"
+            }
           ]
         },
         "readonly": false,
         "required": false,
         "searchable": true,
-        "sort": 5,
+        "sort": 7,
         "special": null,
         "translations": null,
         "validation": null,
@@ -483,16 +605,28 @@
         "note": "Best seasons. Tick all four for all year; none if nobody has checked.",
         "options": {
           "choices": [
-            { "text": "Spring", "value": "spring" },
-            { "text": "Summer", "value": "summer" },
-            { "text": "Fall", "value": "fall" },
-            { "text": "Winter", "value": "winter" }
+            {
+              "text": "Spring",
+              "value": "spring"
+            },
+            {
+              "text": "Summer",
+              "value": "summer"
+            },
+            {
+              "text": "Fall",
+              "value": "fall"
+            },
+            {
+              "text": "Winter",
+              "value": "winter"
+            }
           ]
         },
         "readonly": false,
         "required": false,
         "searchable": true,
-        "sort": 6,
+        "sort": 8,
         "special": ["cast-csv"],
         "translations": null,
         "validation": null,
@@ -535,14 +669,20 @@
         "options": {
           "allowNone": true,
           "choices": [
-            { "text": "Free", "value": "free" },
-            { "text": "Paid", "value": "paid" }
+            {
+              "text": "Free",
+              "value": "free"
+            },
+            {
+              "text": "Paid",
+              "value": "paid"
+            }
           ]
         },
         "readonly": false,
         "required": false,
         "searchable": true,
-        "sort": 7,
+        "sort": 9,
         "special": null,
         "translations": null,
         "validation": null,
@@ -585,15 +725,24 @@
         "options": {
           "allowNone": true,
           "choices": [
-            { "text": "Easy", "value": "easy" },
-            { "text": "Some effort", "value": "moderate" },
-            { "text": "Demanding", "value": "hard" }
+            {
+              "text": "Easy",
+              "value": "easy"
+            },
+            {
+              "text": "Some effort",
+              "value": "moderate"
+            },
+            {
+              "text": "Demanding",
+              "value": "hard"
+            }
           ]
         },
         "readonly": false,
         "required": false,
         "searchable": true,
-        "sort": 8,
+        "sort": 10,
         "special": null,
         "translations": null,
         "validation": null,
@@ -641,7 +790,7 @@
         "readonly": false,
         "required": false,
         "searchable": true,
-        "sort": 10,
+        "sort": 12,
         "special": ["translations"],
         "translations": null,
         "validation": null,
@@ -657,7 +806,9 @@
         "collection": "places",
         "conditions": null,
         "display": "related-values",
-        "display_options": { "template": "{{file.$thumbnail}}" },
+        "display_options": {
+          "template": "{{file.$thumbnail}}"
+        },
         "field": "photos",
         "group": null,
         "hidden": false,
@@ -671,7 +822,7 @@
         "readonly": false,
         "required": true,
         "searchable": true,
-        "sort": 9,
+        "sort": 11,
         "special": ["o2m"],
         "translations": null,
         "validation": null,
@@ -1462,62 +1613,86 @@
     {
       "collection": "directus_activity",
       "field": "timestamp",
-      "schema": { "is_indexed": true }
+      "schema": {
+        "is_indexed": true
+      }
     },
     {
       "collection": "directus_oauth_clients",
       "field": "date_created",
-      "schema": { "is_indexed": true }
+      "schema": {
+        "is_indexed": true
+      }
     },
     {
       "collection": "directus_oauth_codes",
       "field": "expires_at",
-      "schema": { "is_indexed": true }
+      "schema": {
+        "is_indexed": true
+      }
     },
     {
       "collection": "directus_oauth_codes",
       "field": "used_at",
-      "schema": { "is_indexed": true }
+      "schema": {
+        "is_indexed": true
+      }
     },
     {
       "collection": "directus_oauth_consents",
       "field": "client",
-      "schema": { "is_indexed": true }
+      "schema": {
+        "is_indexed": true
+      }
     },
     {
       "collection": "directus_oauth_tokens",
       "field": "code_hash",
-      "schema": { "is_indexed": true }
+      "schema": {
+        "is_indexed": true
+      }
     },
     {
       "collection": "directus_oauth_tokens",
       "field": "expires_at",
-      "schema": { "is_indexed": true }
+      "schema": {
+        "is_indexed": true
+      }
     },
     {
       "collection": "directus_oauth_tokens",
       "field": "previous_session",
-      "schema": { "is_indexed": true }
+      "schema": {
+        "is_indexed": true
+      }
     },
     {
       "collection": "directus_oauth_tokens",
       "field": "session",
-      "schema": { "is_indexed": true }
+      "schema": {
+        "is_indexed": true
+      }
     },
     {
       "collection": "directus_revisions",
       "field": "activity",
-      "schema": { "is_indexed": true }
+      "schema": {
+        "is_indexed": true
+      }
     },
     {
       "collection": "directus_revisions",
       "field": "parent",
-      "schema": { "is_indexed": true }
+      "schema": {
+        "is_indexed": true
+      }
     },
     {
       "collection": "directus_sessions",
       "field": "oauth_client",
-      "schema": { "is_indexed": true }
+      "schema": {
+        "is_indexed": true
+      }
     }
   ],
   "relations": [

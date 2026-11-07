@@ -10,6 +10,8 @@ export interface DirectusPlace {
   readonly status: string;
   readonly latitude: number;
   readonly longitude: number;
+  readonly arrival_latitude: number | null;
+  readonly arrival_longitude: number | null;
   readonly visit_length: string | null;
   readonly seasons: readonly string[] | null;
   readonly cost: string | null;
@@ -47,6 +49,8 @@ export const DIRECTUS_PLACE_FIELDS = [
   'status',
   'latitude',
   'longitude',
+  'arrival_latitude',
+  'arrival_longitude',
   'visit_length',
   'seasons',
   'cost',
@@ -77,9 +81,14 @@ export function toPlaceData(
 ): PlaceData {
   const text = (field: keyof DirectusPlaceTranslation): LocalizedText =>
     inBothLanguages(place.translations, field);
+  const { arrival_latitude: latitude, arrival_longitude: longitude } = place;
   return {
     id: place.id,
     coordinates: { latitude: place.latitude, longitude: place.longitude },
+    // Half filled in counts as none: the route ends at the pin rather than
+    // stopping every build over one place.
+    ...(latitude !== null &&
+      longitude !== null && { arrivalPoint: { latitude, longitude } }),
     name: text('name'),
     highlight: text('highlight'),
     description: text('description'),
@@ -106,6 +115,8 @@ export function toDirectusPlace(place: Place): Omit<DirectusPlace, 'status'> {
     id: place.id,
     latitude: place.coordinates.latitude,
     longitude: place.coordinates.longitude,
+    arrival_latitude: place.arrivalPoint?.latitude ?? null,
+    arrival_longitude: place.arrivalPoint?.longitude ?? null,
     visit_length: place.facts.visitLength ?? null,
     seasons: place.facts.seasons ?? null,
     cost: place.facts.cost ?? null,

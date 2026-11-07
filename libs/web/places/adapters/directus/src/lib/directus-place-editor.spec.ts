@@ -42,6 +42,31 @@ describe('DirectusPlaceEditor', () => {
     });
   });
 
+  it("saves a place's arrival point", async () => {
+    const directus = fakeDirectus();
+
+    await editorOf(directus).save({
+      ...mountPinacle,
+      arrivalPoint: { latitude: 45.05, longitude: -72.8 },
+    });
+
+    expect(directus.places.get('mont-pinacle-lookout')).toMatchObject({
+      arrival_latitude: 45.05,
+      arrival_longitude: -72.8,
+    });
+  });
+
+  it('saves a place without an arrival point as empty, clearing an old one', async () => {
+    const directus = fakeDirectus();
+
+    await editorOf(directus).save(mountPinacle);
+
+    expect(directus.places.get('mont-pinacle-lookout')).toMatchObject({
+      arrival_latitude: null,
+      arrival_longitude: null,
+    });
+  });
+
   it('changes a place it already has, and keeps it published', async () => {
     const directus = fakeDirectus();
     const editor = editorOf(directus);

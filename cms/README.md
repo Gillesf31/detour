@@ -68,6 +68,8 @@ docker compose cp directus:/tmp/schema.json schema/schema.json
 
 Keep `DirectusPlaceRepository` (`libs/web/places/adapters/directus`) in step, test first.
 
+Apply a new field to the hosted instance (`infra/README.md`, "Set up Directus", step 3) before pushing the code that reads it: Directus answers 403 for a field it doesn't have, which fails every build, content changes included.
+
 ## Check the adapter against this instance
 
 With at least one published place:
