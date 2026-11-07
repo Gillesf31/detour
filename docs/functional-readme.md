@@ -84,7 +84,7 @@ Every place shows the same things, in the same order, with the same small icons.
    - **Best seasons**: any of spring, summer, fall and winter, or all year.
    - **Cost**: free or paid. No prices, as they change too often to keep right.
    - **Effort**: easy, moderate or demanding.
-4. **Directions**, from Step 2 (see "Getting directions").
+4. **Directions** (see "Getting directions").
 5. **Its description**: a few sentences about the place.
 6. **Good to know**: up to three short tips, for example where to park or the best time of day.
 
@@ -103,7 +103,7 @@ Because the facts come from short lists, they can later sort the map, for exampl
 
 #### Getting directions
 
-This comes with Step 2. The directions come right after the quick facts, or right after "why go" when a place has no quick facts, wherever the place shows: in the box on a computer, full screen on a phone, and on its own page.
+The directions come right after the quick facts, or right after "why go" when a place has no quick facts, wherever the place shows: in the box on a computer, full screen on a phone, and on its own page.
 
 A website can't reliably tell which navigation app someone prefers, so what visitors see depends on their device:
 
@@ -116,11 +116,11 @@ Waze has no link of its own for now. Android phones can still offer it, and we w
 
 **Where the route ends.** The route ends at the place's arrival point if it has one, and otherwise at its pin. An arrival point is for places where the spot to drive to isn't the spot on the map: Round Top is about its summit, but visitors park at the end of chemin Réal, and the view of Mont Pinacle needs somewhere legal to stop, off chemin du Pinacle. A place along a road, like Missisquoi Valley, gets one chosen point on it. The pin stays where it is either way. The navigation app picks the way there and how to travel, so Détour doesn't control the route.
 
-**The right place, in the right language.** The location itself is sent to the navigation app, never a search for the name, so a place can't be confused with another one of the same name. Its name goes along in the language of the page, where the app allows it. The app itself stays in the phone's language.
+**The right place, in the right language.** The location itself is sent to the navigation app, never a search for the name, so a place can't be confused with another one of the same name. Its name doesn't go along yet, so the app may show the location rather than the name. The app itself stays in the phone's language.
 
 **Coming back.** Visitors who return from the navigation app find the place still open where they left it.
 
-Phones and browsers don't all behave the same way here, so we will try all of this on real devices before it goes online.
+Phones and browsers don't all behave the same way here. We went online before trying this on real devices, so which app each link opens, and coming back from it, are still to be checked on an iPhone, an iPad, an Android phone and computers.
 
 ### Suggest a place
 
@@ -255,7 +255,7 @@ Make each place easy to share and easy to reach. Nothing in this step needs an a
 - Each place has its own web address, in French and in English, for example detour.quebec/fr/lieux/round-top and detour.quebec/en/places/round-top. Opening it shows the place's own page over the map, on phones and computers. Done.
 - That page also shows the place's name, description and photo as plain text, so search engines and AI assistants can read it, and a shared link shows a preview in messaging apps, with the place's name, why go and first photo. Done.
 - Share a link to a place with friends. On a phone, this opens the phone's usual share menu.
-- Directions to a place: Apple Maps or Google Maps on an iPhone or iPad, the phone's own choice on Android, and Google Maps in a new tab on a computer. The route ends at the place's arrival point if it has one, otherwise at its pin (see "Getting directions").
+- Directions to a place: Apple Maps or Google Maps on an iPhone or iPad, the phone's own choice on Android, and Google Maps in a new tab on a computer. The route ends at the place's arrival point if it has one, otherwise at its pin (see "Getting directions"). Done, except that content managers can't enter arrival points yet, so routes end at the pin for now.
 - Show the person's position on the map, to see which places are close by.
 
 **This step is a success when** people send a place to someone else, or ask for directions to it. The website doesn't count requests for directions, so we find out by asking people.

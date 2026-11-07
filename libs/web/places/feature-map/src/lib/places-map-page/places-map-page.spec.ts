@@ -356,4 +356,129 @@ describe('PlacesMapPage', () => {
       expect(pins(element)[1].classList).toContain('text-accent');
     });
   });
+
+  describe('directions', () => {
+    const googleMaps =
+      'https://www.google.com/maps/dir/?api=1&destination=45.22,-72.52';
+
+    /** What the browser says about its device. */
+    function onADevice(userAgent: string, maxTouchPoints = 0) {
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
+      Object.defineProperty(navigator, 'maxTouchPoints', {
+        configurable: true,
+        value: maxTouchPoints,
+      });
+    }
+    afterEach(() => {
+      delete (navigator as { maxTouchPoints?: number }).maxTouchPoints;
+    });
+
+    const directionsIn = (element: HTMLElement) =>
+      [
+        ...element.querySelectorAll<HTMLAnchorElement>(
+          '[role="dialog"] a[aria-label^="Directions"]',
+        ),
+      ].map((link) => ({
+        name: link.getAttribute('aria-label'),
+        href: link.getAttribute('href'),
+        target: link.getAttribute('target'),
+      }));
+
+    it.each([
+      [
+        "on a place's own page",
+        async () => elementOf(await render('/en/places/test-beach')),
+      ],
+      [
+        'in the popup on a computer',
+        async () => {
+          onAComputer();
+          const harness = await render();
+          await click(harness, pins(elementOf(harness))[1]);
+          return elementOf(harness);
+        },
+      ],
+    ])(
+      "gives a device it does not recognise the Google Maps link, on a place's own page and in the popup on a computer: %s",
+      async (_where, open) => {
+        onADevice('SomeDevice/1.0');
+
+        expect(directionsIn(await open())).toEqual([
+          {
+            name: 'Directions to Test beach in Google Maps',
+            href: googleMaps,
+            target: '_blank',
+          },
+        ]);
+      },
+    );
+
+    // Real browser descriptions.
+    const MAC_SAFARI =
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15';
+    const IPHONE_SAFARI =
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
+    const ANDROID_CHROME =
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
+
+    const twoLinks = [
+      {
+        name: 'Directions to Test beach in Apple Maps',
+        href: 'https://maps.apple.com/?daddr=45.22,-72.52',
+        target: null,
+      },
+      {
+        name: 'Directions to Test beach in Google Maps',
+        href: googleMaps,
+        target: null,
+      },
+    ];
+
+    it.each([
+      ['an iPhone in the phone layout', IPHONE_SAFARI, 5, false, twoLinks],
+      [
+        'an iPad passing for a Mac in the computer layout',
+        MAC_SAFARI,
+        5,
+        true,
+        twoLinks,
+      ],
+      [
+        'Android in the phone layout',
+        ANDROID_CHROME,
+        5,
+        false,
+        [
+          {
+            name: 'Directions to Test beach',
+            href: 'geo:45.22,-72.52?q=45.22,-72.52',
+            target: null,
+          },
+        ],
+      ],
+      [
+        'a Mac in the phone layout',
+        MAC_SAFARI,
+        0,
+        false,
+        [
+          {
+            name: 'Directions to Test beach in Google Maps',
+            href: googleMaps,
+            target: '_blank',
+          },
+        ],
+      ],
+    ])(
+      'gives each device the links of its system, whatever the width of its screen: %s',
+      async (_device, userAgent, maxTouchPoints, wide, links) => {
+        onADevice(userAgent, maxTouchPoints);
+        if (wide) onAComputer();
+
+        const element = elementOf(await render('/en/places/test-beach'));
+
+        expect(directionsIn(element)).toEqual(links);
+      },
+    );
+  });
 });

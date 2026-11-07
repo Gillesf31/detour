@@ -117,6 +117,19 @@ test.describe(
       ).toHaveAttribute('href', absolute('/en/places/round-top'));
     });
 
+    test('holds a real Google Maps link, so directions work without browser code', async ({
+      page,
+    }) => {
+      await expect(
+        page.getByRole('link', {
+          name: 'Itinéraire vers Sommet Rond dans Google Maps',
+        }),
+      ).toHaveAttribute(
+        'href',
+        /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=-?[\d.]+,-?[\d.]+$/,
+      );
+    });
+
     test('previews a shared link with its name and photo', async ({ page }) => {
       const head = page.locator('head');
 

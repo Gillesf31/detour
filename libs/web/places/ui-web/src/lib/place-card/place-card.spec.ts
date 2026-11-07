@@ -24,6 +24,13 @@ describe('PlaceCard', () => {
         alt: 'The valley seen from the top',
       },
     ],
+    directions: [
+      {
+        app: 'googleMaps',
+        href: 'https://www.google.com/maps/dir/?api=1&destination=45.0384,-72.7867',
+        newTab: true,
+      },
+    ],
   };
 
   async function render(
@@ -288,9 +295,183 @@ describe('PlaceCard', () => {
       await fixture.whenStable();
 
       expect(
-        (fixture.nativeElement as HTMLElement).querySelector('a'),
+        (fixture.nativeElement as HTMLElement).querySelector(
+          'a[aria-label="Open full page"]',
+        ),
       ).toBeNull();
     });
+  });
+
+  describe('directions', () => {
+    // Without a full page to link to, the card's only links are the directions.
+    const links = (element: HTMLElement) => [
+      ...element.querySelectorAll<HTMLAnchorElement>('a'),
+    ];
+
+    it.each([
+      ['en', 'Directions'],
+      ['fr', 'Itinéraire'],
+    ] as const)(
+      "shows one way to go as a button reading Directions, or Itinéraire in French, that leads to the place's link: %s",
+      async (language, label) => {
+        const href = 'geo:45.0384,-72.7867?q=45.0384,-72.7867';
+        const element = (
+          await render(
+            {
+              ...lookout,
+              directions: [{ app: 'system', href, newTab: false }],
+            },
+            language,
+          )
+        ).nativeElement as HTMLElement;
+
+        const [link, ...others] = links(element);
+        expect(others).toEqual([]);
+        expect(link?.textContent?.trim()).toBe(label);
+        expect(link?.getAttribute('href')).toBe(href);
+      },
+    );
+
+    it.each([
+      [true, '_blank', 'noopener'],
+      [false, null, null],
+    ])(
+      'opens a link in a new tab, leaving Détour open, only when the link asks for it: %s',
+      async (newTab, target, rel) => {
+        const element = (
+          await render({
+            ...lookout,
+            directions: [
+              { app: 'googleMaps', href: 'https://maps.test/', newTab },
+            ],
+          })
+        ).nativeElement as HTMLElement;
+
+        const [link] = links(element);
+        expect(link?.getAttribute('target')).toBe(target);
+        expect(link?.getAttribute('rel')).toBe(rel);
+      },
+    );
+
+    describe('with two ways to go', () => {
+      const twoWays: PlaceCardView = {
+        ...lookout,
+        directions: [
+          {
+            app: 'appleMaps',
+            href: 'https://maps.apple.com/?daddr=45.0384,-72.7867',
+            newTab: false,
+          },
+          {
+            app: 'googleMaps',
+            href: 'https://www.google.com/maps/dir/?api=1&destination=45.0384,-72.7867',
+            newTab: false,
+          },
+        ],
+      };
+
+      it.each([
+        ['fr', ['Plans', 'Google Maps']],
+        ['en', ['Apple Maps', 'Google Maps']],
+      ] as const)(
+        'shows two ways to go as links reading Plans and Google Maps in French, Apple Maps and Google Maps in English: %s',
+        async (language, labels) => {
+          const element = (await render(twoWays, language))
+            .nativeElement as HTMLElement;
+
+          expect(
+            links(element).map((link) => link.textContent?.trim()),
+          ).toEqual(labels);
+        },
+      );
+
+      it.each([
+        [
+          'fr',
+          'Sommet Rond',
+          [
+            'Itinéraire vers Sommet Rond dans Plans',
+            'Itinéraire vers Sommet Rond dans Google Maps',
+          ],
+        ],
+        [
+          'en',
+          'Round Top',
+          [
+            'Directions to Round Top in Apple Maps',
+            'Directions to Round Top in Google Maps',
+          ],
+        ],
+      ] as const)(
+        'tells screen readers the place and the app each link leads to, in the language of the page: %s',
+        async (language, name, spoken) => {
+          const element = (await render({ ...twoWays, name }, language))
+            .nativeElement as HTMLElement;
+
+          expect(
+            links(element).map((link) => link.getAttribute('aria-label')),
+          ).toEqual(spoken);
+        },
+      );
+    });
+
+    it.each([
+      [
+        'en',
+        'googleMaps',
+        'Round Top',
+        'Directions to Round Top in Google Maps',
+      ],
+      [
+        'fr',
+        'googleMaps',
+        'Sommet Rond',
+        'Itinéraire vers Sommet Rond dans Google Maps',
+      ],
+      // Détour doesn't know which app will open.
+      ['en', 'system', 'Round Top', 'Directions to Round Top'],
+      ['fr', 'system', 'Sommet Rond', 'Itinéraire vers Sommet Rond'],
+    ] as const)(
+      'tells screen readers the place and the app each link leads to, in the language of the page, with one way to go: %s, %s',
+      async (language, app, name, spoken) => {
+        const element = (
+          await render(
+            {
+              ...lookout,
+              name,
+              directions: [{ app, href: 'https://maps.test/', newTab: false }],
+            },
+            language,
+          )
+        ).nativeElement as HTMLElement;
+
+        expect(links(element)[0]?.getAttribute('aria-label')).toBe(spoken);
+      },
+    );
+
+    it.each([
+      ['in the popup, with quick facts', false, lookout.facts],
+      ['in the popup, with no quick facts', false, {}],
+      ['on the full page, with quick facts', true, lookout.facts],
+      ['on the full page, with no quick facts', true, {}],
+    ])(
+      'comes right after the quick facts, or right after why go when a place has no quick facts, in the popup and on the full page: %s',
+      async (_where, full, facts) => {
+        const fixture = await render({ ...lookout, facts });
+        fixture.componentRef.setInput('full', full);
+        await fixture.whenStable();
+        const element = fixture.nativeElement as HTMLElement;
+
+        const before =
+          element.querySelector('dl') ??
+          [...element.querySelectorAll('p')].find((paragraph) =>
+            paragraph.textContent?.includes(lookout.highlight),
+          );
+        expect(before?.nextElementSibling?.contains(links(element)[0])).toBe(
+          true,
+        );
+      },
+    );
   });
 
   it('asks to close when the close button is pressed', async () => {

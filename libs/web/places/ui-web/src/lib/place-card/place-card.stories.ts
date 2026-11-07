@@ -7,6 +7,14 @@ import {
 import { SEASONS } from '@detour/web/places/domain';
 import { PlaceCard, type PlaceCardView } from './place-card';
 
+const onAComputer = (location: string): PlaceCardView['directions'] => [
+  {
+    app: 'googleMaps',
+    href: `https://www.google.com/maps/dir/?api=1&destination=${location}`,
+    newTab: true,
+  },
+];
+
 /*
  * Real places from places.json, in French, as the card receives them: the
  * Language toolbar switches the card's own words, not the place's text.
@@ -34,6 +42,7 @@ const davignonPark: PlaceCardView = {
       alt: 'Quai et pédalos sur le lac Davignon',
     },
   ],
+  directions: onAComputer('45.2075,-72.7385'),
 };
 
 const roundTop: PlaceCardView = {
@@ -66,6 +75,7 @@ const roundTop: PlaceCardView = {
       alt: "Le Sommet Rond vu de l'autre rive du lac Brome",
     },
   ],
+  directions: onAComputer('45.0809,-72.5465'),
 };
 
 const frelighMill: PlaceCardView = {
@@ -90,6 +100,7 @@ const frelighMill: PlaceCardView = {
       alt: 'Le moulin Freligh en pierre et en bois, au-dessus des rapides',
     },
   ],
+  directions: onAComputer('45.0549,-72.84'),
 };
 
 /** No best seasons in places.json. */
@@ -107,6 +118,7 @@ const balthazarBridge: PlaceCardView = {
       alt: 'Le pont couvert rouge au-dessus de la rivière et de ses rochers, en automne',
     },
   ],
+  directions: onAComputer('45.2804,-72.8353'),
 };
 
 /**
@@ -152,6 +164,27 @@ export const WithoutFacts: Story = {
 
 export const WithoutTips: Story = {
   args: { place: { ...davignonPark, tips: [] } },
+};
+
+/** An iPhone or iPad: two links side by side. */
+export const TwoWaysToGo: Story = {
+  args: {
+    place: {
+      ...roundTop,
+      directions: [
+        {
+          app: 'appleMaps',
+          href: 'https://maps.apple.com/?daddr=45.0809,-72.5465',
+          newTab: false,
+        },
+        {
+          app: 'googleMaps',
+          href: 'https://www.google.com/maps/dir/?api=1&destination=45.0809,-72.5465',
+          newTab: false,
+        },
+      ],
+    },
+  },
 };
 
 /** The popup's link to the place's own page shows from md: up. */

@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import {
+  afterNextRender,
   Component,
   computed,
   DestroyRef,
@@ -18,8 +19,10 @@ import { Theme } from '@detour/shared/theme';
 import { GetPlace, ListPlaces } from '@detour/web/places/application';
 import {
   areasAroundTheRegion,
+  directionLinksTo,
   inLocale,
   kindOfArea,
+  type DeviceSystem,
   type Place,
 } from '@detour/web/places/domain';
 import { PlacesMap } from '@detour/web/places/ui-web';
@@ -29,6 +32,7 @@ import {
 } from '@detour/web/places/ui-web/place-card';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { filter, map } from 'rxjs';
+import { deviceSystemOf } from './device-system';
 // Types only: a value import would load Leaflet on the server.
 import type {
   AreaLabel,
@@ -96,6 +100,7 @@ export class PlacesMapPage {
   private readonly route = inject(ActivatedRoute);
   private readonly language = injectActiveLanguage();
   private readonly wide = injectWideScreen();
+  private readonly system = injectDeviceSystem();
   protected readonly colorScheme = inject(Theme).scheme;
   private readonly places = resource({
     loader: () => this.listPlaces.execute(),
@@ -143,17 +148,16 @@ export class PlacesMapPage {
   );
 
   /** The popup, while no page covers the map. */
-  protected readonly card = computed(() => {
-    const place = this.selectedPlace.hasValue()
-      ? this.selectedPlace.value()
-      : undefined;
-    return place && !this.openPlace() ? this.view(place) : undefined;
-  });
+  protected readonly card = this.shown(
+    computed(() => {
+      const place = this.selectedPlace.hasValue()
+        ? this.selectedPlace.value()
+        : undefined;
+      return place && !this.openPlace() ? place : undefined;
+    }),
+  );
 
-  protected readonly page = computed(() => {
-    const place = this.openPlace();
-    return place && this.view(place);
-  });
+  protected readonly page = this.shown(this.openPlace);
 
   /**
    * What covers the map, for it to frame the picked pin: the popup, or on a
@@ -199,7 +203,34 @@ export class PlacesMapPage {
     return this.route.snapshot.firstChild?.data['place'];
   }
 
-  private view(place: Place): PlaceCardView & { id: string } {
+  /**
+   * What the card shows of a place. The text is worked out apart from the
+   * links: when the links change to the device's, the photos stay the same
+   * array, so the carousel stays on the photo the visitor swiped to.
+   */
+  private shown(
+    place: Signal<Place | undefined>,
+  ): Signal<(PlaceCardView & { id: string }) | undefined> {
+    const text = computed(() => {
+      const shown = place();
+      return shown && this.text(shown);
+    });
+    return computed(() => {
+      const shown = place();
+      const words = text();
+      return (
+        shown &&
+        words && {
+          ...words,
+          directions: directionLinksTo(shown, this.system()),
+        }
+      );
+    });
+  }
+
+  private text(place: Place): Omit<PlaceCardView, 'directions'> & {
+    id: string;
+  } {
     const language = this.language();
     return {
       id: place.id,
@@ -214,6 +245,20 @@ export class PlacesMapPage {
       })),
     };
   }
+}
+
+/**
+ * The system of the visitor's device. Not recognised until the page is alive,
+ * so the browser's first render matches the prerendered HTML, which has no
+ * device and holds the Google Maps link.
+ */
+function injectDeviceSystem(): Signal<DeviceSystem> {
+  const device = inject(DOCUMENT).defaultView?.navigator;
+  const system = signal<DeviceSystem>('other');
+  afterNextRender(() => {
+    if (device) system.set(deviceSystemOf(device));
+  });
+  return system.asReadonly();
 }
 
 /** Whether the screen is md: wide or more; never on the server. */

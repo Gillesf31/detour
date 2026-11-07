@@ -28,6 +28,15 @@
   "placeCard": {
     "close": "Close",
     "fullPage": "Open full page",
+    "directions": {
+      "label": "Directions",
+      "spoken": "Directions to {{ place }}",
+      "spokenInApp": "Directions to {{ place }} in {{ app }}",
+      "apps": {
+        "appleMaps": "Apple Maps",
+        "googleMaps": "Google Maps"
+      }
+    },
     "facts": {
       "visitLength": {
         "label": "Time to plan",

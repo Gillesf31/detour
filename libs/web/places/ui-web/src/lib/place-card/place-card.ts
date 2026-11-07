@@ -15,7 +15,11 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { SEASONS, type PlaceFacts } from '@detour/web/places/domain';
+import {
+  SEASONS,
+  type DirectionLink,
+  type PlaceFacts,
+} from '@detour/web/places/domain';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   PhotoCarousel,
@@ -35,6 +39,8 @@ export interface PlaceCardView {
   tips: string[];
   /** At least one; several show in a carousel. */
   photos: PhotoView[];
+  /** The ways to ask for directions to the place, on this device. */
+  directions: readonly DirectionLink[];
 }
 
 let nextId = 0;
@@ -237,6 +243,19 @@ const LAYOUT = {
                 }
               </dl>
             }
+            <div class="grid auto-cols-fr grid-flow-col gap-2">
+              @for (link of directions(); track link.href) {
+                <a
+                  [href]="link.href"
+                  [attr.target]="link.newTab ? '_blank' : null"
+                  [attr.rel]="link.newTab ? 'noopener' : null"
+                  [attr.aria-label]="link.spoken"
+                  class="flex min-h-11 items-center justify-center rounded-md bg-primary px-4 py-2 text-center text-label text-on-primary hover:bg-primary-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  {{ link.label }}
+                </a>
+              }
+            </div>
             <p class="text-body text-ink">{{ place().description }}</p>
             @if (place().tips.length) {
               <section>
@@ -287,6 +306,27 @@ export class PlaceCard {
       )
       .join(', ');
     return list.charAt(0).toLocaleUpperCase() + list.slice(1);
+  });
+  /**
+   * One way to go reads as the action, several as their apps. Screen readers
+   * hear the place and the app, unless the device picks the app itself.
+   */
+  protected readonly directions = computed(() => {
+    this.translation();
+    const { name: place, directions } = this.place();
+    const translate = (key: string, params?: Record<string, string>) =>
+      this.transloco.translate(`placeCard.directions.${key}`, params);
+    return directions.map((link) => {
+      const app =
+        link.app === 'system' ? undefined : translate(`apps.${link.app}`);
+      return {
+        ...link,
+        label: directions.length > 1 ? app : translate('label'),
+        spoken: app
+          ? translate('spokenInApp', { place, app })
+          : translate('spoken', { place }),
+      };
+    });
   });
   private readonly transloco = inject(TranslocoService);
   private readonly translation = toSignal(this.transloco.selectTranslation());

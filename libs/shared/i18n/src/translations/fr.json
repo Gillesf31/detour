@@ -28,6 +28,15 @@
   "placeCard": {
     "close": "Fermer",
     "fullPage": "Ouvrir en pleine page",
+    "directions": {
+      "label": "Itinéraire",
+      "spoken": "Itinéraire vers {{ place }}",
+      "spokenInApp": "Itinéraire vers {{ place }} dans {{ app }}",
+      "apps": {
+        "appleMaps": "Plans",
+        "googleMaps": "Google Maps"
+      }
+    },
     "facts": {
       "visitLength": {
         "label": "Temps à prévoir",
