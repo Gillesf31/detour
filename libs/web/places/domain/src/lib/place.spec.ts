@@ -179,4 +179,31 @@ describe('createPlace', () => {
       ).toThrow('Localized text needs both French and English');
     });
   });
+
+  describe('arrival point', () => {
+    const roundTop: PlaceData = {
+      ...lookout,
+      id: 'round-top',
+      name: { fr: 'Sommet Rond', en: 'Round Top' },
+      coordinates: { latitude: 45.0809, longitude: -72.5465 },
+    };
+    // Test data only: stands for the end of chemin Réal, not its real position.
+    const endOfCheminReal = { latitude: 45.09, longitude: -72.55 };
+
+    it("keeps a place's arrival point and leaves its pin where it is", () => {
+      const place = createPlace({ ...roundTop, arrivalPoint: endOfCheminReal });
+
+      expect(place.arrivalPoint).toEqual(endOfCheminReal);
+      expect(place.coordinates).toEqual(roundTop.coordinates);
+    });
+
+    it('rejects an arrival point off the globe', () => {
+      expect(() =>
+        createPlace({
+          ...roundTop,
+          arrivalPoint: { latitude: 145, longitude: -72.55 },
+        }),
+      ).toThrow(RangeError);
+    });
+  });
 });

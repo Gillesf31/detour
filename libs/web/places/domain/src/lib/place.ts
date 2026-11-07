@@ -40,6 +40,8 @@ export const MAX_TIPS = 3;
 export interface Place {
   readonly id: string;
   readonly coordinates: Coordinates;
+  /** Where the route ends, when the spot to drive to isn't the pin. */
+  readonly arrivalPoint?: Coordinates;
   readonly name: LocalizedText;
   /** Why go: one sentence on what makes it worth the trip. */
   readonly highlight: LocalizedText;
@@ -76,6 +78,9 @@ export function createPlace(data: PlaceData): Place {
   return {
     id: data.id,
     coordinates: createCoordinates(data.coordinates),
+    ...(data.arrivalPoint && {
+      arrivalPoint: createCoordinates(data.arrivalPoint),
+    }),
     name: createLocalizedText(data.name),
     highlight: createLocalizedText(data.highlight),
     description: createLocalizedText(data.description),
