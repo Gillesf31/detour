@@ -7,8 +7,7 @@
     "commit": "cz",
     "prepare": "husky",
     "docs:build": "node tools/docs/build.mjs",
-    "docs:test": "node --test \"tools/docs/*.test.mjs\"",
-    "site:test": "node --test \"tools/site/*.test.mjs\""
+    "docs:test": "node --test \"tools/docs/*.test.mjs\""
   },
   "config": {
     "commitizen": {

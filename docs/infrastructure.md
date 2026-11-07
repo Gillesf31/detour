@@ -4,7 +4,7 @@ What the published website needs to run, what is missing today, and how we host 
 
 ## Summary
 
-Everything runs on AWS, in the `ca-central-1` region (Montreal). The website is a private S3 bucket behind CloudFront. Directus runs in Docker on one small EC2 instance. The domain, `detour.quebec`, is registered at GoDaddy and its DNS is in Route 53. Terraform creates and changes all of it; the GitHub Actions Publish workflow deploys each new build, after a place changes in Directus or a push to `main` passes CI. Expected cost: about 20 to 25 USD a month, plus the domain.
+Everything runs on AWS, in the `ca-central-1` region (Montreal). The website is a private S3 bucket behind CloudFront. Directus runs in Docker on one small EC2 instance. The domain, `detour.quebec`, is registered at GoDaddy and its DNS is in Route 53. Terraform creates and changes all of it; the GitHub Actions Publish workflow deploys each new build, after a place changes in Directus or a push to `main` that affects the website passes CI. Expected cost: about 20 to 25 USD a month, plus the domain.
 
 ## How it fits together
 
@@ -101,7 +101,7 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 - The role trusts only this repository's `main` branch, which GitHub's tokens name by the owner and the repository, each with its ID (`repo:Gillesf31@47625745/detour@1424530711`). After renaming either, read the new name with `gh api repos/<owner>/<name>/actions/oidc/customization/sub` and update `github_repository_subject`. It may only write to the website bucket and invalidate its distribution. Narrowing it to the Publish workflow as well needs a customized `sub` claim on the repository, which comes with the `github` provider.
 - `aws s3 sync dist/apps/web/browser s3://<website bucket> --delete`, then `aws cloudfront create-invalidation --paths '/*'`.
 - The role's ARN, the bucket and the distribution are Terraform's outputs, set as the repository's Actions variables (not secrets: none is secret).
-- Publish also runs after each push to `main` whose CI run passes, and deploys the commit CI checked. A red CI run deploys nothing.
+- Publish also runs after each push to `main` whose CI run passes, and deploys the commit CI checked if `nx affected` says the `web` project changed since the last successful Publish run. A docs-only push or a red CI run deploys nothing.
 - The Publish workflow builds from Directus, so it deploys once Directus is hosted. Until then, `infra/README.md` shows how to deploy the development build by hand.
 
 ## Terraform

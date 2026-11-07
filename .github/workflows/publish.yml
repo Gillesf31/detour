@@ -1,8 +1,9 @@
 # Builds the website from the places published in Directus and deploys it.
 # Directus's "Rebuild the website" Flow starts it whenever a place is added,
 # changed or deleted (repository_dispatch), and CI starts it once all its
-# checks pass on a push to main (workflow_run). It can also be started by hand
-# from the Actions tab. Needs the DIRECTUS_URL and DIRECTUS_TOKEN secrets, and
+# checks pass on a push to main (workflow_run), which only deploys if Nx says
+# the commits affect the `web` project. It can also be started by hand from the
+# Actions tab. Needs the DIRECTUS_URL and DIRECTUS_TOKEN secrets, and
 # the AWS_DEPLOY_ROLE_ARN, WEBSITE_BUCKET and CLOUDFRONT_DISTRIBUTION_ID
 # variables, which are Terraform's outputs (infra/README.md).
 name: Publish
@@ -18,16 +19,60 @@ on:
 
 permissions:
   contents: read
+  # Reads the last successful Publish run, to compare commits against it.
+  actions: read
   # Signs in to AWS with GitHub's OIDC token: no AWS keys are stored here.
   id-token: write
 
 jobs:
-  build:
-    # After CI, only a green run on a push to main deploys: a pull request
-    # from a fork's own main branch also matches `branches: [main]`.
+  check:
+    name: Is the website affected?
+    # After CI, only a green run on a push to main counts: a pull request from
+    # a fork's own main branch also matches `branches: [main]`.
     if: >-
-      github.event_name != 'workflow_run' ||
-      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      deploy: ${{ steps.affected.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          # Nx compares against an older commit.
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Compares with the last successful run, not the previous commit, so a
+      # push of several commits, a failed deploy or a cancelled one is not lost.
+      # With no successful run to compare with, it deploys.
+      - id: affected
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          base=$(gh run list --workflow Publish --branch main --status success --limit 1 --json headSha --jq '.[0].headSha // ""')
+          if [ -z "$base" ]; then
+            deploy=true
+          else
+            deploy=$(node tools/site/deploy-check.mjs "$base" "$HEAD_SHA")
+          fi
+          echo "Comparing ${base:-nothing} with $HEAD_SHA: deploy=$deploy"
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: check
+    # A place changed in Directus or a run by hand always deploys, with no
+    # check to wait for, so `check` being skipped must not skip this job.
+    if: >-
+      !cancelled() &&
+      (github.event_name != 'workflow_run' || needs.check.outputs.deploy == 'true')
     # Several edits or pushes in a row start one build each: only the last one
     # finishes. Set on the job, not the workflow, so a red CI run, which skips
     # the job, does not cancel a deploy in progress.

@@ -1,6 +1,6 @@
 # infra: AWS, with Terraform
 
-The AWS pieces the published website needs, in `ca-central-1`. What we host and why is in [docs/infrastructure.md](../docs/infrastructure.md). Terraform creates and changes the infrastructure; the Publish workflow (`.github/workflows/publish.yml`) deploys each build: after a place changes in Directus, after a push to `main` passes CI, or by hand. Not an Nx project, like `cms/`.
+The AWS pieces the published website needs, in `ca-central-1`. What we host and why is in [docs/infrastructure.md](../docs/infrastructure.md). Terraform creates and changes the infrastructure; the Publish workflow (`.github/workflows/publish.yml`) deploys each build: after a place changes in Directus, after a push to `main` that affects the `web` project passes CI, or by hand. Not an Nx project, like `cms/`.
 
 - `bootstrap/`: the bucket that holds the state of everything else. Applied once, by hand.
 - `website.tf`: the private website bucket, CloudFront, its clean-URL function (`website/clean-urls.js`) and browser caching.
