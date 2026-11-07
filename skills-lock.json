@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "skills": {
+    "grill-me": {
+      "source": "dmoka/skills",
+      "sourceType": "github",
+      "skillPath": "skills/grill-me/SKILL.md",
+      "computedHash": "9b52a2d23dfb4a924a646fe5cc52ee5fd2646fbbf10ba254c93c909997a3a74f"
+    },
+    "write-great-skill": {
+      "source": "dmoka/skills",
+      "sourceType": "github",
+      "skillPath": "skills/write-great-skill/SKILL.md",
+      "computedHash": "7904f663ae919bd98160899838fe7097a8f5aa78863c9f8e2f29e93191aa627c"
+    }
+  }
+}
