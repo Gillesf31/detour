@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
-import { injectActiveLanguage, segments } from '@detour/shared/i18n';
+import { injectActiveLanguage } from '@detour/shared/i18n';
 import { showPageHead } from '@detour/shared/page-head';
 import { Theme } from '@detour/shared/theme';
 import { GetPlace, ListPlaces } from '@detour/web/places/application';
@@ -33,6 +33,7 @@ import {
 import { TranslocoPipe } from '@jsverse/transloco';
 import { filter, map } from 'rxjs';
 import { deviceSystemOf } from './device-system';
+import { placePath } from './place-link';
 // Types only: a value import would load Leaflet on the server.
 import type {
   AreaLabel,
@@ -183,8 +184,7 @@ export class PlacesMapPage {
 
   /** The address of a place's own page, in the language of the page. */
   protected pagePath(id: string): string {
-    const language = this.language();
-    return `/${language}/${segments.places[language]}/${id}`;
+    return placePath(id, this.language());
   }
 
   /** A popup over the pin on computers; the place's own page on phones. */
