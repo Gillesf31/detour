@@ -65,6 +65,11 @@
         "hard": "Demanding"
       }
     },
+    "share": {
+      "copied": "Link copied",
+      "failed": "Could not copy the link",
+      "spoken": "Share {{ place }}"
+    },
     "tips": "Good to know",
     "photos": {
       "label": "Photos",

@@ -14,7 +14,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { injectActiveLanguage } from '@detour/shared/i18n';
-import { showPageHead } from '@detour/shared/page-head';
+import { showPageHead, SITE_URL } from '@detour/shared/page-head';
 import { Theme } from '@detour/shared/theme';
 import { GetPlace, ListPlaces } from '@detour/web/places/application';
 import {
@@ -22,6 +22,8 @@ import {
   directionLinksTo,
   inLocale,
   kindOfArea,
+  sharedTextOf,
+  shareWayOn,
   type DeviceSystem,
   type Place,
 } from '@detour/web/places/domain';
@@ -33,7 +35,7 @@ import {
 import { TranslocoPipe } from '@jsverse/transloco';
 import { filter, map } from 'rxjs';
 import { deviceSystemOf } from './device-system';
-import { placePath } from './place-link';
+import { placeLinkTo, placePath } from './place-link';
 // Types only: a value import would load Leaflet on the server.
 import type {
   AreaLabel,
@@ -102,6 +104,8 @@ export class PlacesMapPage {
   private readonly language = injectActiveLanguage();
   private readonly wide = injectWideScreen();
   private readonly system = injectDeviceSystem();
+  private readonly hasShareMenu = injectShareMenu();
+  private readonly siteUrl = inject(SITE_URL);
   protected readonly colorScheme = inject(Theme).scheme;
   private readonly places = resource({
     loader: () => this.listPlaces.execute(),
@@ -223,12 +227,24 @@ export class PlacesMapPage {
         words && {
           ...words,
           directions: directionLinksTo(shown, this.system()),
+          share: this.sharing(shown),
         }
       );
     });
   }
 
-  private text(place: Place): Omit<PlaceCardView, 'directions'> & {
+  /** The place's clean address in the language now showing, and its text. */
+  private sharing(place: Place): PlaceCardView['share'] {
+    const language = this.language();
+    const link = placeLinkTo(this.siteUrl, place.id, language);
+    return {
+      text: sharedTextOf(place, language, link),
+      link,
+      way: shareWayOn(this.system(), this.hasShareMenu()),
+    };
+  }
+
+  private text(place: Place): Omit<PlaceCardView, 'directions' | 'share'> & {
     id: string;
   } {
     const language = this.language();
@@ -259,6 +275,17 @@ function injectDeviceSystem(): Signal<DeviceSystem> {
     if (device) system.set(deviceSystemOf(device));
   });
   return system.asReadonly();
+}
+
+/**
+ * Whether the browser has a share menu. Not known until the page is alive:
+ * the prerendered HTML has no device, so its share button copies.
+ */
+function injectShareMenu(): Signal<boolean> {
+  const device = inject(DOCUMENT).defaultView?.navigator;
+  const hasShareMenu = signal(false);
+  afterNextRender(() => hasShareMenu.set(typeof device?.share === 'function'));
+  return hasShareMenu.asReadonly();
 }
 
 /** Whether the screen is md: wide or more; never on the server. */

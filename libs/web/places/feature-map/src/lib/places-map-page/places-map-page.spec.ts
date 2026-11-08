@@ -3,7 +3,7 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { languageRoutes } from '@detour/shared/i18n';
 import { provideI18nTesting } from '@detour/shared/i18n/testing';
-import { PageHead } from '@detour/shared/page-head';
+import { PageHead, SITE_URL } from '@detour/shared/page-head';
 import {
   InMemoryPlaceRepository,
   placeFixtures,
@@ -22,6 +22,7 @@ describe('PlacesMapPage', () => {
   });
   afterEach(() => {
     vi.restoreAllMocks();
+    delete (navigator as { maxTouchPoints?: number }).maxTouchPoints;
     delete document.documentElement.dataset['theme'];
     localStorage.clear();
   });
@@ -32,6 +33,7 @@ describe('PlacesMapPage', () => {
       providers: [
         provideI18nTesting('en'),
         provideRouter(languageRoutes(placesRoutes)),
+        { provide: SITE_URL, useValue: 'https://detour.test' },
         {
           provide: PLACE_REPOSITORY,
           useValue: new InMemoryPlaceRepository(placeFixtures),
@@ -63,6 +65,23 @@ describe('PlacesMapPage', () => {
         }) as unknown as MediaQueryList,
     );
   }
+
+  /** What the browser says about its device. */
+  function onADevice(userAgent: string, maxTouchPoints = 0) {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
+    Object.defineProperty(navigator, 'maxTouchPoints', {
+      configurable: true,
+      value: maxTouchPoints,
+    });
+  }
+
+  // Real browser descriptions.
+  const MAC_SAFARI =
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15';
+  const IPHONE_SAFARI =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
+  const ANDROID_CHROME =
+    'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
 
   const elementOf = (harness: RouterTestingHarness) =>
     harness.fixture.nativeElement as HTMLElement;
@@ -361,18 +380,6 @@ describe('PlacesMapPage', () => {
     const googleMaps =
       'https://www.google.com/maps/dir/?api=1&destination=45.22,-72.52';
 
-    /** What the browser says about its device. */
-    function onADevice(userAgent: string, maxTouchPoints = 0) {
-      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
-      Object.defineProperty(navigator, 'maxTouchPoints', {
-        configurable: true,
-        value: maxTouchPoints,
-      });
-    }
-    afterEach(() => {
-      delete (navigator as { maxTouchPoints?: number }).maxTouchPoints;
-    });
-
     const directionsIn = (element: HTMLElement) =>
       [
         ...element.querySelectorAll<HTMLAnchorElement>(
@@ -412,14 +419,6 @@ describe('PlacesMapPage', () => {
         ]);
       },
     );
-
-    // Real browser descriptions.
-    const MAC_SAFARI =
-      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15';
-    const IPHONE_SAFARI =
-      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
-    const ANDROID_CHROME =
-      'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
 
     const twoLinks = [
       {
@@ -480,5 +479,144 @@ describe('PlacesMapPage', () => {
         expect(directionsIn(element)).toEqual(links);
       },
     );
+  });
+
+  describe('sharing', () => {
+    // What the device copied, ready to paste.
+    const copied: string[] = [];
+    beforeEach(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async (text: string) => {
+            copied.push(text);
+          },
+        },
+      });
+    });
+    afterEach(() => {
+      delete (navigator as { clipboard?: unknown }).clipboard;
+      copied.length = 0;
+    });
+
+    async function share(harness: RouterTestingHarness) {
+      await click(
+        harness,
+        elementOf(harness).querySelector<HTMLElement>(
+          '[role="dialog"] :is(button[aria-label^="Share "], button[aria-label^="Partager "])',
+        ) ?? undefined,
+      );
+      await vi.waitFor(() => expect(copied).toHaveLength(1));
+      return copied[0];
+    }
+
+    const inFrench =
+      'Plage test: Du sable pour tester.\nhttps://detour.test/fr/lieux/test-beach';
+    const inEnglish =
+      'Test beach: Sand for testing.\nhttps://detour.test/en/places/test-beach';
+
+    it.each([
+      [
+        'Marie, on its French page',
+        async () => render('/fr/lieux/test-beach'),
+        inFrench,
+      ],
+      [
+        'Paul, from a link Facebook marked, who then reads it in English',
+        async () => {
+          const harness = await render('/fr/lieux/test-beach?fbclid=IwAR3x');
+          await harness.navigateByUrl('/en/places/test-beach');
+          await harness.fixture.whenStable();
+          return harness;
+        },
+        inEnglish,
+      ],
+      [
+        "from the French page under the English word, which shares the French one's",
+        async () => render('/fr/places/test-beach'),
+        inFrench,
+      ],
+      [
+        'from the popup picked on a computer, where the address is the map',
+        async () => {
+          onAComputer();
+          const harness = await render('/en');
+          await click(harness, pins(elementOf(harness))[1]);
+          return harness;
+        },
+        inEnglish,
+      ],
+    ])(
+      "shares the place's clean address and text in the language now showing, however the page was opened: %s",
+      async (_visitor, open, text) => {
+        expect(await share(await open())).toBe(text);
+      },
+    );
+
+    describe('on each device', () => {
+      // What the device's share menu was given.
+      const shared: ShareData[] = [];
+      afterEach(() => {
+        delete (navigator as { share?: unknown }).share;
+        shared.length = 0;
+      });
+
+      it.each([
+        ['an iPhone with a share menu', IPHONE_SAFARI, 5, true, false, 'menu'],
+        [
+          'an iPad passing for a Mac, in the computer layout',
+          MAC_SAFARI,
+          5,
+          true,
+          true,
+          'menu',
+        ],
+        [
+          'an iPhone without a share menu',
+          IPHONE_SAFARI,
+          5,
+          false,
+          false,
+          'copy',
+        ],
+        [
+          'Safari on a Mac with a share menu, in the computer layout',
+          MAC_SAFARI,
+          0,
+          true,
+          true,
+          'copy',
+        ],
+      ] as const)(
+        'opens the share menu on an iPhone or iPad that has one, and copies on a phone without one and on a computer, whatever the width of the screen: %s',
+        async (_device, userAgent, maxTouchPoints, shareMenu, wide, way) => {
+          onADevice(userAgent, maxTouchPoints);
+          if (shareMenu) {
+            Object.defineProperty(navigator, 'share', {
+              configurable: true,
+              value: async (data: ShareData) => {
+                shared.push(data);
+              },
+            });
+          }
+          if (wide) onAComputer();
+          const harness = await render('/en/places/test-beach');
+
+          await click(
+            harness,
+            elementOf(harness).querySelector<HTMLElement>(
+              '[role="dialog"] button[aria-label="Share Test beach"]',
+            ) ?? undefined,
+          );
+
+          await vi.waitFor(() => expect(shared.length + copied.length).toBe(1));
+          expect({ shared, copied }).toEqual(
+            way === 'menu'
+              ? { shared: [{ text: inEnglish }], copied: [] }
+              : { shared: [], copied: [inEnglish] },
+          );
+        },
+      );
+    });
   });
 });

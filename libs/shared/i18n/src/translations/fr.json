@@ -65,6 +65,11 @@
         "hard": "Exigeant"
       }
     },
+    "share": {
+      "copied": "Lien copié",
+      "failed": "Impossible de copier le lien",
+      "spoken": "Partager {{ place }}"
+    },
     "tips": "Bon à savoir",
     "photos": {
       "label": "Photos",

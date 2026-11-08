@@ -6,10 +6,9 @@ import {
   languages,
   pathInLanguage,
 } from '@detour/shared/i18n';
-import { PageHead } from '@detour/shared/page-head';
+import { PageHead, SITE_URL } from '@detour/shared/page-head';
 import { translateSignal } from '@jsverse/transloco';
 import { injectCurrentUrl } from './current-url';
-import { SITE_URL } from './site-url';
 
 /** The region of each language, for previews of shared links. */
 const locales = { fr: 'fr_CA', en: 'en_CA' } as const;

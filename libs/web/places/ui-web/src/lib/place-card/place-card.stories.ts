@@ -15,12 +15,28 @@ const onAComputer = (location: string): PlaceCardView['directions'] => [
   },
 ];
 
+/** What the French page shares of a place on a computer: a copy to paste. */
+const sharedOn = (
+  id: string,
+  place: Omit<PlaceCardView, 'share'>,
+): PlaceCardView => {
+  const link = `https://detour.quebec/fr/lieux/${id}`;
+  return {
+    ...place,
+    share: {
+      text: `${place.name}: ${place.highlight}\n${link}`,
+      link,
+      way: 'copy',
+    },
+  };
+};
+
 /*
  * Real places from places.json, in French, as the card receives them: the
  * Language toolbar switches the card's own words, not the place's text.
  */
 
-const davignonPark: PlaceCardView = {
+const davignonPark = sharedOn('davignon-park', {
   name: 'Parc Davignon',
   highlight:
     'Un grand parc municipal, avec une piscine extérieure gratuite l’été.',
@@ -43,9 +59,9 @@ const davignonPark: PlaceCardView = {
     },
   ],
   directions: onAComputer('45.2075,-72.7385'),
-};
+});
 
-const roundTop: PlaceCardView = {
+const roundTop = sharedOn('round-top', {
   name: 'Sommet Rond',
   highlight: 'Une vraie randonnée de montagne jusqu’au toit des monts Sutton.',
   description:
@@ -76,9 +92,9 @@ const roundTop: PlaceCardView = {
     },
   ],
   directions: onAComputer('45.0809,-72.5465'),
-};
+});
 
-const frelighMill: PlaceCardView = {
+const frelighMill = sharedOn('freligh-mill', {
   name: 'Moulin Freligh',
   highlight:
     'Un moulin de pierre au-dessus des rapides, une des plus belles vues du village.',
@@ -101,10 +117,10 @@ const frelighMill: PlaceCardView = {
     },
   ],
   directions: onAComputer('45.0549,-72.84'),
-};
+});
 
 /** No best seasons in places.json. */
-const balthazarBridge: PlaceCardView = {
+const balthazarBridge = sharedOn('balthazar-covered-bridge', {
   name: 'Pont couvert Balthazar',
   highlight:
     'Un pont couvert rouge au-dessus d’une rivière rocheuse, superbe aux couleurs de l’automne.',
@@ -119,7 +135,7 @@ const balthazarBridge: PlaceCardView = {
     },
   ],
   directions: onAComputer('45.2804,-72.8353'),
-};
+});
 
 /**
  * Full screen on phones; from `md:` up, the popup the map hosts above the

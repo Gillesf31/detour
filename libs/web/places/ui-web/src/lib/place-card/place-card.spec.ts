@@ -31,6 +31,11 @@ describe('PlaceCard', () => {
         newTab: true,
       },
     ],
+    share: {
+      text: 'Mont Pinacle lookout: The whole valley at your feet.\nhttps://detour.test/en/places/mont-pinacle-lookout',
+      link: 'https://detour.test/en/places/mont-pinacle-lookout',
+      way: 'copy',
+    },
   };
 
   async function render(
@@ -557,8 +562,265 @@ describe('PlaceCard', () => {
   it('names the close button in the language of the page', async () => {
     const element = (await render(lookout, 'fr')).nativeElement as HTMLElement;
 
-    expect(element.querySelector('button')?.getAttribute('aria-label')).toBe(
-      'Fermer',
+    // The last button of the top row, beside the name.
+    const close = [
+      ...(element
+        .querySelector('h2')
+        ?.parentElement?.querySelectorAll('button') ?? []),
+    ].at(-1);
+    expect(close?.getAttribute('aria-label')).toBe('Fermer');
+  });
+
+  describe('sharing', () => {
+    // What the device's share menu was given.
+    const shared: ShareData[] = [];
+
+    function withAShareMenu() {
+      Object.defineProperty(navigator, 'share', {
+        configurable: true,
+        value: async (data: ShareData) => {
+          shared.push(data);
+        },
+      });
+    }
+
+    // What the device copied, ready to paste.
+    const copied: string[] = [];
+
+    function withAClipboard() {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async (text: string) => {
+            copied.push(text);
+          },
+        },
+      });
+    }
+
+    function withAClipboardThatRefuses(): void {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async () => {
+            throw new DOMException(
+              'Write permission denied',
+              'NotAllowedError',
+            );
+          },
+        },
+      });
+    }
+
+    // jsdom has none.
+    function withoutAClipboard(): void {
+      delete (navigator as { clipboard?: unknown }).clipboard;
+    }
+
+    // The name, then its buttons: share first, close last.
+    const topRow = (element: HTMLElement) =>
+      element.querySelector('h2')?.parentElement;
+
+    async function pressShare(fixture: {
+      nativeElement: unknown;
+      whenStable(): Promise<unknown>;
+    }) {
+      topRow(fixture.nativeElement as HTMLElement)
+        ?.querySelector('button')
+        ?.click();
+      await fixture.whenStable();
+    }
+
+    afterEach(() => {
+      delete (navigator as { share?: unknown }).share;
+      delete (navigator as { clipboard?: unknown }).clipboard;
+      shared.length = 0;
+      copied.length = 0;
+    });
+
+    it("opens the share menu with the place's whole text, and nothing more, on a device that shares through it", async () => {
+      withAShareMenu();
+      const fixture = await render({
+        ...lookout,
+        share: { ...lookout.share, way: 'menu' },
+      });
+
+      await pressShare(fixture);
+
+      expect(shared).toEqual([{ text: lookout.share.text }]);
+    });
+
+    it.each([
+      ['en', 'Link copied'],
+      ['fr', 'Lien copié'],
+    ] as const)(
+      "copies the place's whole text on a device that copies, and says Link copied next to the button, for screen readers too, in the language of the page: %s",
+      async (language, message) => {
+        withAShareMenu();
+        withAClipboard();
+        const fixture = await render(lookout, language);
+
+        await pressShare(fixture);
+
+        const element = fixture.nativeElement as HTMLElement;
+        await vi.waitFor(() =>
+          expect(
+            topRow(element)
+              ?.querySelector('[role="status"]')
+              ?.textContent?.trim(),
+          ).toBe(message),
+        );
+        expect(copied).toEqual([lookout.share.text]);
+        expect(shared).toEqual([]);
+      },
+    );
+
+    it.each([
+      [
+        'the copy is refused',
+        'en',
+        withAClipboardThatRefuses,
+        'Could not copy the link',
+        'Link copied',
+      ],
+      [
+        'the browser has no clipboard',
+        'fr',
+        withoutAClipboard,
+        'Impossible de copier le lien',
+        'Lien copié',
+      ],
+    ] as const)(
+      'says Could not copy the link and shows the link to copy by hand, in the language of the page, never Link copied, when the browser refuses the copy or cannot copy: %s',
+      async (_, language, clipboard, message, copiedMessage) => {
+        clipboard();
+        const fixture = await render(lookout, language);
+
+        await pressShare(fixture);
+
+        const status = () =>
+          topRow(fixture.nativeElement as HTMLElement)?.querySelector(
+            '[role="status"]',
+          )?.textContent ?? '';
+        await vi.waitFor(() => expect(status()).toContain(message));
+        expect(status()).toContain(lookout.share.link);
+        expect(status()).not.toContain(copiedMessage);
+      },
+    );
+
+    it('does nothing when the visitor closes the share menu without picking an app: no copy, no message, the card stays open', async () => {
+      Object.defineProperty(navigator, 'share', {
+        configurable: true,
+        value: async () => {
+          throw new DOMException('Share canceled', 'AbortError');
+        },
+      });
+      withAClipboard();
+      const fixture = await render({
+        ...lookout,
+        share: { ...lookout.share, way: 'menu' },
+      });
+      let closed = 0;
+      fixture.componentInstance.closed.subscribe(() => closed++);
+
+      await pressShare(fixture);
+      // Lets the share menu's refusal settle.
+      await new Promise((resolve) => setTimeout(resolve));
+      await fixture.whenStable();
+
+      const element = fixture.nativeElement as HTMLElement;
+      expect(copied).toEqual([]);
+      expect(
+        topRow(element)?.querySelector('[role="status"]')?.textContent?.trim(),
+      ).toBe('');
+      expect(closed).toBe(0);
+      expect(
+        element.querySelector<HTMLElement>('[role="dialog"]')?.dataset[
+          'leaving'
+        ],
+      ).toBeUndefined();
+    });
+
+    describe('once copied', () => {
+      afterEach(() => vi.useRealTimers());
+
+      // Under fake timers, a bare whenStable can wait forever, and the
+      // scheduled render may not have run yet: each test renders itself.
+      function pressShareAt(element: HTMLElement) {
+        topRow(element)?.querySelector('button')?.click();
+      }
+
+      const said = (element: HTMLElement) =>
+        topRow(element)?.querySelector('[role="status"]')?.textContent?.trim();
+
+      it('takes Link copied away after about 3 seconds', async () => {
+        withAClipboard();
+        const fixture = await render();
+        const element = fixture.nativeElement as HTMLElement;
+        vi.useFakeTimers();
+
+        pressShareAt(element);
+        await vi.advanceTimersByTimeAsync(2999);
+        fixture.detectChanges();
+        expect(said(element)).toBe('Link copied');
+        await vi.advanceTimersByTimeAsync(1);
+        fixture.detectChanges();
+
+        expect(said(element)).toBe('');
+      });
+
+      it('shows a single Link copied when shared twice within 3 seconds, and keeps it 3 seconds from the last click', async () => {
+        withAClipboard();
+        const fixture = await render();
+        const element = fixture.nativeElement as HTMLElement;
+        vi.useFakeTimers();
+
+        pressShareAt(element);
+        await vi.advanceTimersByTimeAsync(2000);
+        pressShareAt(element);
+        await vi.advanceTimersByTimeAsync(2999);
+        fixture.detectChanges();
+        expect(said(element)).toBe('Link copied');
+        await vi.advanceTimersByTimeAsync(1);
+        fixture.detectChanges();
+
+        expect(said(element)).toBe('');
+      });
+
+      it('keeps Could not copy the link when a copy fails within 3 seconds of one that worked', async () => {
+        withAClipboard();
+        const fixture = await render();
+        const element = fixture.nativeElement as HTMLElement;
+        vi.useFakeTimers();
+
+        pressShareAt(element);
+        await vi.advanceTimersByTimeAsync(2000);
+        withAClipboardThatRefuses();
+        pressShareAt(element);
+        await vi.advanceTimersByTimeAsync(1000);
+        fixture.detectChanges();
+
+        expect(said(element)).toContain('Could not copy the link');
+      });
+    });
+
+    it.each([
+      ['en', 'Round Top', 'Share Round Top', 'Close'],
+      ['fr', 'Sommet Rond', 'Partager Sommet Rond', 'Fermer'],
+    ] as const)(
+      'shows a share button beside the close button, named after the place in the language of the page: %s',
+      async (language, name, spoken, close) => {
+        const element = (await render({ ...lookout, name }, language))
+          .nativeElement as HTMLElement;
+
+        const share = element.querySelector(`button[aria-label="${spoken}"]`);
+        const topRow = element.querySelector('h2')?.parentElement;
+        expect(share).toBeInstanceOf(HTMLButtonElement);
+        expect(topRow?.contains(share)).toBe(true);
+        expect(
+          topRow?.querySelector(`button[aria-label="${close}"]`),
+        ).toBeInstanceOf(HTMLButtonElement);
+      },
     );
   });
 

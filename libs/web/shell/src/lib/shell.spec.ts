@@ -4,10 +4,9 @@ import { Title } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { languageRoutes } from '@detour/shared/i18n';
-import { showPageHead } from '@detour/shared/page-head';
+import { showPageHead, SITE_URL } from '@detour/shared/page-head';
 import { provideI18nTesting } from '@detour/shared/i18n/testing';
 import { Shell } from './shell';
-import { SITE_URL } from './site-url';
 
 @Component({ template: 'Routed page' })
 class RoutedPage {}

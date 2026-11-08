@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import {
   afterNextRender,
   afterRenderEffect,
@@ -19,6 +20,7 @@ import {
   SEASONS,
   type DirectionLink,
   type PlaceFacts,
+  type ShareWay,
 } from '@detour/web/places/domain';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
@@ -41,9 +43,19 @@ export interface PlaceCardView {
   photos: PhotoView[];
   /** The ways to ask for directions to the place, on this device. */
   directions: readonly DirectionLink[];
+  /** What the visitor hands over when sharing the place. */
+  share: {
+    text: string;
+    /** Shown alone when the copy fails, for the visitor to copy by hand. */
+    link: string;
+    way: ShareWay;
+  };
 }
 
 let nextId = 0;
+
+/** How long "Link copied" stays, in milliseconds. */
+const SAID_COPIED_FOR = 3000;
 
 // Both: full screen on phones, and eases in and out.
 const DIALOG =
@@ -110,11 +122,60 @@ const LAYOUT = {
       is always in reach. Its bottom padding keeps the scrolled text clear
       of the name. -->
           <div
-            class="sticky top-0 flex items-start gap-2 bg-surface-raised p-4 pb-2"
+            class="sticky top-0 flex flex-wrap items-start gap-2 bg-surface-raised p-4 pb-2"
           >
             <h2 [id]="headingId" class="flex-1 pt-2 text-title text-ink">
               {{ place().name }}
             </h2>
+            <!-- Once copied, a pill under the share button that takes no room
+            in the row. When the visitor has to copy the link by hand, a line
+            of its own under the buttons: the wrapper steps aside for it. -->
+            <div
+              [class]="
+                shareOutcome() === 'failed' ? 'contents' : 'relative shrink-0'
+              "
+            >
+              <button
+                type="button"
+                [attr.aria-label]="
+                  'placeCard.share.spoken' | transloco: { place: place().name }
+                "
+                class="flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-primary-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-primary"
+                (click)="share()"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  class="size-5 fill-none stroke-current stroke-2"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+              <span
+                role="status"
+                [class]="
+                  shareOutcome() === 'failed'
+                    ? 'order-last basis-full text-body-sm text-ink'
+                    : 'pointer-events-none absolute top-full left-1/2 z-1 -translate-x-1/2 rounded-full bg-surface-raised px-3 py-1 text-body-sm whitespace-nowrap text-ink-muted shadow-md empty:hidden'
+                "
+              >
+                @switch (shareOutcome()) {
+                  @case ('copied') {
+                    {{ 'placeCard.share.copied' | transloco }}
+                  }
+                  @case ('failed') {
+                    {{ 'placeCard.share.failed' | transloco }}
+                    <span class="block break-all select-all text-ink-muted">{{
+                      place().share.link
+                    }}</span>
+                  }
+                }
+              </span>
+            </div>
             @if (fullPage(); as link) {
               @if (!full()) {
                 <a
@@ -335,7 +396,12 @@ export class PlaceCard {
 
   /** Set while the card eases out, before it asks to close. */
   protected readonly leaving = signal(false);
+  /** How the last copy went: copied, ready to paste, or failed. */
+  protected readonly shareOutcome = signal<'copied' | 'failed' | null>(null);
+  /** Takes "Link copied" away, 3 seconds after the last copy. */
+  private forgetCopied?: ReturnType<typeof setTimeout>;
   private readonly injector = inject(Injector);
+  private readonly navigator = inject(DOCUMENT).defaultView?.navigator;
   private destroyed = false;
 
   constructor() {
@@ -353,6 +419,30 @@ export class PlaceCard {
       observer.observe(this.dialog().nativeElement);
       destroyRef.onDestroy(() => observer.disconnect());
     });
+  }
+
+  /** Hands the place over: through the device's share menu, or a copy. */
+  protected async share(): Promise<void> {
+    const { text, way } = this.place().share;
+    if (way === 'copy') {
+      // A new copy, whatever its outcome, replaces the last one's message.
+      clearTimeout(this.forgetCopied);
+      try {
+        // A browser without a clipboard fails here too.
+        await this.navigator?.clipboard.writeText(text);
+        this.shareOutcome.set('copied');
+        this.forgetCopied = setTimeout(
+          () => this.shareOutcome.set(null),
+          SAID_COPIED_FOR,
+        );
+      } catch {
+        this.shareOutcome.set('failed');
+      }
+    } else {
+      // Closing the menu without picking an app, or any other refusal,
+      // changes nothing.
+      await this.navigator?.share({ text }).catch(() => undefined);
+    }
   }
 
   /** Eases out, then asks to close. */

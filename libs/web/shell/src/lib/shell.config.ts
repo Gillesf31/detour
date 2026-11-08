@@ -11,7 +11,7 @@ import { provideI18n } from '@detour/shared/i18n';
 import { StaticPlaceRepository } from '@detour/web/places/adapters/static';
 import { PLACE_REPOSITORY } from '@detour/web/places/data-access';
 import { shellRoutes } from './shell.routes';
-import { SITE_URL } from './site-url';
+import { SITE_URL } from '@detour/shared/page-head';
 
 /** Everything the shell needs to run: router, translations, and each port bound to its adapter. */
 export const shellConfig: ApplicationConfig = {

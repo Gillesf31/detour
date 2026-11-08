@@ -72,6 +72,7 @@ Every pin comes with an area around it that is easy to tap with a finger. When t
 - Browse photos of the place.
 - See who suggested it and when.
 - Get directions to it in a navigation app (see "Getting directions").
+- Share it with friends (see "Sharing a place").
 
 #### What every place tells
 
@@ -121,6 +122,17 @@ Waze has no link of its own for now. Android phones can still offer it, and we w
 **Coming back.** Visitors who return from the navigation app find the place still open where they left it.
 
 Phones and browsers don't all behave the same way here. We went online before trying this on real devices, so which app each link opens, and coming back from it, are still to be checked on an iPhone, an iPad, an Android phone and computers.
+
+#### Sharing a place
+
+Every place has a share button at the top, next to the close button, wherever the place shows.
+
+- **Phone or iPad**: it opens the device's usual share menu, to send the place in a message, an email or any app. Closing the menu without picking an app changes nothing.
+- **Computer**, Mac or not, and phones whose browser has no share menu (like the browser inside Facebook Messenger): it copies the place, and "Link copied" shows next to the button for about 3 seconds. Screen readers announce it too. If the browser won't copy, a short message says so and shows the link, to copy by hand.
+
+**What gets shared.** The place's name and why go, then its link on its own line, in the language the visitor is reading. For example: "Round Top: A real mountain hike to the roof of the Sutton Mountains." and then detour.quebec/en/places/round-top. The link is always the place's own clean address in that language, whatever is in the browser's address bar, and it opens on the place's first photo.
+
+Phones and browsers don't all behave the same way here. Which apps show the text and the link, and their preview, is still to be checked on an iPhone, an iPad, an Android phone, inside Messenger and on computers.
 
 ### Suggest a place
 
@@ -254,7 +266,7 @@ Make each place easy to share and easy to reach. Nothing in this step needs an a
 
 - Each place has its own web address, in French and in English, for example detour.quebec/fr/lieux/round-top and detour.quebec/en/places/round-top. Opening it shows the place's own page over the map, on phones and computers. Done.
 - That page also shows the place's name, description and photo as plain text, so search engines and AI assistants can read it, and a shared link shows a preview in messaging apps, with the place's name, why go and first photo. Done.
-- Share a link to a place with friends. On a phone, this opens the phone's usual share menu.
+- Share a place with friends: on a phone or an iPad, the share button opens the device's usual share menu, and on a computer it copies the place, ready to paste. Done.
 - Directions to a place: Apple Maps or Google Maps on an iPhone or iPad, the phone's own choice on Android, and Google Maps in a new tab on a computer. The route ends at the place's arrival point if it has one, otherwise at its pin (see "Getting directions"). Done.
 - Show the person's position on the map, to see which places are close by.
 
