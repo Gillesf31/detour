@@ -43,6 +43,8 @@ for (const place of places) {
     status: 'published',
     latitude: place.coordinates.latitude,
     longitude: place.coordinates.longitude,
+    category: place.category ?? null,
+    other_categories: place.otherCategories ?? null,
     visit_length: place.facts?.visitLength ?? null,
     seasons: place.facts?.seasons ?? null,
     cost: place.facts?.cost ?? null,

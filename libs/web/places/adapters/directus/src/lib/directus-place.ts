@@ -12,6 +12,8 @@ export interface DirectusPlace {
   readonly longitude: number;
   readonly arrival_latitude: number | null;
   readonly arrival_longitude: number | null;
+  readonly category: string | null;
+  readonly other_categories: readonly string[] | null;
   readonly visit_length: string | null;
   readonly seasons: readonly string[] | null;
   readonly cost: string | null;
@@ -51,6 +53,8 @@ export const DIRECTUS_PLACE_FIELDS = [
   'longitude',
   'arrival_latitude',
   'arrival_longitude',
+  'category',
+  'other_categories',
   'visit_length',
   'seasons',
   'cost',
@@ -92,6 +96,12 @@ export function toPlaceData(
     name: text('name'),
     highlight: text('highlight'),
     description: text('description'),
+    // Other categories need a main one: without it they count as none,
+    // rather than stopping every build over one place.
+    ...(place.category && {
+      category: place.category,
+      otherCategories: place.other_categories ?? [],
+    }),
     facts: {
       ...(place.visit_length && { visitLength: place.visit_length }),
       ...(place.seasons?.length && { seasons: place.seasons }),
@@ -108,7 +118,8 @@ export function toPlaceData(
 
 /**
  * A place as Directus stores it, without its status: each photo's `src` is
- * the id of its Directus file, and a fact or tip nobody filled in is `null`.
+ * the id of its Directus file, and a category, fact or tip nobody filled in
+ * is `null`.
  */
 export function toDirectusPlace(place: Place): Omit<DirectusPlace, 'status'> {
   return {
@@ -117,6 +128,10 @@ export function toDirectusPlace(place: Place): Omit<DirectusPlace, 'status'> {
     longitude: place.coordinates.longitude,
     arrival_latitude: place.arrivalPoint?.latitude ?? null,
     arrival_longitude: place.arrivalPoint?.longitude ?? null,
+    category: place.category ?? null,
+    other_categories: place.otherCategories.length
+      ? place.otherCategories
+      : null,
     visit_length: place.facts.visitLength ?? null,
     seasons: place.facts.seasons ?? null,
     cost: place.facts.cost ?? null,

@@ -1,3 +1,4 @@
+import { CATEGORIES, type Category } from './categories';
 import { createCoordinates, type Coordinates } from './coordinates';
 import { createLocalizedText, type LocalizedText } from './localized-text';
 
@@ -46,6 +47,10 @@ export interface Place {
   /** Why go: one sentence on what makes it worth the trip. */
   readonly highlight: LocalizedText;
   readonly description: LocalizedText;
+  /** What it is, which gives its pin; left out until someone picks one. */
+  readonly category?: Category;
+  /** What else it is, for filters: never the main category, once each. */
+  readonly otherCategories: readonly Category[];
   readonly facts: PlaceFacts;
   /** Short practical tips, at most `MAX_TIPS`. */
   readonly tips: readonly LocalizedText[];
@@ -54,7 +59,10 @@ export interface Place {
 }
 
 /** A place as it is stored, before its rules are checked. */
-export interface PlaceData extends Omit<Place, 'facts' | 'tips'> {
+export interface PlaceData
+  extends Omit<Place, 'category' | 'otherCategories' | 'facts' | 'tips'> {
+  readonly category?: string;
+  readonly otherCategories?: readonly string[];
   readonly facts?: {
     readonly visitLength?: string;
     readonly seasons?: readonly string[];
@@ -84,6 +92,7 @@ export function createPlace(data: PlaceData): Place {
     name: createLocalizedText(data.name),
     highlight: createLocalizedText(data.highlight),
     description: createLocalizedText(data.description),
+    ...createCategories(data.category, data.otherCategories ?? []),
     facts: createFacts(data.facts ?? {}),
     tips: tips.map(createLocalizedText),
     photos: data.photos.map(createPhoto),
@@ -95,6 +104,24 @@ function createPhoto({ src, alt }: Photo): Photo {
     throw new Error('A photo needs a file');
   }
   return { src, alt: createLocalizedText(alt) };
+}
+
+function createCategories(
+  main: string | undefined,
+  others: readonly string[],
+): Pick<Place, 'category' | 'otherCategories'> {
+  if (!main) {
+    if (others.length > 0) {
+      throw new Error('A place needs a main category before other ones');
+    }
+    return { otherCategories: [] };
+  }
+  const category = oneOf(CATEGORIES, main, 'category');
+  const otherCategories = new Set(
+    others.map((other) => oneOf(CATEGORIES, other, 'category')),
+  );
+  otherCategories.delete(category);
+  return { category, otherCategories: [...otherCategories] };
 }
 
 function createFacts({

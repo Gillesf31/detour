@@ -42,6 +42,34 @@ describe('DirectusPlaceEditor', () => {
     });
   });
 
+  it("saves a place's main and other categories", async () => {
+    const directus = fakeDirectus();
+
+    await editorOf(directus).save(mountPinacle);
+
+    expect(directus.places.get('mont-pinacle-lookout')).toMatchObject({
+      category: 'lookout',
+      other_categories: ['photoSpot', 'trail'],
+    });
+  });
+
+  it('saves a place nobody categorised as empty, clearing old categories', async () => {
+    const directus = fakeDirectus();
+
+    await editorOf(directus).save(
+      createPlace({
+        ...mountPinacle,
+        category: undefined,
+        otherCategories: [],
+      }),
+    );
+
+    expect(directus.places.get('mont-pinacle-lookout')).toMatchObject({
+      category: null,
+      other_categories: null,
+    });
+  });
+
   it("saves a place's arrival point", async () => {
     const directus = fakeDirectus();
 
@@ -165,6 +193,8 @@ const mountPinacle: Place = createPlace({
   name: { fr: 'Vue sur le mont Pinacle', en: 'View of Mont Pinacle' },
   highlight: { fr: 'La plus belle vue.', en: 'The best view.' },
   description: { fr: 'Une courte montée.', en: 'A short climb.' },
+  category: 'lookout',
+  otherCategories: ['photoSpot', 'trail'],
   facts: {
     visitLength: 'hour',
     seasons: ['spring', 'fall'],

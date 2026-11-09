@@ -19,6 +19,8 @@ describe('DirectusPlaceRepository', () => {
         id: 'mont-pinacle-lookout',
         latitude: 45.0384,
         longitude: -72.7867,
+        category: 'lookout',
+        other_categories: ['photoSpot', 'trail'],
         visit_length: 'hour',
         seasons: ['fall', 'spring'],
         cost: 'free',
@@ -60,6 +62,8 @@ describe('DirectusPlaceRepository', () => {
       name: { fr: 'Vue sur le mont Pinacle', en: 'View of Mont Pinacle' },
       highlight: { fr: 'La plus belle vue.', en: 'The best view.' },
       description: { fr: 'Une courte montée.', en: 'A short climb.' },
+      category: 'lookout',
+      otherCategories: ['photoSpot', 'trail'],
       facts: {
         visitLength: 'hour',
         seasons: ['spring', 'fall'],
@@ -116,6 +120,36 @@ describe('DirectusPlaceRepository', () => {
       expect(place).not.toHaveProperty('arrivalPoint');
     },
   );
+
+  it('leaves out the category nobody picked, so the place keeps a plain pin', async () => {
+    const repository = repositoryOf([
+      directusPlace({
+        id: 'round-top',
+        category: null,
+        other_categories: null,
+      }),
+    ]);
+
+    const place = await repository.findById('round-top');
+
+    expect(place).not.toHaveProperty('category');
+    expect(place?.otherCategories).toEqual([]);
+  });
+
+  it('reads other categories without a main one as none, rather than stopping every build', async () => {
+    const repository = repositoryOf([
+      directusPlace({
+        id: 'round-top',
+        category: null,
+        other_categories: ['trail'],
+      }),
+    ]);
+
+    const place = await repository.findById('round-top');
+
+    expect(place).toBeDefined();
+    expect(place?.otherCategories).toEqual([]);
+  });
 
   it('leaves out the facts and tips nobody filled in', async () => {
     const repository = repositoryOf([
@@ -272,6 +306,8 @@ function directusPlace(place: Partial<DirectusPlace>): DirectusPlace {
     longitude: -72.7,
     arrival_latitude: null,
     arrival_longitude: null,
+    category: null,
+    other_categories: null,
     visit_length: null,
     seasons: null,
     cost: null,

@@ -439,6 +439,311 @@
     },
     {
       "collection": "places",
+      "field": "visit_length",
+      "type": "string",
+      "meta": {
+        "collection": "places",
+        "conditions": null,
+        "display": "labels",
+        "display_options": null,
+        "field": "visit_length",
+        "group": null,
+        "hidden": false,
+        "interface": "select-dropdown",
+        "note": "Time to plan. Leave empty if nobody has checked.",
+        "options": {
+          "allowNone": true,
+          "choices": [
+            {
+              "text": "Under 30 min",
+              "value": "short"
+            },
+            {
+              "text": "About 1 h",
+              "value": "hour"
+            },
+            {
+              "text": "Half a day",
+              "value": "halfDay"
+            },
+            {
+              "text": "A full day",
+              "value": "day"
+            }
+          ]
+        },
+        "readonly": false,
+        "required": false,
+        "searchable": true,
+        "sort": 9,
+        "special": null,
+        "translations": null,
+        "validation": null,
+        "validation_message": null,
+        "width": "half"
+      },
+      "schema": {
+        "name": "visit_length",
+        "table": "places",
+        "data_type": "varchar",
+        "default_value": null,
+        "max_length": 255,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "is_nullable": true,
+        "is_unique": false,
+        "is_indexed": false,
+        "is_primary_key": false,
+        "is_generated": false,
+        "generation_expression": null,
+        "has_auto_increment": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null
+      }
+    },
+    {
+      "collection": "places",
+      "field": "seasons",
+      "type": "csv",
+      "meta": {
+        "collection": "places",
+        "conditions": null,
+        "display": "labels",
+        "display_options": null,
+        "field": "seasons",
+        "group": null,
+        "hidden": false,
+        "interface": "select-multiple-checkbox",
+        "note": "Best seasons. Tick all four for all year; none if nobody has checked.",
+        "options": {
+          "choices": [
+            {
+              "text": "Spring",
+              "value": "spring"
+            },
+            {
+              "text": "Summer",
+              "value": "summer"
+            },
+            {
+              "text": "Fall",
+              "value": "fall"
+            },
+            {
+              "text": "Winter",
+              "value": "winter"
+            }
+          ]
+        },
+        "readonly": false,
+        "required": false,
+        "searchable": true,
+        "sort": 10,
+        "special": ["cast-csv"],
+        "translations": null,
+        "validation": null,
+        "validation_message": null,
+        "width": "half"
+      },
+      "schema": {
+        "name": "seasons",
+        "table": "places",
+        "data_type": "text",
+        "default_value": null,
+        "max_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "is_nullable": true,
+        "is_unique": false,
+        "is_indexed": false,
+        "is_primary_key": false,
+        "is_generated": false,
+        "generation_expression": null,
+        "has_auto_increment": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null
+      }
+    },
+    {
+      "collection": "places",
+      "field": "cost",
+      "type": "string",
+      "meta": {
+        "collection": "places",
+        "conditions": null,
+        "display": "labels",
+        "display_options": null,
+        "field": "cost",
+        "group": null,
+        "hidden": false,
+        "interface": "select-dropdown",
+        "note": "Leave empty if nobody has checked.",
+        "options": {
+          "allowNone": true,
+          "choices": [
+            {
+              "text": "Free",
+              "value": "free"
+            },
+            {
+              "text": "Paid",
+              "value": "paid"
+            }
+          ]
+        },
+        "readonly": false,
+        "required": false,
+        "searchable": true,
+        "sort": 11,
+        "special": null,
+        "translations": null,
+        "validation": null,
+        "validation_message": null,
+        "width": "half"
+      },
+      "schema": {
+        "name": "cost",
+        "table": "places",
+        "data_type": "varchar",
+        "default_value": null,
+        "max_length": 255,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "is_nullable": true,
+        "is_unique": false,
+        "is_indexed": false,
+        "is_primary_key": false,
+        "is_generated": false,
+        "generation_expression": null,
+        "has_auto_increment": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null
+      }
+    },
+    {
+      "collection": "places",
+      "field": "effort",
+      "type": "string",
+      "meta": {
+        "collection": "places",
+        "conditions": null,
+        "display": "labels",
+        "display_options": null,
+        "field": "effort",
+        "group": null,
+        "hidden": false,
+        "interface": "select-dropdown",
+        "note": "Leave empty if nobody has checked.",
+        "options": {
+          "allowNone": true,
+          "choices": [
+            {
+              "text": "Easy",
+              "value": "easy"
+            },
+            {
+              "text": "Some effort",
+              "value": "moderate"
+            },
+            {
+              "text": "Demanding",
+              "value": "hard"
+            }
+          ]
+        },
+        "readonly": false,
+        "required": false,
+        "searchable": true,
+        "sort": 12,
+        "special": null,
+        "translations": null,
+        "validation": null,
+        "validation_message": null,
+        "width": "half"
+      },
+      "schema": {
+        "name": "effort",
+        "table": "places",
+        "data_type": "varchar",
+        "default_value": null,
+        "max_length": 255,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "is_nullable": true,
+        "is_unique": false,
+        "is_indexed": false,
+        "is_primary_key": false,
+        "is_generated": false,
+        "generation_expression": null,
+        "has_auto_increment": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null
+      }
+    },
+    {
+      "collection": "places",
+      "field": "translations",
+      "type": "alias",
+      "meta": {
+        "collection": "places",
+        "conditions": null,
+        "display": null,
+        "display_options": null,
+        "field": "translations",
+        "group": null,
+        "hidden": false,
+        "interface": "translations",
+        "note": null,
+        "options": {
+          "defaultLanguage": "fr",
+          "languageField": "name",
+          "userLanguage": false
+        },
+        "readonly": false,
+        "required": false,
+        "searchable": true,
+        "sort": 14,
+        "special": ["translations"],
+        "translations": null,
+        "validation": null,
+        "validation_message": null,
+        "width": "full"
+      }
+    },
+    {
+      "collection": "places",
+      "field": "photos",
+      "type": "alias",
+      "meta": {
+        "collection": "places",
+        "conditions": null,
+        "display": "related-values",
+        "display_options": {
+          "template": "{{file.$thumbnail}}"
+        },
+        "field": "photos",
+        "group": null,
+        "hidden": false,
+        "interface": "list-o2m",
+        "note": "At least one. The first one opens the place; drag to change the order. With several, visitors swipe through them.",
+        "options": {
+          "enableLink": false,
+          "enableSelect": false,
+          "template": "{{file.$thumbnail}} {{translations.alt}}"
+        },
+        "readonly": false,
+        "required": true,
+        "searchable": true,
+        "sort": 13,
+        "special": ["o2m"],
+        "translations": null,
+        "validation": null,
+        "validation_message": null,
+        "width": "full"
+      }
+    },
+    {
+      "collection": "places",
       "field": "arrival_latitude",
       "type": "float",
       "meta": {
@@ -527,36 +832,140 @@
     },
     {
       "collection": "places",
-      "field": "visit_length",
+      "field": "category",
       "type": "string",
       "meta": {
         "collection": "places",
         "conditions": null,
         "display": "labels",
         "display_options": null,
-        "field": "visit_length",
+        "field": "category",
         "group": null,
         "hidden": false,
         "interface": "select-dropdown",
-        "note": "Time to plan. Leave empty if nobody has checked.",
+        "note": "What the place is: gives its pin. Leave empty only while unsure; the place then gets a plain pin.",
         "options": {
           "allowNone": true,
           "choices": [
             {
-              "text": "Under 30 min",
-              "value": "short"
+              "text": "Nature and outdoors · Lookout",
+              "value": "lookout"
             },
             {
-              "text": "About 1 h",
-              "value": "hour"
+              "text": "Nature and outdoors · Summit",
+              "value": "summit"
             },
             {
-              "text": "Half a day",
-              "value": "halfDay"
+              "text": "Nature and outdoors · Trail",
+              "value": "trail"
             },
             {
-              "text": "A full day",
-              "value": "day"
+              "text": "Nature and outdoors · Beach",
+              "value": "beach"
+            },
+            {
+              "text": "Nature and outdoors · Lake or river",
+              "value": "lakeOrRiver"
+            },
+            {
+              "text": "Nature and outdoors · Natural wonder",
+              "value": "naturalWonder"
+            },
+            {
+              "text": "Nature and outdoors · Park",
+              "value": "park"
+            },
+            {
+              "text": "Nature and outdoors · Picnic area",
+              "value": "picnicArea"
+            },
+            {
+              "text": "Nature and outdoors · Cycling",
+              "value": "cycling"
+            },
+            {
+              "text": "Food and drink · Vineyard",
+              "value": "vineyard"
+            },
+            {
+              "text": "Food and drink · Cidery",
+              "value": "cidery"
+            },
+            {
+              "text": "Food and drink · Microbrewery",
+              "value": "brewery"
+            },
+            {
+              "text": "Food and drink · Orchard",
+              "value": "orchard"
+            },
+            {
+              "text": "Food and drink · Sugar shack",
+              "value": "sugarShack"
+            },
+            {
+              "text": "Food and drink · Market",
+              "value": "market"
+            },
+            {
+              "text": "Food and drink · Local producer",
+              "value": "producer"
+            },
+            {
+              "text": "Food and drink · Café",
+              "value": "cafe"
+            },
+            {
+              "text": "Food and drink · Bakery",
+              "value": "bakery"
+            },
+            {
+              "text": "Food and drink · Restaurant",
+              "value": "restaurant"
+            },
+            {
+              "text": "Culture and heritage · Covered bridge",
+              "value": "coveredBridge"
+            },
+            {
+              "text": "Culture and heritage · Heritage building",
+              "value": "heritageBuilding"
+            },
+            {
+              "text": "Culture and heritage · Heritage village",
+              "value": "heritageVillage"
+            },
+            {
+              "text": "Culture and heritage · Museum",
+              "value": "museum"
+            },
+            {
+              "text": "Culture and heritage · Historic site",
+              "value": "historicSite"
+            },
+            {
+              "text": "Culture and heritage · Art gallery",
+              "value": "gallery"
+            },
+            {
+              "text": "Culture and heritage · Artisan's workshop",
+              "value": "artisan"
+            },
+            {
+              "text": "Culture and heritage · Public art",
+              "value": "publicArt"
+            },
+            {
+              "text": "Hidden gems · Photo spot",
+              "value": "photoSpot"
+            },
+            {
+              "text": "Hidden gems · Unusual place",
+              "value": "unusual"
+            },
+            {
+              "text": "Hidden gems · Local favourite",
+              "value": "localFavourite"
             }
           ]
         },
@@ -571,7 +980,7 @@
         "width": "half"
       },
       "schema": {
-        "name": "visit_length",
+        "name": "category",
         "table": "places",
         "data_type": "varchar",
         "default_value": null,
@@ -591,35 +1000,139 @@
     },
     {
       "collection": "places",
-      "field": "seasons",
+      "field": "other_categories",
       "type": "csv",
       "meta": {
         "collection": "places",
         "conditions": null,
         "display": "labels",
         "display_options": null,
-        "field": "seasons",
+        "field": "other_categories",
         "group": null,
         "hidden": false,
-        "interface": "select-multiple-checkbox",
-        "note": "Best seasons. Tick all four for all year; none if nobody has checked.",
+        "interface": "select-multiple-dropdown",
+        "note": "What else it is, for filters later. Needs a category first; leave empty if none.",
         "options": {
           "choices": [
             {
-              "text": "Spring",
-              "value": "spring"
+              "text": "Nature and outdoors · Lookout",
+              "value": "lookout"
             },
             {
-              "text": "Summer",
-              "value": "summer"
+              "text": "Nature and outdoors · Summit",
+              "value": "summit"
             },
             {
-              "text": "Fall",
-              "value": "fall"
+              "text": "Nature and outdoors · Trail",
+              "value": "trail"
             },
             {
-              "text": "Winter",
-              "value": "winter"
+              "text": "Nature and outdoors · Beach",
+              "value": "beach"
+            },
+            {
+              "text": "Nature and outdoors · Lake or river",
+              "value": "lakeOrRiver"
+            },
+            {
+              "text": "Nature and outdoors · Natural wonder",
+              "value": "naturalWonder"
+            },
+            {
+              "text": "Nature and outdoors · Park",
+              "value": "park"
+            },
+            {
+              "text": "Nature and outdoors · Picnic area",
+              "value": "picnicArea"
+            },
+            {
+              "text": "Nature and outdoors · Cycling",
+              "value": "cycling"
+            },
+            {
+              "text": "Food and drink · Vineyard",
+              "value": "vineyard"
+            },
+            {
+              "text": "Food and drink · Cidery",
+              "value": "cidery"
+            },
+            {
+              "text": "Food and drink · Microbrewery",
+              "value": "brewery"
+            },
+            {
+              "text": "Food and drink · Orchard",
+              "value": "orchard"
+            },
+            {
+              "text": "Food and drink · Sugar shack",
+              "value": "sugarShack"
+            },
+            {
+              "text": "Food and drink · Market",
+              "value": "market"
+            },
+            {
+              "text": "Food and drink · Local producer",
+              "value": "producer"
+            },
+            {
+              "text": "Food and drink · Café",
+              "value": "cafe"
+            },
+            {
+              "text": "Food and drink · Bakery",
+              "value": "bakery"
+            },
+            {
+              "text": "Food and drink · Restaurant",
+              "value": "restaurant"
+            },
+            {
+              "text": "Culture and heritage · Covered bridge",
+              "value": "coveredBridge"
+            },
+            {
+              "text": "Culture and heritage · Heritage building",
+              "value": "heritageBuilding"
+            },
+            {
+              "text": "Culture and heritage · Heritage village",
+              "value": "heritageVillage"
+            },
+            {
+              "text": "Culture and heritage · Museum",
+              "value": "museum"
+            },
+            {
+              "text": "Culture and heritage · Historic site",
+              "value": "historicSite"
+            },
+            {
+              "text": "Culture and heritage · Art gallery",
+              "value": "gallery"
+            },
+            {
+              "text": "Culture and heritage · Artisan's workshop",
+              "value": "artisan"
+            },
+            {
+              "text": "Culture and heritage · Public art",
+              "value": "publicArt"
+            },
+            {
+              "text": "Hidden gems · Photo spot",
+              "value": "photoSpot"
+            },
+            {
+              "text": "Hidden gems · Unusual place",
+              "value": "unusual"
+            },
+            {
+              "text": "Hidden gems · Local favourite",
+              "value": "localFavourite"
             }
           ]
         },
@@ -634,7 +1147,7 @@
         "width": "half"
       },
       "schema": {
-        "name": "seasons",
+        "name": "other_categories",
         "table": "places",
         "data_type": "text",
         "default_value": null,
@@ -650,184 +1163,6 @@
         "has_auto_increment": false,
         "foreign_key_table": null,
         "foreign_key_column": null
-      }
-    },
-    {
-      "collection": "places",
-      "field": "cost",
-      "type": "string",
-      "meta": {
-        "collection": "places",
-        "conditions": null,
-        "display": "labels",
-        "display_options": null,
-        "field": "cost",
-        "group": null,
-        "hidden": false,
-        "interface": "select-dropdown",
-        "note": "Leave empty if nobody has checked.",
-        "options": {
-          "allowNone": true,
-          "choices": [
-            {
-              "text": "Free",
-              "value": "free"
-            },
-            {
-              "text": "Paid",
-              "value": "paid"
-            }
-          ]
-        },
-        "readonly": false,
-        "required": false,
-        "searchable": true,
-        "sort": 9,
-        "special": null,
-        "translations": null,
-        "validation": null,
-        "validation_message": null,
-        "width": "half"
-      },
-      "schema": {
-        "name": "cost",
-        "table": "places",
-        "data_type": "varchar",
-        "default_value": null,
-        "max_length": 255,
-        "numeric_precision": null,
-        "numeric_scale": null,
-        "is_nullable": true,
-        "is_unique": false,
-        "is_indexed": false,
-        "is_primary_key": false,
-        "is_generated": false,
-        "generation_expression": null,
-        "has_auto_increment": false,
-        "foreign_key_table": null,
-        "foreign_key_column": null
-      }
-    },
-    {
-      "collection": "places",
-      "field": "effort",
-      "type": "string",
-      "meta": {
-        "collection": "places",
-        "conditions": null,
-        "display": "labels",
-        "display_options": null,
-        "field": "effort",
-        "group": null,
-        "hidden": false,
-        "interface": "select-dropdown",
-        "note": "Leave empty if nobody has checked.",
-        "options": {
-          "allowNone": true,
-          "choices": [
-            {
-              "text": "Easy",
-              "value": "easy"
-            },
-            {
-              "text": "Some effort",
-              "value": "moderate"
-            },
-            {
-              "text": "Demanding",
-              "value": "hard"
-            }
-          ]
-        },
-        "readonly": false,
-        "required": false,
-        "searchable": true,
-        "sort": 10,
-        "special": null,
-        "translations": null,
-        "validation": null,
-        "validation_message": null,
-        "width": "half"
-      },
-      "schema": {
-        "name": "effort",
-        "table": "places",
-        "data_type": "varchar",
-        "default_value": null,
-        "max_length": 255,
-        "numeric_precision": null,
-        "numeric_scale": null,
-        "is_nullable": true,
-        "is_unique": false,
-        "is_indexed": false,
-        "is_primary_key": false,
-        "is_generated": false,
-        "generation_expression": null,
-        "has_auto_increment": false,
-        "foreign_key_table": null,
-        "foreign_key_column": null
-      }
-    },
-    {
-      "collection": "places",
-      "field": "translations",
-      "type": "alias",
-      "meta": {
-        "collection": "places",
-        "conditions": null,
-        "display": null,
-        "display_options": null,
-        "field": "translations",
-        "group": null,
-        "hidden": false,
-        "interface": "translations",
-        "note": null,
-        "options": {
-          "defaultLanguage": "fr",
-          "languageField": "name",
-          "userLanguage": false
-        },
-        "readonly": false,
-        "required": false,
-        "searchable": true,
-        "sort": 12,
-        "special": ["translations"],
-        "translations": null,
-        "validation": null,
-        "validation_message": null,
-        "width": "full"
-      }
-    },
-    {
-      "collection": "places",
-      "field": "photos",
-      "type": "alias",
-      "meta": {
-        "collection": "places",
-        "conditions": null,
-        "display": "related-values",
-        "display_options": {
-          "template": "{{file.$thumbnail}}"
-        },
-        "field": "photos",
-        "group": null,
-        "hidden": false,
-        "interface": "list-o2m",
-        "note": "At least one. The first one opens the place; drag to change the order. With several, visitors swipe through them.",
-        "options": {
-          "enableLink": false,
-          "enableSelect": false,
-          "template": "{{file.$thumbnail}} {{translations.alt}}"
-        },
-        "readonly": false,
-        "required": true,
-        "searchable": true,
-        "sort": 11,
-        "special": ["o2m"],
-        "translations": null,
-        "validation": null,
-        "validation_message": null,
-        "width": "full"
       }
     },
     {

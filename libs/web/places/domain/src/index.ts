@@ -1,5 +1,6 @@
 export * from './lib/coordinates';
 export * from './lib/localized-text';
+export * from './lib/categories';
 export * from './lib/place';
 export * from './lib/destination';
 export * from './lib/direction-links';

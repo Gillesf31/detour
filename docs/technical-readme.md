@@ -294,6 +294,8 @@ Each entry looks like this:
   "name": { "fr": "Vue sur le mont Pinacle", "en": "View of Mont Pinacle" },
   "highlight": { "fr": "…", "en": "…" },
   "description": { "fr": "…", "en": "…" },
+  "category": "lookout",
+  "otherCategories": ["photoSpot"],
   "facts": {
     "visitLength": "short",
     "seasons": ["spring", "summer", "fall", "winter"],
@@ -311,6 +313,8 @@ Each entry looks like this:
 ```
 
 `highlight` is the one-sentence "why go". An optional `arrivalPoint`, in the same shape as `coordinates`, is where directions end when the spot to drive to isn't the pin; Directus holds it as `arrival_latitude` and `arrival_longitude`, and half filled in counts as none. `photos` needs at least one photo; the first one opens the place, and the place card shows two or more in a carousel. Directus holds the same fields, laid out as above. `facts` and `tips` are optional: leave out any fact nobody has checked, and give at most three tips. Each fact takes one value from a fixed list, checked by `createPlace` in the domain: `visitLength` is `short` (under 30 min), `hour`, `halfDay` or `day`; `seasons` lists any of `spring`, `summer`, `fall`, `winter` (all four reads "All year"); `cost` is `free` or `paid`; `effort` is `easy`, `moderate` or `hard`. The place card turns them into words through Transloco (`placeCard.facts.*`), so Directus only has to offer the same lists.
+
+`category` is one of the categories in `categories.ts` (`places/domain`), each of which belongs to one family (`familyOf`): `nature`, `foodAndDrink`, `culture` or `hiddenGem`. The family gives the pin its colour (`text-pin-*`, see the design system) and icon; the card shows the category in words through Transloco (`categories.*`). `otherCategories` are for filters only, need a main `category`, and lose any repeat of it. Both are optional while places in Directus are being categorised: a place without a category gets the plain `primary` pin. Directus holds them as `category` and `other_categories`, with every category in its choices; other categories without a main one count as none, so one place can't stop every build.
 
 In `places.json`, photos are optimized WebP files (about 1200 px wide) shipped with the site, in `apps/web/public/places/`, named after the place id (`places/<id>.webp`, then `places/<id>-2.webp` for a second photo, and so on), and each photo's `src` is the path from the site root. Place content is bilingual data (in Directus, or `places.json` in development); only UI strings go through Transloco.
 
@@ -412,7 +416,7 @@ Not included: visitor accounts, a backend of our own, analytics, PWA, mobile app
 
 - **Step 2, share a place and get there**: no backend. Done: each place has its own route per language, prerendered once per place by `shellServerRoutes`, with the place as text, its own head tags and preview tags (R1, R2, R9), and the sitemap lists them (see "Prerendering"). Still to do: structured data (R5). Sharing uses that URL, built from `SITE_URL` and never from the browser's address (`placeLinkTo`), after the place's name and why go (`sharedTextOf`): `navigator.share({ text })` on iOS, iPadOS and Android when the browser has it, `navigator.clipboard.writeText` everywhere else (`shareWayOn` in `places/domain`; the page reads the share menu after the first render, so the prerendered button copies). The card does the sharing and says how the copy went; "near me" uses the browser's geolocation, browser-only (`afterNextRender`). Directions hand off to a navigation app with coordinates, never a search by name: the place's optional arrival point (in the domain, checked like `Coordinates`; `arrival_latitude` and `arrival_longitude` in Directus), else its own coordinates (`directionLinksTo` in `places/domain`; `deviceSystemOf` in `places/feature-map` recognises the device). The links depend on the operating system, not the screen width: Apple Maps and Google Maps on iOS and iPadOS, the system's standard link on Android, Google Maps in a new tab everywhere else. The prerendered page holds a real Google Maps link, so directions work before or without browser code. Tests can fix the links Détour builds, but only real devices prove which app they open. Clicks aren't counted (no analytics).
 - **Step 3, suggestions and moderation**: content managers review suggestions in Directus, which can also hold them and the visitor accounts (its users, roles and permissions), so no second backend is planned. Add use cases (`SuggestPlace`, `ModerateSuggestion`) and an auth port; suggestions are written at runtime, so that part of Directus becomes public.
-- **Step 4, filters and search**: new use cases over the same repository port; places need a category in the data.
+- **Step 4, filters and search**: new use cases over the same repository port. Places already carry a category and other ones (see "Place data"); a filter hides a family or single categories, matching a place on its main or any other category.
 - **Step 5, social features**: favourites and reporting are new use cases behind the auth port.
 
 ### If we ever add mobile apps

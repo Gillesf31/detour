@@ -68,6 +68,8 @@ docker compose cp directus:/tmp/schema.json schema/schema.json
 
 Keep `DirectusPlaceRepository` (`libs/web/places/adapters/directus`) in step, test first.
 
+The choices of `category` and `other_categories` are the categories in `libs/web/places/domain/src/lib/categories.ts`, each shown as "Family · Category": add or rename one in both places, and in the website's translations (`categories.*`). A place saved with a category the domain doesn't know stops the build.
+
 Apply a new field to the hosted instance (`infra/README.md`, "Set up Directus", step 3) before pushing the code that reads it: Directus answers 403 for a field it doesn't have, which fails every build, content changes included.
 
 ## Check the adapter against this instance

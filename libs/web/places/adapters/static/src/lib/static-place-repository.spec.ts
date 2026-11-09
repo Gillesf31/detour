@@ -25,6 +25,27 @@ describe('StaticPlaceRepository', () => {
     ]);
   });
 
+  it('gives every curated place its category, so it gets its own pin', async () => {
+    const categories = (await new StaticPlaceRepository().findAll()).map(
+      ({ category }) => category,
+    );
+
+    expect(categories).toEqual([
+      'lookout',
+      'vineyard',
+      'park',
+      'beach',
+      'museum',
+      'heritageBuilding',
+      'coveredBridge',
+      'coveredBridge',
+      'summit',
+      'museum',
+      'beach',
+      'cycling',
+    ]);
+  });
+
   it('lists only places inside Brome-Missisquoi', async () => {
     for (const { coordinates } of await new StaticPlaceRepository().findAll()) {
       expect(coordinates.latitude).toBeGreaterThanOrEqual(45.01);

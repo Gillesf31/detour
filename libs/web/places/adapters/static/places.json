@@ -17,6 +17,8 @@
       "fr": "Le sommet arrondi de Frelighsburg, à admirer depuis le village et les routes de campagne autour. La montagne elle-même est une réserve naturelle protégée, fermée aux visiteurs.",
       "en": "Frelighsburg's rounded peak, best admired from the village and the country roads around it. The mountain itself is a protected nature reserve, closed to visitors."
     },
+    "category": "lookout",
+    "otherCategories": ["photoSpot"],
     "facts": {
       "visitLength": "short",
       "seasons": ["spring", "summer", "fall", "winter"],
@@ -61,6 +63,7 @@
       "fr": "Un des premiers vignobles du Québec, sur la Route des vins de Brome-Missisquoi.",
       "en": "One of Québec's first vineyards, on the Brome-Missisquoi Wine Route."
     },
+    "category": "vineyard",
     "facts": {
       "visitLength": "hour",
       "seasons": ["spring", "summer", "fall", "winter"],
@@ -105,6 +108,8 @@
       "fr": "Un grand parc au bord de la rivière à Cowansville, avec sentiers et aires de pique-nique.",
       "en": "A large riverside park in Cowansville, with trails and picnic areas."
     },
+    "category": "park",
+    "otherCategories": ["trail", "picnicArea"],
     "facts": {
       "visitLength": "hour",
       "seasons": ["summer"],
@@ -149,6 +154,7 @@
       "fr": "Une plage publique sur le lac Brome, à Knowlton.",
       "en": "A public beach on Brome Lake, in Knowlton."
     },
+    "category": "beach",
     "facts": {
       "visitLength": "halfDay",
       "seasons": ["summer"],
@@ -197,6 +203,8 @@
       "fr": "Le musée d'histoire de la région, dans l'ancien moulin Cornell au bord de la rivière aux Brochets, à Stanbridge East.",
       "en": "The region's history museum, in the old Cornell mill on the Pike River, in Stanbridge East."
     },
+    "category": "museum",
+    "otherCategories": ["heritageBuilding"],
     "facts": {
       "visitLength": "hour",
       "seasons": ["spring", "summer", "fall"],
@@ -245,6 +253,8 @@
       "fr": "Un vieux moulin de pierre au-dessus des rapides de la rivière aux Brochets, au cœur du village de Frelighsburg. À admirer depuis le pont.",
       "en": "An old stone mill above the Pike River rapids, in the heart of Frelighsburg village. Best seen from the bridge."
     },
+    "category": "heritageBuilding",
+    "otherCategories": ["photoSpot"],
     "facts": {
       "visitLength": "short",
       "seasons": ["spring", "summer", "fall", "winter"],
@@ -289,6 +299,7 @@
       "fr": "Un pont couvert rouge en bois, sur une petite route de campagne à Cowansville.",
       "en": "A red wooden covered bridge on a quiet country road in Cowansville."
     },
+    "category": "coveredBridge",
     "facts": {
       "visitLength": "short",
       "seasons": ["spring", "summer", "fall"],
@@ -333,6 +344,8 @@
       "fr": "Un long pont couvert rouge de 1932 au-dessus de la rivière Yamaska, à Brigham.",
       "en": "A long red covered bridge from 1932 over the Yamaska River, in Brigham."
     },
+    "category": "coveredBridge",
+    "otherCategories": ["photoSpot"],
     "facts": {
       "visitLength": "short",
       "cost": "free",
@@ -372,6 +385,8 @@
       "fr": "Le plus haut sommet des monts Sutton, à 968 m, au bout d'une belle randonnée en forêt.",
       "en": "The highest summit of the Sutton Mountains, at 968 m, at the end of a fine forest hike."
     },
+    "category": "summit",
+    "otherCategories": ["trail"],
     "facts": {
       "visitLength": "halfDay",
       "seasons": ["summer", "fall"],
@@ -434,6 +449,7 @@
       "fr": "Le musée d'histoire locale, au cœur de Knowlton.",
       "en": "The local history museum, in the heart of Knowlton."
     },
+    "category": "museum",
     "facts": {
       "visitLength": "hour",
       "seasons": ["spring", "summer", "fall"],
@@ -478,6 +494,7 @@
       "fr": "Une plage municipale sur un petit lac entouré de collines, à Bromont.",
       "en": "A town beach on a small lake ringed by hills, in Bromont."
     },
+    "category": "beach",
     "facts": {
       "visitLength": "halfDay",
       "seasons": ["summer"],
@@ -522,6 +539,8 @@
       "fr": "Une route de campagne tranquille le long de la rivière Missisquoi, à Glen Sutton. Superbe à vélo.",
       "en": "A quiet country road along the Missisquoi River, in Glen Sutton. Lovely by bike."
     },
+    "category": "cycling",
+    "otherCategories": ["lakeOrRiver"],
     "facts": {
       "visitLength": "halfDay",
       "seasons": ["spring", "summer", "fall"],

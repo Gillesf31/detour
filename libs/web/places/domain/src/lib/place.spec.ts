@@ -9,6 +9,8 @@ const lookout: PlaceData = {
     en: 'The whole valley at your feet.',
   },
   description: { fr: 'Vue sur la vallée.', en: 'View over the valley.' },
+  category: 'lookout',
+  otherCategories: ['trail'],
   facts: {
     visitLength: 'hour',
     seasons: ['summer', 'fall'],
@@ -177,6 +179,46 @@ describe('createPlace', () => {
           tips: [{ fr: 'Apportez de l’eau.', en: '' }],
         }),
       ).toThrow('Localized text needs both French and English');
+    });
+  });
+
+  describe('categories', () => {
+    it('may leave the category out until someone picks one', () => {
+      const place = createPlace({
+        ...lookout,
+        category: undefined,
+        otherCategories: undefined,
+      });
+
+      expect(place.category).toBeUndefined();
+      expect(place.otherCategories).toEqual([]);
+    });
+
+    it('rejects an unknown category', () => {
+      expect(() => createPlace({ ...lookout, category: 'casino' })).toThrow(
+        'Unknown category: casino',
+      );
+    });
+
+    it('rejects an unknown other category', () => {
+      expect(() =>
+        createPlace({ ...lookout, otherCategories: ['trail', 'casino'] }),
+      ).toThrow('Unknown category: casino');
+    });
+
+    it('rejects other categories without a main one', () => {
+      expect(() => createPlace({ ...lookout, category: undefined })).toThrow(
+        'A place needs a main category before other ones',
+      );
+    });
+
+    it('lists each other category once, apart from the main one', () => {
+      expect(
+        createPlace({
+          ...lookout,
+          otherCategories: ['trail', 'lookout', 'picnicArea', 'trail'],
+        }).otherCategories,
+      ).toEqual(['trail', 'picnicArea']);
     });
   });
 
