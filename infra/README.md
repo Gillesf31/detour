@@ -66,7 +66,7 @@ Then apply the rest. On infrastructure applied before the domain, the plan also 
 The instance installs Docker and starts Directus and Caddy on its own, a few minutes after the apply. Terraform generates Directus's `SECRET` and the admin's password straight into SSM Parameter Store, without keeping them in its state. Admin access is through Session Manager, so the AWS CLI needs its plugin: `brew install --cask session-manager-plugin`.
 
 1. Wait until `curl "$(terraform -chdir=infra output -raw cms_url)/server/ping"` answers `pong`: Caddy has its certificate.
-2. Read the admin's password: `aws ssm get-parameter --name /detour/directus/admin-password --with-decryption --query Parameter.Value --output text`.
+2. Read the admin's password: `aws ssm get-parameter --name /detour/directus/admin-password --with-decryption --query Parameter.Value --output text`. Directus reads it only to create the first admin, and Terraform never writes it again, so after changing the admin's password in Directus, put the new one there too: `read -rs ADMIN_PASSWORD && aws ssm put-parameter --name /detour/directus/admin-password --type SecureString --overwrite --value "$ADMIN_PASSWORD"`.
 3. Apply the model and run `setup.mjs`, from `cms/`, against the instance:
 
    ```bash
