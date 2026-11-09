@@ -26,7 +26,18 @@ All tokens are declared once, in `@theme` in [apps/web/src/styles.css](../apps/w
 | `ink-muted`      | `#5a645e` | `#a3ada6` | Secondary text: town, author, date                                                   |
 | `line`           | `#dcd8cd` | `#39413c` | Hairline borders and dividers, never text                                            |
 
-Every text pair meets WCAG AA (4.5:1) in both themes: `ink` and `ink-muted` on `surface`, `surface-raised` and `primary-soft`; `on-primary` on `primary` and `primary-strong`; `primary` and `accent` on `surface-raised`. A unit test in `shared/theme` checks them against `styles.css`.
+Each family of places has its own colour, for its pins and for a place's category on its card:
+
+| Token                | Light     | Dark      | Family                            |
+| -------------------- | --------- | --------- | --------------------------------- |
+| `pin-nature`         | `#1f4d36` | `#7fc39a` | Nature and outdoors, as `primary` |
+| `pin-food-and-drink` | `#8a2c4f` | `#e8a0bb` | Food and drink, wine red          |
+| `pin-culture`        | `#2b4c7e` | `#9fbde8` | Culture and heritage, slate blue  |
+| `pin-hidden-gem`     | `#5e3f8f` | `#c4aef0` | Hidden gems, violet               |
+
+None of them is close to `accent`, so the selected pin still stands out.
+
+Every text pair meets WCAG AA (4.5:1) in both themes: `ink` and `ink-muted` on `surface`, `surface-raised` and `primary-soft`; `on-primary` on `primary` and `primary-strong`; `primary`, `accent` and each `pin-*` on `surface-raised`; `on-primary` on each `pin-*`, for the pin's icon. A unit test in `shared/theme` checks them against `styles.css`.
 
 ## Dark mode
 
@@ -65,6 +76,8 @@ The header floats over the map, which fills the whole screen. It holds three pil
 The header sits at `z-5`: over the map and its hint, under a place card (`z-10`), which covers it on phones. The map keeps its first framing and the place cards clear of the header's 68px.
 
 The map page's hint ("Pick a pin…") floats at the bottom centre, 40px up so the credits stay readable: a `rounded-full` pill in `surface-raised` with a shadow, `text-body-sm` `ink-muted`.
+
+On a place card, the category sits on its own line above the name, in `text-label` and its family's `pin-*` colour.
 
 On a place card, sections are `space-4` apart and always in the same order: the "why go" line in `text-body` on a `primary-soft` box (`rounded-md`), the quick facts as a two-column grid of `text-body-sm` with a 20px outline icon in `primary` each, the directions, the description in `text-body`, then "Good to know" as a `text-heading` over a `text-body-sm` bulleted list. On computers the card is at most 480px tall (`max-h-120`) and scrolls inside, with the name and close button pinned at the top.
 
@@ -128,7 +141,7 @@ A map style needs plain colour values, so these live in `DETOUR_FOREST` and `DET
 
 On the map:
 
-- **Pins** are `primary`, with a soft drop shadow. The selected pin turns `accent` and grows by a quarter, from its tip.
+- **Pins** are in their family's colour (`pin-*`), with a soft drop shadow, and its icon in `on-primary` in the pin's head: a fir tree for nature, a wine glass for food and drink, a building with columns for culture, a sparkle for hidden gems. A place without a category keeps a `primary` pin with a round dot. Hover darkens a pin a little (`brightness-90`). The selected pin turns `accent`, keeps its icon and grows by a quarter, from its tip. Groups stay `primary`.
 - **Region border**: a 2px line in `primary` at 60% (`stroke-primary/60`). Outside the region the map is faded under `surface` at 60% (`fill-surface/60`), so the region reads as the place to look.
 - **Area labels** name each area around the region and what Détour says about it ("Rouville · Coming soon to Détour"), centred on the area: one line in `text-caption` `ink-muted`, on a `rounded-full` pill of `surface-raised` at 80% opacity, like the credits, with no shadow so they stay quieter than the pins. Night colours are still an open question (see [locked-areas.md](locked-areas.md), Q8).
 - **Zoom buttons** sit on the right, under the language switch (`top-19`, `md:top-23`): 44px round buttons (`size-11 rounded-full`), `surface-raised` with a shadow, `primary-soft` on hover.

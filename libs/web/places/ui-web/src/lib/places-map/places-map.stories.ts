@@ -56,18 +56,21 @@ const lookout: PlacePin = {
   latitude: 45.0384,
   longitude: -72.7867,
   title: 'Vue sur le mont Pinacle',
+  family: 'nature',
 };
 const davignonPark: PlacePin = {
   id: 'davignon-park',
   latitude: 45.2075,
   longitude: -72.7385,
   title: 'Parc Davignon',
+  family: 'nature',
 };
 const roundTop: PlacePin = {
   id: 'round-top',
   latitude: 45.0809,
   longitude: -72.5465,
   title: 'Sommet Rond',
+  family: 'nature',
 };
 /** A few hundred metres from the museum, in Knowlton. */
 const douglassBeach: PlacePin = {
@@ -75,12 +78,14 @@ const douglassBeach: PlacePin = {
   latitude: 45.2265,
   longitude: -72.524,
   title: 'Plage Douglass',
+  family: 'nature',
 };
 const bromeCountyMuseum: PlacePin = {
   id: 'brome-county-museum',
   latitude: 45.2194,
   longitude: -72.5084,
   title: 'Musée historique du comté de Brome',
+  family: 'culture',
 };
 
 const apart = [lookout, davignonPark, roundTop];

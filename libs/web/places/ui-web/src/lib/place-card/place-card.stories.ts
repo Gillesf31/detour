@@ -38,6 +38,7 @@ const sharedOn = (
 
 const davignonPark = sharedOn('davignon-park', {
   name: 'Parc Davignon',
+  category: 'park',
   highlight:
     'Un grand parc municipal, avec une piscine extérieure gratuite l’été.',
   description:
@@ -63,6 +64,7 @@ const davignonPark = sharedOn('davignon-park', {
 
 const roundTop = sharedOn('round-top', {
   name: 'Sommet Rond',
+  category: 'summit',
   highlight: 'Une vraie randonnée de montagne jusqu’au toit des monts Sutton.',
   description:
     "Le plus haut sommet des monts Sutton, à 968 m, au bout d'une belle randonnée en forêt.",
@@ -96,6 +98,7 @@ const roundTop = sharedOn('round-top', {
 
 const frelighMill = sharedOn('freligh-mill', {
   name: 'Moulin Freligh',
+  category: 'heritageBuilding',
   highlight:
     'Un moulin de pierre au-dessus des rapides, une des plus belles vues du village.',
   description:
@@ -122,6 +125,7 @@ const frelighMill = sharedOn('freligh-mill', {
 /** No best seasons in places.json. */
 const balthazarBridge = sharedOn('balthazar-covered-bridge', {
   name: 'Pont couvert Balthazar',
+  category: 'coveredBridge',
   highlight:
     'Un pont couvert rouge au-dessus d’une rivière rocheuse, superbe aux couleurs de l’automne.',
   description:

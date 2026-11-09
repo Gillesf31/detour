@@ -401,6 +401,73 @@ describe('PlacesMap', () => {
     });
   });
 
+  describe('pins by family', () => {
+    const vineyard: PlacePin = {
+      id: 'vineyard',
+      latitude: 45.06,
+      longitude: -72.95,
+      title: "L'Orpailleur vineyard",
+      family: 'foodAndDrink',
+    };
+    const bridge: PlacePin = {
+      id: 'bridge',
+      latitude: 45.25,
+      longitude: -72.85,
+      title: 'Freeport covered bridge',
+      family: 'culture',
+    };
+
+    it.each([
+      [{ ...lookout, family: 'nature' as const }, 'text-pin-nature'],
+      [vineyard, 'text-pin-food-and-drink'],
+      [bridge, 'text-pin-culture'],
+      [{ ...beach, family: 'hiddenGem' as const }, 'text-pin-hidden-gem'],
+    ])('draws $title in its family colour', async (pin, colour) => {
+      const fixture = await render([pin]);
+
+      const drawn = pinNamed(fixture.nativeElement, pin.title);
+      expect(drawn.classList).toContain(colour);
+      expect(drawn.classList).not.toContain('text-primary');
+    });
+
+    it("marks a pin with its family's icon", async () => {
+      const fixture = await render([vineyard, bridge]);
+      const element = fixture.nativeElement as HTMLElement;
+
+      const icon = (name: string) =>
+        pinNamed(element, name)
+          .querySelector('[data-family]')
+          ?.getAttribute('data-family');
+      expect(icon("L'Orpailleur vineyard")).toBe('foodAndDrink');
+      expect(icon('Freeport covered bridge')).toBe('culture');
+    });
+
+    it('keeps a plain primary pin for a place with no family yet', async () => {
+      const fixture = await render([lookout]);
+
+      const drawn = pinNamed(fixture.nativeElement, 'Mont Pinacle lookout');
+      expect(drawn.classList).toContain('text-primary');
+      expect(drawn.querySelector('[data-family]')).toBeNull();
+    });
+
+    it('turns the selected pin to the accent, keeping its icon, and back', async () => {
+      const fixture = await render([vineyard, bridge]);
+      const element = fixture.nativeElement as HTMLElement;
+
+      fixture.componentRef.setInput('selectedId', 'vineyard');
+      await fixture.whenStable();
+      const pin = pinNamed(element, "L'Orpailleur vineyard");
+      expect(pin.classList).toContain('text-accent');
+      expect(pin.classList).not.toContain('text-pin-food-and-drink');
+      expect(pin.querySelector('[data-family]')).not.toBeNull();
+
+      fixture.componentRef.setInput('selectedId', null);
+      await fixture.whenStable();
+      expect(pin.classList).toContain('text-pin-food-and-drink');
+      expect(pin.classList).not.toContain('text-accent');
+    });
+  });
+
   describe('while the base map loads', () => {
     async function renderLoading(language: Language = 'en') {
       const baseMap = baseMapLayer();

@@ -79,7 +79,8 @@ test('a long place scrolls clear of its name', async ({ page }) => {
   const under = await name.evaluate((heading) => {
     const { left, right, bottom } = heading.getBoundingClientRect();
     const reached = document.elementFromPoint((left + right) / 2, bottom + 12);
-    return heading.parentElement?.contains(reached) ?? false;
+    // The top row: the name and the category sit in it through their hgroup.
+    return heading.parentElement?.parentElement?.contains(reached) ?? false;
   });
   expect(under).toBe(true);
 });

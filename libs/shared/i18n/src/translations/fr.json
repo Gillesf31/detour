@@ -77,5 +77,37 @@
       "next": "Photo suivante",
       "slide": "{{number}} sur {{count}}"
     }
+  },
+  "categories": {
+    "lookout": "Belvédère",
+    "summit": "Sommet",
+    "trail": "Sentier",
+    "beach": "Plage",
+    "lakeOrRiver": "Lac ou rivière",
+    "naturalWonder": "Curiosité naturelle",
+    "park": "Parc",
+    "picnicArea": "Aire de pique-nique",
+    "cycling": "Vélo",
+    "vineyard": "Vignoble",
+    "cidery": "Cidrerie",
+    "brewery": "Microbrasserie",
+    "orchard": "Verger",
+    "sugarShack": "Cabane à sucre",
+    "market": "Marché",
+    "producer": "Producteur local",
+    "cafe": "Café",
+    "bakery": "Boulangerie",
+    "restaurant": "Restaurant",
+    "coveredBridge": "Pont couvert",
+    "heritageBuilding": "Bâtiment patrimonial",
+    "heritageVillage": "Village patrimonial",
+    "museum": "Musée",
+    "historicSite": "Site historique",
+    "gallery": "Galerie d'art",
+    "artisan": "Atelier d'artisan",
+    "publicArt": "Art public",
+    "photoSpot": "Coin photo",
+    "unusual": "Lieu insolite",
+    "localFavourite": "Coup de cœur local"
   }
 }

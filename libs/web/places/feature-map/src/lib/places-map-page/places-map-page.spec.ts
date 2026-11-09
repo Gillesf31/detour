@@ -128,6 +128,12 @@ describe('PlacesMapPage', () => {
     ]);
   });
 
+  it("draws each pin in the colour of its place's family", async () => {
+    const element = elementOf(await render());
+
+    expect(pins(element)[0].classList).toContain('text-pin-nature');
+  });
+
   it('labels the areas around the region on the map, each by its kind', async () => {
     const element = elementOf(await render());
 
@@ -173,6 +179,7 @@ describe('PlacesMapPage', () => {
 
       const [page] = dialogs(element);
       expect(page.querySelector('h2')?.textContent?.trim()).toBe('Test beach');
+      expect(page.querySelector('hgroup p')?.textContent?.trim()).toBe('Beach');
       expect(page.textContent).toContain('A test beach.');
       expect(page.textContent).toContain('Sand for testing.');
       expect(page.querySelector('dl')?.textContent).toContain('Summer');
@@ -189,6 +196,7 @@ describe('PlacesMapPage', () => {
 
       const [page] = dialogs(element);
       expect(page.querySelector('h2')?.textContent?.trim()).toBe('Plage test');
+      expect(page.querySelector('hgroup p')?.textContent?.trim()).toBe('Plage');
       expect(page.textContent).toContain('Une plage de test.');
       expect(page.textContent).toContain('Du sable pour tester.');
       expect(page.querySelector('dl')?.textContent).toContain('Été');

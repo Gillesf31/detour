@@ -74,6 +74,43 @@ describe('PlaceCard', () => {
     );
   });
 
+  describe('category', () => {
+    const category = (element: HTMLElement) =>
+      element.querySelector('hgroup p')?.textContent?.trim();
+
+    it.each([
+      ['en', 'Lookout'],
+      ['fr', 'Belvédère'],
+    ] as const)(
+      'says what kind of place it is, above its name, in %s',
+      async (language, label) => {
+        const element = (
+          await render({ ...lookout, category: 'lookout' }, language)
+        ).nativeElement as HTMLElement;
+
+        expect(category(element)).toBe(label);
+        expect(element.querySelector('hgroup h2')?.textContent?.trim()).toBe(
+          'Mont Pinacle lookout',
+        );
+      },
+    );
+
+    it('writes it in the colour of its family, like its pin', async () => {
+      const element = (await render({ ...lookout, category: 'vineyard' }))
+        .nativeElement as HTMLElement;
+
+      expect(element.querySelector('hgroup p')?.classList).toContain(
+        'text-pin-food-and-drink',
+      );
+    });
+
+    it('says nothing when nobody has picked one yet', async () => {
+      const element = (await render()).nativeElement as HTMLElement;
+
+      expect(category(element)).toBeUndefined();
+    });
+  });
+
   it('shows the description', async () => {
     const element = (await render()).nativeElement as HTMLElement;
 
@@ -565,7 +602,7 @@ describe('PlaceCard', () => {
     // The last button of the top row, beside the name.
     const close = [
       ...(element
-        .querySelector('h2')
+        .querySelector('hgroup')
         ?.parentElement?.querySelectorAll('button') ?? []),
     ].at(-1);
     expect(close?.getAttribute('aria-label')).toBe('Fermer');
@@ -619,7 +656,7 @@ describe('PlaceCard', () => {
 
     // The name, then its buttons: share first, close last.
     const topRow = (element: HTMLElement) =>
-      element.querySelector('h2')?.parentElement;
+      element.querySelector('hgroup')?.parentElement;
 
     async function pressShare(fixture: {
       nativeElement: unknown;
@@ -814,7 +851,7 @@ describe('PlaceCard', () => {
           .nativeElement as HTMLElement;
 
         const share = element.querySelector(`button[aria-label="${spoken}"]`);
-        const topRow = element.querySelector('h2')?.parentElement;
+        const topRow = element.querySelector('hgroup')?.parentElement;
         expect(share).toBeInstanceOf(HTMLButtonElement);
         expect(topRow?.contains(share)).toBe(true);
         expect(

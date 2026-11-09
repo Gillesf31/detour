@@ -23,10 +23,12 @@ import {
   zoomStepsToSeparate,
   type AreaKind,
   type Box,
+  type CategoryFamily,
   type PinGroup,
   type PinPosition,
 } from '@detour/web/places/domain';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { FAMILY_COLOUR } from '../family-colour';
 import {
   divIcon,
   DomEvent,
@@ -91,6 +93,8 @@ export interface PlacePin {
   latitude: number;
   longitude: number;
   title: string;
+  /** Gives the pin its colour and icon; a plain pin without one. */
+  family?: CategoryFamily;
 }
 
 /** What the map needs to label one area around the region: plain data. */
@@ -101,10 +105,33 @@ export interface AreaLabel {
   longitude: number;
 }
 
-const PIN_SVG = `<svg viewBox="0 0 24 24" class="size-9 drop-shadow-md" aria-hidden="true">
-  <path fill="currentColor" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" />
-  <circle cx="12" cy="9" r="2.5" class="fill-on-primary" />
+// The pin's head is a circle of radius 7 around (12, 9): each family's icon
+// fits inside it, in on-primary like the plain pin's dot.
+const PIN_HEAD =
+  'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z';
+const PLAIN_DOT = '<circle cx="12" cy="9" r="2.5" class="fill-on-primary" />';
+const FAMILY_ICON: Record<CategoryFamily, string> = {
+  // A fir tree.
+  nature: 'M12 4.5 16 11h-3v2.5h-2V11H8z',
+  // A wine glass.
+  foodAndDrink: 'M9 5h6v2a3 3 0 0 1-6 0zM11.4 10h1.2v2.4H14v1.1h-4v-1.1h1.4z',
+  // A building with columns, under its pediment.
+  culture:
+    'M12 4.5 16.5 7h-9zM8.25 8h1.5v4h-1.5zM11.25 8h1.5v4h-1.5zM14.25 8h1.5v4h-1.5zM7.5 12.5h9v1h-9z',
+  // A sparkle.
+  hiddenGem:
+    'M12 4.5l1.3 3.4 3.4 1.3-3.4 1.3L12 13.9l-1.3-3.4-3.4-1.3 3.4-1.3z',
+};
+
+function pinSvg(family: CategoryFamily | undefined): string {
+  const mark = family
+    ? `<path data-family="${family}" d="${FAMILY_ICON[family]}" class="fill-on-primary" />`
+    : PLAIN_DOT;
+  return `<svg viewBox="0 0 24 24" class="size-9 drop-shadow-md" aria-hidden="true">
+  <path fill="currentColor" d="${PIN_HEAD}" />
+  ${mark}
 </svg>`;
+}
 
 // Pins and groups share this square tap area, also what counts as too close.
 const PIN_HEIGHT = 44;
@@ -123,11 +150,14 @@ const POPUP_LIFT = 56;
 const HEADER_HEIGHT = 68;
 const REGION_FRAMING: FitBoundsOptions = { paddingTopLeft: [0, HEADER_HEIGHT] };
 
-/** A pin in a 44×44 px touch target, named after its place. */
-function pinIcon(title: string) {
+/**
+ * A pin in a 44×44 px touch target, named after its place, with the icon of
+ * its family.
+ */
+function pinIcon(title: string, family: CategoryFamily | undefined) {
   const html = document.createElement('span');
   html.className = 'block origin-bottom motion-safe:transition-transform';
-  html.innerHTML = PIN_SVG;
+  html.innerHTML = pinSvg(family);
   const name = document.createElement('span');
   name.className = 'sr-only';
   name.textContent = title;
@@ -244,18 +274,26 @@ interface Stack {
   pins: readonly PlacePin[];
 }
 
-// Primary green for every pin, accent rust and a size up for the selected
-// one only. The size goes on the icon: Leaflet moves the pin itself with a
-// transform, which a transition would make lag behind the map.
-const IDLE_PIN = ['text-primary', 'hover:text-primary-strong'];
+// Each pin in its family's colour, primary green without one; accent rust
+// and a size up for the selected one only. The size goes on the icon:
+// Leaflet moves the pin itself with a transform, which a transition would
+// make lag behind the map.
+const PLAIN_PIN = ['text-primary', 'hover:text-primary-strong'];
 const SELECTED_PIN = ['text-accent'];
 
-function paint(pin: Marker, selected: boolean): void {
+function paint(
+  pin: Marker,
+  selected: boolean,
+  family: CategoryFamily | undefined,
+): void {
   // Over the groups and pins that may sit around the open place.
   pin.setZIndexOffset(selected ? 500 : 0);
+  const idle = family
+    ? [FAMILY_COLOUR[family], 'hover:brightness-90']
+    : PLAIN_PIN;
   const element = pin.getElement();
-  element?.classList.remove(...(selected ? IDLE_PIN : SELECTED_PIN));
-  element?.classList.add(...(selected ? SELECTED_PIN : IDLE_PIN));
+  element?.classList.remove(...(selected ? idle : SELECTED_PIN));
+  element?.classList.add(...(selected ? SELECTED_PIN : idle));
   element?.firstElementChild?.classList.toggle('scale-125', selected);
 }
 
@@ -517,8 +555,10 @@ export class PlacesMap {
     // Repaints in place rather than redrawing, so a focused pin keeps focus.
     effect(() => {
       const selectedId = this.selectedId();
-      for (const [id, pin] of this.markers()) {
-        paint(pin, id === selectedId);
+      const markers = this.markers();
+      for (const { id, family } of this.pins()) {
+        const pin = markers.get(id);
+        if (pin) paint(pin, id === selectedId, family);
       }
     });
 
@@ -672,10 +712,19 @@ export class PlacesMap {
     this.pinSelected.emit(id);
   }
 
-  private placeMarker({ id, latitude, longitude, title }: PlacePin): Marker {
-    const pin = marker([latitude, longitude], { icon: pinIcon(title), title })
+  private placeMarker({
+    id,
+    latitude,
+    longitude,
+    title,
+    family,
+  }: PlacePin): Marker {
+    const pin = marker([latitude, longitude], {
+      icon: pinIcon(title, family),
+      title,
+    })
       // Leaflet creates the pin's element only once it is on the map.
-      .on('add', () => paint(pin, id === untracked(this.selectedId)))
+      .on('add', () => paint(pin, id === untracked(this.selectedId), family))
       .on('click', () => this.pinSelected.emit(id))
       .on(
         'keydown',

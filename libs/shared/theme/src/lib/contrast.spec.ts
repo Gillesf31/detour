@@ -45,6 +45,16 @@ const PAIRS = [
   ['on-primary', 'primary-strong'],
   ['primary', 'surface-raised'],
   ['accent', 'surface-raised'],
+  // A place's category, on its card, in the colour of its family.
+  ['pin-nature', 'surface-raised'],
+  ['pin-food-and-drink', 'surface-raised'],
+  ['pin-culture', 'surface-raised'],
+  ['pin-hidden-gem', 'surface-raised'],
+  // The icon on each family's pin.
+  ['on-primary', 'pin-nature'],
+  ['on-primary', 'pin-food-and-drink'],
+  ['on-primary', 'pin-culture'],
+  ['on-primary', 'pin-hidden-gem'],
 ] as const;
 
 it("gives a dark device the same colours as a visitor's dark pick", () => {

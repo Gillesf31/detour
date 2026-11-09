@@ -20,6 +20,7 @@ import { GetPlace, ListPlaces } from '@detour/web/places/application';
 import {
   areasAroundTheRegion,
   directionLinksTo,
+  familyOf,
   inLocale,
   kindOfArea,
   sharedTextOf,
@@ -143,11 +144,12 @@ export class PlacesMapPage {
 
   protected readonly pins = computed<PlacePin[]>(() =>
     this.places.hasValue()
-      ? this.places.value().map(({ id, coordinates, name }) => ({
+      ? this.places.value().map(({ id, coordinates, name, category }) => ({
           id,
           latitude: coordinates.latitude,
           longitude: coordinates.longitude,
           title: inLocale(name, this.language()),
+          ...(category && { family: familyOf(category) }),
         }))
       : [],
   );
@@ -253,6 +255,7 @@ export class PlacesMapPage {
       name: inLocale(place.name, language),
       highlight: inLocale(place.highlight, language),
       description: inLocale(place.description, language),
+      ...(place.category && { category: place.category }),
       facts: place.facts,
       tips: place.tips.map((tip) => inLocale(tip, language)),
       photos: place.photos.map(({ src, alt }) => ({

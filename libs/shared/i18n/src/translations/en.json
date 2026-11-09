@@ -77,5 +77,37 @@
       "next": "Next photo",
       "slide": "{{number}} of {{count}}"
     }
+  },
+  "categories": {
+    "lookout": "Lookout",
+    "summit": "Summit",
+    "trail": "Trail",
+    "beach": "Beach",
+    "lakeOrRiver": "Lake or river",
+    "naturalWonder": "Natural wonder",
+    "park": "Park",
+    "picnicArea": "Picnic area",
+    "cycling": "Cycling",
+    "vineyard": "Vineyard",
+    "cidery": "Cidery",
+    "brewery": "Microbrewery",
+    "orchard": "Orchard",
+    "sugarShack": "Sugar shack",
+    "market": "Market",
+    "producer": "Local producer",
+    "cafe": "Café",
+    "bakery": "Bakery",
+    "restaurant": "Restaurant",
+    "coveredBridge": "Covered bridge",
+    "heritageBuilding": "Heritage building",
+    "heritageVillage": "Heritage village",
+    "museum": "Museum",
+    "historicSite": "Historic site",
+    "gallery": "Art gallery",
+    "artisan": "Artisan's workshop",
+    "publicArt": "Public art",
+    "photoSpot": "Photo spot",
+    "unusual": "Unusual place",
+    "localFavourite": "Local favourite"
   }
 }

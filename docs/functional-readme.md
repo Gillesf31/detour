@@ -43,16 +43,36 @@ We will consider phone apps later only if people's use shows we need them, for e
 - See where the region ends: its border is drawn on the map, and the land around it is faded.
 - See why the land around the region has no places. Short labels on it give each nearby area's name and a message: "Coming soon to Détour" for the four neighbours that come next (La Haute-Yamaska, Memphrémagog, Le Haut-Richelieu and Rouville), "No places here yet" for other areas of Québec, and "Détour stays in Québec" for Vermont and New Hampshire. A label steps aside rather than cover a place, and comes back when zooming in makes room. Labels can't be tapped. Screen readers hear one sentence naming the four neighbours instead of every label. For now only the nearest areas have a label (see [Areas outside Brome-Missisquoi](locked-areas.md)).
 - The map fills the whole screen. The site's name, a light/dark button and the language switch float over its top edge in small rounded labels: on a phone the logo and "Détour", on a computer the logo and the full title.
-- Read the site in light or dark colours. It follows the phone's or computer's own setting. The round button with a moon (or a sun, in dark) switches to the other look, and the site remembers that choice on that device for the next visits. In dark, the map shows the region at night: dark woods and lakes, light names, and pins in a light green that stands out.
+- Read the site in light or dark colours. It follows the phone's or computer's own setting. The round button with a moon (or a sun, in dark) switches to the other look, and the site remembers that choice on that device for the next visits. In dark, the map shows the region at night: dark woods and lakes, light names, and pins in lighter shades of their family colours that stand out.
 - At the bottom of the map, a short line tells first-time visitors what to do: pick a pin to see a place worth the trip.
 - The region's border and the places show straight away. The map's woods, roads and names can take a few seconds to appear on a slow connection; until then, a short message says the map is loading.
 - See the region's woods, lakes, roads and the shape of its hills, drawn in the site's own calm colours so the places stand out.
 - Zoom in and out with the round buttons on the right, under the language switch, or by pinching or scrolling.
 - See every approved place as a pin, and tap or click a pin to open its details.
+- Tell at a glance what kind of place a pin is: its colour and the small icon in it show its family (see "Categories").
 - See places that are close together as one group, so no pin hides behind another (see "When pins are close together").
-- Filter places by category (see "What kind of places we show").
+- Hide the kinds of places they don't care about, for example restaurants (see "Categories").
 - Search places by name or keyword.
 - Show their own position on the map to find what is nearby.
+
+#### Categories
+
+Every place has one category, picked from a fixed list based on "What kind of places we show": a lookout, a trail, a vineyard, a restaurant, a covered bridge, a museum… Each category belongs to one of four families:
+
+| Family               | Pin                                | Its categories                                                                                                          |
+| -------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Nature and outdoors  | Green, with a fir tree             | Lookout, summit, trail, beach, lake or river, natural wonder, park, picnic area, cycling                                |
+| Food and drink       | Wine red, with a wine glass        | Vineyard, cidery, microbrewery, orchard, sugar shack, market, local producer, café, bakery, restaurant                  |
+| Culture and heritage | Blue, with a building with columns | Covered bridge, heritage building, heritage village, museum, historic site, art gallery, artisan's workshop, public art |
+| Hidden gems          | Violet, with a sparkle             | Photo spot, unusual place, local favourite                                                                              |
+
+- **The pin shows the family**, in its colour and with its icon, so a few families stay easy to tell apart on the map. The open place's pin still turns rust, keeping its icon. Groups of places stay green, whatever is in them.
+- **The place shows its category** in words, above its name, in its family's colour: "Vineyard", "Covered bridge".
+- **Other categories.** A place can also have other categories, for example a summit that is also a trail. They don't change the pin; they are there for the filters to come, so a place shows up under each of them.
+- **A place nobody has categorised yet** keeps a plain green pin and shows no category.
+- Events will get their own family once places can have dates.
+
+Coming next (Step 4): hiding families or single categories, for example all restaurants while keeping vineyards.
 
 #### When pins are close together
 
@@ -144,7 +164,7 @@ Phones and browsers don't all behave the same way here. Which apps show the text
 ### Add and edit places
 
 - A small team of content managers, one to three people, adds and edits the places in an online editing tool made for people without technical skills.
-- They write each place's name, why go, description, tips and photo captions in French and in English, pick its quick facts, and upload its photos: at least one, as many as they like, in the order they choose by dragging them. The first one is the one visitors see first.
+- They write each place's name, why go, description, tips and photo captions in French and in English, pick its category and any other ones (see "Categories") and its quick facts, and upload its photos: at least one, as many as they like, in the order they choose by dragging them. The first one is the one visitors see first.
 - They can also give a place an arrival point, when the spot to drive to isn't its pin (see "Getting directions"). It takes a latitude and a longitude; with only one of them, the route ends at the pin.
 - A place they publish, or a change to a published place, is on the website a few minutes after they save it. A place left as a draft stays off the website.
 - The editing tool is [Directus](https://directus.io), an open-source tool we run on our own server, so the places and photos stay ours and there is no monthly subscription.
@@ -284,7 +304,8 @@ Make each place easy to share and easy to reach. Nothing in this step needs an a
 
 Worth it once the map has enough places to need sorting, which suggestions bring.
 
-- Categories and filters, based on "What kind of places we show".
+- Categories, based on "What kind of places we show": done early, so pins differ by family (see "Categories").
+- Filters: hide a family or a single category, for example restaurants.
 - Search by name or keyword.
 
 ### Step 5: Social features

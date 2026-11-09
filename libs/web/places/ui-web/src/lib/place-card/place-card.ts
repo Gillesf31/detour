@@ -17,7 +17,9 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import {
+  familyOf,
   SEASONS,
+  type Category,
   type DirectionLink,
   type PlaceFacts,
   type ShareWay,
@@ -27,6 +29,7 @@ import {
   PhotoCarousel,
   type PhotoView,
 } from '../photo-carousel/photo-carousel';
+import { FAMILY_COLOUR } from '../family-colour';
 import type { ScreenArea } from '../screen-area';
 
 /**
@@ -37,6 +40,8 @@ export interface PlaceCardView {
   name: string;
   highlight: string;
   description: string;
+  /** What kind of place it is, when someone has picked it. */
+  category?: Category;
   facts: PlaceFacts;
   tips: string[];
   /** At least one; several show in a carousel. */
@@ -124,9 +129,22 @@ const LAYOUT = {
           <div
             class="sticky top-0 flex flex-wrap items-start gap-2 bg-surface-raised p-4 pb-2"
           >
-            <h2 [id]="headingId" class="flex-1 pt-2 text-title text-ink">
-              {{ place().name }}
-            </h2>
+            <!-- Its own first line for the category, then the name and the
+            buttons share the row as before. -->
+            <hgroup class="contents">
+              @if (place().category; as category) {
+                <p
+                  [class]="
+                    '-mb-2 basis-full pt-2 text-label ' + categoryColour()
+                  "
+                >
+                  {{ 'categories.' + category | transloco }}
+                </p>
+              }
+              <h2 [id]="headingId" class="flex-1 pt-2 text-title text-ink">
+                {{ place().name }}
+              </h2>
+            </hgroup>
             <!-- Once copied, a pill under the share button that takes no room
             in the row. When the visitor has to copy the link by hand, a line
             of its own under the buttons: the wrapper steps aside for it. -->
@@ -338,6 +356,11 @@ const LAYOUT = {
 })
 export class PlaceCard {
   readonly place = input.required<PlaceCardView>();
+  /** The category in its family's colour, like the place's pin. */
+  protected readonly categoryColour = computed(() => {
+    const category = this.place().category;
+    return category ? FAMILY_COLOUR[familyOf(category)] : '';
+  });
   /** The place's own page, filling the screen on computers too. */
   readonly full = input(false, { transform: booleanAttribute });
   /** The address of the place's own page, linked from the popup. */
