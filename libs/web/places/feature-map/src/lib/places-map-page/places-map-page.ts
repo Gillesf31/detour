@@ -68,7 +68,9 @@ import type {
   host: { class: 'relative flex min-h-0 flex-1 flex-col' },
   // The hint floats over the bottom of the map, clear of the credits, and
   // under a place card (z-10); while anything is hidden, the count takes its
-  // place. The filters sit outside the map's @defer block too. Deferred: Leaflet needs a browser, so
+  // place. The filters sit outside the map's @defer block too, and like the
+  // hint leave a place's own page, which they would float over on computers.
+  // Deferred: Leaflet needs a browser, so
   // prerendered pages hold a placeholder of the same size and the map loads
   // on the visitor's device. A place's own page is not: prerendering writes
   // it into the HTML, for crawlers and link previews.
@@ -109,7 +111,7 @@ import type {
         </div>
       }
     }
-    @if (filterKinds().length) {
+    @if (filterKinds().length && !openPlace()) {
       <dt-place-filters
         [kinds]="filterKinds()"
         [hiddenOneByOne]="hiddenOneByOne()"

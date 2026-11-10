@@ -77,7 +77,7 @@ Every place has one category, picked from a fixed list based on "What kind of pl
 Visitors hide what they don't care about, a whole family or single categories, for example all restaurants while keeping vineyards.
 
 - **Everything shows at first.** Visitors hide what they don't want, rather than pick what they want.
-- **One button per family**, in a row under the site's name: the family's colour and icon, as on its pins, and its short name. The short names are Nature, Food & drink, Culture and Hidden gems in English, and Nature, Saveurs, Culture and Trésors cachés in French, still to confirm. On a phone the row slides sideways when it doesn't fit, and leaves the zoom buttons clear.
+- **One button per family**, in a row under the site's name, on the map only: a place's own page doesn't show it. Each button has the family's colour and icon, as on its pins, and its short name. The short names are Nature, Food & drink, Culture and Hidden gems in English, and Nature, Saveurs, Culture and Trésors cachés in French, still to confirm. On a phone the row slides sideways when it doesn't fit, and leaves the zoom buttons clear.
 - **Tapping a family's button** hides all its places, and the button turns pale with a hollow icon. Tapping it again shows all of them again, including categories hidden one by one.
 - **A "Filters" button** comes first in the row and opens the full list: each family with its categories. On a phone the list slides up from the bottom; on a computer it opens as a small panel under the button.
   - Tapping a category hides its places, and the category is crossed out. Tapping it again shows them again.

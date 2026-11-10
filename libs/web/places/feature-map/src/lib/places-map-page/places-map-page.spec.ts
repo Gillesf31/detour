@@ -505,6 +505,15 @@ describe('PlacesMapPage', () => {
       );
     });
 
+    it("leaves them out of a place's own page", async () => {
+      onAComputer();
+      const element = elementOf(
+        await renderWithMuseum('/en/places/test-beach'),
+      );
+
+      expect(row(element)).toBeNull();
+    });
+
     it('says when nothing is left to show', async () => {
       const harness = await renderWithMuseum();
       const element = elementOf(harness);
