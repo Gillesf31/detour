@@ -87,6 +87,24 @@ A place with several photos shows them in a carousel at the top of the card, in 
 
 The place card eases in over 200ms (`ease-out`): it fades in while rising 24px on phones, or 8px and from 95% size out of its pin on computers. Closing plays the same in reverse over 150ms (`ease-in`) before the card goes. Visitors who ask their device for less motion get no movement (`motion-reduce:transition-none`).
 
+## Filters
+
+Visitors hide kinds of places from a row of chips under the header (functional README, "Hiding kinds of places"). The approved mockups are on the [Category filters](https://claude.ai/artifact/DRKVjFiHpw83vQyR4G2HTv) canvas.
+
+- **The row** sits under the header at the zoom buttons' height (`top-19`, `md:top-23`), from `space-4` on phones and `space-6` from `md:`, at `z-5` like the header. On phones it stops short of the zoom buttons and scrolls sideways, without a scrollbar. Chips are `space-2` apart.
+- **Every chip** is 44px tall (`h-11`), `rounded-full`, `pl-3 pr-4`, with `space-2` between its 20px icon and its label in `text-label` `uppercase`, on one line.
+- **The Filters chip** comes first: `surface-raised` with a shadow (`shadow-md`), a 20px sliders outline icon and its label in `primary`, `primary-soft` while its list is open. When single categories are hidden, a badge follows the label: a 24px `rounded-full` in `primary` with the number in `on-primary`.
+- **A shown family** is `surface-raised` with a shadow and an `ink` label. Its icon is the pin's: a 20px disc in its `pin-*` colour with the family's mark in `on-primary`.
+- **A hidden family** goes flat: `surface` with a 1px `line` border, no shadow, an `ink-muted` label, and its disc becomes a 1.5px `ink-muted` ring with the mark in `ink-muted`. Shown and hidden differ in lightness and shadow, not colour alone; the chip is a toggle button (`aria-pressed`).
+- **The list, on phones**, is a bottom sheet over the map at `z-10`, like a place card, leaving the filter row and a strip of map above it: `surface-raised`, `rounded-t-md`, a `line` top border and an upward shadow. At the top, "Filters" in `text-heading` and a 44px round close button with a 24px cross in `primary`, then one `text-body-sm` `ink-muted` line saying what to do. Then the families, `space-6` apart, scrolling inside the sheet. A footer with a `line` top border holds two buttons sharing the row in equal columns, `space-2` apart, each `rounded-md`, at least 44px tall, in `text-label`: "Show all" in `primary` on `primary-soft`, "See 16 places" in `on-primary` on `primary`.
+- **The list, on computers**, opens under the Filters chip, `space-2` below it: a 360px panel (`w-90`), `rounded-md`, `surface-raised` with a `line` border and `shadow-lg`, at most 600px tall and scrolling inside. Same content, no footer: the map behind already shows the result.
+- **A family in the list**: a row with its 24px disc and its name in `text-body` weight 600, and a "Hide all" text button in `text-label` `primary` on the right; under it, its categories wrapping `space-2` apart.
+- **A category in the list** is a toggle chip, `rounded-full`, 44px tall on phones and 40px from `md:` (`h-11 md:h-10`), in `text-body-sm`. Shown: `ink` on `primary-soft` with an 18px check in `primary` before the name. Hidden: `ink-muted` on `surface-raised` with a 1px `line` border, crossed out (`line-through`), no check.
+- **The count** replaces the map's hint while anything is hidden: the same pill, now 44px tall, with "12 of 17 places" in `text-body-sm` `ink-muted` and a "Show all" button inside it: 36px tall, `rounded-full`, `text-label` in `primary` on `primary-soft`. When nothing is left, the line says so and the button turns `primary` with `on-primary` text.
+- **Motion**: the sheet slides up over 200ms (`ease-out`) and back down over 150ms (`ease-in`), like a place card, with no movement for visitors who ask for less. The panel on computers fades in the same way.
+
+No new token: the filters use only the tokens on this page.
+
 ## Spacing
 
 The design system's four steps match Tailwind's default spacing scale, so no token is needed:
