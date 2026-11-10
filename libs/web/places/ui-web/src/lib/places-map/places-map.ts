@@ -617,33 +617,28 @@ export class PlacesMap {
     // Wide screens: pan just enough to show the whole popup and its pin.
     // Only on a new card area: the popup moves with the map, so the area
     // it had before the selection changed says nothing about the new one.
-    // Where the popup will rest is worked out from its pin and its size, not
-    // read off the screen: the card may still be easing in, scaled down, or
-    // the map still panning, and there may be little room to spare.
+    // The popup's box is read off its wrapper, which rides with the map but
+    // not with the card's easing in: the card's own box may still be scaled
+    // down, and there may be little room to spare.
     effect(() => {
       const shown = this.cardArea();
       const leafletMap = untracked(this.leafletMap);
-      const pin = untracked(() => this.selectedPin());
-      if (!shown || !leafletMap || !pin || !untracked(this.wide)) return;
+      if (!shown || !leafletMap || !untracked(this.wide)) return;
 
       const mapArea = this.mapArea();
-      const tip = leafletMap.latLngToContainerPoint(pin.getLatLng());
-      const { offsetWidth: width, offsetHeight: height } =
-        this.details().nativeElement;
-      const left = mapArea.left + tip.x - width / 2;
-      const bottom = mapArea.top + tip.y - POPUP_LIFT;
+      const popup = this.details().nativeElement.getBoundingClientRect();
       const room = mapArea.bottom - mapArea.top - 2 * MARGIN;
       const clearance = Math.max(
         HEADER_HEIGHT,
-        Math.min(TOP_CONTROLS_HEIGHT, room - height - POPUP_LIFT),
+        Math.min(TOP_CONTROLS_HEIGHT, room - popup.height - POPUP_LIFT),
       );
       const { x, y } = overflow(
         { ...mapArea, top: mapArea.top + clearance },
         {
-          left,
-          right: left + width,
-          top: bottom - height,
-          bottom: tip.y + mapArea.top,
+          top: popup.top,
+          right: popup.right,
+          bottom: popup.bottom + POPUP_LIFT,
+          left: popup.left,
         },
         MARGIN,
       );

@@ -70,4 +70,23 @@ describe('overflow', () => {
       overflow(map, { top: 500, right: 300, bottom: 710, left: -20 }, 16),
     ).toEqual({ x: -20 - 16, y: 710 - 704 });
   });
+
+  it('keeps the top of a box taller than the map where it is', () => {
+    // 116 to 704 is the room: the box's top already sits at its edge.
+    expect(
+      overflow(map, { top: 116, right: 600, bottom: 800, left: 300 }, 16),
+    ).toEqual({ x: 0, y: 0 });
+  });
+
+  it('brings a box taller than the map no higher than the top of the room', () => {
+    expect(
+      overflow(map, { top: 150, right: 600, bottom: 800, left: 300 }, 16),
+    ).toEqual({ x: 0, y: 150 - 116 });
+  });
+
+  it('keeps the left of a box wider than the map where it is', () => {
+    expect(
+      overflow(map, { top: 200, right: 1400, bottom: 400, left: 16 }, 16),
+    ).toEqual({ x: 0, y: 0 });
+  });
 });

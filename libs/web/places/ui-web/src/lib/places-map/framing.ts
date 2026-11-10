@@ -29,7 +29,8 @@ export function freeArea(map: ScreenArea, obstacle: ScreenArea): ScreenArea {
 
 /**
  * How far a box sticks out of the map, keeping a margin: what to pan the
- * map by, in pixels, to bring the whole box into view.
+ * map by, in pixels, to bring the whole box into view. A box bigger than the
+ * map keeps its top and left in view, where a card has its name and photo.
  */
 export function overflow(
   map: ScreenArea,
@@ -38,7 +39,9 @@ export function overflow(
 ): { x: number; y: number } {
   const along = (start: number, end: number, from: number, to: number) => {
     if (start < from + margin) return start - (from + margin);
-    if (end > to - margin) return end - (to - margin);
+    if (end > to - margin) {
+      return Math.min(end - (to - margin), start - (from + margin));
+    }
     return 0;
   };
   return {
