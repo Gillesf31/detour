@@ -74,7 +74,7 @@ Every place has one category, picked from a fixed list based on "What kind of pl
 
 #### Hiding kinds of places
 
-Coming in Step 4. Visitors hide what they don't care about, a whole family or single categories, for example all restaurants while keeping vineyards.
+Visitors hide what they don't care about, a whole family or single categories, for example all restaurants while keeping vineyards.
 
 - **Everything shows at first.** Visitors hide what they don't want, rather than pick what they want.
 - **One button per family**, in a row under the site's name: the family's colour and icon, as on its pins, and its short name. The short names are Nature, Food & drink, Culture and Hidden gems in English, and Nature, Saveurs, Culture and Trésors cachés in French, still to confirm. On a phone the row slides sideways when it doesn't fit, and leaves the zoom buttons clear.
@@ -324,7 +324,7 @@ Make each place easy to share and easy to reach. Nothing in this step needs an a
 Worth it once the map has enough places to need sorting, which suggestions bring.
 
 - Categories, based on "What kind of places we show": done early, so pins differ by family (see "Categories").
-- Filters: hide a family or a single category, for example restaurants (see "Hiding kinds of places").
+- Filters: hide a family or a single category, for example restaurants (see "Hiding kinds of places"). Done.
 - Search by name or keyword.
 
 ### Step 5: Social features

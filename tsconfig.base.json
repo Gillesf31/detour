@@ -43,6 +43,9 @@
       "@detour/web/places/ui-web/place-card": [
         "./libs/web/places/ui-web/src/place-card.ts"
       ],
+      "@detour/web/places/ui-web/place-filters": [
+        "./libs/web/places/ui-web/src/place-filters.ts"
+      ],
       "@detour/shared/i18n": ["./libs/shared/i18n/src/index.ts"],
       "@detour/shared/i18n/testing": ["./libs/shared/i18n/src/testing.ts"],
       "@detour/shared/page-head": ["./libs/shared/page-head/src/index.ts"],

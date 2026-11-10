@@ -49,7 +49,7 @@ export interface Place {
   readonly description: LocalizedText;
   /** What it is, which gives its pin; left out until someone picks one. */
   readonly category?: Category;
-  /** What else it is, for filters: never the main category, once each. */
+  /** What else it is, for search: never the main category, once each. */
   readonly otherCategories: readonly Category[];
   readonly facts: PlaceFacts;
   /** Short practical tips, at most `MAX_TIPS`. */

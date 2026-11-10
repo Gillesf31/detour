@@ -68,6 +68,8 @@ test('a long place scrolls clear of its name', async ({ page }) => {
   await openPlace(page, 'Round Top');
   const card = page.getByRole('dialog', { name: 'Round Top' });
   const name = card.getByRole('heading', { level: 2 });
+  // On a computer the map pans the card into view first.
+  await mapSettled(page);
 
   await card
     .getByText('Park at the end of chemin Réal.')
@@ -148,8 +150,8 @@ test(
     const card = page.getByRole('dialog', { name: 'Douglass Beach' });
     await expect(card).toBeVisible();
 
-    // The land west of the region, clear of the header, pins and card.
-    await mapOf(page).click({ position: { x: 40, y: 120 } });
+    // The land west of the region, clear of the header, filters, pins and card.
+    await mapOf(page).click({ position: { x: 40, y: 200 } });
 
     await expect(card).toBeHidden();
     await expect(pin(page, 'Douglass Beach')).toHaveCSS('color', primary);

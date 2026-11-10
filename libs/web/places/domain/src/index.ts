@@ -10,3 +10,4 @@ export * from './lib/area-labels';
 export * from './lib/areas-around';
 export * from './lib/shared-text';
 export * from './lib/share-way';
+export * from './lib/hidden-kinds';

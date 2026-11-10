@@ -73,7 +73,7 @@ The header floats over the map, which fills the whole screen. It holds three pil
 - The theme button is round (`size-11`), `primary-soft` on hover, with a 20px moon in light and a sun in dark, in `primary`. It is named "Dark theme" for screen readers and pressed while dark is on.
 - The language switch: "FR" then "EN" in `text-label`, each 36px tall and at least 44px wide. The current language is filled `primary` with `on-primary` text; the other is a link in `primary`, `primary-soft` on hover, named "Français" or "English" for screen readers.
 
-The header sits at `z-5`: over the map and its hint, under a place card (`z-10`), which covers it on phones. The map keeps its first framing and the place cards clear of the header's 68px.
+The header sits at `z-5`: over the map and its hint, under a place card (`z-10`), which covers it on phones. The map keeps its first framing and the place cards clear of the header and the filter row under it: 136px from the top. On a window too short for a whole card under the row, a card may rise over the chips, never over the header.
 
 The map page's hint ("Pick a pin…") floats at the bottom centre, 40px up so the credits stay readable: a `rounded-full` pill in `surface-raised` with a shadow, `text-body-sm` `ink-muted`.
 
@@ -163,7 +163,7 @@ On the map:
 - **Region border**: a 2px line in `primary` at 60% (`stroke-primary/60`). Outside the region the map is faded under `surface` at 60% (`fill-surface/60`), so the region reads as the place to look.
 - **Area labels** name each area around the region and what Détour says about it ("Rouville · Coming soon to Détour"), centred on the area: one line in `text-caption` `ink-muted`, on a `rounded-full` pill of `surface-raised` at 80% opacity, like the credits, with no shadow so they stay quieter than the pins. Night colours are still an open question (see [locked-areas.md](locked-areas.md), Q8).
 - **Zoom buttons** sit on the right, under the language switch (`top-19`, `md:top-23`): 44px round buttons (`size-11 rounded-full`), `surface-raised` with a shadow, `primary-soft` on hover.
-- **Loading message** sits top centre, under the header, while the base map loads: a `rounded-full` pill in `surface-raised` with a shadow, `text-body-sm` `ink-muted`.
+- **Loading message** sits top centre, `space-2` under the filter row (`top-32`, `md:top-36`), while the base map loads: a `rounded-full` pill in `surface-raised` with a shadow, `text-body-sm` `ink-muted`.
 - **Credits** sit bottom right in `text-caption` `ink-muted`, on `surface-raised` at 80% opacity, with underlined links.
 
 ## Logo

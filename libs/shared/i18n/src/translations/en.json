@@ -23,6 +23,42 @@
       "noPlacesYet": "No places here yet",
       "outsideQuebec": "Détour stays in Québec",
       "description": "Places cover Brome-Missisquoi only. Coming soon to Détour: {{names}}."
+    },
+    "count": {
+      "one": "{{shown}} of {{total}} places",
+      "other": "{{shown}} of {{total}} places"
+    },
+    "nothingShown": "No places to show."
+  },
+  "filters": {
+    "label": "Kinds of places shown",
+    "open": "Filters",
+    "hidden": {
+      "one": "kind hidden",
+      "other": "kinds hidden"
+    },
+    "title": "Filters",
+    "intro": "Pick what you don’t care about to hide it.",
+    "close": "Close the filters",
+    "hideAll": "Hide all",
+    "showAll": "Show all",
+    "hideFamily": "Hide all in {{family}}",
+    "showFamily": "Show all in {{family}}",
+    "see": {
+      "one": "See 1 place",
+      "other": "See {{count}} places"
+    },
+    "families": {
+      "nature": "Nature",
+      "foodAndDrink": "Food & drink",
+      "culture": "Culture",
+      "hiddenGem": "Hidden gems"
+    },
+    "familyNames": {
+      "nature": "Nature and outdoors",
+      "foodAndDrink": "Food and drink",
+      "culture": "Culture and heritage",
+      "hiddenGem": "Hidden gems"
     }
   },
   "placeCard": {

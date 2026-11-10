@@ -589,12 +589,14 @@ describe('PlacesMap', () => {
       const { left, right, top, bottom } = extent(
         shape(element, 'region-border'),
       );
+      // Under the header and the filter chips, which end 136px down.
+      const free = { top: 136, width: 800, height: 600 - 136 };
       expect(left).toBeGreaterThanOrEqual(0);
-      expect(top).toBeGreaterThanOrEqual(0);
+      expect(top).toBeGreaterThanOrEqual(free.top);
       expect(right).toBeLessThanOrEqual(800);
       expect(bottom).toBeLessThanOrEqual(600);
       expect(
-        Math.max((right - left) / 800, (bottom - top) / 600),
+        Math.max((right - left) / free.width, (bottom - top) / free.height),
       ).toBeGreaterThanOrEqual(0.85);
     });
 

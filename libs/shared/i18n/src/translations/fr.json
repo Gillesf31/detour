@@ -23,6 +23,42 @@
       "noPlacesYet": "Pas encore de lieux ici",
       "outsideQuebec": "Détour reste au Québec",
       "description": "Les lieux couvrent seulement Brome-Missisquoi. Bientôt sur Détour : {{names}}."
+    },
+    "count": {
+      "one": "{{shown}} lieu sur {{total}}",
+      "other": "{{shown}} lieux sur {{total}}"
+    },
+    "nothingShown": "Aucun lieu à afficher."
+  },
+  "filters": {
+    "label": "Types de lieux affichés",
+    "open": "Filtres",
+    "hidden": {
+      "one": "type masqué",
+      "other": "types masqués"
+    },
+    "title": "Filtres",
+    "intro": "Choisissez ce qui ne vous intéresse pas pour le masquer.",
+    "close": "Fermer les filtres",
+    "hideAll": "Tout masquer",
+    "showAll": "Tout afficher",
+    "hideFamily": "Tout masquer dans {{family}}",
+    "showFamily": "Tout afficher dans {{family}}",
+    "see": {
+      "one": "Voir 1 lieu",
+      "other": "Voir {{count}} lieux"
+    },
+    "families": {
+      "nature": "Nature",
+      "foodAndDrink": "Saveurs",
+      "culture": "Culture",
+      "hiddenGem": "Trésors cachés"
+    },
+    "familyNames": {
+      "nature": "Nature et plein air",
+      "foodAndDrink": "Saveurs",
+      "culture": "Culture et patrimoine",
+      "hiddenGem": "Trésors cachés"
     }
   },
   "placeCard": {

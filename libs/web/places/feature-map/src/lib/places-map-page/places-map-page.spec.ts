@@ -10,6 +10,7 @@ import {
 } from '@detour/web/places/adapters/testing';
 import { Theme } from '@detour/shared/theme';
 import { PLACE_REPOSITORY } from '@detour/web/places/data-access';
+import { createPlace } from '@detour/web/places/domain';
 import { BASE_MAP } from '@detour/web/places/ui-web';
 import { tileLayer } from 'leaflet';
 import { placesRoutes } from '../places.routes';
@@ -381,6 +382,170 @@ describe('PlacesMapPage', () => {
         'Plage test',
       );
       expect(pins(element)[1].classList).toContain('text-accent');
+    });
+  });
+
+  describe('hiding kinds of places', () => {
+    // A third place, of another family than the two fixtures.
+    const museum = createPlace({
+      id: 'test-museum',
+      coordinates: { latitude: 45.13, longitude: -72.95 },
+      name: { fr: 'Musée test', en: 'Test museum' },
+      highlight: { fr: 'Une collection à tester.', en: 'A test collection.' },
+      description: { fr: 'Un musée de test.', en: 'A test museum.' },
+      category: 'museum',
+      photos: [
+        {
+          src: 'places/test-museum.webp',
+          alt: { fr: 'Musée de test', en: 'Test museum' },
+        },
+      ],
+    });
+
+    async function renderWithMuseum(url = '/en') {
+      TestBed.overrideProvider(PLACE_REPOSITORY, {
+        useValue: new InMemoryPlaceRepository([...placeFixtures, museum]),
+      });
+      return render(url);
+    }
+
+    const pinNames = (element: HTMLElement) =>
+      pins(element).map((pin) => pin.textContent?.trim());
+    const row = (element: HTMLElement) =>
+      element.querySelector<HTMLElement>(
+        '[role="group"][aria-label="Kinds of places shown"]',
+      );
+    const rowButton = (element: HTMLElement, name: string) =>
+      [...(row(element)?.querySelectorAll('button') ?? [])].find((button) =>
+        button.textContent?.trim().startsWith(name),
+      );
+    const listButton = (element: HTMLElement, name: string) =>
+      [
+        ...(dialogs(element)
+          .find((dialog) => dialog.querySelector('fieldset'))
+          ?.querySelectorAll('button') ?? []),
+      ].find((button) => button.textContent?.trim() === name);
+    // The count, apart from the map's own loading message.
+    const bottomLine = (element: HTMLElement) =>
+      [...element.querySelectorAll<HTMLElement>('[role="status"]')].find(
+        (status) => status.querySelector('button'),
+      ) ?? null;
+
+    it('offers the families on the map, after a Filters button', async () => {
+      const element = elementOf(await renderWithMuseum());
+
+      expect(
+        [...(row(element)?.querySelectorAll('button') ?? [])].map((button) =>
+          button.textContent?.trim(),
+        ),
+      ).toEqual(['Filters', 'Nature', 'Culture']);
+    });
+
+    it("hides a family's places when its button is pressed", async () => {
+      const harness = await renderWithMuseum();
+      const element = elementOf(harness);
+
+      await click(harness, rowButton(element, 'Culture'));
+
+      expect(pinNames(element)).toEqual(['Test lookout', 'Test beach']);
+      expect(rowButton(element, 'Culture')?.getAttribute('aria-pressed')).toBe(
+        'false',
+      );
+    });
+
+    it('shows them again when it is pressed again', async () => {
+      const harness = await renderWithMuseum();
+      const element = elementOf(harness);
+
+      await click(harness, rowButton(element, 'Culture'));
+      await click(harness, rowButton(element, 'Culture'));
+
+      expect(pinNames(element)).toEqual([
+        'Test lookout',
+        'Test beach',
+        'Test museum',
+      ]);
+    });
+
+    it('hides a single category from the list', async () => {
+      const harness = await renderWithMuseum();
+      const element = elementOf(harness);
+
+      await click(harness, rowButton(element, 'Filters'));
+      await click(harness, listButton(element, 'Beach'));
+
+      expect(pinNames(element)).toEqual(['Test lookout', 'Test museum']);
+      expect(rowButton(element, 'Nature')?.getAttribute('aria-pressed')).toBe(
+        'mixed',
+      );
+      expect(rowButton(element, 'Filters')?.textContent?.trim()).toBe(
+        'Filters 1 kind hidden',
+      );
+      expect(listButton(element, 'See 2 places')).toBeDefined();
+    });
+
+    it('gives the count in place of the hint, with a way back', async () => {
+      const harness = await renderWithMuseum();
+      const element = elementOf(harness);
+
+      await click(harness, rowButton(element, 'Culture'));
+
+      expect(bottomLine(element)?.querySelector('p')?.textContent?.trim()).toBe(
+        '2 of 3 places',
+      );
+      await click(
+        harness,
+        bottomLine(element)?.querySelector('button') ?? undefined,
+      );
+
+      expect(pinNames(element)).toHaveLength(3);
+      expect(bottomLine(element)).toBeNull();
+      expect(element.querySelector('p')?.textContent?.trim()).toBe(
+        'Pick a pin to see a place worth the trip.',
+      );
+    });
+
+    it('says when nothing is left to show', async () => {
+      const harness = await renderWithMuseum();
+      const element = elementOf(harness);
+
+      await click(harness, rowButton(element, 'Nature'));
+      await click(harness, rowButton(element, 'Culture'));
+
+      expect(pinNames(element)).toEqual([]);
+      expect(bottomLine(element)?.querySelector('p')?.textContent?.trim()).toBe(
+        'No places to show.',
+      );
+    });
+
+    it('keeps the open place on the map while its kind is hidden', async () => {
+      onAComputer();
+      const harness = await renderWithMuseum();
+      const element = elementOf(harness);
+      await click(
+        harness,
+        pins(element).find((pin) => pin.textContent?.trim() === 'Test museum'),
+      );
+
+      await click(harness, rowButton(element, 'Culture'));
+
+      expect(pinNames(element)).toContain('Test museum');
+      expect(dialogs(element)[0].querySelector('h2')?.textContent?.trim()).toBe(
+        'Test museum',
+      );
+    });
+
+    it('keeps what is hidden in the other language', async () => {
+      const harness = await renderWithMuseum();
+      await click(harness, rowButton(elementOf(harness), 'Culture'));
+
+      await harness.navigateByUrl('/fr');
+      await harness.fixture.whenStable();
+
+      expect(pinNames(elementOf(harness))).toEqual([
+        'Belvédère test',
+        'Plage test',
+      ]);
     });
   });
 

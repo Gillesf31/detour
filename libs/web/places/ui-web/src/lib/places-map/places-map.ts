@@ -48,6 +48,7 @@ import {
   type LeafletKeyboardEvent,
   type Point,
 } from 'leaflet';
+import { FAMILY_MARK } from '../family-mark';
 import type { ScreenArea } from '../screen-area';
 import region from './brome-missisquoi.json';
 import { freeArea, overflow } from './framing';
@@ -110,22 +111,10 @@ export interface AreaLabel {
 const PIN_HEAD =
   'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z';
 const PLAIN_DOT = '<circle cx="12" cy="9" r="2.5" class="fill-on-primary" />';
-const FAMILY_ICON: Record<CategoryFamily, string> = {
-  // A fir tree.
-  nature: 'M12 4.5 16 11h-3v2.5h-2V11H8z',
-  // A wine glass.
-  foodAndDrink: 'M9 5h6v2a3 3 0 0 1-6 0zM11.4 10h1.2v2.4H14v1.1h-4v-1.1h1.4z',
-  // A building with columns, under its pediment.
-  culture:
-    'M12 4.5 16.5 7h-9zM8.25 8h1.5v4h-1.5zM11.25 8h1.5v4h-1.5zM14.25 8h1.5v4h-1.5zM7.5 12.5h9v1h-9z',
-  // A sparkle.
-  hiddenGem:
-    'M12 4.5l1.3 3.4 3.4 1.3-3.4 1.3L12 13.9l-1.3-3.4-3.4-1.3 3.4-1.3z',
-};
 
 function pinSvg(family: CategoryFamily | undefined): string {
   const mark = family
-    ? `<path data-family="${family}" d="${FAMILY_ICON[family]}" class="fill-on-primary" />`
+    ? `<path data-family="${family}" d="${FAMILY_MARK[family]}" class="fill-on-primary" />`
     : PLAIN_DOT;
   return `<svg viewBox="0 0 24 24" class="size-9 drop-shadow-md" aria-hidden="true">
   <path fill="currentColor" d="${PIN_HEAD}" />
@@ -145,10 +134,16 @@ const WIDE_SCREEN = '(min-width: 48rem)';
 // How far the popup's bottom sits above the pin's tip: bottom-14 below.
 const POPUP_LIFT = 56;
 // The page floats its title and language switch over the map's top edge:
-// 44px pills in a 24px gutter on wide screens. The region and cards keep
-// clear of them, and the map's own controls sit below them (top-19 md:top-23).
+// 44px pills in a 24px gutter on wide screens.
 const HEADER_HEIGHT = 68;
-const REGION_FRAMING: FitBoundsOptions = { paddingTopLeft: [0, HEADER_HEIGHT] };
+// Then the filter chips, beside the zoom buttons (top-19 md:top-23): 44px
+// pills ending 136px down on wide screens. The region and cards keep clear of
+// them; on a screen too short for a whole card under them, the card may rise
+// over the chips, never over the header.
+const TOP_CONTROLS_HEIGHT = 136;
+const REGION_FRAMING: FitBoundsOptions = {
+  paddingTopLeft: [0, TOP_CONTROLS_HEIGHT],
+};
 
 /**
  * A pin in a 44×44 px touch target, named after its place, with the icon of
@@ -353,7 +348,7 @@ const MAP_BUTTON =
     @if (loading()) {
       <p
         role="status"
-        class="absolute inset-x-0 top-19 mx-auto w-fit rounded-full md:top-23 bg-surface-raised px-4 py-2 text-body-sm text-ink-muted shadow-md"
+        class="absolute inset-x-0 top-32 mx-auto w-fit rounded-full md:top-36 bg-surface-raised px-4 py-2 text-body-sm text-ink-muted shadow-md"
       >
         {{ 'map.loading' | transloco }}
       </p>
@@ -622,15 +617,34 @@ export class PlacesMap {
     // Wide screens: pan just enough to show the whole popup and its pin.
     // Only on a new card area: the popup moves with the map, so the area
     // it had before the selection changed says nothing about the new one.
+    // Where the popup will rest is worked out from its pin and its size, not
+    // read off the screen: the card may still be easing in, scaled down, or
+    // the map still panning, and there may be little room to spare.
     effect(() => {
-      const popup = this.cardArea();
+      const shown = this.cardArea();
       const leafletMap = untracked(this.leafletMap);
-      if (!popup || !leafletMap || !untracked(this.wide)) return;
+      const pin = untracked(() => this.selectedPin());
+      if (!shown || !leafletMap || !pin || !untracked(this.wide)) return;
 
       const mapArea = this.mapArea();
+      const tip = leafletMap.latLngToContainerPoint(pin.getLatLng());
+      const { offsetWidth: width, offsetHeight: height } =
+        this.details().nativeElement;
+      const left = mapArea.left + tip.x - width / 2;
+      const bottom = mapArea.top + tip.y - POPUP_LIFT;
+      const room = mapArea.bottom - mapArea.top - 2 * MARGIN;
+      const clearance = Math.max(
+        HEADER_HEIGHT,
+        Math.min(TOP_CONTROLS_HEIGHT, room - height - POPUP_LIFT),
+      );
       const { x, y } = overflow(
-        { ...mapArea, top: mapArea.top + HEADER_HEIGHT },
-        { ...popup, bottom: popup.bottom + POPUP_LIFT },
+        { ...mapArea, top: mapArea.top + clearance },
+        {
+          left,
+          right: left + width,
+          top: bottom - height,
+          bottom: tip.y + mapArea.top,
+        },
         MARGIN,
       );
       if (x || y) leafletMap.panBy([x, y]);

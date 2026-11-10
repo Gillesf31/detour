@@ -183,6 +183,9 @@ test.describe('on a narrow phone', { tag: '@phone-only' }, () => {
   });
 });
 
+// Where the filter chips end, under the header (design system, "Header").
+const TOP_CONTROLS_HEIGHT = 136;
+
 test('map opens on the whole of Brome-Missisquoi, as large as the screen allows, the land around it faded', async ({
   page,
 }) => {
@@ -201,8 +204,11 @@ test('map opens on the whole of Brome-Missisquoi, as large as the screen allows,
   expect(region.y + region.height).toBeLessThanOrEqual(
     mapBox.y + mapBox.height,
   );
+  // As large as the room under the header and the filter chips allows.
+  const underControls = mapBox.height - TOP_CONTROLS_HEIGHT;
+  expect(region.y).toBeGreaterThanOrEqual(mapBox.y + TOP_CONTROLS_HEIGHT - 1);
   expect(
-    Math.max(region.width / mapBox.width, region.height / mapBox.height),
+    Math.max(region.width / mapBox.width, region.height / underControls),
   ).toBeGreaterThanOrEqual(0.85);
   await expect(map.getByTestId('outside-region')).toBeVisible();
 });

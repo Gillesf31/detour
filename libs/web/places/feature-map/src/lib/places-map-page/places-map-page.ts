@@ -21,11 +21,21 @@ import {
   areasAroundTheRegion,
   directionLinksTo,
   familyOf,
+  familyShown,
+  hiddenOneByOne,
   inLocale,
+  isShown,
   kindOfArea,
+  kindsOnTheMap,
+  NOTHING_HIDDEN,
   sharedTextOf,
   shareWayOn,
+  toggleCategory,
+  toggleFamily,
+  type Category,
+  type CategoryFamily,
   type DeviceSystem,
+  type HiddenCategories,
   type Place,
 } from '@detour/web/places/domain';
 import { PlacesMap } from '@detour/web/places/ui-web';
@@ -33,6 +43,10 @@ import {
   PlaceCard,
   type PlaceCardView,
 } from '@detour/web/places/ui-web/place-card';
+import {
+  PlaceFilters,
+  type FilterKindView,
+} from '@detour/web/places/ui-web/place-filters';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { filter, map } from 'rxjs';
 import { deviceSystemOf } from './device-system';
@@ -49,20 +63,61 @@ import type {
  * and a place's own page over the map when the address names one.
  */
 @Component({
-  imports: [PlacesMap, PlaceCard, TranslocoPipe],
+  imports: [PlacesMap, PlaceCard, PlaceFilters, TranslocoPipe],
   selector: 'dt-places-map-page',
   host: { class: 'relative flex min-h-0 flex-1 flex-col' },
   // The hint floats over the bottom of the map, clear of the credits, and
-  // under a place card (z-10). Deferred: Leaflet needs a browser, so
+  // under a place card (z-10); while anything is hidden, the count takes its
+  // place. The filters sit outside the map's @defer block too. Deferred: Leaflet needs a browser, so
   // prerendered pages hold a placeholder of the same size and the map loads
   // on the visitor's device. A place's own page is not: prerendering writes
   // it into the HTML, for crawlers and link previews.
   template: `@if (!openPlace()) {
-      <p
-        class="pointer-events-none absolute inset-x-4 bottom-10 z-5 mx-auto w-fit rounded-full bg-surface-raised px-4 py-2 text-center text-body-sm text-ink-muted shadow-md"
-      >
-        {{ 'map.hint' | transloco }}
-      </p>
+      @if (shownCount() === totalCount()) {
+        <p
+          class="pointer-events-none absolute inset-x-4 bottom-10 z-5 mx-auto w-fit rounded-full bg-surface-raised px-4 py-2 text-center text-body-sm text-ink-muted shadow-md"
+        >
+          {{ 'map.hint' | transloco }}
+        </p>
+      } @else {
+        <div
+          role="status"
+          class="absolute inset-x-4 bottom-10 z-5 mx-auto flex h-11 w-fit items-center gap-2 rounded-full bg-surface-raised pr-1 pl-4 text-body-sm text-ink-muted shadow-md"
+        >
+          <p>
+            @if (shownCount(); as shown) {
+              {{
+                'map.count.' + (shown === 1 ? 'one' : 'other')
+                  | transloco: { shown, total: totalCount() }
+              }}
+            } @else {
+              {{ 'map.nothingShown' | transloco }}
+            }
+          </p>
+          <button
+            type="button"
+            (click)="showAll()"
+            class="h-9 shrink-0 rounded-full px-3 text-label uppercase focus-visible:outline-2 focus-visible:outline-primary"
+            [class]="
+              shownCount()
+                ? 'bg-primary-soft text-primary hover:text-primary-strong'
+                : 'bg-primary text-on-primary hover:bg-primary-strong'
+            "
+          >
+            {{ 'filters.showAll' | transloco }}
+          </button>
+        </div>
+      }
+    }
+    @if (filterKinds().length) {
+      <dt-place-filters
+        [kinds]="filterKinds()"
+        [hiddenOneByOne]="hiddenOneByOne()"
+        [shownCount]="shownCount()"
+        (familyToggled)="hideOrShowFamily($event)"
+        (categoryToggled)="hideOrShowCategory($event)"
+        (showAll)="showAll()"
+      />
     }
     @defer (on immediate) {
       <dt-places-map
@@ -142,17 +197,46 @@ export class PlacesMapPage {
     loader: ({ params: id }) => this.getPlace.execute(id),
   });
 
-  protected readonly pins = computed<PlacePin[]>(() =>
-    this.places.hasValue()
-      ? this.places.value().map(({ id, coordinates, name, category }) => ({
-          id,
-          latitude: coordinates.latitude,
-          longitude: coordinates.longitude,
-          title: inLocale(name, this.language()),
-          ...(category && { family: familyOf(category) }),
-        }))
-      : [],
+  private readonly allPlaces = computed<readonly Place[]>(() =>
+    this.places.hasValue() ? this.places.value() : [],
   );
+
+  /** What the visitor has hidden, for as long as the page lives. */
+  private readonly hidden = signal<HiddenCategories>(NOTHING_HIDDEN);
+  private readonly kinds = computed(() => kindsOnTheMap(this.allPlaces()));
+  protected readonly filterKinds = computed<FilterKindView[]>(() => {
+    const hidden = this.hidden();
+    return this.kinds().map((kind) => ({
+      family: kind.family,
+      shown: familyShown(kind, hidden),
+      categories: kind.categories.map((category) => ({
+        category,
+        shown: !hidden.has(category),
+      })),
+    }));
+  });
+  protected readonly hiddenOneByOne = computed(() =>
+    hiddenOneByOne(this.kinds(), this.hidden()),
+  );
+  private readonly shownPlaces = computed(() =>
+    this.allPlaces().filter((place) => isShown(place, this.hidden())),
+  );
+  protected readonly shownCount = computed(() => this.shownPlaces().length);
+  protected readonly totalCount = computed(() => this.allPlaces().length);
+
+  /** The places that show, and the picked one even when its kind is hidden. */
+  protected readonly pins = computed<PlacePin[]>(() => {
+    const picked = this.selectedId();
+    return this.allPlaces()
+      .filter((place) => place.id === picked || isShown(place, this.hidden()))
+      .map(({ id, coordinates, name, category }) => ({
+        id,
+        latitude: coordinates.latitude,
+        longitude: coordinates.longitude,
+        title: inLocale(name, this.language()),
+        ...(category && { family: familyOf(category) }),
+      }));
+  });
 
   /** The popup, while no page covers the map. */
   protected readonly card = this.shown(
@@ -186,6 +270,19 @@ export class PlacesMapPage {
         }
       );
     });
+  }
+
+  protected hideOrShowFamily(family: CategoryFamily): void {
+    const kind = this.kinds().find((each) => each.family === family);
+    if (kind) this.hidden.update((hidden) => toggleFamily(kind, hidden));
+  }
+
+  protected hideOrShowCategory(category: Category): void {
+    this.hidden.update((hidden) => toggleCategory(category, hidden));
+  }
+
+  protected showAll(): void {
+    this.hidden.set(NOTHING_HIDDEN);
   }
 
   /** The address of a place's own page, in the language of the page. */
