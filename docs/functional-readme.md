@@ -51,7 +51,7 @@ We will consider phone apps later only if people's use shows we need them, for e
 - See every approved place as a pin, and tap or click a pin to open its details.
 - Tell at a glance what kind of place a pin is: its colour and the small icon in it show its family (see "Categories").
 - See places that are close together as one group, so no pin hides behind another (see "When pins are close together").
-- Hide the kinds of places they don't care about, for example restaurants (see "Categories").
+- Hide the kinds of places they don't care about, for example restaurants (see "Hiding kinds of places").
 - Search places by name or keyword.
 - Show their own position on the map to find what is nearby.
 
@@ -68,11 +68,30 @@ Every place has one category, picked from a fixed list based on "What kind of pl
 
 - **The pin shows the family**, in its colour and with its icon, so a few families stay easy to tell apart on the map. The open place's pin still turns rust, keeping its icon. Groups of places stay green, whatever is in them.
 - **The place shows its category** in words, above its name, in its family's colour: "Vineyard", "Covered bridge".
-- **Other categories.** A place can also have other categories, for example a summit that is also a trail. They don't change the pin; they are there for the filters to come, so a place shows up under each of them.
+- **Other categories.** A place can also have other categories, for example a summit that is also a trail. They don't change the pin and don't count for hiding places (see "Hiding kinds of places"); they are there for the search to come, so a search for trails finds that summit too.
 - **A place nobody has categorised yet** keeps a plain green pin and shows no category.
 - Events will get their own family once places can have dates.
 
-Coming next (Step 4): hiding families or single categories, for example all restaurants while keeping vineyards.
+#### Hiding kinds of places
+
+Coming in Step 4. Visitors hide what they don't care about, a whole family or single categories, for example all restaurants while keeping vineyards.
+
+- **Everything shows at first.** Visitors hide what they don't want, rather than pick what they want.
+- **One button per family**, in a row under the site's name: the family's colour and icon, as on its pins, and its short name. The short names are Nature, Food & drink, Culture and Hidden gems in English, and Nature, Saveurs, Culture and Trésors cachés in French, still to confirm. On a phone the row slides sideways when it doesn't fit, and leaves the zoom buttons clear.
+- **Tapping a family's button** hides all its places, and the button turns pale with a hollow icon. Tapping it again shows all of them again, including categories hidden one by one.
+- **A "Filters" button** comes first in the row and opens the full list: each family with its categories. On a phone the list slides up from the bottom; on a computer it opens as a small panel under the button.
+  - Tapping a category hides its places, and the category is crossed out. Tapping it again shows them again.
+  - Each family has a "Hide all" button. On a phone, "Show all" and "See 16 places" sit at the bottom; the second one closes the list and always gives the number of places left.
+  - The map changes straight away, behind the list.
+  - When single categories are hidden, the Filters button shows how many.
+- **Which places hide.** A place hides when its own category is hidden, the one on its pin and its card. Its other categories don't count: a summit that is also a trail hides with "Summit", not with "Trail". So hiding a family always takes away every pin of that colour.
+- **A place nobody has categorised yet** always shows.
+- **Only what is on the map is offered.** A family or a category with no place in it shows no button and isn't in the list.
+- **Visitors always know something is hidden.** While anything is hidden, the line at the bottom of the map gives the count, for example "12 of 17 places", with a "Show all" button. When nothing is left, it says there are no places to show, with the same button.
+- **Groups count only what shows.** A group's number and the names screen readers hear leave out hidden places (see "When pins are close together").
+- **An open place stays open.** A place opened from a link, or before its kind was hidden, keeps its details and its pin until the visitor closes it.
+- **Not remembered.** What is hidden stays while visitors move around the site, opening places or switching language, and everything shows again on the next visit or when the page reloads. It isn't part of the web address, so a shared link always opens on the whole map.
+- **Screen readers** hear each family and category button as shown or hidden.
 
 #### When pins are close together
 
@@ -305,7 +324,7 @@ Make each place easy to share and easy to reach. Nothing in this step needs an a
 Worth it once the map has enough places to need sorting, which suggestions bring.
 
 - Categories, based on "What kind of places we show": done early, so pins differ by family (see "Categories").
-- Filters: hide a family or a single category, for example restaurants.
+- Filters: hide a family or a single category, for example restaurants (see "Hiding kinds of places").
 - Search by name or keyword.
 
 ### Step 5: Social features
