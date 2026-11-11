@@ -162,6 +162,14 @@ describe('PlaceCard', () => {
       expect(facts(element)).toEqual([['Cost', 'Paid']]);
     });
 
+    it('says free with some fees apart from paid', async () => {
+      const element = (
+        await render({ ...lookout, facts: { cost: 'someFees' } })
+      ).nativeElement as HTMLElement;
+
+      expect(facts(element)).toEqual([['Cost', 'Free, some fees']]);
+    });
+
     it('shows no fact list without facts', async () => {
       const element = (await render({ ...lookout, facts: {} }))
         .nativeElement as HTMLElement;

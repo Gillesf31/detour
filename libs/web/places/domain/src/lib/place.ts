@@ -16,7 +16,11 @@ export type VisitLength = (typeof VISIT_LENGTHS)[number];
 export const SEASONS = ['spring', 'summer', 'fall', 'winter'] as const;
 export type Season = (typeof SEASONS)[number];
 
-export const COSTS = ['free', 'paid'] as const;
+/**
+ * `paid` is paying to get in; `someFees` is a place anyone can walk into for
+ * free where some things cost money, like summer parking or rentals.
+ */
+export const COSTS = ['free', 'someFees', 'paid'] as const;
 export type Cost = (typeof COSTS)[number];
 
 export const EFFORTS = ['easy', 'moderate', 'hard'] as const;

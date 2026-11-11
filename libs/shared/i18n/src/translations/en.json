@@ -92,6 +92,7 @@
       "cost": {
         "label": "Cost",
         "free": "Free",
+        "someFees": "Free, some fees",
         "paid": "Paid"
       },
       "effort": {

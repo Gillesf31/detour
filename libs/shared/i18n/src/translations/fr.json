@@ -92,6 +92,7 @@
       "cost": {
         "label": "Coût",
         "free": "Gratuit",
+        "someFees": "Gratuit, certains frais",
         "paid": "Payant"
       },
       "effort": {

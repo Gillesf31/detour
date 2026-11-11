@@ -138,6 +138,12 @@ describe('createPlace', () => {
       expect(place.facts.seasons).toEqual(['spring', 'summer', 'winter']);
     });
 
+    it('keeps a free place with some fees apart from a paid one', () => {
+      const place = createPlace({ ...lookout, facts: { cost: 'someFees' } });
+
+      expect(place.facts.cost).toBe('someFees');
+    });
+
     it('rejects an unknown cost', () => {
       expect(() =>
         createPlace({ ...lookout, facts: { cost: 'cheap' } }),

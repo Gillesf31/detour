@@ -586,6 +586,10 @@
               "value": "free"
             },
             {
+              "text": "Free, some fees",
+              "value": "someFees"
+            },
+            {
               "text": "Paid",
               "value": "paid"
             }

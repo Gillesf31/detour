@@ -122,7 +122,7 @@ Every place shows the same things, in the same order, with the same small icons.
 3. **Four quick facts**, each picked from a short list, so they mean the same thing on every place:
    - **Time to plan**: under 30 minutes, about an hour, half a day or a full day.
    - **Best seasons**: any of spring, summer, fall and winter, or all year.
-   - **Cost**: free or paid. No prices, as they change too often to keep right.
+   - **Cost**: free, free with some fees, or paid. "Paid" means paying to get in, like a museum ticket. "Free, some fees" is for a place anyone can walk into for free where some things cost money, like summer parking, boat rentals or tastings; its tips say which. No prices, as they change too often to keep right.
    - **Effort**: easy, moderate or demanding.
 4. **Directions** (see "Getting directions").
 5. **Its description**: a few sentences about the place.

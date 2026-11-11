@@ -29,7 +29,7 @@ To edit a place: `add-place.sh show <id> > cms/drafts/<id>.json`, change the fil
 - Photo captions say what the photo shows, for screen readers: "Le pont couvert vu de la rive, en automne".
 - `arrivalPoint` (`{ "latitude": …, "longitude": … }`, like `coordinates`) is for a place whose pin isn't where to drive: a summit with its parking elsewhere, a view with nowhere legal to stop. Leave it out when the pin works; directions then end at the pin.
 - `category` is what the place mainly is, and gives its pin: one value from `CATEGORIES` in `libs/web/places/domain/src/lib/categories.ts` (`lookout`, `vineyard`, `restaurant`, `coveredBridge`…). Always give one; ask in step 3 when two fit equally. `otherCategories` lists what else it is, for filters (a summit reached by a trail: `"category": "summit", "otherCategories": ["trail"]`); leave it out when nothing else fits.
-- Facts take only these values, and stay out when unconfirmed: `visitLength` `short` (under 30 min), `hour`, `halfDay`, `day`; `seasons` any of `spring`, `summer`, `fall`, `winter`; `cost` `free` or `paid`; `effort` `easy`, `moderate`, `hard`.
+- Facts take only these values, and stay out when unconfirmed: `visitLength` `short` (under 30 min), `hour`, `halfDay`, `day`; `seasons` any of `spring`, `summer`, `fall`, `winter`; `cost` `free`, `someFees` (free to get in, but parking, rentals or tastings cost money: say which in a tip) or `paid` (paying to get in); `effort` `easy`, `moderate`, `hard`.
 
 ## Gotchas
 
