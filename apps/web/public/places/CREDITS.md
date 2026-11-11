@@ -18,3 +18,11 @@ Stand-in photos until the founders provide their own. Each one is cropped to 16:
 | `brome-county-museum.webp`      | [World War I Fokker aircraft -bi-plane](https://commons.wikimedia.org/wiki/File:World_War_I_Fokker_aircraft_-bi-plane.jpg)                                                               | Pjrsoap                     | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | `lac-bromont-beach.webp`        | [Lac Bromont 02](https://commons.wikimedia.org/wiki/File:Lac_Bromont_02.jpg) (the lake, not the beach itself)                                                                            | Gabriel Picard              | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | `missisquoi-valley.webp`        | [Mont Burnt](https://commons.wikimedia.org/wiki/File:Mont_Burnt.jpg)                                                                                                                     | Félix Mathieu-Bégin         | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0)       |
+
+## Stand-ins in Directus
+
+Photos uploaded to Directus in place of a real one, until the founders provide their own.
+
+| Place           | Original                                                                                                                                                                            | Author           | Licence                                                        |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | -------------------------------------------------------------- |
+| `davignon-park` | [Parc du Domaine-Howard - aire gazonnée - 1](https://commons.wikimedia.org/wiki/File:Parc_du_Domaine-Howard_-_aire_gazonn%C3%A9e_-_1.jpg) (a park in Sherbrooke, not Parc Davignon) | Cantons-de-l'Est | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
