@@ -9,6 +9,7 @@ Détour (detour.quebec): a bilingual FR/EN map of hand-picked places in Brome-Mi
 - [docs/design-system.md](docs/design-system.md): read before styling anything.
 - [docs/seo-aeo.md](docs/seo-aeo.md): read before changing a page's `<head>`, its URLs or the sitemap.
 - [docs/infrastructure.md](docs/infrastructure.md): read before changing `infra/`, the hosting or the deploy; [infra/README.md](infra/README.md) says how to test and apply it.
+- [docs/content-publish-plan.md](docs/content-publish-plan.md): read before changing how places reach the website (the build, the prerendering or `publish.yml`). A plan, not built yet.
 - [cms/README.md](cms/README.md): read before changing the Directus model or its setup.
 
 ## Working rules

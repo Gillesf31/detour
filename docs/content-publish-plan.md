@@ -1,0 +1,133 @@
+# Plan: publish content without rebuilding the app
+
+Technical plan. Status: proposed on 11 November 2026, nothing built. The reasons are in the [technical README](technical-readme.md), "Why one place edit rebuilds the whole site" and "Planned: publish content without rebuilding the app".
+
+## Goal
+
+A place edit in Directus reaches the website without compiling Angular, and without shipping code CI has not checked. The website stays files on S3: no server of ours.
+
+Done means:
+
+- A Publish run started by Directus has no `pnpm nx ... build` step and takes under 30 seconds.
+- The JavaScript files of two publishes in a row are the same, byte for byte.
+- A place edit made while `main` holds an unreleased commit ships the last release's code.
+- The acceptance tests and the SEO checks (complete HTML, head tags, sitemap) pass unchanged.
+
+## Today, and what is wrong with it
+
+`web:build-published` pulls the places, swaps them into the code (`fileReplacements`), compiles, prerenders and deploys everything (about 70 seconds).
+
+1. Every edit compiles the app, drafts included.
+2. Every place is in the initial JavaScript, which has a 1 MB limit.
+3. Every build downloads every photo again, and uploads them all again.
+4. A place edit builds `main`'s head (`github.sha`), whether or not CI passed on it.
+
+## Target
+
+```mermaid
+flowchart LR
+  push["Push to main<br/>CI green, web affected"] --> release["Release<br/>compile once"]
+  release --> kit[("Kept build<br/>browser files + server bundle")]
+  release --> publish
+  edit["Place saved in Directus"] --> publish["Publish<br/>pull places, render pages"]
+  kit --> publish
+  publish --> s3[("S3 + CloudFront")]
+```
+
+- **Release** compiles the app and keeps the result: the browser files and the server bundle, named after the commit.
+- **Publish** takes the kept build, pulls the places and photos, writes `data/places.json`, renders every page, writes the sitemap, and deploys.
+- A release always ends with a publish. Both share the `publish` concurrency group, so they never overlap.
+
+Publish renders every page, not only the changed place's: rendering is a few milliseconds a page, and it keeps the pages, the data file and the sitemap consistent with no bookkeeping. Rendering only what changed is step 7, and only if the numbers ask for it.
+
+## Decisions
+
+| Question                       | Decision                                                                                                          | Why                                                                                              |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Where the browser gets places  | `GET /data/places.json`, one file, fetched once                                                                   | Small, cacheable, replaced on each publish. Not hashed: it keeps the short-cache header.         |
+| Where the renderer gets places | The same file, read from disk                                                                                     | One source for pages, data and sitemap.                                                          |
+| Adapter                        | One `SnapshotPlaceRepository` in `places/adapters/static`, given a `load()` function; it replaces the JSON import | Plain TypeScript. The shell passes `fetch` in the browser and a file read on the server.         |
+| How pages are rendered         | `outputMode: server`, then `tools/site/render.mjs` asks the server bundle for each address                        | The only way to get HTML without compiling. Step 1 proves it.                                    |
+| Which pages                    | A pure function in `shell/server`: places and languages in, addresses out                                         | Replaces `getPrerenderParams`; unit tested.                                                      |
+| Where the build is kept        | A private S3 bucket, `releases/<sha>/`, plus a `current` pointer                                                  | GitHub artifacts expire after 90 days. If the build is missing, Publish falls back to a release. |
+| CloudFront invalidation        | Still `/*`                                                                                                        | One path per publish stays inside the 1,000 free paths a month; listing paths would not.         |
+| `places.json` in development   | Copied to `data/places.json` as an asset                                                                          | Same adapter and same rendering everywhere; no `fileReplacements`.                               |
+
+## Steps
+
+Each step ships on its own and leaves the website working. Each starts with a failing test (TDD workflow).
+
+### 1. Spike: render one page from a kept build
+
+Throwaway branch, half a day. Build with `outputMode: server`, then from a plain Node script render `/fr` and one place page, with the places given at run time.
+
+To answer:
+
+- Which entry works: `AngularNodeAppEngine.handle()` with the routes in `RenderMode.Server`, or `renderApplication()` on the server bundle's bootstrap.
+- Whether the server bundle runs with no `node_modules` next to it.
+- Whether the output matches today's prerendered HTML (head tags, hydration markers, the `@defer` placeholder).
+- What `pnpm nx serve web` does in server mode.
+
+If neither entry works, stop and review this plan: the fallback is keeping Angular's build cache between runs, which shortens the compile but does not remove it.
+
+### 2. Places leave the bundle
+
+- Contract test first: `SnapshotPlaceRepository` passes the shared `PlaceRepository` suite, loads once for many calls, and names the place when one breaks a rule.
+- Bind it in `shell.config.ts` (browser: `fetch('/data/places.json')`) and `shell.config.server.ts` (server: the places file).
+- The builds copy the places file to `data/places.json`. Add `<link rel="preload" as="fetch">` for it.
+- Remove `StaticPlaceRepository`'s JSON import and the `fileReplacements`.
+- Playwright: the map's main path still passes; one new check that no JavaScript file holds a place's name.
+
+The website still does a full build per edit after this step, but the bundle no longer grows.
+
+### 3. Our script renders the pages
+
+- `pagesOf(places)` in `shell/server`, unit tested: `/fr`, `/en`, and each place in both languages.
+- `tools/site/render.mjs <build> <places.json> <out>`: renders each page, then `finish-build.mjs` writes the sitemap and the app shell. Node tests against a tiny fake server bundle, like the other `tools/site` tests.
+- `build-angular` moves to `outputMode: server`; `web:build` becomes compile, then render with `places.json`.
+- The end-to-end suite is the safety net: it reads the rendered pages, and must pass unchanged.
+
+### 4. Keep the build
+
+- `infra/`: a private bucket for releases, and the deploy role's right to read and write it. `terraform test` first: the bucket is never public, and the role can do nothing else.
+- Lifecycle rule: delete releases older than 30 days, except the one `current` names.
+
+### 5. Split the workflow
+
+`publish.yml` gets two jobs in the `publish` group:
+
+- `release` (after CI, when `deploy-check` says so, or by hand): compile, upload to `releases/<sha>/`, move `current`, then run the publish steps.
+- `publish` (`repository_dispatch`): download `current`, `pull-places`, `render`, deploy. If `current` is missing, run `release`.
+
+Then delete `web:build-published` and `build:directus`, and update `tools/site/deploy-check.test.mjs` so the render script still reaches `web` in the project graph.
+
+Check by hand, once: edit a place, and compare the JavaScript file names before and after.
+
+### 6. Fewer and safer publishes
+
+- The Flow in `cms/setup.mjs` starts a publish only when a published place changes, or a place stops being published. Not for drafts.
+- A failed publish emails the content managers, with the place the error names.
+
+### 7. Only if measured
+
+- Skip photos that did not change (compare Directus's file id and `modified_on` with the last publish), and upload only new ones.
+- Bundle `pull-places` into the kept build, so Publish needs no `pnpm install`.
+- Render only the pages a change touches: the place's two pages, the two map pages and the sitemap.
+
+## Docs to update as steps land
+
+- Technical README: "Place data", "Prerendering", "Stack" (rendering row), "Workspace layout", and fold "Planned: publish content…" into the text.
+- `docs/infrastructure.md` and `infra/README.md`: the releases bucket, the two jobs.
+- `cms/README.md`: when the Flow fires.
+- Functional README: nothing changes for visitors; "a few minutes" becomes "under a minute" once measured.
+
+## Risks
+
+- **The spike fails.** Angular's server engine may serve pages only the way its own build expects. Step 1 is first for this reason.
+- **A fetch before the map.** The browser now waits for `data/places.json` before pins show and before a prerendered page becomes interactive. The preload and the CDN keep it short; measure on a throttled phone (SEO requirement R8) in step 2.
+- **Old build, new data.** A publish renders new places with the last release's code. A change to the shape of a place must release code that reads both shapes before Directus changes.
+- **Dev server.** Server mode changes what `nx serve` does; the spike says how much.
+
+## Out of scope
+
+Rendering on request (a Lambda behind CloudFront), cache tags, draft previews. See the technical README for why.

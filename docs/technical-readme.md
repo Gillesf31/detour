@@ -297,7 +297,31 @@ DIRECTUS_URL=https://cms.example.com DIRECTUS_TOKEN=<website build token> pnpm n
 - **The prerendered pages**: each place has a page per language with its text, head and preview tags, and the map pages carry the filter chips. Prerendering takes the list of pages from `findAll()`, so adding, deleting or unpublishing a place changes which pages exist.
 - **`sitemap.xml`** lists those pages, and **the photos** are copied from Directus into the build.
 
-Patching only the pages one place touches would mean tracking all of these and keeping them consistent by hand; a full build from one snapshot guarantees that pages, bundle and sitemap agree (see [seo-aeo.md](seo-aeo.md), "What the requirements imply for delivery"). The build takes a few minutes, which keeps the promise that a published change is on the website a few minutes after it is saved. Revisit if places change many times a day or the build stops fitting that delay: loading the places from a JSON file at run time instead of bundling them, or rendering pages on request behind a cache, would both avoid recompiling the app, at the cost of a fetch before the map or a server.
+Patching only the pages one place touches would mean tracking all of these and keeping them consistent by hand; a full build from one snapshot guarantees that pages, bundle and sitemap agree (see [seo-aeo.md](seo-aeo.md), "What the requirements imply for delivery"). The build takes a few minutes, which keeps the promise that a published change is on the website a few minutes after it is saved. This will not hold once places change many times a day, so the plan is to split the two (see below).
+
+### Planned: publish content without rebuilding the app
+
+Not built yet. The steps are in [content-publish-plan.md](content-publish-plan.md).
+
+Today one pipeline does two jobs: it compiles the app and it publishes the places. They change at different speeds (code a few times a week, places many times a day once several people edit), so they get one pipeline each:
+
+|                  | Release (code)                                               | Publish (content)                                                     |
+| ---------------- | ------------------------------------------------------------ | --------------------------------------------------------------------- |
+| Starts on        | A push to `main` that affects `web`, after CI passes         | A place added, changed or deleted in Directus                         |
+| Compiles Angular | Yes, once                                                    | No                                                                    |
+| Does             | Builds the app, keeps the build, then runs a Publish with it | Pulls the places, renders the pages with the kept build, deploys them |
+| Uses the code    | Of the commit CI checked                                     | Of the last release, never `main`'s head                              |
+
+What changes in the design:
+
+- **Places leave the JavaScript.** The website ships them as a data file, `data/places.json`, that the browser fetches and the renderer reads. The bundle stops growing with the places, and a place edit no longer changes the app's files. `PLACE_REPOSITORY` gets an adapter that reads that file; the domain, the use cases and the UI do not change.
+- **The build keeps its server bundle.** Angular builds with `outputMode: server`, and a script of ours renders each page from that bundle and a places file, instead of the build prerendering them. `pnpm nx build web` runs the same script with `places.json`, so development and the end-to-end tests still get prerendered pages.
+- **A release ends with a publish**, so the pages are rendered one way only.
+- **Still no server of ours**: the pages are files on S3, rendered ahead of time. A broken place still stops the publish before anything is uploaded, and the website stays as it was.
+
+It also closes a gap: today a place edit builds `main`'s head, even when CI has not passed on it yet.
+
+Rendering pages on request behind a cache (a Lambda behind CloudFront) would remove the publish step too, but it is a server to run and puts Directus between visitors and the pages. It stays out until content has to be live within seconds.
 
 ### `places.json`, for development
 
