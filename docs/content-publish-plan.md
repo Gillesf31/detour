@@ -1,6 +1,6 @@
 # Plan: publish content without rebuilding the app
 
-Technical plan, proposed on 11 November 2026. Status on 13 November 2026: steps 1 to 5 are done and live, and so is the second item of step 7. The `publish` job takes about 17 seconds, under the 30-second goal; `release` takes about 40. Not started: step 6, and the rest of step 7, which the numbers do not ask for.
+Technical plan, proposed on 11 November 2026. Status on 13 November 2026: steps 1 to 5 are done and live, and so is the second item of step 7. The `publish` job takes about 17 seconds, under the 30-second goal, and `release` about 40. The `publish` run a place edit started took 15 seconds, and every line of "Done means" is met (see step 5's check). Not started: step 6, and the rest of step 7, which the numbers do not ask for.
 
 ## Goal
 
@@ -110,7 +110,7 @@ The website still does a full build per edit after this step, but the bundle no 
 
 Done: `web:build-published` and `build:directus` are deleted (`web:build-release` and `web:render-published` replace them), and `tools/site/deploy-check.test.mjs` checks that a change to the render script still deploys.
 
-Check by hand, once: edit a place, and compare the JavaScript file names before and after.
+Checked by hand on 13 November 2026: a place edited in Directus started a run where only `publish` ran, in 15 seconds, and the website's main JavaScript file kept its name (`main-AED575WV.js`). That run rendered with the build of commit `ab0668a` while `main`'s head was the later `b62d2dc`, which was never released: a place edit ships the last release's code.
 
 ### 6. Fewer and safer publishes
 
