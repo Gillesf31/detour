@@ -5,7 +5,7 @@ description: 'Run Détour locally from zero: deps, Directus, demo data. Use when
 
 # Run Détour
 
-Two modes. **Dev**: `nx serve web` on `places.json`, no Directus; the default. **CMS**: the local Directus (Docker, SQLite) holds the places, and the site is built from it with `web:build-published`; use it when the user names Directus, the CMS, the database, the demo data or the published build.
+Two modes. **Dev**: `nx serve web` on `places.json`, no Directus; the default. **CMS**: the local Directus (Docker, SQLite) holds the places, and the site is built from it with `web:build-angular:release`, then `web:render-published`; use it when the user names Directus, the CMS, the database, the demo data or the published build.
 
 Scripts are in `.claude/skills/run-detour/scripts/`; run them from the repository root.
 

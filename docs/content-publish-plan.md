@@ -1,6 +1,6 @@
 # Plan: publish content without rebuilding the app
 
-Technical plan, proposed on 11 November 2026. Status on 13 November 2026: steps 1 to 3 are done, steps 4 to 7 are not. The reasons are in the [technical README](technical-readme.md), "Why one place edit rebuilds the whole site" and "Planned: publish content without rebuilding the app".
+Technical plan, proposed on 11 November 2026. Status on 13 November 2026: steps 1 to 5 are written; steps 4 and 5 run once the releases bucket is applied and `RELEASES_BUCKET` is set (`infra/README.md`). Steps 6 and 7 are not started. The reasons are in the [technical README](technical-readme.md), "Why one place edit rebuilds the whole site" and "Planned: publish content without rebuilding the app".
 
 ## Goal
 
@@ -36,22 +36,22 @@ flowchart LR
 
 - **Release** compiles the app and keeps the result: the browser files and the server bundle, named after the commit.
 - **Publish** takes the kept build, pulls the places and photos, writes `data/places.json`, renders every page, writes the sitemap, and deploys.
-- A release always ends with a publish. Both share the `publish` concurrency group, so they never overlap.
+- A release always ends with a publish, and only `publish` deploys, so two deploys never overlap. Each job has its own concurrency group: sharing one would let a place edit cancel a release, or replace one that is waiting.
 
 Publish renders every page, not only the changed place's: rendering is a few milliseconds a page, and it keeps the pages, the data file and the sitemap consistent with no bookkeeping. Rendering only what changed is step 7, and only if the numbers ask for it.
 
 ## Decisions
 
-| Question                       | Decision                                                                                                          | Why                                                                                                |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Where the browser gets places  | `GET /data/places.json`, one file, fetched once                                                                   | Small, cacheable, replaced on each publish. Not hashed: it keeps the short-cache header.           |
-| Where the renderer gets places | `render.mjs` reads the same file and hands its places to the server bundle with each page it asks for             | One source for pages, data and sitemap, and no file access in the app's code.                      |
-| Adapter                        | One `SnapshotPlaceRepository` in `places/adapters/static`, given a `load()` function; it replaces the JSON import | Plain TypeScript. The shell passes `fetch` in the browser and the renderer's places on the server. |
-| How pages are rendered         | `outputMode: server`, then `tools/site/render.mjs` asks the server bundle for each address                        | The only way to get HTML without compiling. Step 1 proves it.                                      |
-| Which pages                    | `pagesOf` in `shell/server`: a places file in, addresses out, once every place passes its rules                   | Replaces `getPrerenderParams`; unit tested. A broken place stops the render before any page.       |
-| Where the build is kept        | A private S3 bucket, `releases/<sha>/`, plus a `current` pointer                                                  | GitHub artifacts expire after 90 days. If the build is missing, Publish falls back to a release.   |
-| CloudFront invalidation        | Still `/*`                                                                                                        | One path per publish stays inside the 1,000 free paths a month; listing paths would not.           |
-| `places.json` in development   | Copied to `data/places.json` as an asset                                                                          | Same adapter and same rendering everywhere; no `fileReplacements`.                                 |
+| Question                       | Decision                                                                                                          | Why                                                                                                               |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Where the browser gets places  | `GET /data/places.json`, one file, fetched once                                                                   | Small, cacheable, replaced on each publish. Not hashed: it keeps the short-cache header.                          |
+| Where the renderer gets places | `render.mjs` reads the same file and hands its places to the server bundle with each page it asks for             | One source for pages, data and sitemap, and no file access in the app's code.                                     |
+| Adapter                        | One `SnapshotPlaceRepository` in `places/adapters/static`, given a `load()` function; it replaces the JSON import | Plain TypeScript. The shell passes `fetch` in the browser and the renderer's places on the server.                |
+| How pages are rendered         | `outputMode: server`, then `tools/site/render.mjs` asks the server bundle for each address                        | The only way to get HTML without compiling. Step 1 proves it.                                                     |
+| Which pages                    | `pagesOf` in `shell/server`: a places file in, addresses out, once every place passes its rules                   | Replaces `getPrerenderParams`; unit tested. A broken place stops the render before any page.                      |
+| Where the build is kept        | A private S3 bucket: `releases/<sha>.tar.gz`, plus a copy as `current.tar.gz`, which holds its commit             | GitHub artifacts expire after 90 days. A copy, not a pointer: a lifecycle rule cannot spare what a pointer names. |
+| CloudFront invalidation        | Still `/*`                                                                                                        | One path per publish stays inside the 1,000 free paths a month; listing paths would not.                          |
+| `places.json` in development   | Copied to `data/places.json` as an asset                                                                          | Same adapter and same rendering everywhere; no `fileReplacements`.                                                |
 
 ## Steps
 
@@ -94,19 +94,23 @@ The website still does a full build per edit after this step, but the bundle no 
 - `build-angular` moves to `outputMode: server`; `web:build` becomes compile, then render with `places.json`.
 - The end-to-end suite is the safety net: it reads the rendered pages, and must pass unchanged.
 
-### 4. Keep the build
+### 4. Keep the build (written, to apply)
+
+Apply it and set `RELEASES_BUCKET` before step 5 reaches `main` (`infra/README.md`, "Add the releases bucket"): a release without the bucket fails, and place edits stop reaching the website until one succeeds.
 
 - `infra/`: a private bucket for releases, and the deploy role's right to read and write it. `terraform test` first: the bucket is never public, and the role can do nothing else.
-- Lifecycle rule: delete releases older than 30 days, except the one `current` names.
+- Lifecycle rule: delete what is under `releases/` after 30 days. The build in use is also stored as `current.tar.gz`, outside that prefix, so it never expires.
 
-### 5. Split the workflow
+### 5. Split the workflow (written, runs once step 4 is applied)
 
-`publish.yml` gets two jobs in the `publish` group:
+`publish.yml` gets two jobs:
 
-- `release` (after CI, when `deploy-check` says so, or by hand): compile, upload to `releases/<sha>/`, move `current`, then run the publish steps.
-- `publish` (`repository_dispatch`): download `current`, `pull-places`, `render`, deploy. If `current` is missing, run `release`.
+- `release` (after CI, when `deploy-check` says so, or by hand): compile (`web:build-angular:release`), pack, upload as `releases/<sha>.tar.gz` and as `current.tar.gz`. It deploys nothing.
+- `publish` (after `release`, or alone on `repository_dispatch`): download `current.tar.gz`, check out its commit, `web:render-published` (`pull-places`, then `render`), deploy. If there is no kept build yet, it fails and says to start the workflow by hand: `current.tar.gz` never expires, so this only happens before the first release.
 
-Then delete `web:build-published` and `build:directus`, and update `tools/site/deploy-check.test.mjs` so the render script still reaches `web` in the project graph.
+`deploy-check` now compares with the last successful run that CI started: a run a place edit started succeeds without releasing `main`'s head.
+
+Done: `web:build-published` and `build:directus` are deleted (`web:build-angular:release` and `web:render-published` replace them), and `tools/site/deploy-check.test.mjs` checks that a change to the render script still deploys.
 
 Check by hand, once: edit a place, and compare the JavaScript file names before and after.
 

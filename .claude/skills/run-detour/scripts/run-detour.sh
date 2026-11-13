@@ -43,14 +43,16 @@ fi
 
 "$SCRIPTS/start-cms.sh"
 
-step "Site built from the local Directus (web:build-published)"
+step "Site built from the local Directus (release build, then web:render-published)"
 set -a
 # shellcheck disable=SC1091
 . "$CMS_DIR/build.env"
 set +a
 [[ "$DIRECTUS_URL" =~ ^http://(localhost|127\.0\.0\.1)(:[0-9]+)?/?$ ]] || die "DIRECTUS_URL is not localhost."
-pnpm nx run web:build-published
+pnpm nx run web:build-angular:release
+pnpm nx run web:render-published
 [ -f dist/apps/web/browser/fr/index.html ] || die "The build wrote no dist/apps/web/browser/fr/index.html."
+compgen -G "dist/apps/web/browser/places/*.webp" >/dev/null || die "The build copied no photo to dist/apps/web/browser/places/."
 
 echo
 echo "Ready. Serve the built site with preview_start name \"web-built\": http://localhost:4301"

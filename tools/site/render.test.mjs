@@ -137,3 +137,54 @@ test('leaves no page of a place that is no longer in the places file', async () 
   assert.equal(existsSync(join(site, 'fr', 'lieux', 'douglass-beach')), false);
   assert.equal(existsSync(join(site, 'fr', 'lieux', 'round-top')), true);
 });
+
+/** A folder of photos, laid out from the website root, as pull-places writes them. */
+function photosFolder(files) {
+  const photos = mkdtempSync(join(tmpdir(), 'photos-'));
+  mkdirSync(join(photos, 'places'));
+  for (const file of files) writeFileSync(join(photos, 'places', file), file);
+  return photos;
+}
+
+test('adds the photos of the places to the site, when given their folder', async () => {
+  const { build, placesFile, site } = keptBuild([roundTop]);
+
+  await renderSite(build, placesFile, photosFolder(['round-top.webp']));
+
+  assert.equal(
+    readFileSync(join(site, 'places', 'round-top.webp'), 'utf8'),
+    'round-top.webp',
+  );
+});
+
+test('leaves no photo of an earlier render', async () => {
+  const { build, placesFile, site } = keptBuild([roundTop]);
+  await renderSite(
+    build,
+    placesFile,
+    photosFolder(['round-top.webp', 'douglass-beach.webp']),
+  );
+
+  await renderSite(build, placesFile, photosFolder(['round-top.webp']));
+
+  assert.equal(existsSync(join(site, 'places', 'douglass-beach.webp')), false);
+  assert.equal(existsSync(join(site, 'places', 'round-top.webp')), true);
+});
+
+test('keeps the photos the build came with, when given no folder', async () => {
+  const { build, placesFile, site } = keptBuild([roundTop]);
+  mkdirSync(join(site, 'places'));
+  writeFileSync(join(site, 'places', 'stand-in.webp'), 'stand-in');
+
+  await renderSite(build, placesFile);
+
+  assert.equal(existsSync(join(site, 'places', 'stand-in.webp')), true);
+});
+
+test('renders a site with no place, whose photos folder was never made', async () => {
+  const { build, placesFile, site } = keptBuild([]);
+  const neverMade = join(build, 'no-photos');
+
+  assert.equal(await renderSite(build, placesFile, neverMade), 1);
+  assert.equal(readFileSync(join(site, 'data', 'places.json'), 'utf8'), '[]');
+});

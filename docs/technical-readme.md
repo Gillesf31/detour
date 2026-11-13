@@ -278,50 +278,46 @@ The places live in [Directus](https://directus.io) 12, self-hosted: one Docker c
 
 **Entering places from Claude**: `DirectusPlaceEditor` (`places/adapters/directus`) lists, reads, adds and changes places through the same REST API, drafts included, with the "Places editor" user's token; it never deletes. `toPlaceData` and `toDirectusPlace` (`directus-place.ts`) are the two directions of the mapping, shared with `DirectusPlaceRepository`, and a round-trip test checks that what the editor writes is what the repository reads. `scripts/edit-places.ts` is its command line (`list`, `show`, `check`, `push`, `publish`, `unpublish`), used by the agents' `add-place` skill (see `cms/README.md`, "Enter places with Claude"). It is an admin's tool: the website never writes to Directus.
 
-**The published website** is built from a copy of Directus, so visitors never call it and pages stay prerendered:
+**The published website** is rendered from a copy of Directus, so visitors never call it and pages stay prerendered. Code and places change at different speeds (code a few times a week, places many times a day once several people edit), so `.github/workflows/publish.yml` has one job for each:
+
+|                  | `release` (code)                                                 | `publish` (content)                                                    |
+| ---------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Starts on        | A push to `main` that affects `web`, after CI passes; or by hand | A place added, changed or deleted in Directus; and after every release |
+| Compiles Angular | Yes, once                                                        | No                                                                     |
+| Does             | Compiles the app and keeps the build                             | Pulls the places, renders the pages with the kept build, deploys them  |
+| Uses the code    | Of the commit CI checked                                         | Of the last release, never `main`'s head                               |
+
+1. **Release**: `pnpm nx run web:build-angular:release` compiles the app with the production settings and no place in it: its assets leave out `places.json` and the stand-in photos. The job packs `dist/apps/web` (the browser files, the server bundle and `release-sha`, the commit they were built from) and uploads the archive to the releases bucket twice: as `releases/<commit>.tar.gz`, kept 30 days to go back to, and as `current.tar.gz`, the build every publish renders with.
+2. **Publish**: the job downloads `current.tar.gz`, checks out the commit it names, so the scripts are the ones that build was made with, unpacks the build into `dist/apps/web` and runs `pnpm nx run web:render-published`:
+   - `web:pull-places` runs `libs/web/places/adapters/directus/scripts/pull-places.ts` with [tsx](https://tsx.is) (TypeScript in Node, with the workspace's import paths). `takePlaceSnapshot` reads every place through `DirectusPlaceRepository`, downloads each photo with `readPhoto`, and points the place at its copies: `places/<id>.webp` for the first photo, then `places/<id>-2.webp`, `places/<id>-3.webp` and so on. It writes `dist/places/places.json`, in the shape of `places.json`, and the photos under `dist/places/photos/`. Any error (Directus down, a place breaking a rule, a missing photo) stops the build and names the place.
+   - `tools/site/render.mjs dist/apps/web dist/places/places.json dist/places/photos` renders every page with those places, publishes them as `data/places.json`, copies the photos into the site and writes the sitemap (see "Prerendering").
+
+   Then it syncs `dist/apps/web/browser` to S3 and clears CloudFront's cache, signed in to AWS through GitHub's OIDC provider.
+
+A release always ends with a publish, so the pages are rendered one way only. A place edit compiles nothing: the JavaScript files of two publishes in a row are the same files, which `aws s3 sync` does not upload again. A place edit made while `main` holds a commit CI has not passed yet ships the last release's code. A broken place still stops the publish before anything is uploaded, and the website stays as it was. How long a publish takes has not been measured yet; the target is under 30 seconds.
+
+To do the same on your machine, from any Directus:
 
 ```bash
-DIRECTUS_URL=https://cms.example.com DIRECTUS_TOKEN=<website build token> pnpm nx run web:build-published
+pnpm nx run web:build-angular:release
+DIRECTUS_URL=https://cms.example.com DIRECTUS_TOKEN=<website build token> pnpm nx run web:render-published
 ```
 
-1. `web:pull-places` runs `libs/web/places/adapters/directus/scripts/pull-places.ts` with [tsx](https://tsx.is) (TypeScript in Node, with the workspace's import paths). `takePlaceSnapshot` reads every place through `DirectusPlaceRepository`, downloads each photo with `readPhoto`, and points the place at its copies: `places/<id>.webp` for the first photo, then `places/<id>-2.webp`, `places/<id>-3.webp` and so on. It writes `dist/places/places.json`, in the shape of `places.json`, and the photos under `dist/places/photos/`. Any error (Directus down, a place breaking a rule, a missing photo) stops the build and names the place.
-2. `web:build:directus` is the normal build with the `directus` configuration: `build-angular` with the production settings, its assets taking the photos from `dist/places/photos/` instead of the stand-ins in `apps/web/public/places/`, then `render.mjs` with `dist/places/places.json`, which renders the pages with those places and publishes the file as `data/places.json`. It runs with `--skip-nx-cache`: Nx does not hash `dist/places/` (ignored by git), so a cached build would bring back the photos of an earlier pull.
+`pnpm nx build web` still builds with `places.json`, for development and the end-to-end tests: the same compile settings as a release, plus the development places and their stand-in photos.
 
-`pnpm nx build web` still builds with `places.json`, for development and the end-to-end tests.
+**What starts it**: Directus's "Rebuild the website" Flow (made by `cms/setup.mjs`) runs after every place is added, changed or deleted, its text included, and sends `POST PUBLISH_WEBHOOK_URL` with `{"event_type": "places-published"}`: GitHub's `repository_dispatch` API, with a GitHub token allowed to start workflows (`PUBLISH_WEBHOOK_TOKEN`). That starts `publish.yml`, where only the `publish` job runs, with the `DIRECTUS_URL` and `DIRECTUS_TOKEN` secrets. The workflow also runs after each push to `main` whose CI run passes (`workflow_run`): it releases the commit CI checked, then publishes, if `nx affected` says the `web` project changed since the last successful run that CI started (`tools/site/deploy-check.mjs`, which deploys when Nx can't compare the commits); a docs-only push or a red CI run deploys nothing. So anything the published site is built from must reach `web` in the project graph, which is why `web` lists `site-tools` and `places-adapters-directus` as `implicitDependencies`. A change to `publish.yml` alone doesn't deploy: start the workflow by hand if it should, which releases `main`'s head, then publishes. Each job has its own `concurrency` group. Pushes close together start one release each, and only the last one finishes. Edits close together, or an edit while a release is being published, start one publish each, and only the last one finishes: every publish renders everything with the kept build and the places as they are now, so the last one holds what the cancelled ones would have deployed. A place edit never cancels a release. A publish also runs after a draft is saved, which changes nothing on the website. The hosting is in [infrastructure.md](infrastructure.md). GitHub's runners must be able to reach Directus.
 
-**Rebuild on publish**: Directus's "Rebuild the website" Flow (made by `cms/setup.mjs`) runs after every place is added, changed or deleted, its text included, and sends `POST PUBLISH_WEBHOOK_URL` with `{"event_type": "places-published"}`: GitHub's `repository_dispatch` API, with a GitHub token allowed to start workflows (`PUBLISH_WEBHOOK_TOKEN`). That starts `.github/workflows/publish.yml`, which runs `web:build-published` with the `DIRECTUS_URL` and `DIRECTUS_TOKEN` secrets, then deploys the site to S3 and clears CloudFront's cache, signed in to AWS through GitHub's OIDC provider. It also runs after each push to `main` whose CI run passes (`workflow_run`), and deploys the commit CI checked if `nx affected` says the `web` project changed since the last successful Publish run (`tools/site/deploy-check.mjs`, which deploys when Nx can't compare the commits); a docs-only push or a red CI run deploys nothing. So anything the published site is built from must reach `web` in the project graph, which is why `web` lists `site-tools` and `places-adapters-directus` as `implicitDependencies`. A change to `publish.yml` alone doesn't deploy: start the workflow by hand if it should. Edits or pushes close together start one build each, and only the last one finishes (`concurrency`). A changed place is on the website a few minutes after it is saved. It also rebuilds after a draft is saved, which changes nothing on the website. The hosting is in [infrastructure.md](infrastructure.md): both the website's part and Directus's are in `infra/` and applied. GitHub's runners must be able to reach Directus.
+**Why a publish renders every page**: the website has no server of ours (see "MVP technical scope"), only files on S3, so every place is written into those files ahead of time, in several of them at once:
 
-**Why one place edit rebuilds the whole site**: the website has no server of ours (see "MVP technical scope"), only files on S3, so every place is written into those files at build time, in several of them at once:
-
-- **The places file**: `data/places.json` holds every place, for the map, the filters, the list and the count. It is not in the app's code: a place edit leaves the JavaScript files as they are (see "The places file" below).
+- **The places file**: `data/places.json` holds every place, for the map, the filters, the list and the count (see "The places file" below).
 - **The prerendered pages**: each place has a page per language with its text, head and preview tags, and the map pages carry the filter chips. The list of pages comes from the places (`pagesOf`), so adding, deleting or unpublishing a place changes which pages exist.
 - **`sitemap.xml`** lists those pages, and **the photos** are copied from Directus into the build.
 
-Patching only the pages one place touches would mean tracking all of these and keeping them consistent by hand; a full build from one snapshot guarantees that pages, places file and sitemap agree (see [seo-aeo.md](seo-aeo.md), "What the requirements imply for delivery"). The build takes a few minutes, which keeps the promise that a published change is on the website a few minutes after it is saved. This will not hold once places change many times a day, so the plan is to split the two (see below).
-
-### Planned: publish content without rebuilding the app
-
-Under way: the steps, and which are done, are in [content-publish-plan.md](content-publish-plan.md). What follows is the target.
-
-Today one pipeline does two jobs: it compiles the app and it publishes the places. They change at different speeds (code a few times a week, places many times a day once several people edit), so they get one pipeline each:
-
-|                  | Release (code)                                               | Publish (content)                                                     |
-| ---------------- | ------------------------------------------------------------ | --------------------------------------------------------------------- |
-| Starts on        | A push to `main` that affects `web`, after CI passes         | A place added, changed or deleted in Directus                         |
-| Compiles Angular | Yes, once                                                    | No                                                                    |
-| Does             | Builds the app, keeps the build, then runs a Publish with it | Pulls the places, renders the pages with the kept build, deploys them |
-| Uses the code    | Of the commit CI checked                                     | Of the last release, never `main`'s head                              |
-
-What changes in the design:
-
-- **Places leave the JavaScript.** Done: see "The places file" below.
-- **The build keeps its server bundle.** Done as far as rendering goes: Angular builds with `outputMode: server`, and `tools/site/render.mjs` renders each page from that bundle and a places file (see "Prerendering"). Still to do: keeping the bundle between runs, so a place edit compiles nothing.
-- **A release ends with a publish**, so the pages are rendered one way only.
-- **Still no server of ours**: the pages are files on S3, rendered ahead of time. A broken place still stops the publish before anything is uploaded, and the website stays as it was.
-
-It also closes a gap: today a place edit builds `main`'s head, even when CI has not passed on it yet.
+Patching only the pages one place touches would mean tracking all of these and keeping them consistent by hand; rendering everything from one snapshot guarantees that pages, places file and sitemap agree (see [seo-aeo.md](seo-aeo.md), "What the requirements imply for delivery"). A page takes about 20 ms to render, so the pages are not what a publish waits for.
 
 Rendering pages on request behind a cache (a Lambda behind CloudFront) would remove the publish step too, but it is a server to run and puts Directus between visitors and the pages. It stays out until content has to be live within seconds.
+
+Not built yet, see [content-publish-plan.md](content-publish-plan.md): starting a publish only when a published place changes, an email to the content managers when a publish fails, and skipping the photos that did not change.
 
 ### The places file
 
@@ -334,7 +330,7 @@ A prerendered page shows its places before the file arrives, and the map's pins 
 
 ### `places.json`, for development
 
-`libs/web/places/adapters/static/places.json` holds places written by hand: `pnpm nx build web` renders the site with it, and `nx serve` serves it as `data/places.json`. It lets developers run and build the front end without Directus, and it is never the source of the published places. Its photos are stand-ins (see `apps/web/public/places/CREDITS.md`). `web:build-published` replaces them with the places and photos from Directus.
+`libs/web/places/adapters/static/places.json` holds places written by hand: `pnpm nx build web` renders the site with it, and `nx serve` serves it as `data/places.json`. It lets developers run and build the front end without Directus, and it is never the source of the published places. Its photos are stand-ins (see `apps/web/public/places/CREDITS.md`). Neither is in a release build: a publish adds the places and photos from Directus.
 
 Each entry looks like this:
 
@@ -392,8 +388,8 @@ UI strings go through [Transloco](https://jsverse.gitbook.io/transloco), not `@a
 
 [seo-aeo.md](./seo-aeo.md) asks for complete HTML in the first response, one URL per language with `hreflang`, a canonical address and a sitemap. With no backend, the build writes every page ahead of time:
 
-- **Build**: `pnpm nx build web` runs the Angular build (`build-angular`: `server: main.server.ts`, `outputMode: server`, `ssr.entry: server.ts`), which compiles the app and writes no page, then `tools/site/render.mjs`, which asks the build's server bundle (`dist/apps/web/server/server.mjs`) for each page and writes it. Output in `dist/apps/web/browser`: `fr/index.html`, `en/index.html`, each place's pages, `sitemap.xml` and `index.html`. Any static host can serve it: the server bundle runs at build time only and is never deployed. It needs no `node_modules`, and a page takes about 20 ms. That build shows `places.json`; the published website is built with `web:build-published`, from Directus (see "Place data"). `pnpm nx serve web` renders each page when it is asked for, through `reqHandler` in `server.ts`.
-- **Which pages**: `pagesOf` (`@detour/web/shell/server`) lists them: `/fr` and `/en`, then each place's page in both languages (`/fr/lieux/<id>`, `/en/places/<id>`), from the ids in the places file `render.mjs` is given, so `web:build-published` writes the pages of the places pulled from Directus. `shellServerRoutes` lets the server render those addresses (`RenderMode.Server`) and leaves every other one (the home page, unknown addresses) to the browser: `index.html` is the app shell, which redirects by browser language. A host must serve it at `/` and for unknown addresses, and serve `fr/index.html` at `/fr` and `fr/lieux/round-top/index.html` at `/fr/lieux/round-top` ("clean URLs"), as `tools/site/serve.mjs` and the CloudFront function do. A place taken off the website leaves no page: its address gets the app shell, and the page sends it to the map. If the app answers a listed page with anything but the page (a redirect, for a place it cannot find), `render.mjs` stops and names it.
+- **Build**: `pnpm nx build web` runs the Angular build (`build-angular`: `server: main.server.ts`, `outputMode: server`, `ssr.entry: server.ts`), which compiles the app and writes no page, then `tools/site/render.mjs`, which asks the build's server bundle (`dist/apps/web/server/server.mjs`) for each page and writes it. Output in `dist/apps/web/browser`: `fr/index.html`, `en/index.html`, each place's pages, `sitemap.xml` and `index.html`. Any static host can serve it: the server bundle runs at build time only and is never deployed. It needs no `node_modules`, and a page takes about 20 ms. That build shows `places.json`; the published website is rendered with `web:render-published`, from Directus (see "Place data"). `pnpm nx serve web` renders each page when it is asked for, through `reqHandler` in `server.ts`.
+- **Which pages**: `pagesOf` (`@detour/web/shell/server`) lists them: `/fr` and `/en`, then each place's page in both languages (`/fr/lieux/<id>`, `/en/places/<id>`), from the ids in the places file `render.mjs` is given, so `web:render-published` writes the pages of the places pulled from Directus. `shellServerRoutes` lets the server render those addresses (`RenderMode.Server`) and leaves every other one (the home page, unknown addresses) to the browser: `index.html` is the app shell, which redirects by browser language. A host must serve it at `/` and for unknown addresses, and serve `fr/index.html` at `/fr` and `fr/lieux/round-top/index.html` at `/fr/lieux/round-top` ("clean URLs"), as `tools/site/serve.mjs` and the CloudFront function do. A place taken off the website leaves no page: its address gets the app shell, and the page sends it to the map. If the app answers a listed page with anything but the page (a redirect, for a place it cannot find), `render.mjs` stops and names it.
 - **Head**: `syncPageHead()` in the shell keeps `<title>`, `<meta name="description">`, `<link rel="canonical">`, one `<link rel="alternate" hreflang>` per language plus `x-default` (French), and the preview of a shared link (`og:type`, `og:site_name`, `og:locale`, `og:title`, `og:description`, `og:url`, `og:image`, `twitter:card`) in step with the page, from the translation files and `pathInLanguage()`. Addresses are absolute, from the `SITE_URL` token (`@detour/shared/page-head`, so feature libs can read it too), bound in `shellConfig`: `https://detour.quebec`.
 - **A page's own head**: a page calls `showPageHead(() => ({ title, description, image }))` (`@detour/shared/page-head`) while it is shown; the shell reads it from `PageHead` and writes `<title>` as "name · Détour", the description, and `og:image` with a large preview card. Without one, the site's title and description, and no image. A function, so it follows the language. A place's page gives its name, its why go and its first photo.
 - **A place's page**: the place card in its `full` layout, over the map. A resolver loads the place before the page shows, so prerendering writes it into the HTML and hydration finds the same place in the browser, with no flash.
@@ -436,7 +432,7 @@ Why we use Nx Cloud on top of `nx affected`: `affected` skips the projects a cha
 
 What it does not do here: Nx Cloud runs no tasks itself (no distributed agents, no self-healing CI). GitHub Actions still runs everything; Nx Cloud only stores results. Those results (build output and task logs) are uploaded to Nx Cloud's servers.
 
-The published site never comes from the cache: `web:build-published` builds with `--skip-nx-cache`, because the place data pulled from Directus is not one of the build's inputs, so a cached build would show the places as they were.
+A release build may come from the cache: no place is in it, so its inputs are the code alone. Rendering never does (`web:build` and `web:render-published` have `cache: false`): the places pulled from Directus are not one of Nx's inputs, so a cached render would show the places as they were.
 
 ## Storybook
 

@@ -1,17 +1,25 @@
 // Writes the website's pages into a build the Angular compiler made, without
-// compiling anything: `node tools/site/render.mjs <build> <places.json>`.
+// compiling anything:
+// `node tools/site/render.mjs <build> <places.json> [<photos>]`.
 // <build> holds `server/server.mjs` (apps/web/src/server.ts, compiled) and
 // `browser/`, the site to publish. Into `browser/` go:
 // - one index.html per page, rendered by the server bundle with these places;
 // - data/places.json, the same places, which the app fetches in the browser;
+// - the places' photos, when given their folder, laid out from the website
+//   root as pull-places writes them (`places/<id>.webp`). With no place,
+//   pull-places makes no such folder, and there is nothing to copy;
 // - sitemap.xml, from those pages' own <head>;
 // - index.html, the app shell for the home page and any address without a
 //   page: most static hosts serve it there.
-// It replaces the pages of an earlier render, and stops at the first page
-// the app does not answer with the page itself, naming it.
+// It replaces the pages of an earlier render, and its photos when given a
+// photos folder. It stops at the first page the app does not answer with the
+// page itself, and names it.
 import {
   copyFileSync,
+  cpSync,
+  existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -21,7 +29,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { pageLinks, sitemapXml } from './sitemap.mjs';
 
 /** Renders every page of `places`; resolves to how many it wrote. */
-export async function renderSite(build, placesFile) {
+export async function renderSite(build, placesFile, photos) {
   const site = join(build, 'browser');
   const places = JSON.parse(readFileSync(placesFile, 'utf8'));
   const { pagesOf, render } = await import(
@@ -39,6 +47,12 @@ export async function renderSite(build, placesFile) {
     mkdirSync(join(site, path), { recursive: true });
     writeFileSync(join(site, path, 'index.html'), html);
     pages.push(links);
+  }
+  for (const folder of photos && existsSync(photos)
+    ? readdirSync(photos)
+    : []) {
+    rmSync(join(site, folder), { recursive: true, force: true });
+    cpSync(join(photos, folder), join(site, folder), { recursive: true });
   }
   mkdirSync(join(site, 'data'), { recursive: true });
   copyFileSync(placesFile, join(site, 'data', 'places.json'));
@@ -63,9 +77,9 @@ async function pageAt(path, render) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [build, placesFile] = process.argv.slice(2);
+  const [build, placesFile, photos] = process.argv.slice(2);
   try {
-    const count = await renderSite(build, placesFile);
+    const count = await renderSite(build, placesFile, photos);
     console.log(
       `${count} pages, their places, sitemap.xml and index.html in ${build}/browser`,
     );
