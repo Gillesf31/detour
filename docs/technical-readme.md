@@ -287,6 +287,37 @@ The places live in [Directus](https://directus.io) 12, self-hosted: one Docker c
 | Does             | Compiles the app and keeps the build                             | Pulls the places, renders the pages with the kept build, deploys them  |
 | Uses the code    | Of the commit CI checked                                         | Of the last release, never `main`'s head                               |
 
+The two paths, from what starts each to what it changes on the website:
+
+```mermaid
+flowchart TD
+  subgraph code["Code: a few times a week"]
+    push["Push to main"] --> ci["CI<br/>lint, tests, build, end-to-end"]
+    ci -->|"green"| check{"Does it affect<br/>the web project?"}
+    check -->|"no: docs, infra, cms"| nothing["Nothing is deployed"]
+    hand["Run workflow, by hand"]
+  end
+
+  subgraph content["Content: many times a day"]
+    edit["Place saved in Directus"] --> flow["Rebuild the website Flow<br/>repository_dispatch"]
+    directus[("Directus<br/>published places, photos")]
+  end
+
+  check -->|"yes"| release["release job<br/>compiles Angular, once"]
+  hand --> release
+  release -->|"browser files and server bundle"| kept[("Releases bucket<br/>current.tar.gz")]
+  release -->|"always followed by"| publish["publish job<br/>compiles nothing"]
+  flow --> publish
+  kept -->|"the last release's code"| publish
+  directus -->|"pull-places"| publish
+  publish -->|"render.mjs: every page"| site[("Website bucket<br/>CloudFront")]
+```
+
+| On the website                                   | After a release | After a place edit |
+| ------------------------------------------------ | --------------- | ------------------ |
+| JavaScript, CSS, the app shell                   | New files       | The same files     |
+| Pages, `data/places.json`, photos, `sitemap.xml` | Rendered again  | Rendered again     |
+
 1. **Release**: `pnpm nx run web:build-angular:release` compiles the app with the production settings and no place in it: its assets leave out `places.json` and the stand-in photos. The job packs `dist/apps/web` (the browser files, the server bundle and `release-sha`, the commit they were built from) and uploads the archive to the releases bucket twice: as `releases/<commit>.tar.gz`, kept 30 days to go back to, and as `current.tar.gz`, the build every publish renders with.
 2. **Publish**: the job downloads `current.tar.gz`, checks out the commit it names, so the scripts are the ones that build was made with, unpacks the build into `dist/apps/web` and runs `pnpm nx run web:render-published`:
    - `web:pull-places` runs `libs/web/places/adapters/directus/scripts/pull-places.ts` with [tsx](https://tsx.is) (TypeScript in Node, with the workspace's import paths). `takePlaceSnapshot` reads every place through `DirectusPlaceRepository`, downloads each photo with `readPhoto`, and points the place at its copies: `places/<id>.webp` for the first photo, then `places/<id>-2.webp`, `places/<id>-3.webp` and so on. It writes `dist/places/places.json`, in the shape of `places.json`, and the photos under `dist/places/photos/`. Any error (Directus down, a place breaking a rule, a missing photo) stops the build and names the place.
