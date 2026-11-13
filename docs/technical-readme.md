@@ -79,7 +79,7 @@ So the website stays a normal Angular app, and ng-native would only ever be used
             driving adapters                     driven adapters
    ┌──────────────────────────┐         ┌───────────────────────────┐
    │ web app (Angular, Leaflet)│         │ DirectusPlaceRepository   │ Directus, read at build time
-   │ (mobile app, if ever)     │──┐  ┌──│ StaticPlaceRepository     │ places.json, for development
+   │ (mobile app, if ever)     │──┐  ┌──│ SnapshotPlaceRepository   │ a places file, on the website
    └──────────────────────────┘  │  │  │ InMemoryPlaceRepository   │ tests
                                  ▼  │  └───────────────────────────┘
                    ┌──────────────────────────────┐
@@ -97,9 +97,9 @@ So the website stays a normal Angular app, and ng-native would only ever be used
 - **Domain**: entities and value objects with their rules, for example `Coordinates` rejects values outside latitude/longitude ranges, and `LocalizedText` requires both `fr` and `en`.
 - **Application**: one use case per user action. A use case depends only on ports (interfaces). MVP use cases: `ListPlaces` (all pins) and `GetPlace` (details of one pin).
 - **Driven port** `PlaceRepository`: `findAll(): Promise<Place[]>`, `findById(id): Promise<Place | undefined>`.
-- **Driven adapters**: `DirectusPlaceRepository` reads the published places from Directus, `StaticPlaceRepository` reads `places.json` (for development, see "Place data"), `InMemoryPlaceRepository` for tests.
+- **Driven adapters**: `DirectusPlaceRepository` reads the published places from Directus, `SnapshotPlaceRepository` reads a places file, the copy the website ships (see "Place data"), `InMemoryPlaceRepository` for tests.
 - **Driving adapters**: the Angular web UI (and an ng-native UI if mobile apps are ever added). They call use cases and never touch adapters directly.
-- **Wiring**: the shell binds ports to adapters in its `shell.config.ts`, with the Angular `InjectionToken`s of the scope's `data-access` lib (`PLACE_REPOSITORY` → `StaticPlaceRepository`). A feature's routes provide the use cases its pages and resolvers call, built from those tokens. Visitors never reach Directus: the build reads it (see "Place data").
+- **Wiring**: the shell binds ports to adapters in its `shell.config.ts`, with the Angular `InjectionToken`s of the scope's `data-access` lib (`PLACE_REPOSITORY` → `SnapshotPlaceRepository`, loading `data/places.json` in the browser and the renderer's places on the server). A feature's routes provide the use cases its pages and resolvers call, built from those tokens. Visitors never reach Directus: the build reads it (see "Place data").
 - **The map is UI, not domain.** Leaflet and MapLibre stay in the UI layer and receive plain view models (id, coordinates, title).
 
 ### Grouping close pins
@@ -156,7 +156,7 @@ libs/
       data-access/           port tokens (PLACE_REPOSITORY)           scope:places  type:data-access
       domain/                Place, Coordinates, LocalizedText, Photo, pin groups scope:places  type:domain
       application/           use cases + ports                        scope:places  type:application
-      adapters/static/       StaticPlaceRepository + places.json      scope:places  type:adapter
+      adapters/static/       SnapshotPlaceRepository + places.json    scope:places  type:adapter
       adapters/directus/     DirectusPlaceRepository                  scope:places  type:adapter
       adapters/testing/      InMemoryPlaceRepository, test fixtures   scope:places  type:testing
       ui-web/                web map, place card + filters components scope:places  type:ui
@@ -285,7 +285,7 @@ DIRECTUS_URL=https://cms.example.com DIRECTUS_TOKEN=<website build token> pnpm n
 ```
 
 1. `web:pull-places` runs `libs/web/places/adapters/directus/scripts/pull-places.ts` with [tsx](https://tsx.is) (TypeScript in Node, with the workspace's import paths). `takePlaceSnapshot` reads every place through `DirectusPlaceRepository`, downloads each photo with `readPhoto`, and points the place at its copies: `places/<id>.webp` for the first photo, then `places/<id>-2.webp`, `places/<id>-3.webp` and so on. It writes `dist/places/places.json`, in the shape of `places.json`, and the photos under `dist/places/photos/`. Any error (Directus down, a place breaking a rule, a missing photo) stops the build and names the place.
-2. `web:build:directus` is the normal build with the `directus` configuration of `build-angular`: the production settings, plus a `fileReplacements` that swaps `places.json` for `dist/places/places.json`, so `StaticPlaceRepository` serves the copy on the server and in the browser. Its assets take the photos from `dist/places/photos/` instead of the stand-ins in `apps/web/public/places/`. It runs with `--skip-nx-cache`: Nx does not hash `dist/places/` (ignored by git), so a cached build would bring back the places of an earlier pull.
+2. `web:build:directus` is the normal build with the `directus` configuration: `build-angular` with the production settings, its assets taking the photos from `dist/places/photos/` instead of the stand-ins in `apps/web/public/places/`, then `render.mjs` with `dist/places/places.json`, which renders the pages with those places and publishes the file as `data/places.json`. It runs with `--skip-nx-cache`: Nx does not hash `dist/places/` (ignored by git), so a cached build would bring back the photos of an earlier pull.
 
 `pnpm nx build web` still builds with `places.json`, for development and the end-to-end tests.
 
@@ -293,15 +293,15 @@ DIRECTUS_URL=https://cms.example.com DIRECTUS_TOKEN=<website build token> pnpm n
 
 **Why one place edit rebuilds the whole site**: the website has no server of ours (see "MVP technical scope"), only files on S3, so every place is written into those files at build time, in several of them at once:
 
-- **The app's code**: `StaticPlaceRepository` imports `places.json`, and the `directus` build swaps in the pulled copy, so every place is compiled into the JavaScript the browser loads for the map, the filters, the list and the count. With `outputHashing: all`, new places mean new bundle names, and every page points at them.
-- **The prerendered pages**: each place has a page per language with its text, head and preview tags, and the map pages carry the filter chips. Prerendering takes the list of pages from `findAll()`, so adding, deleting or unpublishing a place changes which pages exist.
+- **The places file**: `data/places.json` holds every place, for the map, the filters, the list and the count. It is not in the app's code: a place edit leaves the JavaScript files as they are (see "The places file" below).
+- **The prerendered pages**: each place has a page per language with its text, head and preview tags, and the map pages carry the filter chips. The list of pages comes from the places (`pagesOf`), so adding, deleting or unpublishing a place changes which pages exist.
 - **`sitemap.xml`** lists those pages, and **the photos** are copied from Directus into the build.
 
-Patching only the pages one place touches would mean tracking all of these and keeping them consistent by hand; a full build from one snapshot guarantees that pages, bundle and sitemap agree (see [seo-aeo.md](seo-aeo.md), "What the requirements imply for delivery"). The build takes a few minutes, which keeps the promise that a published change is on the website a few minutes after it is saved. This will not hold once places change many times a day, so the plan is to split the two (see below).
+Patching only the pages one place touches would mean tracking all of these and keeping them consistent by hand; a full build from one snapshot guarantees that pages, places file and sitemap agree (see [seo-aeo.md](seo-aeo.md), "What the requirements imply for delivery"). The build takes a few minutes, which keeps the promise that a published change is on the website a few minutes after it is saved. This will not hold once places change many times a day, so the plan is to split the two (see below).
 
 ### Planned: publish content without rebuilding the app
 
-Not built yet. The steps are in [content-publish-plan.md](content-publish-plan.md).
+Under way: the steps, and which are done, are in [content-publish-plan.md](content-publish-plan.md). What follows is the target.
 
 Today one pipeline does two jobs: it compiles the app and it publishes the places. They change at different speeds (code a few times a week, places many times a day once several people edit), so they get one pipeline each:
 
@@ -314,8 +314,8 @@ Today one pipeline does two jobs: it compiles the app and it publishes the place
 
 What changes in the design:
 
-- **Places leave the JavaScript.** The website ships them as a data file, `data/places.json`, that the browser fetches and the renderer reads. The bundle stops growing with the places, and a place edit no longer changes the app's files. `PLACE_REPOSITORY` gets an adapter that reads that file; the domain, the use cases and the UI do not change.
-- **The build keeps its server bundle.** Angular builds with `outputMode: server`, and a script of ours renders each page from that bundle and a places file, instead of the build prerendering them. `pnpm nx build web` runs the same script with `places.json`, so development and the end-to-end tests still get prerendered pages.
+- **Places leave the JavaScript.** Done: see "The places file" below.
+- **The build keeps its server bundle.** Done as far as rendering goes: Angular builds with `outputMode: server`, and `tools/site/render.mjs` renders each page from that bundle and a places file (see "Prerendering"). Still to do: keeping the bundle between runs, so a place edit compiles nothing.
 - **A release ends with a publish**, so the pages are rendered one way only.
 - **Still no server of ours**: the pages are files on S3, rendered ahead of time. A broken place still stops the publish before anything is uploaded, and the website stays as it was.
 
@@ -323,9 +323,18 @@ It also closes a gap: today a place edit builds `main`'s head, even when CI has 
 
 Rendering pages on request behind a cache (a Lambda behind CloudFront) would remove the publish step too, but it is a server to run and puts Directus between visitors and the pages. It stays out until content has to be live within seconds.
 
+### The places file
+
+The website ships its places as one file, `data/places.json`, next to the pages, and not in the app's code: the JavaScript does not grow with the places, and a place edit changes no JavaScript file. `SnapshotPlaceRepository` (`places/adapters/static`) is the adapter that reads such a file. It is plain TypeScript, given a way to load the file; it loads it once, when first asked for a place, checks every place with `createPlace`, and names the place that breaks a rule. The shell gives it two ways to load:
+
+- **In the browser** (`shell.config.ts`): `fetch('data/places.json')`, once per visit. `index.html` preloads the file, so the request starts before the app's code runs. The file is not hashed: CloudFront serves it with the short cache header, and each publish replaces it.
+- **On the server** (`shell.config.server.ts`): the places the renderer hands over with each page it asks for (`RenderContext`, read from Angular's `REQUEST_CONTEXT`). `tools/site/render.mjs` reads a places file, renders every page with it, and publishes that same file as `data/places.json`, so the pages and the file always agree. Before any page, `pagesOf` checks every place: a broken one stops the render, by name. `nx serve` has no render script: `reqHandler` in `apps/web/src/server.ts` fetches `data/places.json` from the dev server, which serves `places.json` there as an asset.
+
+A prerendered page shows its places before the file arrives, and the map's pins come once it has. A place's own page does not wait for it: the resolver that loads the place on the server puts it in the page (Angular's `TransferState`, the `ng-state` script), and takes it from there in the browser. So the page stays, and works, when the file cannot be read; the adapter asks for the file again the next time a place is needed. Not handled yet: the map then shows no pin and says nothing about it.
+
 ### `places.json`, for development
 
-`libs/web/places/adapters/static/places.json` holds places written by hand, and `StaticPlaceRepository` serves them. It lets developers run and build the front end without Directus, and it is never the source of the published places. Its photos are stand-ins (see `apps/web/public/places/CREDITS.md`). `web:build-published` replaces them with the places and photos from Directus.
+`libs/web/places/adapters/static/places.json` holds places written by hand: `pnpm nx build web` renders the site with it, and `nx serve` serves it as `data/places.json`. It lets developers run and build the front end without Directus, and it is never the source of the published places. Its photos are stand-ins (see `apps/web/public/places/CREDITS.md`). `web:build-published` replaces them with the places and photos from Directus.
 
 Each entry looks like this:
 

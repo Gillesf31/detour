@@ -1,6 +1,6 @@
 # Plan: publish content without rebuilding the app
 
-Technical plan. Status: proposed on 11 November 2026, nothing built. The reasons are in the [technical README](technical-readme.md), "Why one place edit rebuilds the whole site" and "Planned: publish content without rebuilding the app".
+Technical plan, proposed on 11 November 2026. Status on 13 November 2026: steps 1 to 3 are done, steps 4 to 7 are not. The reasons are in the [technical README](technical-readme.md), "Why one place edit rebuilds the whole site" and "Planned: publish content without rebuilding the app".
 
 ## Goal
 
@@ -42,22 +42,22 @@ Publish renders every page, not only the changed place's: rendering is a few mil
 
 ## Decisions
 
-| Question                       | Decision                                                                                                          | Why                                                                                              |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Where the browser gets places  | `GET /data/places.json`, one file, fetched once                                                                   | Small, cacheable, replaced on each publish. Not hashed: it keeps the short-cache header.         |
-| Where the renderer gets places | The same file, read from disk                                                                                     | One source for pages, data and sitemap.                                                          |
-| Adapter                        | One `SnapshotPlaceRepository` in `places/adapters/static`, given a `load()` function; it replaces the JSON import | Plain TypeScript. The shell passes `fetch` in the browser and a file read on the server.         |
-| How pages are rendered         | `outputMode: server`, then `tools/site/render.mjs` asks the server bundle for each address                        | The only way to get HTML without compiling. Step 1 proves it.                                    |
-| Which pages                    | A pure function in `shell/server`: places and languages in, addresses out                                         | Replaces `getPrerenderParams`; unit tested.                                                      |
-| Where the build is kept        | A private S3 bucket, `releases/<sha>/`, plus a `current` pointer                                                  | GitHub artifacts expire after 90 days. If the build is missing, Publish falls back to a release. |
-| CloudFront invalidation        | Still `/*`                                                                                                        | One path per publish stays inside the 1,000 free paths a month; listing paths would not.         |
-| `places.json` in development   | Copied to `data/places.json` as an asset                                                                          | Same adapter and same rendering everywhere; no `fileReplacements`.                               |
+| Question                       | Decision                                                                                                          | Why                                                                                                |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Where the browser gets places  | `GET /data/places.json`, one file, fetched once                                                                   | Small, cacheable, replaced on each publish. Not hashed: it keeps the short-cache header.           |
+| Where the renderer gets places | `render.mjs` reads the same file and hands its places to the server bundle with each page it asks for             | One source for pages, data and sitemap, and no file access in the app's code.                      |
+| Adapter                        | One `SnapshotPlaceRepository` in `places/adapters/static`, given a `load()` function; it replaces the JSON import | Plain TypeScript. The shell passes `fetch` in the browser and the renderer's places on the server. |
+| How pages are rendered         | `outputMode: server`, then `tools/site/render.mjs` asks the server bundle for each address                        | The only way to get HTML without compiling. Step 1 proves it.                                      |
+| Which pages                    | `pagesOf` in `shell/server`: a places file in, addresses out, once every place passes its rules                   | Replaces `getPrerenderParams`; unit tested. A broken place stops the render before any page.       |
+| Where the build is kept        | A private S3 bucket, `releases/<sha>/`, plus a `current` pointer                                                  | GitHub artifacts expire after 90 days. If the build is missing, Publish falls back to a release.   |
+| CloudFront invalidation        | Still `/*`                                                                                                        | One path per publish stays inside the 1,000 free paths a month; listing paths would not.           |
+| `places.json` in development   | Copied to `data/places.json` as an asset                                                                          | Same adapter and same rendering everywhere; no `fileReplacements`.                                 |
 
 ## Steps
 
 Each step ships on its own and leaves the website working. Each starts with a failing test (TDD workflow).
 
-### 1. Spike: render one page from a kept build
+### 1. Spike: render one page from a kept build (done)
 
 Throwaway branch, half a day. Build with `outputMode: server`, then from a plain Node script render `/fr` and one place page, with the places given at run time.
 
@@ -70,20 +70,27 @@ To answer:
 
 If neither entry works, stop and review this plan: the fallback is keeping Angular's build cache between runs, which shortens the compile but does not remove it.
 
-### 2. Places leave the bundle
+What it found:
+
+- **Entry**: `AngularAppEngine.handle()`, with the routes in `RenderMode.Server`. `outputMode: server` needs an `ssr.entry` file: `apps/web/src/server.ts` exports `render` and `pagesOf` from it. The places travel as the second argument of `handle()`, which the app reads as `REQUEST_CONTEXT`.
+- **No `node_modules`**: the server bundle runs from a copy of `dist/apps/web` in an empty folder. A page takes about 20 ms.
+- **Same HTML**: the pages match the prerendered ones, apart from `ng-server-context="ssr"` in place of `"ssg"`. The sitemap is identical.
+- **Dev server**: `nx serve` renders each page on request. It uses `reqHandler` from `server.ts`, which fetches `data/places.json` from the dev server.
+
+### 2. Places leave the bundle (done, after step 3)
 
 - Contract test first: `SnapshotPlaceRepository` passes the shared `PlaceRepository` suite, loads once for many calls, and names the place when one breaks a rule.
-- Bind it in `shell.config.ts` (browser: `fetch('/data/places.json')`) and `shell.config.server.ts` (server: the places file).
+- Bind it in `shell.config.ts` (browser: `fetch('data/places.json')`) and `shell.config.server.ts` (server: the places `render.mjs` hands over, which is why this step came after step 3).
 - The builds copy the places file to `data/places.json`. Add `<link rel="preload" as="fetch">` for it.
 - Remove `StaticPlaceRepository`'s JSON import and the `fileReplacements`.
 - Playwright: the map's main path still passes; one new check that no JavaScript file holds a place's name.
 
 The website still does a full build per edit after this step, but the bundle no longer grows.
 
-### 3. Our script renders the pages
+### 3. Our script renders the pages (done)
 
 - `pagesOf(places)` in `shell/server`, unit tested: `/fr`, `/en`, and each place in both languages.
-- `tools/site/render.mjs <build> <places.json> <out>`: renders each page, then `finish-build.mjs` writes the sitemap and the app shell. Node tests against a tiny fake server bundle, like the other `tools/site` tests.
+- `tools/site/render.mjs <build> <places.json>`: renders each page into `<build>/browser`, publishes the places file as `data/places.json`, and writes the sitemap and the app shell (`finish-build.mjs` is folded into it). Node tests against a tiny fake server bundle, like the other `tools/site` tests.
 - `build-angular` moves to `outputMode: server`; `web:build` becomes compile, then render with `places.json`.
 - The end-to-end suite is the safety net: it reads the rendered pages, and must pass unchanged.
 

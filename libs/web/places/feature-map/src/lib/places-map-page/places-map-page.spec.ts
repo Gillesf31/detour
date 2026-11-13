@@ -1,3 +1,4 @@
+import { makeStateKey, TransferState } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -190,6 +191,31 @@ describe('PlacesMapPage', () => {
       );
       expect(page.querySelector('img')?.getAttribute('alt')).toBe('Test beach');
       expect(pins(element)[1].classList).toContain('text-accent');
+    });
+
+    it('keeps the place its page was rendered with, when the browser cannot read the places', async () => {
+      // On the server: the page carries its place to the browser.
+      await render('/en/places/test-beach');
+      const carried = JSON.parse(TestBed.inject(TransferState).toJson());
+      TestBed.resetTestingModule();
+      // In the browser: the places file does not come.
+      const state = new TransferState();
+      for (const [key, value] of Object.entries(carried)) {
+        state.set(makeStateKey(key), value);
+      }
+      const offline = async () => {
+        throw new Error('data/places.json: 503');
+      };
+      TestBed.overrideProvider(TransferState, { useValue: state });
+      TestBed.overrideProvider(PLACE_REPOSITORY, {
+        useValue: { findAll: offline, findById: offline },
+      });
+
+      const element = elementOf(await render('/en/places/test-beach'));
+
+      const [page] = dialogs(element);
+      expect(page.querySelector('h2')?.textContent?.trim()).toBe('Test beach');
+      expect(page.textContent).toContain('A test beach.');
     });
 
     it('opens from its French address, in French', async () => {

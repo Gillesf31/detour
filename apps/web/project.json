@@ -27,6 +27,11 @@
             "glob": "maplibre-gl-worker.mjs",
             "input": "node_modules/maplibre-gl/dist",
             "output": "/"
+          },
+          {
+            "glob": "places.json",
+            "input": "libs/web/places/adapters/static",
+            "output": "data"
           }
         ],
         "styles": [
@@ -65,12 +70,6 @@
             }
           ],
           "outputHashing": "all",
-          "fileReplacements": [
-            {
-              "replace": "libs/web/places/adapters/static/places.json",
-              "with": "dist/places/places.json"
-            }
-          ],
           "assets": [
             {
               "glob": "**/*",

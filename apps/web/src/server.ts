@@ -1,5 +1,6 @@
 import { AngularAppEngine, createRequestHandler } from '@angular/ssr';
 import { siteUrl } from '@detour/web/shell';
+import type { RenderContext } from '@detour/web/shell/server';
 
 /** Which addresses get a page: tools/site/render.mjs renders each of them. */
 export { pagesOf } from '@detour/web/shell/server';
@@ -8,12 +9,22 @@ const engine = new AngularAppEngine({
   allowedHosts: [new URL(siteUrl).hostname],
 });
 
-/** The page at `path`, as complete HTML. */
-export function render(path: string): Promise<Response | null> {
-  return engine.handle(new Request(new URL(path, siteUrl)));
+/** The page at `path`, as complete HTML, showing these places. */
+export function render(
+  path: string,
+  places: RenderContext['places'],
+): Promise<Response | null> {
+  const context: RenderContext = { places };
+  return engine.handle(new Request(new URL(path, siteUrl)), context);
 }
 
-/** `nx serve` renders each page it is asked for with this. */
-export const reqHandler = createRequestHandler((request) =>
-  engine.handle(request),
-);
+/**
+ * `nx serve` renders each page it is asked for with this, showing the places
+ * file the dev server itself serves.
+ */
+export const reqHandler = createRequestHandler(async (request) => {
+  const places = await fetch(new URL('/data/places.json', request.url));
+  if (!places.ok) throw new Error(`data/places.json: ${places.status}`);
+  const context: RenderContext = { places: await places.json() };
+  return engine.handle(request, context);
+});

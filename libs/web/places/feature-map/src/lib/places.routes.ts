@@ -1,4 +1,4 @@
-import { inject } from '@angular/core';
+import { inject, makeStateKey, TransferState } from '@angular/core';
 import {
   RedirectCommand,
   Router,
@@ -11,11 +11,22 @@ import { PLACE_REPOSITORY } from '@detour/web/places/data-access';
 import type { Place } from '@detour/web/places/domain';
 import { PlacesMapPage } from './places-map-page/places-map-page';
 
-/** The place of the address, or else the map. */
+/**
+ * The place of the address, or else the map. A page rendered on the server
+ * carries its place to the browser, so it shows it again without waiting
+ * for the places, or when they cannot be read.
+ */
 const placeOfTheAddress: ResolveFn<Place> = async (route) => {
   const router = inject(Router);
-  const place = await inject(GetPlace).execute(route.paramMap.get('id') ?? '');
-  if (place) return place;
+  const carried = inject(TransferState);
+  const id = route.paramMap.get('id') ?? '';
+  const key = makeStateKey<Place>(`place:${id}`);
+  if (carried.hasKey(key)) return carried.get(key, null) as Place;
+  const place = await inject(GetPlace).execute(id);
+  if (place) {
+    carried.set(key, place);
+    return place;
+  }
   const language = route.pathFromRoot
     .map((step) => step.paramMap.get('lang'))
     .find(Boolean);

@@ -20,6 +20,25 @@ test("a place's address opens its page over the map", async ({ page }) => {
   await expect(page).toHaveTitle('Round Top · Détour');
 });
 
+// The page carries its own place: only the map behind it waits for the
+// places file (technical README, "The places file").
+test(
+  "a place's page stays when the places file does not come",
+  { tag: '@phone-only' },
+  async ({ page }) => {
+    await page.route('**/data/places.json', (route) => route.abort());
+
+    await page.goto('/en/places/round-top');
+    // The app has taken over the page: the map's code only loads then.
+    await expect(page.getByRole('button', { name: 'Zoom out' })).toBeVisible();
+
+    await expect(page).toHaveURL('/en/places/round-top');
+    await expect(page.getByRole('dialog', { name: 'Round Top' })).toContainText(
+      'A real mountain hike to the roof of the Sutton Mountains.',
+    );
+  },
+);
+
 test(
   "tapping a pin opens the place's own address, and closing goes back",
   { tag: '@phone-only' },

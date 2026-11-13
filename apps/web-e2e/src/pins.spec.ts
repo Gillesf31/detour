@@ -33,3 +33,33 @@ test(
     }
   },
 );
+
+// A place edit replaces the places file and leaves the app's code as it is
+// (technical README, "Place data").
+test(
+  "the map's places come from the places file, not from the app's code",
+  { tag: '@phone-only' },
+  async ({ page }) => {
+    await recordMapTiles(page);
+    const scripts: Promise<string>[] = [];
+    page.on('response', (response) => {
+      if (new URL(response.url()).pathname.endsWith('.js')) {
+        scripts.push(response.text());
+      }
+    });
+    const placesFile = page.waitForResponse('**/data/places.json');
+
+    await page.goto('/en');
+    // The map and its pins are the last code to load.
+    await expect(
+      pinOf(page, 'Round Top').or(groupOf(page, 'Round Top')),
+    ).toHaveCount(1);
+
+    expect((await placesFile).ok()).toBe(true);
+    const code = await Promise.all(scripts);
+    expect(code.length).toBeGreaterThan(0);
+    for (const script of code) {
+      expect(script).not.toContain('Round Top');
+    }
+  },
+);

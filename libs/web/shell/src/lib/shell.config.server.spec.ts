@@ -1,0 +1,35 @@
+import { REQUEST_CONTEXT } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { PLACE_REPOSITORY } from '@detour/web/places/data-access';
+import { shellServerConfig } from './shell.config.server';
+import { placesFile } from './testing/places-file';
+
+describe('shellServerConfig', () => {
+  const rendering = (context: unknown) =>
+    TestBed.configureTestingModule({
+      providers: [
+        shellServerConfig.providers,
+        { provide: REQUEST_CONTEXT, useValue: context },
+      ],
+    });
+
+  it('reads the places the renderer hands over with the request', async () => {
+    rendering({ places: placesFile });
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+
+    const places = await TestBed.inject(PLACE_REPOSITORY).findAll();
+
+    expect(places.map(({ id }) => id)).toEqual(['test-lookout']);
+    expect(fetch).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it('says so when the renderer hands over no places', async () => {
+    rendering(null);
+
+    await expect(TestBed.inject(PLACE_REPOSITORY).findAll()).rejects.toThrow(
+      'The renderer gave no places with the request',
+    );
+  });
+});

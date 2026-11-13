@@ -3,10 +3,19 @@
 // <build> holds `server/server.mjs` (apps/web/src/server.ts, compiled) and
 // `browser/`, the site to publish. Into `browser/` go:
 // - one index.html per page, rendered by the server bundle with these places;
+// - data/places.json, the same places, which the app fetches in the browser;
 // - sitemap.xml, from those pages' own <head>;
 // - index.html, the app shell for the home page and any address without a
 //   page: most static hosts serve it there.
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+// It replaces the pages of an earlier render, and stops at the first page
+// the app does not answer with the page itself, naming it.
+import {
+  copyFileSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { pageLinks, sitemapXml } from './sitemap.mjs';
@@ -19,29 +28,50 @@ export async function renderSite(build, placesFile) {
     pathToFileURL(resolve(build, 'server', 'server.mjs')).href
   );
 
+  const paths = await pagesOf(places);
+  // The pages of an earlier render: a place taken off the website leaves none.
+  for (const folder of new Set(paths.map((path) => path.split('/')[1]))) {
+    if (folder) rmSync(join(site, folder), { recursive: true, force: true });
+  }
   const pages = [];
-  for (const path of pagesOf(places)) {
-    const html = await pageAt(path, render);
+  for (const path of paths) {
+    const { html, links } = await pageAt(path, () => render(path, places));
     mkdirSync(join(site, path), { recursive: true });
     writeFileSync(join(site, path, 'index.html'), html);
-    pages.push(pageLinks(html));
+    pages.push(links);
   }
+  mkdirSync(join(site, 'data'), { recursive: true });
+  copyFileSync(placesFile, join(site, 'data', 'places.json'));
   writeFileSync(join(site, 'sitemap.xml'), sitemapXml(pages));
   copyFileSync(join(site, 'index.csr.html'), join(site, 'index.html'));
   return pages.length;
 }
 
-/** The page's HTML, or an error that names the page. */
+/** The page's HTML and the links in its <head>, or an error that names the page. */
 async function pageAt(path, render) {
-  const response = await render(path);
+  const response = await render();
   if (!response) throw new Error(`${path}: no page at this address`);
   // A redirect means the app does not show this page: a place it cannot find.
   if (response.status !== 200) throw new Error(`${path}: ${response.status}`);
-  return response.text();
+  const html = await response.text();
+  try {
+    return { html, links: pageLinks(html) };
+  } catch (error) {
+    // The app shell, for an address the server does not render.
+    throw new Error(`${path}: ${error.message}`);
+  }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [build, placesFile] = process.argv.slice(2);
-  const count = await renderSite(build, placesFile);
-  console.log(`${count} pages, sitemap.xml and index.html in ${build}/browser`);
+  try {
+    const count = await renderSite(build, placesFile);
+    console.log(
+      `${count} pages, their places, sitemap.xml and index.html in ${build}/browser`,
+    );
+  } catch (error) {
+    // Caught, so Node does not print a line of the compiled bundle first.
+    console.error(error);
+    process.exitCode = 1;
+  }
 }

@@ -1,1 +1,1 @@
-export * from './lib/static-place-repository';
+export * from './lib/snapshot-place-repository';
