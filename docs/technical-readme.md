@@ -325,7 +325,7 @@ flowchart TD
 
    Then it checks the site has its pages, syncs the build's `browser/` to S3 and clears CloudFront's cache, signed in to AWS through GitHub's OIDC provider. `pnpm nx run web:render-published` runs the same two scripts on your machine, from `dist/apps/web/tools/`.
 
-A release always ends with a publish, so the pages are rendered one way only. A place edit compiles nothing: the JavaScript files of two publishes in a row are the same files, which `aws s3 sync` does not upload again. A place edit made while `main` holds a commit CI has not passed yet ships the last release's code. A broken place still stops the publish before anything is uploaded, and the website stays as it was. The first `publish` job took 55 seconds (13 November 2026, 32 places): about 20 to install Node, pnpm and the dependencies, 18 to pull the places and photos and render the 66 pages, and 3 to deploy. The target is under 30 seconds, which needs the plan's step 7.
+A release always ends with a publish, so the pages are rendered one way only. A place edit compiles nothing: the JavaScript files of two publishes in a row are the same files, which `aws s3 sync` does not upload again. A place edit made while `main` holds a commit CI has not passed yet ships the last release's code. A broken place still stops the publish before anything is uploaded, and the website stays as it was. The `publish` job takes about 17 seconds (13 November 2026, 32 places, 66 pages): 4 to fetch the kept build, 4 to pull the places and photos and render the pages, 3 to deploy and clear the cache, the rest to start the job. Before the scripts were packed into the build it took 55, about 20 of them installing dependencies.
 
 To do the same on your machine, from any Directus:
 

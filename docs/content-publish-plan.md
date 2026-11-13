@@ -1,6 +1,6 @@
 # Plan: publish content without rebuilding the app
 
-Technical plan, proposed on 11 November 2026. Status on 13 November 2026: steps 1 to 5 are done and live. The first release and publish ran on commit `a52a661`: `release` took 57 seconds and `publish` 55, over the 30-second goal (see step 7). A publish started by Directus has not run yet. Steps 6 and 7 are not started. The reasons are in the [technical README](technical-readme.md), "Why one place edit rebuilds the whole site" and "Planned: publish content without rebuilding the app".
+Technical plan, proposed on 11 November 2026. Status on 13 November 2026: steps 1 to 5 are done and live, and so is the second item of step 7. The `publish` job takes about 17 seconds, under the 30-second goal; `release` takes about 40. Not started: step 6, and the rest of step 7, which the numbers do not ask for.
 
 ## Goal
 
@@ -119,7 +119,7 @@ Check by hand, once: edit a place, and compare the JavaScript file names before 
 
 ### 7. Only if measured
 
-Measured on the first `publish` job (55 seconds, 32 places): 20 seconds to install Node, pnpm and the dependencies, 18 for `web:render-published` (pulling the places and photos, then rendering 66 pages), 3 to deploy. The second item below removes most of the first figure.
+Measured on the first `publish` job (55 seconds, 32 places): 20 seconds to install Node, pnpm and the dependencies, 18 for `web:render-published` (pulling the places and photos, then rendering 66 pages), 3 to deploy. With the second item below done, the job takes 17 seconds, 4 of them pulling and rendering: the first and third items are not worth their bookkeeping at this size.
 
 - Skip photos that did not change (compare Directus's file id and `modified_on` with the last publish), and upload only new ones.
 - Bundle `pull-places` into the kept build, so Publish needs no `pnpm install`. Done: `web:build-release` packs `pull-places` and `render` into the kept build's `tools/` (`tools/site/pack-tools.mjs`), and the `publish` job runs them with plain `node`, with no checkout either.

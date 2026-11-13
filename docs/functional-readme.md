@@ -185,7 +185,7 @@ Phones and browsers don't all behave the same way here. Which apps show the text
 - A small team of content managers, one to three people, adds and edits the places in an online editing tool made for people without technical skills.
 - They write each place's name, why go, description, tips and photo captions in French and in English, pick its category and any other ones (see "Categories") and its quick facts, and upload its photos: at least one, as many as they like, in the order they choose by dragging them. The first one is the one visitors see first.
 - They can also give a place an arrival point, when the spot to drive to isn't its pin (see "Getting directions"). It takes a latitude and a longitude; with only one of them, the route ends at the pin.
-- A place they publish, or a change to a published place, is on the website about a minute after they save it. A place left as a draft stays off the website.
+- A place they publish, or a change to a published place, is on the website under a minute after they save it. A place left as a draft stays off the website.
 - The editing tool is [Directus](https://directus.io), an open-source tool we run on our own server, so the places and photos stay ours and there is no monthly subscription.
 - The founders' first places move into it before the website goes online. Their photos are temporary stand-ins until the content managers upload real ones.
 
