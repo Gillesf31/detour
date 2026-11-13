@@ -46,7 +46,7 @@ Dotted lines are not built yet: backups. Everything but CloudFront, a global ser
 
 A push to `main` that changes the website's code first compiles the app and keeps it in the releases bucket (the workflow's `release` job), then does steps 3 and 4. See the technical README, "Place data".
 
-Steps 1, 2 and 4 work today. Step 3 needs the releases bucket, which is written and still to apply (see "Deploying the website"). The website is at `https://detour.quebec` (`www.` sends there) and Directus at `https://cms.detour.quebec`. Backups are missing.
+All four steps are in place. The website is at `https://detour.quebec` (`www.` sends there) and Directus at `https://cms.detour.quebec`. Backups are missing.
 
 ## Users in Canada
 
@@ -60,17 +60,17 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 
 ## What we need
 
-| Component       | AWS service                                       | What it does                                                       | Today                                                                                       |
-| --------------- | ------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| Website hosting | S3 + CloudFront                                   | Serves the prerendered site (`dist/apps/web/browser`)              | In `infra/website.tf`, applied                                                              |
-| Directus server | EC2 + EBS                                         | Where 1 to 3 content managers edit places and upload photos        | In `infra/cms.tf`, applied                                                                  |
-| Domain and DNS  | GoDaddy (registrar) + Route 53                    | Public addresses: the site, and `cms.` for Directus                | `detour.quebec`, in `infra/domain.tf`                                                       |
-| TLS             | ACM (website), Let's Encrypt via Caddy (Directus) | HTTPS for both addresses, renewed automatically                    | ACM, in `infra/domain.tf`; Caddy, in `infra/cms.tf`                                         |
-| Backups         | EBS snapshots + S3                                | The SQLite file and the photos are the only copy of the content    | None                                                                                        |
-| Secrets         | SSM Parameter Store, IAM, GitHub secrets          | Settings and tokens the pieces use to talk to each other           | Directus's in `infra/cms.tf`; GitHub secrets set by hand                                    |
-| Deploy step     | IAM role for GitHub (OIDC)                        | Keeps each release's build, and puts each publish on the website   | In `publish.yml` and `infra/deploy.tf`, applied; its rights on the releases bucket to apply |
-| Kept builds     | S3                                                | The compiled app of each release, which every publish renders with | In `infra/releases.tf`, to apply                                                            |
-| Email           | SES                                               | Lets Directus send password resets                                 | None; not needed for launch                                                                 |
+| Component       | AWS service                                       | What it does                                                       | Today                                                    |
+| --------------- | ------------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------- |
+| Website hosting | S3 + CloudFront                                   | Serves the prerendered site (`dist/apps/web/browser`)              | In `infra/website.tf`, applied                           |
+| Directus server | EC2 + EBS                                         | Where 1 to 3 content managers edit places and upload photos        | In `infra/cms.tf`, applied                               |
+| Domain and DNS  | GoDaddy (registrar) + Route 53                    | Public addresses: the site, and `cms.` for Directus                | `detour.quebec`, in `infra/domain.tf`                    |
+| TLS             | ACM (website), Let's Encrypt via Caddy (Directus) | HTTPS for both addresses, renewed automatically                    | ACM, in `infra/domain.tf`; Caddy, in `infra/cms.tf`      |
+| Backups         | EBS snapshots + S3                                | The SQLite file and the photos are the only copy of the content    | None                                                     |
+| Secrets         | SSM Parameter Store, IAM, GitHub secrets          | Settings and tokens the pieces use to talk to each other           | Directus's in `infra/cms.tf`; GitHub secrets set by hand |
+| Deploy step     | IAM role for GitHub (OIDC)                        | Keeps each release's build, and puts each publish on the website   | In `publish.yml` and `infra/deploy.tf`, applied          |
+| Kept builds     | S3                                                | The compiled app of each release, which every publish renders with | In `infra/releases.tf`, applied                          |
+| Email           | SES                                               | Lets Directus send password resets                                 | None; not needed for launch                              |
 
 ## The website: S3 and CloudFront
 
@@ -104,7 +104,7 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 
 - `aws-actions/configure-aws-credentials` takes an IAM role through GitHub's OIDC provider. No AWS keys are stored in GitHub.
 - The role trusts only this repository's `main` branch, which GitHub's tokens name by the owner and the repository, each with its ID (`repo:Gillesf31@47625745/detour@1424530711`). After renaming either, read the new name with `gh api repos/<owner>/<name>/actions/oidc/customization/sub` and update `github_repository_subject`. It may only write to the website bucket, invalidate its distribution, and keep and read builds in the releases bucket. Narrowing it to the Publish workflow as well needs a customized `sub` claim on the repository, which comes with the `github` provider.
-- **The releases bucket** (`infra/releases.tf`) is private and only the deploy role uses it. It must be applied, and its name set as the `RELEASES_BUCKET` variable, before the two-job workflow reaches `main`: without it a release fails at "Keep the build" and place edits stop reaching the website until one succeeds (`infra/README.md`, "Add the releases bucket"). A release uploads the compiled app as `releases/<commit>.tar.gz`, which a lifecycle rule deletes after 30 days, and as `current.tar.gz`, which never expires: every publish renders with it. To go back to an earlier release, copy its archive over `current.tar.gz` and start a publish from Directus.
+- **The releases bucket** (`infra/releases.tf`) is private and only the deploy role uses it. A new account needs it applied, and its name set as the `RELEASES_BUCKET` variable, before the first release (`infra/README.md`). A release uploads the compiled app as `releases/<commit>.tar.gz`, which a lifecycle rule deletes after 30 days, and as `current.tar.gz`, which never expires: every publish renders with it. To go back to an earlier release, copy its archive over `current.tar.gz` and start a publish from Directus.
 - `aws s3 sync dist/apps/web/browser s3://<website bucket> --delete`, then `aws cloudfront create-invalidation --paths '/*'`.
 - The role's ARN, the two buckets and the distribution are Terraform's outputs, set as the repository's Actions variables (not secrets: none is secret).
 - Publish also runs after each push to `main` whose CI run passes, and releases then publishes the commit CI checked if `nx affected` says the `web` project changed since the last successful Publish run that CI started. A docs-only push or a red CI run deploys nothing.
@@ -114,7 +114,7 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 
 Terraform creates and changes the infrastructure, which changes rarely; the Publish workflow deploys the website, which changes on every edit. It lives in `infra/` at the root, not an Nx project, like `cms/`. How to test and apply it is in [infra/README.md](../infra/README.md).
 
-- **Built so far**: the state bucket, the website bucket, the releases bucket (in `infra/releases.tf`, to apply), CloudFront and its function, the Route 53 zone and records, the ACM certificate, the GitHub OIDC provider, the deploy role, and the EC2 instance with everything around it but backups. The rest of "What it creates" below comes with backups.
+- **Built so far**: the state bucket, the website bucket, the releases bucket, CloudFront and its function, the Route 53 zone and records, the ACM certificate, the GitHub OIDC provider, the deploy role, and the EC2 instance with everything around it but backups. The rest of "What it creates" below comes with backups.
 - **Providers**: `aws` (default region `ca-central-1`), its `us-east-1` alias for the CloudFront certificate, and `random` for Directus's generated secrets. Later, `github` for the repository's Actions secrets and variables (`DIRECTUS_URL`, the deploy role's ARN) and the customized `sub` claim.
 - **State**: an S3 backend in `ca-central-1` with `use_lockfile = true` (Terraform 1.10 or later), so no DynamoDB table. The state bucket, `detour-terraform-state-<account id>`, versioned, is created once by a small bootstrap configuration (`infra/bootstrap/`). State is never committed.
 - **Tests**: `terraform test` suites check the rules that matter (the buckets are never public, only the distribution reads the website bucket, the deploy role trusts only `main` and can only deploy, missing files serve the app shell, caching). They mock the AWS provider, so they run offline, with no AWS account, on every change to `infra/` (`.github/workflows/infra.yml`). The clean-URL function has its own Node tests, the same cases as `tools/site/serve.mjs`.

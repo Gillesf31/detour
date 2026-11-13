@@ -1,6 +1,6 @@
 # Plan: publish content without rebuilding the app
 
-Technical plan, proposed on 11 November 2026. Status on 13 November 2026: steps 1 to 5 are written; steps 4 and 5 run once the releases bucket is applied and `RELEASES_BUCKET` is set (`infra/README.md`). Steps 6 and 7 are not started. The reasons are in the [technical README](technical-readme.md), "Why one place edit rebuilds the whole site" and "Planned: publish content without rebuilding the app".
+Technical plan, proposed on 11 November 2026. Status on 13 November 2026: steps 1 to 5 are done and live. The first release and publish ran on commit `a52a661`: `release` took 57 seconds and `publish` 55, over the 30-second goal (see step 7). A publish started by Directus has not run yet. Steps 6 and 7 are not started. The reasons are in the [technical README](technical-readme.md), "Why one place edit rebuilds the whole site" and "Planned: publish content without rebuilding the app".
 
 ## Goal
 
@@ -94,14 +94,12 @@ The website still does a full build per edit after this step, but the bundle no 
 - `build-angular` moves to `outputMode: server`; `web:build` becomes compile, then render with `places.json`.
 - The end-to-end suite is the safety net: it reads the rendered pages, and must pass unchanged.
 
-### 4. Keep the build (written, to apply)
-
-Apply it and set `RELEASES_BUCKET` before step 5 reaches `main` (`infra/README.md`, "Add the releases bucket"): a release without the bucket fails, and place edits stop reaching the website until one succeeds.
+### 4. Keep the build (done, applied)
 
 - `infra/`: a private bucket for releases, and the deploy role's right to read and write it. `terraform test` first: the bucket is never public, and the role can do nothing else.
 - Lifecycle rule: delete what is under `releases/` after 30 days. The build in use is also stored as `current.tar.gz`, outside that prefix, so it never expires.
 
-### 5. Split the workflow (written, runs once step 4 is applied)
+### 5. Split the workflow (done)
 
 `publish.yml` gets two jobs:
 
@@ -120,6 +118,8 @@ Check by hand, once: edit a place, and compare the JavaScript file names before 
 - A failed publish emails the content managers, with the place the error names.
 
 ### 7. Only if measured
+
+Measured on the first `publish` job (55 seconds, 32 places): 20 seconds to install Node, pnpm and the dependencies, 18 for `web:render-published` (pulling the places and photos, then rendering 66 pages), 3 to deploy. The second item below removes most of the first figure.
 
 - Skip photos that did not change (compare Directus's file id and `modified_on` with the last publish), and upload only new ones.
 - Bundle `pull-places` into the kept build, so Publish needs no `pnpm install`.

@@ -294,7 +294,7 @@ The places live in [Directus](https://directus.io) 12, self-hosted: one Docker c
 
    Then it syncs `dist/apps/web/browser` to S3 and clears CloudFront's cache, signed in to AWS through GitHub's OIDC provider.
 
-A release always ends with a publish, so the pages are rendered one way only. A place edit compiles nothing: the JavaScript files of two publishes in a row are the same files, which `aws s3 sync` does not upload again. A place edit made while `main` holds a commit CI has not passed yet ships the last release's code. A broken place still stops the publish before anything is uploaded, and the website stays as it was. How long a publish takes has not been measured yet; the target is under 30 seconds.
+A release always ends with a publish, so the pages are rendered one way only. A place edit compiles nothing: the JavaScript files of two publishes in a row are the same files, which `aws s3 sync` does not upload again. A place edit made while `main` holds a commit CI has not passed yet ships the last release's code. A broken place still stops the publish before anything is uploaded, and the website stays as it was. The first `publish` job took 55 seconds (13 November 2026, 32 places): about 20 to install Node, pnpm and the dependencies, 18 to pull the places and photos and render the 66 pages, and 3 to deploy. The target is under 30 seconds, which needs the plan's step 7.
 
 To do the same on your machine, from any Directus:
 
