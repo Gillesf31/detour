@@ -19,11 +19,8 @@ test('a change to the app deploys', () => {
   assert.equal(websiteIsAffected(changing('apps/web/src/styles.css')), true);
 });
 
-test('a change to the script that finishes the build deploys', () => {
-  assert.equal(
-    websiteIsAffected(changing('tools/site/finish-build.mjs')),
-    true,
-  );
+test('a change to the script that renders the pages deploys', () => {
+  assert.equal(websiteIsAffected(changing('tools/site/render.mjs')), true);
 });
 
 test('a change to the script that pulls the published places deploys', () => {

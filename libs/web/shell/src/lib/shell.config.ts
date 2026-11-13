@@ -13,6 +13,9 @@ import { PLACE_REPOSITORY } from '@detour/web/places/data-access';
 import { shellRoutes } from './shell.routes';
 import { SITE_URL } from '@detour/shared/page-head';
 
+/** Where the website is published: canonical, hreflang and sitemap use it. */
+export const siteUrl = 'https://detour.quebec';
+
 /** Everything the shell needs to run: router, translations, and each port bound to its adapter. */
 export const shellConfig: ApplicationConfig = {
   providers: [
@@ -22,7 +25,6 @@ export const shellConfig: ApplicationConfig = {
     // Takes over the prerendered HTML instead of drawing the page again.
     provideClientHydration(withEventReplay()),
     { provide: PLACE_REPOSITORY, useClass: StaticPlaceRepository },
-    // Placeholder until hosting is chosen: canonical, hreflang and sitemap use it.
-    { provide: SITE_URL, useValue: 'https://detour.quebec' },
+    { provide: SITE_URL, useValue: siteUrl },
   ],
 };

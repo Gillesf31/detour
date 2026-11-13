@@ -15,7 +15,8 @@
         "outputPath": "dist/apps/web",
         "browser": "apps/web/src/main.ts",
         "server": "apps/web/src/main.server.ts",
-        "outputMode": "static",
+        "outputMode": "server",
+        "ssr": { "entry": "apps/web/src/server.ts" },
         "tsConfig": "apps/web/tsconfig.app.json",
         "assets": [
           {
@@ -98,15 +99,14 @@
       "executor": "nx:run-commands",
       "dependsOn": ["build-angular"],
       "cache": false,
-      "outputs": [
-        "{workspaceRoot}/dist/apps/web/browser/sitemap.xml",
-        "{workspaceRoot}/dist/apps/web/browser/index.html"
-      ],
+      "outputs": ["{workspaceRoot}/dist/apps/web/browser"],
       "options": {
-        "command": "node tools/site/finish-build.mjs dist/apps/web"
+        "command": "node tools/site/render.mjs dist/apps/web libs/web/places/adapters/static/places.json"
       },
       "configurations": {
-        "directus": {}
+        "directus": {
+          "command": "node tools/site/render.mjs dist/apps/web dist/places/places.json"
+        }
       }
     },
     "pull-places": {

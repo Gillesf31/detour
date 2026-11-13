@@ -1,25 +1,18 @@
-import { inject } from '@angular/core';
 import { RenderMode, type ServerRoute } from '@angular/ssr';
 import { languages, segments } from '@detour/shared/i18n';
-import { PLACE_REPOSITORY } from '@detour/web/places/data-access';
 
-/** How each address is rendered: see shellRoutes for what it shows. */
+/**
+ * How each address is rendered: see shellRoutes for what it shows. The
+ * server renders complete HTML, for crawlers that run no script; pagesOf
+ * says which addresses get a page, and tools/site/render.mjs writes them.
+ */
 export const shellServerRoutes: ServerRoute[] = [
-  // Complete HTML at build time, for crawlers that run no script.
-  {
-    path: ':lang',
-    renderMode: RenderMode.Prerender,
-    getPrerenderParams: async () => languages.map((lang) => ({ lang })),
-  },
+  { path: ':lang', renderMode: RenderMode.Server },
   // Each place's own page, at its address in each language.
   ...languages.map(
     (lang): ServerRoute => ({
       path: `:lang/${segments.places[lang]}/:id`,
-      renderMode: RenderMode.Prerender,
-      async getPrerenderParams() {
-        const places = await inject(PLACE_REPOSITORY).findAll();
-        return places.map(({ id }) => ({ lang, id }));
-      },
+      renderMode: RenderMode.Server,
     }),
   ),
   // The home page and unknown addresses redirect by browser language.
