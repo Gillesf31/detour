@@ -41,8 +41,8 @@ Dotted lines are not built yet: backups. Everything but CloudFront, a global ser
 
 1. A content manager saves a place in Directus.
 2. The "Rebuild the website" Flow calls GitHub's `repository_dispatch` API.
-3. `publish.yml` signs in to AWS with OIDC, takes the last release's compiled app from the releases bucket, pulls the published places and their photos from Directus, and renders the pages (`web:render-published`). It compiles nothing.
-4. It syncs `dist/apps/web/browser` to the website bucket and invalidates CloudFront's cache.
+3. `publish.yml` signs in to AWS with OIDC, takes the last release's kept build from the releases bucket (the compiled app and the two scripts a publish runs), pulls the published places and their photos from Directus, and renders the pages. It compiles and installs nothing.
+4. It syncs the build's `browser/` folder to the website bucket and invalidates CloudFront's cache.
 
 A push to `main` that changes the website's code first compiles the app and keeps it in the releases bucket (the workflow's `release` job), then does steps 3 and 4. See the technical README, "Place data".
 
@@ -104,8 +104,8 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 
 - `aws-actions/configure-aws-credentials` takes an IAM role through GitHub's OIDC provider. No AWS keys are stored in GitHub.
 - The role trusts only this repository's `main` branch, which GitHub's tokens name by the owner and the repository, each with its ID (`repo:Gillesf31@47625745/detour@1424530711`). After renaming either, read the new name with `gh api repos/<owner>/<name>/actions/oidc/customization/sub` and update `github_repository_subject`. It may only write to the website bucket, invalidate its distribution, and keep and read builds in the releases bucket. Narrowing it to the Publish workflow as well needs a customized `sub` claim on the repository, which comes with the `github` provider.
-- **The releases bucket** (`infra/releases.tf`) is private and only the deploy role uses it. A new account needs it applied, and its name set as the `RELEASES_BUCKET` variable, before the first release (`infra/README.md`). A release uploads the compiled app as `releases/<commit>.tar.gz`, which a lifecycle rule deletes after 30 days, and as `current.tar.gz`, which never expires: every publish renders with it. To go back to an earlier release, copy its archive over `current.tar.gz` and start a publish from Directus.
-- `aws s3 sync dist/apps/web/browser s3://<website bucket> --delete`, then `aws cloudfront create-invalidation --paths '/*'`.
+- **The releases bucket** (`infra/releases.tf`) is private and only the deploy role uses it. A new account needs it applied, and its name set as the `RELEASES_BUCKET` variable, before the first release (`infra/README.md`). A release uploads the compiled app as `releases/<commit>.tar.gz`, which a lifecycle rule deletes after 30 days, and as `current.tar.gz`, which never expires: every publish renders with it. To go back to an earlier release, copy its archive over `current.tar.gz` and start a publish from Directus. That works for archives that hold the publish scripts (`tools/`): the first releases, made before the scripts were packed into the build, do not, and the publish job refuses them.
+- `aws s3 sync <kept build>/browser s3://<website bucket> --delete`, then `aws cloudfront create-invalidation --paths '/*'`.
 - The role's ARN, the two buckets and the distribution are Terraform's outputs, set as the repository's Actions variables (not secrets: none is secret).
 - Publish also runs after each push to `main` whose CI run passes, and releases then publishes the commit CI checked if `nx affected` says the `web` project changed since the last successful Publish run that CI started. A docs-only push or a red CI run deploys nothing.
 - The Publish workflow renders from Directus, so it deploys once Directus is hosted. Until then, `infra/README.md` shows how to deploy the development build by hand.

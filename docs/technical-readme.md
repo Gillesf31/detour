@@ -305,7 +305,7 @@ flowchart TD
 
   check -->|"yes"| release["release job<br/>compiles Angular, once"]
   hand --> release
-  release -->|"browser files and server bundle"| kept[("Releases bucket<br/>current.tar.gz")]
+  release -->|"browser files, server bundle, publish scripts"| kept[("Releases bucket<br/>current.tar.gz")]
   release -->|"always followed by"| publish["publish job<br/>compiles nothing"]
   flow --> publish
   kept -->|"the last release's code"| publish
@@ -318,19 +318,19 @@ flowchart TD
 | JavaScript, CSS, the app shell                   | New files       | The same files     |
 | Pages, `data/places.json`, photos, `sitemap.xml` | Rendered again  | Rendered again     |
 
-1. **Release**: `pnpm nx run web:build-angular:release` compiles the app with the production settings and no place in it: its assets leave out `places.json` and the stand-in photos. The job packs `dist/apps/web` (the browser files, the server bundle and `release-sha`, the commit they were built from) and uploads the archive to the releases bucket twice: as `releases/<commit>.tar.gz`, kept 30 days to go back to, and as `current.tar.gz`, the build every publish renders with.
-2. **Publish**: the job downloads `current.tar.gz`, checks out the commit it names, so the scripts are the ones that build was made with, unpacks the build into `dist/apps/web` and runs `pnpm nx run web:render-published`:
-   - `web:pull-places` runs `libs/web/places/adapters/directus/scripts/pull-places.ts` with [tsx](https://tsx.is) (TypeScript in Node, with the workspace's import paths). `takePlaceSnapshot` reads every place through `DirectusPlaceRepository`, downloads each photo with `readPhoto`, and points the place at its copies: `places/<id>.webp` for the first photo, then `places/<id>-2.webp`, `places/<id>-3.webp` and so on. It writes `dist/places/places.json`, in the shape of `places.json`, and the photos under `dist/places/photos/`. Any error (Directus down, a place breaking a rule, a missing photo) stops the build and names the place.
-   - `tools/site/render.mjs dist/apps/web dist/places/places.json dist/places/photos` renders every page with those places, publishes them as `data/places.json`, copies the photos into the site and writes the sitemap (see "Prerendering").
+1. **Release**: `pnpm nx run web:build-release` does two things. `web:build-angular:release` compiles the app with the production settings and no place in it: its assets leave out `places.json` and the stand-in photos. Then `tools/site/pack-tools.mjs` packs the two scripts a publish runs into `dist/apps/web/tools/`, each as one file that needs nothing installed ([esbuild](https://esbuild.github.io), with the workspace's import paths): `pull-places.mjs`, from the Directus adapter's `scripts/pull-places.ts`, and `render.mjs`. The job packs `dist/apps/web` (the browser files, the server bundle, the scripts and `release-sha`, the commit they were built from) and uploads the archive to the releases bucket twice: as `releases/<commit>.tar.gz`, kept 30 days to go back to, and as `current.tar.gz`, the build every publish renders with.
+2. **Publish**: the job downloads `current.tar.gz`, unpacks it and runs its two scripts with plain `node`. It checks out nothing and installs nothing, so the scripts are always the ones that build was made with:
+   - `tools/pull-places.mjs`: `takePlaceSnapshot` reads every place through `DirectusPlaceRepository`, downloads each photo with `readPhoto`, and points the place at its copies: `places/<id>.webp` for the first photo, then `places/<id>-2.webp`, `places/<id>-3.webp` and so on. It writes `places.json`, in the shape of the development file, and the photos under `photos/`, in the folder it is given. Any error (Directus down, a place breaking a rule, a missing photo) stops the build and names the place.
+   - `tools/render.mjs <build> <places.json> <photos>` renders every page with those places, publishes them as `data/places.json`, copies the photos into the site and writes the sitemap (see "Prerendering").
 
-   Then it syncs `dist/apps/web/browser` to S3 and clears CloudFront's cache, signed in to AWS through GitHub's OIDC provider.
+   Then it checks the site has its pages, syncs the build's `browser/` to S3 and clears CloudFront's cache, signed in to AWS through GitHub's OIDC provider. `pnpm nx run web:render-published` runs the same two scripts on your machine, from `dist/apps/web/tools/`.
 
 A release always ends with a publish, so the pages are rendered one way only. A place edit compiles nothing: the JavaScript files of two publishes in a row are the same files, which `aws s3 sync` does not upload again. A place edit made while `main` holds a commit CI has not passed yet ships the last release's code. A broken place still stops the publish before anything is uploaded, and the website stays as it was. The first `publish` job took 55 seconds (13 November 2026, 32 places): about 20 to install Node, pnpm and the dependencies, 18 to pull the places and photos and render the 66 pages, and 3 to deploy. The target is under 30 seconds, which needs the plan's step 7.
 
 To do the same on your machine, from any Directus:
 
 ```bash
-pnpm nx run web:build-angular:release
+pnpm nx run web:build-release
 DIRECTUS_URL=https://cms.example.com DIRECTUS_TOKEN=<website build token> pnpm nx run web:render-published
 ```
 

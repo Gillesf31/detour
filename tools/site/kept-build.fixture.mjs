@@ -1,0 +1,41 @@
+// For the tests of tools/site: a kept build small enough to make in a
+// temporary folder, away from any node_modules.
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+// A tiny stand-in for the server bundle the Angular build keeps: the same
+// two exports as apps/web/src/server.ts.
+const serverBundle = `
+export const pagesOf = (places) => [
+  '/fr',
+  ...places.map(({ id }) => '/fr/lieux/' + id),
+];
+export async function render(path, places) {
+  if (path === '/fr') return page(path, places.length + ' places');
+  const place = places.find(({ id }) => path.endsWith('/' + id));
+  if (place.id === 'no-route') return null;
+  if (place.id === 'no-head') return new Response('<html>app shell</html>');
+  if (!place.name) {
+    return new Response(null, { status: 302, headers: { location: '/fr' } });
+  }
+  return page(path, place.name);
+}
+const page = (path, text) =>
+  new Response(
+    '<html><head><link rel="canonical" href="https://detour.test' + path +
+      '"></head><body>' + text + '</body></html>',
+  );
+`;
+
+/** A kept build, and a places file with these places. */
+export function keptBuild(places) {
+  const build = mkdtempSync(join(tmpdir(), 'build-'));
+  mkdirSync(join(build, 'server'));
+  mkdirSync(join(build, 'browser'));
+  writeFileSync(join(build, 'server', 'server.mjs'), serverBundle);
+  writeFileSync(join(build, 'browser', 'index.csr.html'), 'app shell');
+  const placesFile = join(build, 'places.json');
+  writeFileSync(placesFile, JSON.stringify(places));
+  return { build, placesFile, site: join(build, 'browser') };
+}

@@ -21,6 +21,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -76,7 +77,11 @@ async function pageAt(path, render) {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// Through a link too: Node gives this file's real path, not the one typed.
+if (
+  process.argv[1] &&
+  realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
   const [build, placesFile, photos] = process.argv.slice(2);
   try {
     const count = await renderSite(build, placesFile, photos);

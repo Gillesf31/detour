@@ -1,6 +1,8 @@
 // Copies the published places and their photos from Directus, for the
-// website to ship. Run by `pnpm nx run web:pull-places`, with DIRECTUS_URL
-// and DIRECTUS_TOKEN (the "Website build" user's token) set.
+// website to ship, with DIRECTUS_URL and DIRECTUS_TOKEN (the "Website build"
+// user's token) set. tools/site/pack-tools.mjs packs it into each release's
+// kept build as tools/pull-places.mjs, which a publish runs with plain node
+// (`pnpm nx run web:render-published`, and the Publish workflow).
 // Writes <out>/places.json, in the shape of places.json, and the photos:
 // <out>/photos/places/<id>.webp, then <id>-2.webp and so on.
 import { DirectusPlaceRepository, takePlaceSnapshot } from '../src';

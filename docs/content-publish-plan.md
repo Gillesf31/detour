@@ -103,12 +103,12 @@ The website still does a full build per edit after this step, but the bundle no 
 
 `publish.yml` gets two jobs:
 
-- `release` (after CI, when `deploy-check` says so, or by hand): compile (`web:build-angular:release`), pack, upload as `releases/<sha>.tar.gz` and as `current.tar.gz`. It deploys nothing.
-- `publish` (after `release`, or alone on `repository_dispatch`): download `current.tar.gz`, check out its commit, `web:render-published` (`pull-places`, then `render`), deploy. If there is no kept build yet, it fails and says to start the workflow by hand: `current.tar.gz` never expires, so this only happens before the first release.
+- `release` (after CI, when `deploy-check` says so, or by hand): compile and pack the publish scripts (`web:build-release`), archive, upload as `releases/<sha>.tar.gz` and as `current.tar.gz`. It deploys nothing.
+- `publish` (after `release`, or alone on `repository_dispatch`): download `current.tar.gz`, run its two scripts (`pull-places`, then `render`), deploy. If there is no kept build yet, it fails and says to start the workflow by hand: `current.tar.gz` never expires, so this only happens before the first release.
 
 `deploy-check` now compares with the last successful run that CI started: a run a place edit started succeeds without releasing `main`'s head.
 
-Done: `web:build-published` and `build:directus` are deleted (`web:build-angular:release` and `web:render-published` replace them), and `tools/site/deploy-check.test.mjs` checks that a change to the render script still deploys.
+Done: `web:build-published` and `build:directus` are deleted (`web:build-release` and `web:render-published` replace them), and `tools/site/deploy-check.test.mjs` checks that a change to the render script still deploys.
 
 Check by hand, once: edit a place, and compare the JavaScript file names before and after.
 
@@ -122,7 +122,7 @@ Check by hand, once: edit a place, and compare the JavaScript file names before 
 Measured on the first `publish` job (55 seconds, 32 places): 20 seconds to install Node, pnpm and the dependencies, 18 for `web:render-published` (pulling the places and photos, then rendering 66 pages), 3 to deploy. The second item below removes most of the first figure.
 
 - Skip photos that did not change (compare Directus's file id and `modified_on` with the last publish), and upload only new ones.
-- Bundle `pull-places` into the kept build, so Publish needs no `pnpm install`.
+- Bundle `pull-places` into the kept build, so Publish needs no `pnpm install`. Done: `web:build-release` packs `pull-places` and `render` into the kept build's `tools/` (`tools/site/pack-tools.mjs`), and the `publish` job runs them with plain `node`, with no checkout either.
 - Render only the pages a change touches: the place's two pages, the two map pages and the sitemap.
 
 ## Docs to update as steps land
@@ -137,6 +137,7 @@ Measured on the first `publish` job (55 seconds, 32 places): 20 seconds to insta
 - **The spike fails.** Angular's server engine may serve pages only the way its own build expects. Step 1 is first for this reason.
 - **A fetch before the map.** The browser now waits for `data/places.json` before pins show and before a prerendered page becomes interactive. The preload and the CDN keep it short; measure on a throttled phone (SEO requirement R8) in step 2.
 - **Old build, new data.** A publish renders new places with the last release's code. A change to the shape of a place must release code that reads both shapes before Directus changes.
+- **New workflow, old scripts.** A place edit runs `publish.yml` from `main`'s head with the scripts of the last release. A change to a packed script's arguments must keep the old command line working until its release has run, or CI is green and the release done before the next edit.
 - **Dev server.** Server mode changes what `nx serve` does; the spike says how much.
 
 ## Out of scope

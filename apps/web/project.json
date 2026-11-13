@@ -99,12 +99,15 @@
         "command": "node tools/site/render.mjs dist/apps/web libs/web/places/adapters/static/places.json"
       }
     },
-    "pull-places": {
+    "build-release": {
       "executor": "nx:run-commands",
       "cache": false,
-      "outputs": ["{workspaceRoot}/dist/places"],
       "options": {
-        "command": "tsx --tsconfig tsconfig.base.json libs/web/places/adapters/directus/scripts/pull-places.ts dist/places"
+        "commands": [
+          "nx run web:build-angular:release",
+          "node tools/site/pack-tools.mjs dist/apps/web/tools"
+        ],
+        "parallel": false
       }
     },
     "render-published": {
@@ -112,8 +115,8 @@
       "cache": false,
       "options": {
         "commands": [
-          "nx run web:pull-places",
-          "node tools/site/render.mjs dist/apps/web dist/places/places.json dist/places/photos"
+          "node dist/apps/web/tools/pull-places.mjs dist/places",
+          "node dist/apps/web/tools/render.mjs dist/apps/web dist/places/places.json dist/places/photos"
         ],
         "parallel": false
       }
