@@ -68,14 +68,29 @@ import type {
   host: { class: 'relative flex min-h-0 flex-1 flex-col' },
   // The hint floats over the bottom of the map, clear of the credits, and
   // under a place card (z-10); while anything is hidden, the count takes its
-  // place. The filters sit outside the map's @defer block too, and like the
-  // hint leave a place's own page, which they would float over on computers.
-  // Deferred: Leaflet needs a browser, so
+  // place, and so does a notice when the places could not be read, with a
+  // button to ask for them again. The filters sit outside the map's @defer
+  // block too, and like the hint leave a place's own page, which they would
+  // float over on computers. Deferred: Leaflet needs a browser, so
   // prerendered pages hold a placeholder of the same size and the map loads
   // on the visitor's device. A place's own page is not: prerendering writes
   // it into the HTML, for crawlers and link previews.
   template: `@if (!openPlace()) {
-      @if (shownCount() === totalCount()) {
+      @if (placesUnavailable()) {
+        <div
+          role="status"
+          class="absolute inset-x-4 bottom-10 z-5 mx-auto flex min-h-11 w-fit items-center gap-2 rounded-full bg-surface-raised py-1 pr-1 pl-4 text-body-sm text-ink-muted shadow-md"
+        >
+          <p>{{ 'map.placesUnavailable' | transloco }}</p>
+          <button
+            type="button"
+            (click)="loadPlacesAgain()"
+            class="h-9 shrink-0 rounded-full bg-primary px-3 text-label text-on-primary uppercase hover:bg-primary-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            {{ 'map.retry' | transloco }}
+          </button>
+        </div>
+      } @else if (shownCount() === totalCount()) {
         <p
           class="pointer-events-none absolute inset-x-4 bottom-10 z-5 mx-auto w-fit rounded-full bg-surface-raised px-4 py-2 text-center text-body-sm text-ink-muted shadow-md"
         >
@@ -202,6 +217,15 @@ export class PlacesMapPage {
   private readonly allPlaces = computed<readonly Place[]>(() =>
     this.places.hasValue() ? this.places.value() : [],
   );
+  /**
+   * The places could not be read: a phone with no network, most often. Still
+   * so while they are asked for again, which only the notice's button does,
+   * so the notice and its button stay until the places come.
+   */
+  protected readonly placesUnavailable = computed(() => {
+    const status = this.places.status();
+    return status === 'error' || status === 'reloading';
+  });
 
   /** What the visitor has hidden, for as long as the page lives. */
   private readonly hidden = signal<HiddenCategories>(NOTHING_HIDDEN);
@@ -285,6 +309,10 @@ export class PlacesMapPage {
 
   protected showAll(): void {
     this.hidden.set(NOTHING_HIDDEN);
+  }
+
+  protected loadPlacesAgain(): void {
+    this.places.reload();
   }
 
   /** The address of a place's own page, in the language of the page. */

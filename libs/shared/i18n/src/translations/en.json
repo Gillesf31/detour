@@ -28,7 +28,9 @@
       "one": "{{shown}} of {{total}} places",
       "other": "{{shown}} of {{total}} places"
     },
-    "nothingShown": "No places to show."
+    "nothingShown": "No places to show.",
+    "placesUnavailable": "The places could not be loaded.",
+    "retry": "Try again"
   },
   "filters": {
     "label": "Kinds of places shown",

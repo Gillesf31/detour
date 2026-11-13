@@ -28,7 +28,9 @@
       "one": "{{shown}} lieu sur {{total}}",
       "other": "{{shown}} lieux sur {{total}}"
     },
-    "nothingShown": "Aucun lieu à afficher."
+    "nothingShown": "Aucun lieu à afficher.",
+    "placesUnavailable": "Les lieux n’ont pas pu être chargés.",
+    "retry": "Réessayer"
   },
   "filters": {
     "label": "Types de lieux affichés",

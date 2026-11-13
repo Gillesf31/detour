@@ -75,7 +75,7 @@ The header floats over the map, which fills the whole screen. It holds three pil
 
 The header sits at `z-5`: over the map and its hint, under a place card (`z-10`), which covers it on phones. The map keeps its first framing and the place cards clear of the header and the filter row under it: 136px from the top. On a window too short for a whole card under the row, a card may rise over the chips, never over the header.
 
-The map page's hint ("Pick a pin…") floats at the bottom centre, 40px up so the credits stay readable: a `rounded-full` pill in `surface-raised` with a shadow, `text-body-sm` `ink-muted`.
+The map page's hint ("Pick a pin…") floats at the bottom centre, 40px up so the credits stay readable: a `rounded-full` pill in `surface-raised` with a shadow, `text-body-sm` `ink-muted`. When the places could not be loaded, a notice takes its place: the same pill, at least 44px tall, with the message and a "Try again" button inside it, 36px tall, `rounded-full`, `text-label` in `on-primary` on `primary`, `primary-strong` on hover, its focus ring 2px off the button so it shows against the same colour.
 
 On a place card, the category sits on its own line above the name, in `text-label` and its family's `pin-*` colour.
 

@@ -105,6 +105,16 @@ describe('PlacesMapPage', () => {
     await harness.fixture.whenStable();
   }
 
+  /**
+   * The line at the bottom of the map when it holds a button: the count, or
+   * the notice that the places could not be loaded. The map has a status
+   * line of its own, without one, while its base map loads.
+   */
+  const bottomLine = (element: HTMLElement) =>
+    [...element.querySelectorAll<HTMLElement>('[role="status"]')].find(
+      (status) => status.querySelector('button'),
+    ) ?? null;
+
   const closeButton = (element: HTMLElement) =>
     element.querySelector<HTMLButtonElement>('button[aria-label="Close"]') ??
     undefined;
@@ -120,6 +130,108 @@ describe('PlacesMapPage', () => {
       expect(element.querySelector('p')?.textContent?.trim()).toBe(hint);
     },
   );
+
+  describe('when the places cannot be read', () => {
+    /**
+     * A repository that fails `failures` times, then answers: at once, or
+     * when `answer` resolves.
+     */
+    function unreliablePlaces(failures: number, answer = Promise.resolve()) {
+      const places = new InMemoryPlaceRepository(placeFixtures);
+      let left = failures;
+      TestBed.overrideProvider(PLACE_REPOSITORY, {
+        useValue: {
+          findAll: async () => {
+            if (left-- > 0) throw new Error('data/places.json: 503');
+            await answer;
+            return places.findAll();
+          },
+          findById: (id: string) => places.findById(id),
+        },
+      });
+    }
+    const retry = (element: HTMLElement) =>
+      [...element.querySelectorAll('button')].find(
+        (button) => button.textContent?.trim() === 'Try again',
+      );
+
+    it('says so in place of the hint, with a way to try again', async () => {
+      unreliablePlaces(1);
+
+      const element = elementOf(await render());
+
+      expect(bottomLine(element)?.querySelector('p')?.textContent?.trim()).toBe(
+        'The places could not be loaded.',
+      );
+      expect(retry(element)).toBeDefined();
+      expect(element.textContent).not.toContain('Pick a pin');
+      expect(pins(element)).toEqual([]);
+    });
+
+    it('says so in French on the French page', async () => {
+      unreliablePlaces(1);
+
+      const element = elementOf(await render('/fr'));
+
+      expect(bottomLine(element)?.textContent).toContain(
+        'Les lieux n’ont pas pu être chargés.',
+      );
+      expect(
+        bottomLine(element)?.querySelector('button')?.textContent?.trim(),
+      ).toBe('Réessayer');
+    });
+
+    it('shows the places once trying again works', async () => {
+      unreliablePlaces(1);
+      const harness = await render();
+      const element = elementOf(harness);
+
+      await click(harness, retry(element));
+
+      expect(pins(element).map((pin) => pin.textContent?.trim())).toEqual([
+        'Test lookout',
+        'Test beach',
+      ]);
+      expect(bottomLine(element)).toBeNull();
+      expect(element.textContent).toContain('Pick a pin');
+    });
+
+    it('still says so when trying again fails, and can try once more', async () => {
+      unreliablePlaces(2);
+      const harness = await render();
+      const element = elementOf(harness);
+
+      await click(harness, retry(element));
+
+      expect(bottomLine(element)?.textContent).toContain(
+        'The places could not be loaded.',
+      );
+      expect(pins(element)).toEqual([]);
+
+      await click(harness, retry(element));
+
+      expect(pins(element)).toHaveLength(2);
+    });
+
+    it('keeps saying so while it tries again, on a slow connection', async () => {
+      let arrive = () => undefined as void;
+      unreliablePlaces(1, new Promise<void>((resolve) => (arrive = resolve)));
+      const harness = await render();
+      const element = elementOf(harness);
+
+      retry(element)?.click();
+      harness.detectChanges();
+
+      expect(bottomLine(element)?.textContent).toContain(
+        'The places could not be loaded.',
+      );
+      expect(element.textContent).not.toContain('Pick a pin');
+
+      arrive();
+      await harness.fixture.whenStable();
+      expect(pins(element)).toHaveLength(2);
+    });
+  });
 
   it('shows a pin for each place, named in English', async () => {
     const element = elementOf(await render());
@@ -452,11 +564,6 @@ describe('PlacesMapPage', () => {
           ?.querySelectorAll('button') ?? []),
       ].find((button) => button.textContent?.trim() === name);
     // The count, apart from the map's own loading message.
-    const bottomLine = (element: HTMLElement) =>
-      [...element.querySelectorAll<HTMLElement>('[role="status"]')].find(
-        (status) => status.querySelector('button'),
-      ) ?? null;
-
     it('offers the families on the map, after a Filters button', async () => {
       const element = elementOf(await renderWithMuseum());
 

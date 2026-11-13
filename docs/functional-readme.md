@@ -45,6 +45,7 @@ We will consider phone apps later only if people's use shows we need them, for e
 - The map fills the whole screen. The site's name, a light/dark button and the language switch float over its top edge in small rounded labels: on a phone the logo and "Détour", on a computer the logo and the full title.
 - Read the site in light or dark colours. It follows the phone's or computer's own setting. The round button with a moon (or a sun, in dark) switches to the other look, and the site remembers that choice on that device for the next visits. In dark, the map shows the region at night: dark woods and lakes, light names, and pins in lighter shades of their family colours that stand out.
 - At the bottom of the map, a short line tells first-time visitors what to do: pick a pin to see a place worth the trip.
+- If the places cannot be loaded, most often because the connection dropped, that line says so and gives a "Try again" button. The map itself stays, and a place's own page still shows its place.
 - The region's border and the places show straight away. The map's woods, roads and names can take a few seconds to appear on a slow connection; until then, a short message says the map is loading.
 - See the region's woods, lakes, roads and the shape of its hills, drawn in the site's own calm colours so the places stand out.
 - Zoom in and out with the round buttons on the right, under the language switch, or by pinching or scrolling.
