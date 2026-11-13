@@ -127,7 +127,7 @@ const LAYOUT = {
       is always in reach. Its bottom padding keeps the scrolled text clear
       of the name. -->
           <div
-            class="sticky top-0 flex flex-wrap items-start gap-2 bg-surface-raised p-4 pb-2"
+            class="sticky top-0 flex flex-wrap items-start gap-y-2 bg-surface-raised p-4 pb-2"
           >
             <!-- Its own first line for the category, then the name and the
             buttons share the row as before. -->
@@ -141,7 +141,12 @@ const LAYOUT = {
                   {{ 'categories.' + category | transloco }}
                 </p>
               }
-              <h2 [id]="headingId" class="flex-1 pt-2 text-title text-ink">
+              <!-- Shrinks for the buttons, which stay on its row side by
+              side: a word too long for the room breaks instead. -->
+              <h2
+                [id]="headingId"
+                class="min-w-0 flex-1 pt-2 pr-2 text-title wrap-break-word text-ink"
+              >
                 {{ place().name }}
               </h2>
             </hgroup>

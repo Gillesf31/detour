@@ -141,6 +141,33 @@ const balthazarBridge = sharedOn('balthazar-covered-bridge', {
   directions: onAComputer('45.2804,-72.8353'),
 });
 
+/** A name on several lines, with the popup's three buttons beside it. */
+const orpailleurVineyard = sharedOn('orpailleur-vineyard', {
+  name: "Vignoble de l'Orpailleur",
+  category: 'vineyard',
+  highlight:
+    'Un des vignobles pionniers du vin québécois, avec dégustations sur place.',
+  description:
+    'Un des premiers vignobles du Québec, sur la Route des vins de Brome-Missisquoi.',
+  facts: {
+    visitLength: 'hour',
+    seasons: SEASONS,
+    cost: 'paid',
+    effort: 'easy',
+  },
+  tips: [
+    'Les dégustations et visites guidées sont payantes.',
+    'Le restaurant ouvre de juin à octobre.',
+  ],
+  photos: [
+    {
+      src: 'places/orpailleur-vineyard.webp',
+      alt: 'Rangs de vigne au-dessus d’une vallée boisée',
+    },
+  ],
+  directions: onAComputer('45.1093,-72.835'),
+});
+
 /**
  * Full screen on phones; from `md:` up, the popup the map hosts above the
  * selected pin.
@@ -210,6 +237,14 @@ export const TwoWaysToGo: Story = {
 /** The popup's link to the place's own page shows from md: up. */
 export const WithFullPageLink: Story = {
   args: { fullPage: '/fr/lieux/davignon-park' },
+};
+
+/** A name on several lines, with the three buttons beside it. */
+export const LongNameWithFullPageLink: Story = {
+  args: {
+    place: orpailleurVineyard,
+    fullPage: '/fr/lieux/orpailleur-vineyard',
+  },
 };
 
 /** The place's own page: photos beside the text on computers. */

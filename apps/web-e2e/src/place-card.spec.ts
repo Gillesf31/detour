@@ -157,3 +157,38 @@ test(
     await expect(pin(page, 'Douglass Beach')).toHaveCSS('color', primary);
   },
 );
+
+test(
+  "on a computer, the card's buttons stay on the name's row",
+  { tag: '@desktop-only' },
+  async ({ page }) => {
+    // Wide letters, so its longest word cannot fit beside the buttons,
+    // whatever the fonts on this machine.
+    await page.addStyleTag({ content: 'h2 { letter-spacing: 0.5em }' });
+    await openPlace(page, "L'Orpailleur vineyard");
+    const card = page.getByRole('dialog', { name: "L'Orpailleur vineyard" });
+    const name = card.getByRole('heading', { level: 2 });
+    const buttons = [
+      card.getByRole('button', { name: /^Share/ }),
+      card.getByRole('link', { name: 'Open full page' }),
+      card.getByRole('button', { name: 'Close' }),
+    ];
+    await expect(name).toBeVisible();
+
+    // Once the card has eased in, each button is level with the name.
+    const top = (element: Locator) =>
+      element.evaluate((box) => box.getBoundingClientRect().top);
+    await expect
+      .poll(async () => {
+        const [nameTop, ...buttonTops] = await Promise.all(
+          [name, ...buttons].map(top),
+        );
+        return buttonTops.map((y) => Math.round(y - nameTop));
+      })
+      .toEqual([0, 0, 0]);
+    // The name breaks inside the card rather than running under them.
+    expect(await name.evaluate((h) => h.scrollWidth <= h.clientWidth)).toBe(
+      true,
+    );
+  },
+);
