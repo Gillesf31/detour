@@ -6,6 +6,7 @@ The AWS pieces the published website needs, in `ca-central-1`. What we host and 
 - `website.tf`: the private website bucket, CloudFront, its clean-URL function (`website/clean-urls.js`) and browser caching.
 - `domain.tf`: the Route 53 zone for `detour.quebec`, the website's ACM certificate (in `us-east-1`, which CloudFront requires) and the records: the apex and `www.` to CloudFront, `cms.` to Directus.
 - `deploy.tf`: GitHub's OIDC provider and the role the Publish workflow takes to deploy.
+- `releases.tf`: the private bucket where the Publish workflow keeps the compiled app of each release, so a place edit compiles nothing.
 - `cms.tf`: Directus on an EC2 instance, its data volume, Elastic IP, security group, IAM role and secrets (SSM). `cms/` holds what cloud-init puts on the instance: the Compose file added to `../cms/compose.yaml` (Caddy, the data volume) and the Caddyfile.
 - `outputs.tf`: what the Publish workflow needs, and the addresses of the website and Directus.
 - `tests/`, `bootstrap/tests/`: `terraform test` suites. They mock AWS (`tests/mocks/`), so they need no AWS account and create nothing.
@@ -41,6 +42,7 @@ Directus's first admin is a variable: put `cms_admin_email = "<your email>"` in 
    ```bash
    gh variable set AWS_DEPLOY_ROLE_ARN --body "$(terraform -chdir=infra output -raw deploy_role_arn)"
    gh variable set WEBSITE_BUCKET --body "$(terraform -chdir=infra output -raw website_bucket)"
+   gh variable set RELEASES_BUCKET --body "$(terraform -chdir=infra output -raw releases_bucket)"
    gh variable set CLOUDFRONT_DISTRIBUTION_ID --body "$(terraform -chdir=infra output -raw distribution_id)"
    ```
 
@@ -97,7 +99,7 @@ The instance is replaced, not changed: when its cloud-init changes, and to take 
 
 ## Try the website before Directus is hosted
 
-The Publish workflow builds from Directus, so it cannot deploy until Directus is hosted. To see the website on CloudFront before that, deploy the development build (`places.json`) from your machine, with your own profile:
+The Publish workflow renders from Directus, so it cannot deploy until Directus is hosted. To see the website on CloudFront before that, deploy the development build (`places.json`) from your machine, with your own profile:
 
 ```bash
 pnpm nx build web
@@ -106,6 +108,15 @@ aws cloudfront create-invalidation --distribution-id "$(terraform -chdir=infra o
 ```
 
 Then check that `/`, `/fr`, `/en` and an unknown address work, that `www.` sends to the same page on the bare domain, and that the map's worker is served as JavaScript, which it needs to start: `curl -sI <website_url>/maplibre-gl-worker.mjs` shows `content-type: text/javascript`.
+
+## Add the releases bucket
+
+For an account applied before `releases.tf` existed. Do it before the Publish workflow's `release` and `publish` jobs reach `main`: without the bucket, a release fails at "Keep the build", and place edits stop reaching the website until one succeeds.
+
+1. `terraform -chdir=infra plan -out=detour.tfplan`. The plan must add the releases bucket, its public access block and its lifecycle rule, change the deploy role's policy in place, and destroy nothing.
+2. `terraform -chdir=infra apply detour.tfplan`.
+3. `gh variable set RELEASES_BUCKET --body "$(terraform -chdir=infra output -raw releases_bucket)"`.
+4. Push. The first Publish run after CI compiles the app, keeps it as `current.tar.gz`, then publishes with it.
 
 ## Change the infrastructure
 

@@ -1,4 +1,4 @@
-# The first three go into the repository's Actions variables (see README.md).
+# The first four go into the repository's Actions variables (see README.md).
 
 output "deploy_role_arn" {
   description = "AWS_DEPLOY_ROLE_ARN: the role the Publish workflow takes."
@@ -13,6 +13,11 @@ output "website_bucket" {
 output "distribution_id" {
   description = "CLOUDFRONT_DISTRIBUTION_ID: whose cache each deploy invalidates."
   value       = aws_cloudfront_distribution.website.id
+}
+
+output "releases_bucket" {
+  description = "RELEASES_BUCKET: where the Publish workflow keeps each compiled build."
+  value       = aws_s3_bucket.releases.bucket
 }
 
 output "website_url" {

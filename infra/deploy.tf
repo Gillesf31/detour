@@ -29,7 +29,9 @@ resource "aws_iam_role" "deploy" {
   })
 }
 
-# What `aws s3 sync --delete` and `aws cloudfront create-invalidation` need.
+# What `aws s3 sync --delete` and `aws cloudfront create-invalidation` need,
+# and keeping a build in the releases bucket and reading it back
+# (releases.tf). Listing that bucket makes a missing build a clear 404.
 resource "aws_iam_role_policy" "deploy" {
   name = "deploy-website"
   role = aws_iam_role.deploy.id
@@ -50,6 +52,16 @@ resource "aws_iam_role_policy" "deploy" {
         Effect   = "Allow"
         Action   = "cloudfront:CreateInvalidation"
         Resource = aws_cloudfront_distribution.website.arn
+      },
+      {
+        Effect   = "Allow"
+        Action   = "s3:ListBucket"
+        Resource = aws_s3_bucket.releases.arn
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:GetObject", "s3:PutObject"]
+        Resource = "${aws_s3_bucket.releases.arn}/*"
       },
     ]
   })

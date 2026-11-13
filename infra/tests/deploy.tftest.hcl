@@ -9,6 +9,14 @@ mock_provider "aws" {
   source = "./tests/mocks"
 }
 
+# The mocks give every bucket the same ARN: tell the two apart.
+override_resource {
+  target = aws_s3_bucket.releases
+  values = {
+    arn = "arn:aws:s3:::detour-releases-test"
+  }
+}
+
 run "deploy_role" {
   command = apply
 
@@ -49,8 +57,18 @@ run "deploy_role" {
         Action   = "cloudfront:CreateInvalidation"
         Resource = aws_cloudfront_distribution.website.arn
       },
+      {
+        Effect   = "Allow"
+        Action   = "s3:ListBucket"
+        Resource = "arn:aws:s3:::detour-releases-test"
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:GetObject", "s3:PutObject"]
+        Resource = "arn:aws:s3:::detour-releases-test/*"
+      },
     ]
-    error_message = "The deploy role may only sync the website bucket and invalidate its distribution."
+    error_message = "The deploy role may only sync the website bucket, invalidate its distribution, and keep and read builds in the releases bucket."
   }
 }
 
