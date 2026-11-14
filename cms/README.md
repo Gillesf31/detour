@@ -5,7 +5,8 @@ Content managers add and edit places in [Directus](https://directus.io) 12, self
 - `compose.yaml`: the Directus container, pinned to one version.
 - `schema/schema.json`: the places model (`languages`, `places`, `places_translations`, `places_photos`, `places_photos_translations`), a Directus schema snapshot.
 - `move-photos.mjs`: moves an instance made when places had a single photo to the current model (see "Several photos per place").
-- `setup.mjs`: what a snapshot does not hold: the `fr` and `en` languages, the "Content manager" role, the read-only "Website build" user and its token, the "Places editor" user and its token (see "Enter places with Claude"), and the "Rebuild the website" Flow. Safe to run again: it only adds what is missing.
+- `setup.mjs`: what a snapshot does not hold: the `fr` and `en` languages, the "Content manager" role, the "Website build" user and its token, the "Places editor" user and its token (see "Enter places with Claude"), and the "Rebuild the website" Flow. Safe to run again: it only adds what is missing, and makes the Flow again when its steps have changed.
+- `check-flow.mjs`: checks on a local Directus when the Flow asks for a publish (see "Rebuild the website on publish").
 - `seed-demo.mjs`: fills a local instance with demo places (see "Demo places").
 - `.env.example`: the settings to copy into `.env`. `.env`, `build.env`, `editor.env`, `editor.local.env`, `drafts/`, `database/`, `uploads/` and `backups/` are never committed.
 
@@ -38,14 +39,26 @@ If the file is lost, generate a new token in Directus (User Directory, Places ed
 
 ## Rebuild the website on publish
 
-The "Rebuild the website" Flow runs after a place is added, changed or deleted, and asks GitHub to run the Publish workflow (`.github/workflows/publish.yml`), which builds the website from Directus. It reads two settings from `.env`, which `compose.yaml` lets Flows see:
+The "Rebuild the website" Flow asks GitHub to run the Publish workflow (`.github/workflows/publish.yml`), which renders the website from Directus, when what is published changes:
+
+- a published place changes, its text and photos included;
+- a place becomes published, or stops being so;
+- a place is deleted.
+
+A draft that stays a draft asks for nothing. The Flow runs after the place is saved, so it sees the place as it is now and what the edit changed, not what the place was before. That is why two edits that change nothing on the website still ask for a publish, which is harmless: deleting a draft, and moving a draft to archived.
+
+It reads two settings from `.env`, which `compose.yaml` lets Flows see:
 
 - `PUBLISH_WEBHOOK_URL`: `https://api.github.com/repos/Gillesf31/detour/dispatches`.
 - `PUBLISH_WEBHOOK_TOKEN`: a GitHub fine-grained token for this repository only, with the "Contents: Read and write" permission, which `repository_dispatch` needs.
 
 In the repository's Settings, Secrets and variables, Actions, add `DIRECTUS_URL` (the public address of Directus) and `DIRECTUS_TOKEN` (the "Website build" token). Restart Directus after changing `.env`: `docker compose up -d`.
 
-To check the Flow without GitHub, point `PUBLISH_WEBHOOK_URL` at a local listener, for example `http://host.docker.internal:9999/dispatches`, and edit a place: the listener gets the request.
+To check the Flow without GitHub, on a local Directus: set `PUBLISH_WEBHOOK_URL` to a local address, for example `http://host.docker.internal:9999/dispatches`, restart Directus, then `node --env-file=.env check-flow.mjs`. It listens at that address, adds two places called `flow-check` and `flow-check-2`, edits them, deletes them, and says for each edit whether the Flow asked for a publish when it should. It refuses a Directus or a webhook address that is not on this machine. Run it after any change to the Flow in `setup.mjs`.
+
+On an instance that already runs, the changed Flow arrives by running `setup.mjs` again (`infra/README.md`, "Set up Directus", step 3, its last command): it replaces the Flow and leaves everything else.
+
+**When a publish fails**, most often because a place breaks a rule, the Publish workflow tells whoever saved the place with a notification in Directus (the bell, top of the sidebar). It names the place, in French and in English, gives the reason as the code words it, in English, and links to the place. The Flow sends who saved; the workflow posts the notice with the "Website build" token, which may add notifications and not read them. Two cases tell no one who can read it: a place saved through the API by the "Places editor" user, which has no app, and a save followed by another within a few seconds, whose publish is cancelled; the later save's publish then reports the same broken place to its own saver. Directus also tries to send it by email and logs that it could not: there is no email service, and the notice in the app does not depend on it.
 
 ## Several photos per place
 

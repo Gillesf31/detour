@@ -2,8 +2,8 @@
 # - `release` compiles the app once per code change and keeps the build;
 # - `publish` renders the pages with the kept build and the places published
 #   in Directus, and deploys them. It compiles and installs nothing.
-# Directus's "Rebuild the website" Flow starts it whenever a place is added,
-# changed or deleted (repository_dispatch): only `publish` runs, with the last
+# Directus's "Rebuild the website" Flow starts it whenever what is published
+# changes, never for a draft (repository_dispatch): only `publish` runs, with the last
 # release's code, never main's head. CI starts it once all its checks pass on a
 # push to main (workflow_run): it releases, then publishes, if Nx says the
 # commits affect the `web` project. Started by hand from the Actions tab, it
@@ -103,7 +103,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # The app's code only, with no place and no photo in it, and the two
+      # The app's code only, with no place and no photo in it, and the
       # scripts a publish runs, packed so they need nothing installed.
       - run: pnpm nx run web:build-release
       # Browser files, server bundle and scripts, with the commit they were
@@ -173,14 +173,16 @@ jobs:
       # Pulls the published places and their photos, then renders every page
       # with them. A place that breaks a rule stops here, by name, and the
       # website stays as it was. The same two commands as web:render-published
-      # (apps/web/project.json).
+      # (apps/web/project.json), with what they print kept for the notice
+      # below: pipefail, or `tee` would hide a failure.
       - name: Pull the places and render the pages
         env:
           DIRECTUS_URL: ${{ secrets.DIRECTUS_URL }}
           DIRECTUS_TOKEN: ${{ secrets.DIRECTUS_TOKEN }}
         run: |
-          node kept/tools/pull-places.mjs places
-          node kept/tools/render.mjs kept places/places.json places/photos
+          set -o pipefail
+          node kept/tools/pull-places.mjs places 2>&1 | tee publish.log
+          node kept/tools/render.mjs kept places/places.json places/photos 2>&1 | tee -a publish.log
       # Uploads new and changed files first, then deletes the ones the site
       # no longer has, so a site with no page must never get this far: one
       # check a line, since a failed `a && b` does not stop the step. The
@@ -195,3 +197,18 @@ jobs:
           aws s3 sync kept/browser "s3://${{ vars.WEBSITE_BUCKET }}" --delete
       - name: Clear CloudFront's cache
         run: aws cloudfront create-invalidation --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" --paths '/*'
+      # A publish a place edit started and that failed: a notification in
+      # Directus for whoever saved, naming the place when the error does. The
+      # Flow sends who saved (cms/setup.mjs). Kept builds from before this
+      # script existed have none to run.
+      - name: Tell whoever saved the place, in Directus
+        if: failure() && github.event.client_payload.user
+        env:
+          DIRECTUS_URL: ${{ secrets.DIRECTUS_URL }}
+          DIRECTUS_TOKEN: ${{ secrets.DIRECTUS_TOKEN }}
+          RECIPIENT: ${{ github.event.client_payload.user }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -f kept/tools/report-failure.mjs ]; then
+            node kept/tools/report-failure.mjs publish.log
+          fi

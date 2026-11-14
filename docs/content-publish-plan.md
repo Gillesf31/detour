@@ -1,6 +1,6 @@
 # Plan: publish content without rebuilding the app
 
-Technical plan, proposed on 11 November 2026. Status on 13 November 2026: steps 1 to 5 are done and live, and so is the second item of step 7. The `publish` job takes about 17 seconds, under the 30-second goal, and `release` about 40. The `publish` run a place edit started took 15 seconds, and every line of "Done means" is met (see step 5's check). Not started: step 6, and the rest of step 7, which the numbers do not ask for.
+Technical plan, proposed on 11 November 2026. Status on 13 November 2026: steps 1 to 5 are done and live, and so is the second item of step 7. The `publish` job takes about 17 seconds, under the 30-second goal, and `release` about 40. The `publish` run a place edit started took 15 seconds, and every line of "Done means" is met (see step 5's check). Step 6 is done too; it reaches the hosted Directus when `setup.mjs` is run on it again. Left out: the rest of step 7, which the numbers do not ask for.
 
 ## Goal
 
@@ -112,10 +112,10 @@ Done: `web:build-published` and `build:directus` are deleted (`web:build-release
 
 Checked by hand on 13 November 2026: a place edited in Directus started a run where only `publish` ran, in 15 seconds, and the website's main JavaScript file kept its name (`main-AED575WV.js`). That run rendered with the build of commit `ab0668a` while `main`'s head was the later `b62d2dc`, which was never released: a place edit ships the last release's code.
 
-### 6. Fewer and safer publishes
+### 6. Fewer and safer publishes (done)
 
-- The Flow in `cms/setup.mjs` starts a publish only when a published place changes, or a place stops being published. Not for drafts.
-- A failed publish emails the content managers, with the place the error names.
+- The Flow in `cms/setup.mjs` starts a publish only when a published place changes, or a place stops being published. Not for drafts. Done: `cms/check-flow.mjs` checks thirteen kinds of edit on a local Directus. The Flow runs after the save and cannot see what a place was, so a deleted draft and a draft moved to archived still ask for a publish.
+- A failed publish emails the content managers, with the place the error names. Done as a notification in Directus for whoever saved, not an email: there is no email service, and they see it where they just saved (the Directus adapter's `scripts/report-failure.ts`).
 
 ### 7. Only if measured
 

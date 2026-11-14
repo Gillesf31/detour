@@ -1,8 +1,9 @@
 // Prepares Directus once its schema is applied (see README.md): the
-// website's languages, a "Content manager" role, a read-only "Website build"
-// user whose token the build uses, a "Places editor" user whose token enters
-// places through the API, and the Flow that rebuilds the website when places
-// change. Safe to run again: it only adds what is missing.
+// website's languages, a "Content manager" role, a "Website build" user
+// whose token the build reads with, a "Places editor" user whose token enters
+// places through the API, and the Flow that asks for a publish of the website
+// when published places change. Safe to run again: it only adds what is
+// missing, and makes that Flow again when its steps have changed.
 //
 //   node --env-file=.env setup.mjs
 import { randomBytes } from 'node:crypto';
@@ -47,7 +48,7 @@ await role('Content manager', 'edit_note', contentManager);
 
 const build = await policy(
   'Website build',
-  'Reads the published places and their photos, nothing else.',
+  'Reads the published places and their photos, and tells an editor when a publish failed.',
   { app_access: false },
   [
     read('places'),
@@ -56,6 +57,13 @@ const build = await policy(
     read('places_photos_translations'),
     read('languages'),
     read('directus_files'),
+    // For the notice a failed publish sends to whoever saved the place
+    // (the Directus adapter's report-failure.ts). It cannot read them.
+    {
+      collection: 'directus_notifications',
+      action: 'create',
+      fields: ['*'],
+    },
   ],
 );
 const buildRole = await role('Website build', 'build', build);
@@ -108,30 +116,81 @@ await once('/users', { email: 'places-editor@example.com' }, async () => {
   console.log(`Wrote the token of the "Places editor" user to cms/${file}.`);
 });
 
-// Asks for a new build of the website whenever a place is added, changed
-// or deleted, with the address and token from PUBLISH_WEBHOOK_URL and
-// PUBLISH_WEBHOOK_TOKEN (see compose.yaml).
-await once('/flows', { name: 'Rebuild the website' }, async () => {
-  const { data: flow } = await call('POST', '/flows', {
-    name: 'Rebuild the website',
-    icon: 'publish',
-    description: 'Asks for a new build of the website when places change.',
-    status: 'active',
-    trigger: 'event',
-    accountability: 'all',
+// Asks for a new publish of the website when what is published changes: a
+// published place changes, or a place becomes published or stops being so.
+// A draft that stays a draft asks for nothing. The address and token come
+// from PUBLISH_WEBHOOK_URL and PUBLISH_WEBHOOK_TOKEN (see compose.yaml).
+// `node --env-file=.env check-flow.mjs` checks it on a local Directus.
+//
+// The Flow runs after the place is saved, so it sees the place as it is now
+// and what the edit changed, not what the place was before:
+// 1. changed: what the edit says by itself. A place added as published, a
+//    status that changed (to published, or maybe away from it) and a deleted
+//    place (maybe a published one) always ask for a publish.
+// 2. published: reads the edited places that are published now, for an edit
+//    that left the status alone.
+// 3. decide, then publish_or_not: go on if either says so.
+// 4. ask_for_publish: GitHub's repository_dispatch, with who saved, for the
+//    notice a failed publish sends back (.github/workflows/publish.yml).
+const flowName = 'Rebuild the website';
+const flowSteps = [
+  {
+    key: 'changed',
+    name: 'What the edit changed',
+    type: 'exec',
     options: {
-      type: 'action',
-      scope: ['items.create', 'items.update', 'items.delete'],
-      collections: ['places'],
+      code: `module.exports = function ({ $trigger }) {
+  const { event, payload, key, keys } = $trigger;
+  const status = Array.isArray(payload) ? undefined : payload.status;
+  return {
+    keys: keys ?? [key],
+    publish:
+      event.endsWith('.delete') ||
+      (event.endsWith('.create')
+        ? status === 'published'
+        : status !== undefined),
+  };
+};`,
     },
-  });
-  const { data: request } = await call('POST', '/operations', {
-    flow: flow.id,
-    name: 'Ask for a build',
-    key: 'ask_for_build',
+  },
+  {
+    key: 'published',
+    name: 'The edited places that are published',
+    type: 'item-read',
+    // A deleted place cannot be read, nor a lone draft: go on either way.
+    goesOnWhenItFails: true,
+    options: {
+      collection: 'places',
+      key: '{{changed.keys}}',
+      query: { filter: { status: { _eq: 'published' } }, fields: ['id'] },
+      permissions: '$full',
+    },
+  },
+  {
+    key: 'decide',
+    name: 'Does the website change?',
+    type: 'exec',
+    // Directus reads one place as an object and several as a list, and
+    // fails when the only one is a draft: then `published` is the error.
+    options: {
+      code: `module.exports = function ({ changed, published }) {
+  const found = Array.isArray(published)
+    ? published.length > 0
+    : Boolean(published && published.id);
+  return { publish: changed.publish || found };
+};`,
+    },
+  },
+  {
+    key: 'publish_or_not',
+    name: 'Only if it does',
+    type: 'condition',
+    options: { filter: { decide: { publish: { _eq: true } } } },
+  },
+  {
+    key: 'ask_for_publish',
+    name: 'Ask for a publish',
     type: 'request',
-    position_x: 19,
-    position_y: 1,
     options: {
       method: 'POST',
       url: '{{$env.PUBLISH_WEBHOOK_URL}}',
@@ -142,11 +201,65 @@ await once('/flows', { name: 'Rebuild the website' }, async () => {
         },
         { header: 'Accept', value: 'application/vnd.github+json' },
       ],
-      body: JSON.stringify({ event_type: 'places-published' }),
+      body: JSON.stringify({
+        event_type: 'places-published',
+        client_payload: { user: '{{$accountability.user}}' },
+      }),
+    },
+  },
+];
+
+// An instance whose Flow has other steps than these gets it made again.
+const {
+  data: [oldFlow],
+} = await call(
+  'GET',
+  `/flows?${new URLSearchParams({
+    filter: JSON.stringify({ name: { _eq: flowName } }),
+    fields: 'id,operations.key,operations.type,operations.options',
+  })}`,
+);
+const upToDate =
+  oldFlow?.operations.length === flowSteps.length &&
+  flowSteps.every(({ key, type, options }) => {
+    const made = oldFlow.operations.find((operation) => operation.key === key);
+    return made?.type === type && sorted(made.options) === sorted(options);
+  });
+if (oldFlow && !upToDate) {
+  await call('DELETE', `/flows/${oldFlow.id}`);
+  console.log(`Replaced the "${flowName}" Flow with its current steps.`);
+}
+if (!upToDate) {
+  const { data: flow } = await call('POST', '/flows', {
+    name: flowName,
+    icon: 'publish',
+    description:
+      'Asks for a new publish of the website when what is published changes.',
+    status: 'active',
+    trigger: 'event',
+    accountability: 'all',
+    options: {
+      type: 'action',
+      scope: ['items.create', 'items.update', 'items.delete'],
+      collections: ['places'],
     },
   });
-  await call('PATCH', `/flows/${flow.id}`, { operation: request.id });
-});
+  // Last step first: each step names the one that follows it.
+  let next = null;
+  for (const [index, step] of [...flowSteps.entries()].reverse()) {
+    const { goesOnWhenItFails, ...operation } = step;
+    const { data } = await call('POST', '/operations', {
+      ...operation,
+      flow: flow.id,
+      position_x: 19 + 18 * index,
+      position_y: 1,
+      resolve: next,
+      reject: goesOnWhenItFails ? next : null,
+    });
+    next = data.id;
+  }
+  await call('PATCH', `/flows/${flow.id}`, { operation: next });
+}
 
 console.log('Directus is set up.');
 
@@ -193,6 +306,17 @@ async function once(path, fields, create) {
     data: [existing],
   } = await call('GET', `${path}?${query}`);
   return existing ? existing.id : create();
+}
+
+/** As JSON with its keys in order, to compare two values whatever theirs. */
+function sorted(value) {
+  return JSON.stringify(value, (_, part) =>
+    part && typeof part === 'object' && !Array.isArray(part)
+      ? Object.fromEntries(
+          Object.entries(part).sort(([a], [b]) => a.localeCompare(b)),
+        )
+      : part,
+  );
 }
 
 function crud(collection) {

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { existsSync, readFileSync, symlinkSync } from 'node:fs';
+import { existsSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
@@ -47,15 +47,26 @@ const roundTop = {
   translations: [text('fr', 'Sommet Rond'), text('en', 'Round Top')],
 };
 
-/** A Directus that knows one token, one place and its photo. */
-async function fakeDirectus(t) {
+/**
+ * A Directus that knows one token, one place and its photo, and keeps the
+ * notifications it is sent in `notices`.
+ */
+async function fakeDirectus(t, notices = [], place = roundTop) {
   const server = createServer((request, response) => {
     const { pathname } = new URL(request.url, 'http://directus.test');
     if (request.headers.authorization !== 'Bearer build-token') {
       response.writeHead(401).end();
+    } else if (request.method === 'POST' && pathname === '/notifications') {
+      let body = '';
+      request
+        .on('data', (chunk) => (body += chunk))
+        .on('end', () => {
+          notices.push(JSON.parse(body));
+          response.writeHead(204).end();
+        });
     } else if (pathname === '/items/places') {
       response.setHeader('Content-Type', 'application/json');
-      response.end(JSON.stringify({ data: [roundTop] }));
+      response.end(JSON.stringify({ data: [place] }));
     } else if (pathname === '/assets/photo-1') {
       response.end('the photo');
     } else {
@@ -138,4 +149,55 @@ test('the packed render runs when it is reached through a link', async () => {
   await run('node', [join(link, 'tools', 'render.mjs'), build, placesFile]);
 
   assert.equal(existsSync(join(site, 'fr', 'index.html')), true);
+});
+
+// The report finds the place in what the pull really prints, so the two are
+// run one after the other, as the Publish workflow does.
+test('the packed report names the place the packed pull stopped at', async (t) => {
+  const { build } = keptBuild([]);
+  await packTools(join(build, 'tools'));
+  const notices = [];
+  const options = {
+    cwd: build,
+    env: {
+      PATH: process.env.PATH,
+      DIRECTUS_URL: await fakeDirectus(t, notices, { ...roundTop, photos: [] }),
+      DIRECTUS_TOKEN: 'build-token',
+      RECIPIENT: 'user-1',
+      RUN_URL: 'https://github.test/runs/1',
+    },
+  };
+  const pull = await run(
+    'node',
+    ['tools/pull-places.mjs', join(build, 'places')],
+    options,
+  ).catch((failure) => failure);
+  assert.equal(pull.code, 1);
+  const log = join(build, 'publish.log');
+  writeFileSync(log, pull.stdout + pull.stderr);
+
+  await run('node', ['tools/report-failure.mjs', log], options);
+
+  assert.equal(notices.length, 1);
+  assert.equal(notices[0].recipient, 'user-1');
+  assert.equal(notices[0].item, 'round-top');
+  assert.match(notices[0].message, /A place needs at least one photo/);
+});
+
+test('the packed report tells no one when no one saved a place', async (t) => {
+  const { build } = keptBuild([]);
+  await packTools(join(build, 'tools'));
+  const notices = [];
+
+  await run('node', ['tools/report-failure.mjs', 'no-such.log'], {
+    cwd: build,
+    env: {
+      PATH: process.env.PATH,
+      DIRECTUS_URL: await fakeDirectus(t, notices),
+      DIRECTUS_TOKEN: 'build-token',
+      RECIPIENT: '',
+    },
+  });
+
+  assert.deepEqual(notices, []);
 });

@@ -41,7 +41,7 @@ Dotted lines are not built yet: backups. Everything but CloudFront, a global ser
 
 1. A content manager saves a place in Directus.
 2. The "Rebuild the website" Flow calls GitHub's `repository_dispatch` API.
-3. `publish.yml` signs in to AWS with OIDC, takes the last release's kept build from the releases bucket (the compiled app and the two scripts a publish runs), pulls the published places and their photos from Directus, and renders the pages. It compiles and installs nothing.
+3. `publish.yml` signs in to AWS with OIDC, takes the last release's kept build from the releases bucket (the compiled app and the scripts a publish runs), pulls the published places and their photos from Directus, and renders the pages. It compiles and installs nothing.
 4. It syncs the build's `browser/` folder to the website bucket and invalidates CloudFront's cache.
 
 A push to `main` that changes the website's code first compiles the app and keeps it in the releases bucket (the workflow's `release` job), then does steps 3 and 4. See the technical README, "Place data".
