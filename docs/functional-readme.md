@@ -54,7 +54,7 @@ We will consider phone apps later only if people's use shows we need them, for e
 - See places that are close together as one group, so no pin hides behind another (see "When pins are close together").
 - Hide the kinds of places they don't care about, for example restaurants (see "Hiding kinds of places").
 - Search places by name or keyword.
-- Show their own position on the map to find what is nearby.
+- Show their own position on the map to find what is nearby (see "Showing your position").
 
 #### Categories
 
@@ -103,6 +103,24 @@ Every pin comes with an area around it that is easy to tap with a finger. When t
 - **Tapping a group** zooms in just enough for its places to show as separate pins, while keeping them all on the screen. On a small screen, places that are still too close at that zoom stay together in a smaller group, to tap again.
 - **Places at the very same spot.** If the places of a group would still cover each other at the closest zoom, for example two places in the same building, tapping the group shows a short list of its places instead. Picking one opens its details.
 - **The open place keeps its own pin.** While a place's details are open, its pin never joins a group, even when zooming out, so the details stay next to it. The other places group around it as usual.
+
+#### Showing your position
+
+Visitors show where they are on the map, to see which places are close by.
+
+- **Only when they ask.** A round "my position" button sits with the zoom buttons, on the map only: a place's own page doesn't show it. The browser asks "Allow location?" only after a tap on it, never when the map opens, because a visitor who refuses once often can't easily undo it.
+- **The map moves to them.** A dot shows where they are, and the map centres on it without changing the zoom, so the pins around the dot are the places close by. There are no distances, no list of nearest places and no automatic zoom: visitors zoom in or out themselves. At the zoom that shows the whole region, the map barely moves.
+- **Wherever they are.** Outside Brome-Missisquoi too, for example in Montréal or in Vermont, the map goes to their dot, on the faded land with no pins. They zoom out to find the region again.
+- **Once per tap.** The dot doesn't follow them as they walk or drive. Tapping the button again moves the dot and the map to where they are now. Only one dot ever shows.
+- **While it searches**, which can take up to about 10 seconds, the button's icon pulses and more taps are ignored. Screen readers hear "Finding your position" ("Recherche de votre position").
+- **When it doesn't work**, whether the visitor refused, the browser refused because of an earlier refusal, no position was found, it took too long, or the browser can't give one (like the one inside Messenger), the line at the bottom of the map says "Your position isn't available" ("Votre position n'est pas disponible"), still to confirm. There is no button, and the map stays where it was.
+- **Always the same dot.** It doesn't show how precise the position is. A phone outdoors is right to a few metres, but a computer can be several kilometres off, even in the wrong town. We accept that for now.
+- **Places come first.** The dot is drawn under the pins and groups, can't be tapped and never joins a group. A dot on a pin or a group leaves it as easy to tap as before.
+- **An open place stays open**, as when dragging the map: on a computer its box goes off the screen with its pin. On a phone the open place fills the screen, so visitors close it before they can reach the button.
+- **Hidden kinds stay hidden.** Showing the position doesn't bring back the places hidden by the filters.
+- **Not remembered, never sent.** The dot stays while visitors move around the site, opening places or switching language, and is gone on the next visit or when the page reloads. It isn't part of the web address, and the position never leaves the visitor's device.
+
+Still to decide: the button's icon and its place among the zoom buttons, how the dot looks in light and dark, whether screen readers hear something when the dot shows, how long to wait before giving up, and whether to help visitors who refused once to allow it again. It is also still to be tried on an iPhone, an Android phone and inside Messenger.
 
 ### See a place
 
@@ -309,7 +327,7 @@ Make each place easy to share and easy to reach. Nothing in this step needs an a
 - That page also shows the place's name, description and photo as plain text, so search engines and AI assistants can read it, and a shared link shows a preview in messaging apps, with the place's name, why go and first photo. Done.
 - Share a place with friends: on a phone or an iPad, the share button opens the device's usual share menu, and on a computer it copies the place, ready to paste. Done.
 - Directions to a place: Apple Maps or Google Maps on an iPhone or iPad, the phone's own choice on Android, and Google Maps in a new tab on a computer. The route ends at the place's arrival point if it has one, otherwise at its pin (see "Getting directions"). Done.
-- Show the person's position on the map, to see which places are close by.
+- Show the person's position on the map, to see which places are close by (see "Showing your position"). Specified, not built yet.
 
 **This step is a success when** people send a place to someone else, or ask for directions to it. The website doesn't count requests for directions, so we find out by asking people.
 
