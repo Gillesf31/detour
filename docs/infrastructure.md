@@ -137,8 +137,16 @@ Terraform creates and changes the infrastructure, which changes rarely; the Publ
 
 Prices are approximate and must be checked before we commit. Lightsail (about 12 USD a month for 2 GB, IPv4 included) would cut about 8 USD, but it cannot use an IAM role, so backups would need stored access keys.
 
+### Guarding against a cost spike
+
+AWS has no hard spending cap, and billing data arrives 8 to 24 hours late, so these guards warn rather than stop. They were set up by hand in the console, outside Terraform, and email the owner.
+
+- **Budget** "bm-map monthly" in AWS Budgets: 30 USD a month, alerts at 85 % and 100 % of actual spend and at 100 % of forecast spend.
+- **Cost Anomaly Detection**: the per-service monitor, with a daily email for any anomaly of 5 USD or more. That catches a service that should not be there (for example instances started with a leaked key) or a traffic flood on CloudFront.
+- **Free Tier usage alerts** are on in Billing preferences.
+- **Access**: the root user has MFA and no access keys and is kept for account-level tasks. IAM access to Billing is on, so the IAM user sees costs, budgets and anomalies. Day-to-day access uses `aws login` sessions, not stored keys.
+
 ## Open questions
 
 - Does a lawyer or the product owner confirm our reading of Law 25 before step 3?
 - Who gets an alert when Directus is down or a backup fails (a CloudWatch alarm on the instance's status check, sent by email)?
-- A budget alarm in AWS Budgets, and at what amount?
