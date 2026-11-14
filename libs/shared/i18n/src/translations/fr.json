@@ -12,6 +12,11 @@
     "loading": "Chargement des bois, routes et noms…",
     "zoomIn": "Zoom avant",
     "zoomOut": "Zoom arrière",
+    "position": {
+      "show": "Ma position",
+      "finding": "Recherche de votre position",
+      "unavailable": "Votre position n’est pas disponible."
+    },
     "attribution": "&copy; les contributeurs d’<a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> · <a href=\"https://openfreemap.org\">OpenFreeMap</a> · <a href=\"https://github.com/tilezen/joerd/blob/master/docs/attribution.md\">Terrain Tiles</a>",
     "group": "{{count}} lieux : {{names}}",
     "stack": {

@@ -934,4 +934,254 @@ describe('PlacesMapPage', () => {
       );
     });
   });
+
+  describe('your position', () => {
+    const sutton = { latitude: 45.1053, longitude: -72.615 };
+    let asked = 0;
+
+    beforeEach(() => (asked = 0));
+    afterEach(() => {
+      delete (navigator as { geolocation?: unknown }).geolocation;
+    });
+
+    /** A browser that finds the visitor in Sutton, counting each time it is asked. */
+    function inSutton(): void {
+      Object.defineProperty(navigator, 'geolocation', {
+        configurable: true,
+        value: {
+          getCurrentPosition(found: PositionCallback) {
+            asked++;
+            found({ coords: sutton } as GeolocationPosition);
+          },
+        },
+      });
+    }
+
+    const positionButton = (element: HTMLElement) =>
+      element.querySelector<HTMLElement>(
+        'button[aria-label="My position"], button[aria-label="Ma position"]',
+      ) ?? undefined;
+    const dot = (element: HTMLElement) =>
+      element.querySelector('[data-testid="visitor-position"]');
+
+    it("asks the browser for the visitor's position only once they tap my position, then shows their dot", async () => {
+      inSutton();
+      const harness = await render();
+      const element = elementOf(harness);
+      expect(asked).toBe(0);
+
+      await click(harness, positionButton(element));
+
+      expect(asked).toBe(1);
+      expect(dot(element)).not.toBeNull();
+      expect(url()).toBe('/en');
+    });
+
+    it('shows that it is finding your position until the browser answers', async () => {
+      let answer = () => undefined as void;
+      Object.defineProperty(navigator, 'geolocation', {
+        configurable: true,
+        value: {
+          getCurrentPosition(found: PositionCallback) {
+            answer = () => found({ coords: sutton } as GeolocationPosition);
+          },
+        },
+      });
+      const harness = await render();
+      const element = elementOf(harness);
+      const finding = () =>
+        [...element.querySelectorAll('[role="status"]')].some(
+          (status) => status.textContent?.trim() === 'Finding your position',
+        );
+
+      await click(harness, positionButton(element));
+      expect(finding()).toBe(true);
+
+      answer();
+      await harness.fixture.whenStable();
+      expect(finding()).toBe(false);
+      expect(dot(element)).not.toBeNull();
+    });
+
+    /** A browser that answers with no position, for the reason `code` gives. */
+    function withNoPosition(code: number): void {
+      Object.defineProperty(navigator, 'geolocation', {
+        configurable: true,
+        value: {
+          getCurrentPosition(
+            _found: PositionCallback,
+            failed: PositionErrorCallback,
+          ) {
+            failed({ code } as GeolocationPositionError);
+          },
+        },
+      });
+    }
+
+    /** The line at the bottom of the map, when it says `text`. */
+    const lineSaying = (element: HTMLElement, text: string) =>
+      [...element.querySelectorAll<HTMLElement>('[role="status"]')].find(
+        (status) => status.textContent?.trim() === text,
+      ) ?? null;
+
+    it.each([
+      [
+        'en',
+        'refused',
+        1,
+        'Your position isn’t available.',
+        'Pick a pin to see a place worth the trip.',
+      ],
+      [
+        'en',
+        'no position found',
+        2,
+        'Your position isn’t available.',
+        'Pick a pin to see a place worth the trip.',
+      ],
+      [
+        'en',
+        'the browser gave up',
+        3,
+        'Your position isn’t available.',
+        'Pick a pin to see a place worth the trip.',
+      ],
+      [
+        'fr',
+        'refused',
+        1,
+        'Votre position n’est pas disponible.',
+        'Choisissez une épingle pour découvrir un lieu.',
+      ],
+    ] as const)(
+      "says your position isn't available in place of the hint, with no button, and leaves the map as it was, when the visitor refuses or no position is found (%s, %s)",
+      async (language, _why, code, unavailable, hint) => {
+        withNoPosition(code);
+        const harness = await render(`/${language}`);
+        const element = elementOf(harness);
+
+        await click(harness, positionButton(element));
+
+        const line = lineSaying(element, unavailable);
+        expect(line).not.toBeNull();
+        expect(line?.querySelector('button')).toBeNull();
+        expect(dot(element)).toBeNull();
+        expect(element.textContent).not.toContain(hint);
+      },
+    );
+
+    it("says your position isn't available when the browser can't give a position at all, as inside Messenger", async () => {
+      expect('geolocation' in navigator).toBe(false);
+      const harness = await render();
+      const element = elementOf(harness);
+
+      await click(harness, positionButton(element));
+
+      expect(
+        lineSaying(element, 'Your position isn’t available.'),
+      ).not.toBeNull();
+      expect(dot(element)).toBeNull();
+    });
+
+    it("gives up and says your position isn't available when no position comes within 10 seconds", async () => {
+      // Like a browser that finds nothing: it gives up only after the
+      // timeout it is given, and waits forever without one.
+      Object.defineProperty(navigator, 'geolocation', {
+        configurable: true,
+        value: {
+          getCurrentPosition(
+            _found: PositionCallback,
+            failed: PositionErrorCallback,
+            options?: PositionOptions,
+          ) {
+            if (options?.timeout !== undefined) {
+              setTimeout(
+                () => failed({ code: 3 } as GeolocationPositionError),
+                options.timeout,
+              );
+            }
+          },
+        },
+      });
+      const harness = await render();
+      const element = elementOf(harness);
+      vi.useFakeTimers();
+      try {
+        positionButton(element)?.click();
+        harness.fixture.detectChanges();
+
+        await vi.advanceTimersByTimeAsync(10_000);
+        harness.fixture.detectChanges();
+
+        expect(
+          lineSaying(element, 'Your position isn’t available.'),
+        ).not.toBeNull();
+        expect(
+          positionButton(element)?.querySelector('svg')?.classList,
+        ).not.toContain('motion-safe:animate-pulse');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("shows the dot and the hint again when a tap finds the visitor after one that didn't", async () => {
+      withNoPosition(2);
+      const harness = await render();
+      const element = elementOf(harness);
+      await click(harness, positionButton(element));
+
+      inSutton();
+      await click(harness, positionButton(element));
+
+      expect(dot(element)).not.toBeNull();
+      expect(lineSaying(element, 'Your position isn’t available.')).toBeNull();
+      expect(element.textContent).toContain(
+        'Pick a pin to see a place worth the trip.',
+      );
+    });
+
+    it("still says how many places show, with show all, when kinds are hidden after a position that wasn't found", async () => {
+      withNoPosition(1);
+      const harness = await render();
+      const element = elementOf(harness);
+      await click(harness, positionButton(element));
+
+      const nature = [
+        ...element.querySelectorAll<HTMLElement>(
+          '[role="group"][aria-label="Kinds of places shown"] button',
+        ),
+      ].find((button) => button.textContent?.trim().startsWith('Nature'));
+      await click(harness, nature);
+
+      expect(bottomLine(element)?.textContent).toContain('Show all');
+    });
+
+    it('keeps the dot while the visitor switches language and opens and closes a place', async () => {
+      inSutton();
+      const harness = await render();
+      await click(harness, positionButton(elementOf(harness)));
+
+      await harness.navigateByUrl('/fr/lieux/test-beach');
+      await harness.fixture.whenStable();
+      await harness.navigateByUrl('/fr');
+      await harness.fixture.whenStable();
+
+      const element = elementOf(harness);
+      expect(
+        element.querySelectorAll('[data-testid="visitor-position"]'),
+      ).toHaveLength(1);
+      expect(asked).toBe(1);
+    });
+
+    it.each(['phone', 'computer'])(
+      "leaves the my position button out of a place's own page (%s)",
+      async (device) => {
+        if (device === 'computer') onAComputer();
+        const element = elementOf(await render('/en/places/test-beach'));
+
+        expect(dialogs(element)).toHaveLength(1);
+        expect(positionButton(element)).toBeUndefined();
+      },
+    );
+  });
 });

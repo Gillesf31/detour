@@ -56,7 +56,15 @@ import type {
   AreaLabel,
   PlacePin,
   ScreenArea,
+  VisitorPosition,
 } from '@detour/web/places/ui-web';
+
+// Browsers wait forever for a position unless told when to give up.
+const POSITION_TIMEOUT = 10_000;
+
+/** A short line at the bottom of the map, with nothing to tap. */
+const BOTTOM_NOTE =
+  'pointer-events-none absolute inset-x-4 bottom-10 z-5 mx-auto w-fit rounded-full bg-surface-raised px-4 py-2 text-center text-body-sm text-ink-muted shadow-md';
 
 /**
  * The map with a pin per place; the popup of the picked one on computers;
@@ -90,13 +98,7 @@ import type {
             {{ 'map.retry' | transloco }}
           </button>
         </div>
-      } @else if (shownCount() === totalCount()) {
-        <p
-          class="pointer-events-none absolute inset-x-4 bottom-10 z-5 mx-auto w-fit rounded-full bg-surface-raised px-4 py-2 text-center text-body-sm text-ink-muted shadow-md"
-        >
-          {{ 'map.hint' | transloco }}
-        </p>
-      } @else {
+      } @else if (shownCount() !== totalCount()) {
         <div
           role="status"
           class="absolute inset-x-4 bottom-10 z-5 mx-auto flex h-11 w-fit items-center gap-2 rounded-full bg-surface-raised pr-1 pl-4 text-body-sm text-ink-muted shadow-md"
@@ -124,6 +126,14 @@ import type {
             {{ 'filters.showAll' | transloco }}
           </button>
         </div>
+      } @else if (positionUnavailable()) {
+        <p role="status" [class]="bottomNote">
+          {{ 'map.position.unavailable' | transloco }}
+        </p>
+      } @else {
+        <p [class]="bottomNote">
+          {{ 'map.hint' | transloco }}
+        </p>
       }
     }
     @if (filterKinds().length && !openPlace()) {
@@ -144,7 +154,11 @@ import type {
         [selectedId]="selectedId()"
         [cardArea]="mapCover()"
         [colorScheme]="colorScheme()"
+        [position]="position()"
+        [locating]="locating()"
+        [locatable]="!openPlace()"
         (pinSelected)="pick($event)"
+        (positionAsked)="findPosition()"
         (mapClicked)="placeCard()?.close()"
       >
         @if (card(); as place) {
@@ -179,7 +193,9 @@ export class PlacesMapPage {
   private readonly system = injectDeviceSystem();
   private readonly hasShareMenu = injectShareMenu();
   private readonly siteUrl = inject(SITE_URL);
+  private readonly browser = inject(DOCUMENT).defaultView?.navigator;
   protected readonly colorScheme = inject(Theme).scheme;
+  protected readonly bottomNote = BOTTOM_NOTE;
   private readonly places = resource({
     loader: () => this.listPlaces.execute(),
   });
@@ -205,6 +221,15 @@ export class PlacesMapPage {
   protected readonly selectedId = linkedSignal(
     () => this.openPlace()?.id ?? null,
   );
+  /**
+   * Where the visitor is, once they asked: kept for as long as the page
+   * lives, never stored nor sent.
+   */
+  protected readonly position = signal<VisitorPosition | null>(null);
+  /** From the tap until the browser answers. */
+  protected readonly locating = signal(false);
+  /** The browser gave no position: refused, not found or given up. */
+  protected readonly positionUnavailable = signal(false);
   protected readonly cardArea = signal<ScreenArea | null>(null);
   protected readonly pageArea = signal<ScreenArea | null>(null);
   /** Shown while a place is picked; eases out like its close button. */
@@ -309,6 +334,36 @@ export class PlacesMapPage {
 
   protected showAll(): void {
     this.hidden.set(NOTHING_HIDDEN);
+  }
+
+  /**
+   * Asks the browser where the visitor is, once per tap. Some in-app
+   * browsers, as Messenger's, have no way to tell.
+   */
+  protected findPosition(): void {
+    this.positionUnavailable.set(false);
+    const geolocation = this.browser?.geolocation;
+    if (!geolocation) {
+      this.noPosition();
+      return;
+    }
+    this.locating.set(true);
+    geolocation.getCurrentPosition(
+      ({ coords }) => {
+        this.locating.set(false);
+        this.position.set({
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+        });
+      },
+      () => this.noPosition(),
+      { timeout: POSITION_TIMEOUT },
+    );
+  }
+
+  private noPosition(): void {
+    this.locating.set(false);
+    this.positionUnavailable.set(true);
   }
 
   protected loadPlacesAgain(): void {

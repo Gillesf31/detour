@@ -98,6 +98,12 @@ export interface PlacePin {
   family?: CategoryFamily;
 }
 
+/** Where the visitor is: plain data, no domain types. */
+export interface VisitorPosition {
+  latitude: number;
+  longitude: number;
+}
+
 /** What the map needs to label one area around the region: plain data. */
 export interface AreaLabel {
   name: string;
@@ -141,6 +147,11 @@ const HEADER_HEIGHT = 68;
 // them; on a screen too short for a whole card under them, the card may rise
 // over the chips, never over the header.
 const TOP_CONTROLS_HEIGHT = 136;
+// The visitor's dot sits over the region's shading (Leaflet's overlay pane,
+// 400) and under the pins and groups (its marker pane, 600).
+const POSITION_PANE = 'visitorPosition';
+const POSITION_PANE_Z_INDEX = '500';
+const DOT_SIZE = 16;
 const REGION_FRAMING: FitBoundsOptions = {
   paddingTopLeft: [0, TOP_CONTROLS_HEIGHT],
 };
@@ -189,6 +200,25 @@ function areaIcon(text: string) {
   html.textContent = text;
 
   return divIcon({ html, className: '', iconSize: [0, 0] });
+}
+
+/**
+ * The visitor's dot, centred on where they are. Under the pins, with nothing
+ * to tap or focus: it only shows where the places close by are.
+ */
+function positionDot(): Marker {
+  const dot = marker([0, 0], {
+    icon: divIcon({
+      className: 'rounded-full bg-primary shadow-md ring-2 ring-surface-raised',
+      iconSize: [DOT_SIZE, DOT_SIZE],
+    }),
+    pane: POSITION_PANE,
+    interactive: false,
+    keyboard: false,
+  });
+  return dot.on('add', () =>
+    dot.getElement()?.setAttribute('data-testid', 'visitor-position'),
+  );
 }
 
 /** The room a label takes on screen, centred on its point. */
@@ -344,7 +374,42 @@ const MAP_BUTTON =
           />
         </svg>
       </button>
+      @if (locatable()) {
+        <button
+          type="button"
+          [class]="mapButton"
+          [attr.aria-label]="'map.position.show' | transloco"
+          (click)="askPosition()"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            [class]="locating() ? 'size-5 motion-safe:animate-pulse' : 'size-5'"
+            aria-hidden="true"
+          >
+            <circle
+              cx="12"
+              cy="12"
+              r="7"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            />
+            <circle cx="12" cy="12" r="3" fill="currentColor" />
+            <path
+              d="M12 2v3M12 19v3M2 12h3M19 12h3"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+          </svg>
+        </button>
+      }
     </div>
+    @if (locating()) {
+      <p role="status" class="sr-only">
+        {{ 'map.position.finding' | transloco }}
+      </p>
+    }
     @if (loading()) {
       <p
         role="status"
@@ -420,10 +485,18 @@ export class PlacesMap {
   readonly cardArea = input<ScreenArea | null>(null);
   /** The page's theme: Détour forest by day, Détour night in the dark. */
   readonly colorScheme = input<ColorScheme>('light');
+  /** Where the visitor is, once found: a dot the map centres on. */
+  readonly position = input<VisitorPosition | null>(null);
+  /** Whether the map offers to show where the visitor is. */
+  readonly locatable = input(true);
+  /** While the page waits for the visitor's position. */
+  readonly locating = input(false);
   /** The id of the pin the user tapped, clicked or pressed Enter on. */
   readonly pinSelected = output<string>();
   /** A click on the map itself: not a drag, nor a pin or the details. */
   readonly mapClicked = output<void>();
+  /** A tap on the my position button. */
+  readonly positionAsked = output<void>();
 
   private readonly container =
     viewChild.required<ElementRef<HTMLElement>>('container');
@@ -482,6 +555,8 @@ export class PlacesMap {
     viewChild.required<ElementRef<HTMLElement>>('details');
   private readonly wide = signal(false);
   private popup?: Marker;
+  /** The one dot where the visitor is, moved along as they tap again. */
+  private dot?: Marker;
   /** The place to focus once a group opened from the keyboard splits. */
   private focusNext?: string;
 
@@ -558,6 +633,20 @@ export class PlacesMap {
     });
 
     effect(() => this.baseLayer()?.paint(this.colorScheme()));
+
+    // Centred on the visitor at the zoom they chose, so the pins around the
+    // dot are the places close by.
+    effect(() => {
+      const leafletMap = this.leafletMap();
+      const position = this.position();
+      if (!leafletMap || !position) return;
+      const { latitude, longitude } = position;
+      this.dot ??= positionDot();
+      this.dot.setLatLng([latitude, longitude]).addTo(leafletMap);
+      leafletMap.setView([latitude, longitude], leafletMap.getZoom(), {
+        animate: false,
+      });
+    });
 
     // Places come first: a label that would cover a pin or a group, or a
     // more important label, steps aside until zooming makes room for it.
@@ -679,6 +768,7 @@ export class PlacesMap {
         baseMap.addTo(leafletMap);
         this.baseLayer.set(baseMap);
       });
+      leafletMap.createPane(POSITION_PANE).style.zIndex = POSITION_PANE_Z_INDEX;
       for (const layer of regionLayers()) layer.addTo(leafletMap);
       this.areaLayer.addTo(leafletMap);
       this.pinLayer.addTo(leafletMap);
@@ -714,6 +804,11 @@ export class PlacesMap {
   private selectedPin(): Marker | undefined {
     const selectedId = this.selectedId();
     return selectedId ? this.markers().get(selectedId) : undefined;
+  }
+
+  /** One search at a time: taps while it searches change nothing. */
+  protected askPosition(): void {
+    if (!this.locating()) this.positionAsked.emit();
   }
 
   protected pick(id: string): void {

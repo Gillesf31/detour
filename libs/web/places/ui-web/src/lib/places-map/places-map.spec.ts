@@ -1214,6 +1214,150 @@ describe('PlacesMap', () => {
     });
   });
 
+  describe('your position', () => {
+    it.each([
+      ['en', 'My position', 'Zoom in'],
+      ['fr', 'Ma position', 'Zoom avant'],
+    ] as const)(
+      'offers a round, thumb-sized my position button with the zoom buttons, named in the language of the page (%s)',
+      async (language, name, zoomIn) => {
+        const element = (await render([], language))
+          .nativeElement as HTMLElement;
+
+        const button = zoomButton(element, name);
+        expect(button.classList).toContain('rounded-full');
+        expect(button.classList).toContain('size-11');
+        expect(button.parentElement).toBe(
+          zoomButton(element, zoomIn).parentElement,
+        );
+      },
+    );
+
+    it("asks for the visitor's position when the my position button is tapped", async () => {
+      const fixture = await render();
+      let asked = 0;
+      fixture.componentInstance.positionAsked.subscribe(() => asked++);
+
+      zoomButton(fixture.nativeElement, 'My position').click();
+
+      expect(asked).toBe(1);
+    });
+
+    const sutton = { latitude: 45.1053, longitude: -72.615 };
+
+    function dots(element: HTMLElement): HTMLElement[] {
+      return [
+        ...element.querySelectorAll<HTMLElement>(
+          '[data-testid="visitor-position"]',
+        ),
+      ];
+    }
+
+    /** Where the dot is on the map, in pixels from its top left corner. */
+    function onScreen(element: HTMLElement, dot: HTMLElement) {
+      const pane = element.querySelector<HTMLElement>('.leaflet-map-pane');
+      return {
+        x: parseFloat(dot.style.left) + parseFloat(pane?.style.left || '0'),
+        y: parseFloat(dot.style.top) + parseFloat(pane?.style.top || '0'),
+      };
+    }
+
+    it('shows a dot where the visitor is and centres the map on it, keeping the zoom', async () => {
+      const fixture = await render();
+      const element = fixture.nativeElement as HTMLElement;
+      const zoom = Math.max(...tileZooms(element));
+
+      fixture.componentRef.setInput('position', sutton);
+      await fixture.whenStable();
+
+      expect(dots(element)).toHaveLength(1);
+      const { x, y } = onScreen(element, dots(element)[0]);
+      expect(x).toBeCloseTo(400, 0);
+      expect(y).toBeCloseTo(300, 0);
+      expect(Math.max(...tileZooms(element))).toBe(zoom);
+    });
+
+    it("draws the dot under the pins and groups, where it can't be tapped or reached with the keyboard", async () => {
+      const fixture = await render([lookout]);
+      const element = fixture.nativeElement as HTMLElement;
+
+      fixture.componentRef.setInput('position', {
+        latitude: lookout.latitude,
+        longitude: lookout.longitude,
+      });
+      await fixture.whenStable();
+
+      const [dot] = dots(element);
+      const pane = dot.closest<HTMLElement>('.leaflet-pane');
+      expect(pane?.classList).not.toContain('leaflet-marker-pane');
+      // Over the region's shading (the overlay pane, 400), under the pins (600).
+      expect(Number(pane?.style.zIndex)).toBeGreaterThan(400);
+      expect(Number(pane?.style.zIndex)).toBeLessThan(600);
+      expect(dot.classList).not.toContain('leaflet-interactive');
+      expect(dot.hasAttribute('tabindex')).toBe(false);
+      expect(pinNames(element)).toEqual(['Mont Pinacle lookout']);
+    });
+
+    it('moves the dot and the map to where the visitor is now on the next tap, keeping a single dot', async () => {
+      const fixture = await render();
+      const element = fixture.nativeElement as HTMLElement;
+      fixture.componentRef.setInput('position', sutton);
+      await fixture.whenStable();
+
+      fixture.componentRef.setInput('position', {
+        latitude: 45.218,
+        longitude: -72.511,
+      });
+      await fixture.whenStable();
+
+      expect(dots(element)).toHaveLength(1);
+      const { x, y } = onScreen(element, dots(element)[0]);
+      expect(x).toBeCloseTo(400, 0);
+      expect(y).toBeCloseTo(300, 0);
+    });
+
+    it.each([
+      ['en', 'My position', 'Finding your position'],
+      ['fr', 'Ma position', 'Recherche de votre position'],
+    ] as const)(
+      "pulses the button's icon and tells screen readers it is finding your position while it searches (%s)",
+      async (language, name, finding) => {
+        const fixture = await render([], language);
+        const element = fixture.nativeElement as HTMLElement;
+        const icon = () => zoomButton(element, name).querySelector('svg');
+        const statuses = () =>
+          [...element.querySelectorAll('[role="status"]')].map((status) =>
+            status.textContent?.trim(),
+          );
+
+        fixture.componentRef.setInput('locating', true);
+        await fixture.whenStable();
+        expect(icon()?.classList).toContain('motion-safe:animate-pulse');
+        expect(statuses()).toContain(finding);
+
+        fixture.componentRef.setInput('locating', false);
+        await fixture.whenStable();
+        expect(icon()?.classList).not.toContain('motion-safe:animate-pulse');
+        expect(statuses()).not.toContain(finding);
+      },
+    );
+
+    it('ignores more taps on the my position button while it searches', async () => {
+      const fixture = await render();
+      let asked = 0;
+      fixture.componentInstance.positionAsked.subscribe(() => asked++);
+      fixture.componentRef.setInput('locating', true);
+      await fixture.whenStable();
+
+      const button = zoomButton(fixture.nativeElement, 'My position');
+      button.click();
+      button.click();
+      button.click();
+
+      expect(asked).toBe(0);
+    });
+  });
+
   describe('a map that starts without room', () => {
     afterEach(() => vi.restoreAllMocks());
 
