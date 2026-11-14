@@ -25,6 +25,7 @@ All tokens are declared once, in `@theme` in [apps/web/src/styles.css](../apps/w
 | `ink`            | `#1c2320` | `#e8ebe6` | Body text and headings                                                               |
 | `ink-muted`      | `#5a645e` | `#a3ada6` | Secondary text: town, author, date                                                   |
 | `line`           | `#dcd8cd` | `#39413c` | Hairline borders and dividers, never text                                            |
+| `on-map`         | `#ffffff` | `#e8ebe6` | Light edge that stands out on the map: the ring around the visitor's position dot    |
 
 Each family of places has its own colour, for its pins and for a place's category on its card:
 
@@ -162,6 +163,7 @@ On the map:
 - **Pins** are in their family's colour (`pin-*`), with a soft drop shadow, and its icon in `on-primary` in the pin's head: a fir tree for nature, a wine glass for food and drink, a building with columns for culture, a sparkle for hidden gems. A place without a category keeps a `primary` pin with a round dot. Hover darkens a pin a little (`brightness-90`). The selected pin turns `accent`, keeps its icon and grows by a quarter, from its tip. Groups stay `primary`.
 - **Region border**: a 2px line in `primary` at 60% (`stroke-primary/60`). Outside the region the map is faded under `surface` at 60% (`fill-surface/60`), so the region reads as the place to look.
 - **Area labels** name each area around the region and what Détour says about it ("Rouville · Coming soon to Détour"), centred on the area: one line in `text-caption` `ink-muted`, on a `rounded-full` pill of `surface-raised` at 80% opacity, like the credits, with no shadow so they stay quieter than the pins. Night colours are still an open question (see [locked-areas.md](locked-areas.md), Q8).
+- **The visitor's position** is a 16px `rounded-full` dot in `primary` with a shadow and a 2px `on-map` ring, light in both themes: night `surface-raised` is almost the night `land`, so a ring in it would vanish.
 - **Zoom buttons** sit on the right, under the language switch (`top-19`, `md:top-23`): 44px round buttons (`size-11 rounded-full`), `surface-raised` with a shadow, `primary-soft` on hover.
 - **Loading message** sits top centre, `space-2` under the filter row (`top-32`, `md:top-36`), while the base map loads: a `rounded-full` pill in `surface-raised` with a shadow, `text-body-sm` `ink-muted`.
 - **Credits** sit bottom right in `text-caption` `ink-muted`, on `surface-raised` at 80% opacity, with underlined links.

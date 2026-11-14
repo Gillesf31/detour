@@ -1277,6 +1277,18 @@ describe('PlacesMap', () => {
       expect(Math.max(...tileZooms(element))).toBe(zoom);
     });
 
+    it("rings the dot in on-map, as surface-raised at night is the night land's colour", async () => {
+      const fixture = await render();
+      const element = fixture.nativeElement as HTMLElement;
+
+      fixture.componentRef.setInput('position', sutton);
+      await fixture.whenStable();
+
+      const [dot] = dots(element);
+      expect(dot.classList).toContain('ring-on-map');
+      expect(dot.classList).not.toContain('ring-surface-raised');
+    });
+
     it("draws the dot under the pins and groups, where it can't be tapped or reached with the keyboard", async () => {
       const fixture = await render([lookout]);
       const element = fixture.nativeElement as HTMLElement;

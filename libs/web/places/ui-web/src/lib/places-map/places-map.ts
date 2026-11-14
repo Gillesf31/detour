@@ -209,7 +209,7 @@ function areaIcon(text: string) {
 function positionDot(): Marker {
   const dot = marker([0, 0], {
     icon: divIcon({
-      className: 'rounded-full bg-primary shadow-md ring-2 ring-surface-raised',
+      className: 'rounded-full bg-primary shadow-md ring-2 ring-on-map',
       iconSize: [DOT_SIZE, DOT_SIZE],
     }),
     pane: POSITION_PANE,
