@@ -1,6 +1,6 @@
 # Plan: publish content without rebuilding the app
 
-Technical plan, proposed on 11 November 2026. Status on 13 November 2026: steps 1 to 5 are done and live, and so is the second item of step 7. The `publish` job takes about 17 seconds, under the 30-second goal, and `release` about 40. The `publish` run a place edit started took 15 seconds, and every line of "Done means" is met (see step 5's check). Step 6 is done too; it reaches the hosted Directus when `setup.mjs` is run on it again. Left out: the rest of step 7, which the numbers do not ask for.
+Technical plan, proposed on 11 November 2026. Status on 13 November 2026: steps 1 to 5 are done and live, and so is the second item of step 7. The `publish` job takes about 17 seconds, under the 30-second goal, and `release` about 40. The `publish` run a place edit started took 15 seconds, and every line of "Done means" is met (see step 5's check). Step 6 is done too, and on the hosted Directus since `setup.mjs` was run on it again: a draft created and a published place edited one after the other started one publish, not two. Left out: the rest of step 7, which the numbers do not ask for.
 
 ## Goal
 
