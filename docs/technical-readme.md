@@ -350,7 +350,7 @@ Patching only the pages one place touches would mean tracking all of these and k
 
 Rendering pages on request behind a cache (a Lambda behind CloudFront) would remove the publish step too, but it is a server to run and puts Directus between visitors and the pages. It stays out until content has to be live within seconds.
 
-Left out, see [content-publish-plan.md](content-publish-plan.md): skipping the photos that did not change and rendering only the pages a change touches. At 17 seconds a publish, neither is worth its bookkeeping.
+Kept for later, see [content-publish-plan.md](content-publish-plan.md), step 7: skipping the photos that did not change and rendering only the pages a change touches. At about 20 seconds a publish, neither is worth its bookkeeping; the plan says what was measured and what would bring them back.
 
 ### The places file
 

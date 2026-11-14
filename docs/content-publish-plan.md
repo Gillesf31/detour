@@ -1,6 +1,6 @@
 # Plan: publish content without rebuilding the app
 
-Technical plan, proposed on 11 November 2026. Status on 13 November 2026: steps 1 to 5 are done and live, and so is the second item of step 7. The `publish` job takes about 17 seconds, under the 30-second goal, and `release` about 40. The `publish` run a place edit started took 15 seconds, and every line of "Done means" is met (see step 5's check). Step 6 is done too, and on the hosted Directus since `setup.mjs` was run on it again: a draft created and a published place edited one after the other started one publish, not two. Left out: the rest of step 7, which the numbers do not ask for.
+Technical plan, proposed on 11 November 2026. Status on 13 November 2026: steps 1 to 5 are done and live, and so is the second item of step 7. The `publish` job takes about 17 seconds, under the 30-second goal, and `release` about 40. The `publish` run a place edit started took 15 seconds, and every line of "Done means" is met (see step 5's check). Step 6 is done too, and on the hosted Directus since `setup.mjs` was run on it again: a draft created and a published place edited one after the other started one publish, not two. Kept for later, and not planned: the rest of step 7, which the numbers do not ask for (see step 7 for what would bring it back).
 
 ## Goal
 
@@ -119,11 +119,35 @@ Checked by hand on 13 November 2026: a place edited in Directus started a run wh
 
 ### 7. Only if measured
 
-Measured on the first `publish` job (55 seconds, 32 places): 20 seconds to install Node, pnpm and the dependencies, 18 for `web:render-published` (pulling the places and photos, then rendering 66 pages), 3 to deploy. With the second item below done, the job takes 17 seconds, 4 of them pulling and rendering: the first and third items are not worth their bookkeeping at this size.
+One item is done, two are kept for later. Nothing here is planned: this section says what was measured, why the two were left out, and what would bring them back.
 
-- Skip photos that did not change (compare Directus's file id and `modified_on` with the last publish), and upload only new ones.
-- Bundle `pull-places` into the kept build, so Publish needs no `pnpm install`. Done: `web:build-release` packs `pull-places` and `render` into the kept build's `tools/` (`tools/site/pack-tools.mjs`), and the `publish` job runs them with plain `node`, with no checkout either.
-- Render only the pages a change touches: the place's two pages, the two map pages and the sitemap.
+**Done: bundle `pull-places` into the kept build**, so Publish needs no `pnpm install`. `web:build-release` packs `pull-places`, `render` and `report-failure` into the kept build's `tools/` (`tools/site/pack-tools.mjs`), and the `publish` job runs them with plain `node`, with no checkout either. The job went from 55 seconds to about 20.
+
+**What a publish takes now**, over the five `publish` jobs of 13 and 14 November 2026, with 32 places and 66 pages:
+
+| Part of the job                                         | Time             | What the two items below would change |
+| ------------------------------------------------------- | ---------------- | ------------------------------------- |
+| Starting the job, signing in to AWS, getting Node       | 2 to 11 seconds  | Nothing                               |
+| Fetching the kept build                                 | 1 to 7 seconds   | Nothing                               |
+| Pulling the places and every photo, rendering each page | 3 to 7 seconds   | Most of it                            |
+| Deploying and clearing CloudFront's cache               | 3 seconds        | A little: fewer files to upload       |
+| **Whole job**                                           | 12 to 26 seconds |                                       |
+
+The job is under the 30-second goal, and what the two items could save is a few seconds of it. Each would add something to keep right between publishes, which a full pull and a full render do not need.
+
+**For later: skip photos that did not change.** Compare each photo's Directus file id and `modified_on` with the last publish, download and upload only the new ones.
+
+- It needs a record of what the last publish held, kept between runs (in the releases bucket, for example), and a publish that reads it and writes it back.
+- If that record is ever wrong, a changed photo stays old on the website and nothing says so. A publish that pulls everything cannot have that fault.
+
+**For later: render only the pages a change touches**: the place's two pages, the two map pages and the sitemap.
+
+- The publish would have to know which place changed (the Flow can send its id) and which pages depend on it.
+- Today every page, `data/places.json` and the sitemap come from one snapshot, which is what guarantees they agree. Rendering part of them gives that up, for the smallest saving of the three: a page takes about 20 ms.
+
+**What would bring them back**: the pull-and-render step, not the date. It grows with the number of places and photos. If it grows in step with them, it reaches about 30 seconds somewhere around 150 to 200 places, most of it photos. That is an estimate from five runs at 32 places, to check against the step's real time as places are added.
+
+**What to try first, before either**: download the photos several at a time. `takePlaceSnapshot` reads them one after the other. Reading a few at once is a change to that one function, keeps the full pull, and needs no record between runs, so it cannot leave a stale photo behind. It is not built and not measured.
 
 ## Docs to update as steps land
 
