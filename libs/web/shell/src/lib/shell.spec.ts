@@ -61,7 +61,7 @@ describe('Shell', () => {
       (await render('/fr')).nativeElement
         .querySelector('h1')
         ?.textContent?.trim(),
-    ).toBe('Lieux à découvrir à Brome-Missisquoi');
+    ).toBe('Lieux à découvrir en Brome-Missisquoi');
   });
 
   it('shows the short name on phones and the whole title from md:', async () => {
@@ -118,7 +118,7 @@ describe('Shell', () => {
     await render('/fr');
 
     expect(TestBed.inject(Title).getTitle()).toBe(
-      'Lieux à découvrir à Brome-Missisquoi',
+      'Lieux à découvrir en Brome-Missisquoi',
     );
   });
 
@@ -161,7 +161,7 @@ describe('Shell', () => {
         head()
           .querySelector('meta[name="description"]')
           ?.getAttribute('content'),
-      ).toMatch(/^Une carte de lieux choisis à la main à Brome-Missisquoi/);
+      ).toMatch(/^Une carte de lieux choisis à la main en Brome-Missisquoi/);
     });
 
     it('gives the canonical address of the page', async () => {
@@ -212,7 +212,7 @@ describe('Shell', () => {
       expect(meta('property="og:site_name"')).toBe('Détour');
       expect(meta('property="og:locale"')).toBe('fr_CA');
       expect(meta('property="og:title"')).toBe(
-        'Lieux à découvrir à Brome-Missisquoi',
+        'Lieux à découvrir en Brome-Missisquoi',
       );
       expect(meta('property="og:description"')).toMatch(
         /^Une carte de lieux choisis/,

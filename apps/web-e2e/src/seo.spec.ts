@@ -6,8 +6,8 @@ test.use({ javaScriptEnabled: false });
 
 const pages = {
   fr: {
-    title: 'Lieux à découvrir à Brome-Missisquoi',
-    description: /^Une carte de lieux choisis à la main à Brome-Missisquoi/,
+    title: 'Lieux à découvrir en Brome-Missisquoi',
+    description: /^Une carte de lieux choisis à la main en Brome-Missisquoi/,
     hint: 'Choisissez une épingle pour découvrir un lieu.',
     switch: 'English',
     other: 'en',
