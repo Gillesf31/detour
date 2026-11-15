@@ -26,6 +26,17 @@ function fakeDevice(dark: boolean) {
   };
 }
 
+/** The phone's status bar colours, as in apps/web/src/index.html. */
+function addStatusBarColours() {
+  document.head.innerHTML = `
+    <meta name="theme-color" content="#faf8f3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141916" media="(prefers-color-scheme: dark)" />`;
+  return () =>
+    [...document.head.querySelectorAll('meta[name="theme-color"]')].map(
+      (meta) => [meta.getAttribute('content'), meta.getAttribute('media')],
+    );
+}
+
 describe('Theme', () => {
   beforeAll(() => {
     // jsdom has no matchMedia: a stub to spy on.
@@ -36,6 +47,7 @@ describe('Theme', () => {
     vi.restoreAllMocks();
     localStorage.clear();
     delete document.documentElement.dataset['theme'];
+    document.head.innerHTML = '';
   });
 
   it("follows the device's setting while nothing is picked", () => {
@@ -73,6 +85,37 @@ describe('Theme', () => {
     expect(theme.scheme()).toBe('light');
     expect(document.documentElement.dataset['theme']).toBe('light');
     expect(localStorage.getItem('detour.theme')).toBe('light');
+  });
+
+  it("colours the phone's status bar for the device while nothing is picked", () => {
+    fakeDevice(true);
+    const statusBar = addStatusBarColours();
+
+    TestBed.inject(Theme);
+
+    expect(statusBar()).toEqual([
+      ['#faf8f3', '(prefers-color-scheme: light)'],
+      ['#141916', '(prefers-color-scheme: dark)'],
+    ]);
+  });
+
+  it("colours the phone's status bar for the picked theme", () => {
+    fakeDevice(true);
+    document.documentElement.dataset['theme'] = 'light';
+    const statusBar = addStatusBarColours();
+    const theme = TestBed.inject(Theme);
+
+    expect(statusBar()).toEqual([
+      ['#faf8f3', 'all'],
+      ['#141916', 'not all'],
+    ]);
+
+    theme.toggle();
+
+    expect(statusBar()).toEqual([
+      ['#faf8f3', 'not all'],
+      ['#141916', 'all'],
+    ]);
   });
 
   it('still switches when the browser blocks storage', () => {

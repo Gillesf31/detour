@@ -14,10 +14,18 @@ Brome-Missisquoi is the first region we cover. If the map works well there, we w
 
 Everyone uses the same website. Its layout adapts to the size of the screen.
 
-- **On their phone**, in their usual browser, ideal when they are out exploring the region.
+- **On their phone**, in their usual browser, ideal when they are out exploring the region. They can also add it to their home screen (see "On the home screen").
 - **On their computer**, ideal for planning a day out or suggesting places with longer descriptions and photos.
 
 People find the same places, account and favourites wherever they sign in.
+
+### On the home screen
+
+A visitor can add the website to their phone's home screen from the browser's menu ("Add to Home Screen" on an iPhone, "Add to home screen" or "Install app" in Chrome on Android). It then looks and opens like an app:
+
+- Its icon is the Détour pin and trail on a light background, named "Détour".
+- Tapping it opens the map full screen, without the browser's address bar and buttons. It opens in the phone's language, like a first visit (see "Languages"), even if the visitor switched language on the page they added.
+- It still needs a network connection, like the website (keeping places available offline is a later idea).
 
 ### Why a website first, and not an app
 
@@ -355,7 +363,7 @@ Worth it once the map has enough places to need sorting, which suggestions bring
 
 ### Later ideas
 
-- Add the website to the phone's home screen like an app, and keep the places available without a network connection.
+- Keep the places available without a network connection, once the website is on the phone's home screen (adding it there works already, see "On the home screen").
 - iOS and Android apps, only if people's use calls for them (see "Why a website first, and not an app").
 - Extend the map to other regions once Brome-Missisquoi works well.
 - Ask for changes to an approved place.

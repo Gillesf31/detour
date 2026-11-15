@@ -6,6 +6,21 @@
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <!-- Added to a phone's home screen, the site opens like an app, without
+      the browser's bars. iPhones read the touch icon and the title. -->
+    <link rel="manifest" href="manifest.json" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Détour" />
+    <meta
+      name="theme-color"
+      content="#faf8f3"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content="#141916"
+      media="(prefers-color-scheme: dark)"
+    />
     <!-- The theme the visitor picked (libs/shared/theme), before the first
       paint: the stylesheet follows the device otherwise. -->
     <script>

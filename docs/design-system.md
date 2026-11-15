@@ -177,12 +177,15 @@ A `primary` map pin at the end of a dotted `accent` trail: the walk to a place w
 | `logo.svg`    | Full logo, 48px and up                                                                           |
 | `favicon.svg` | Browser tab and other sizes of 32px and under: a bigger pin, with the trail cut down to two dots |
 
-- Both files switch to the dark `primary` and `accent` on a device set to dark, so the browser tab icon stays visible on dark tabs.
+- Both SVG files switch to the dark `primary` and `accent` on a device set to dark, so the browser tab icon stays visible on dark tabs.
 - Inside the app, for example in a header, draw the whole logo in `primary` (or `on-primary` on a `primary` background). That keeps `accent` free for the selected pin, since a screen gets one accent element at most.
 - Next to the name, the logo goes left of "Détour" set in `text-heading` weight 700, with `space-2` between them.
+
+The home-screen icons in `icons/` are PNGs of `favicon.svg`, light theme, on a full `surface` square, since a phone draws a home-screen icon on its own background and crops it to its own shape: `icon-192.png`, `icon-512.png` and the iPhone's `apple-touch-icon.png` (180px) with the glyph at 72% of the side, and `icon-maskable-512.png` at 56%, so Android's round crop (the inner 80% circle) never cuts it. They were rendered once with Playwright's Chromium; redraw them the same way if the logo changes. The `theme-color` tags in `index.html` are `surface` in each theme, so the phone's status bar matches the map's edges; when the visitor picks a theme, `shared/theme` turns that theme's tag on and the other off. The manifest's colours (the splash screen while the app opens) are the light `surface`.
 
 ## Changing a token
 
 1. Change it in the design system first, so the brand book and the code agree.
 2. Update `@theme` in `styles.css` and the tables above.
 3. Keep text pairs at 4.5:1 contrast or more.
+4. For `surface`, also update the `theme-color` tags in `apps/web/src/index.html`, the colours in `manifest.json`, the expected colours in `apps/web-e2e/src/home-screen.spec.ts`, and redraw the home-screen icons (see "Logo").

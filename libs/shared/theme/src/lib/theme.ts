@@ -26,7 +26,8 @@ function isColorScheme(value: unknown): value is ColorScheme {
  */
 @Injectable({ providedIn: 'root' })
 export class Theme {
-  private readonly root = inject(DOCUMENT).documentElement;
+  private readonly document = inject(DOCUMENT);
+  private readonly root = this.document.documentElement;
   /** Set before the app starts, from the visitor's last pick. */
   private readonly picked = signal(this.pickedOnLoad());
   private readonly device = signal<ColorScheme>('light');
@@ -34,6 +35,7 @@ export class Theme {
 
   constructor() {
     if (!isPlatformBrowser(inject(PLATFORM_ID))) return;
+    this.colourStatusBar();
     const media = window.matchMedia(DARK_DEVICE);
     const followDevice = () =>
       this.device.set(media.matches ? 'dark' : 'light');
@@ -49,10 +51,34 @@ export class Theme {
     const next = this.scheme() === 'dark' ? 'light' : 'dark';
     this.picked.set(next);
     this.root.setAttribute('data-theme', next);
+    this.colourStatusBar();
     try {
       localStorage.setItem(STORAGE_KEY, next);
     } catch {
       // Storage blocked: the pick lasts until the page is left.
+    }
+  }
+
+  /**
+   * The `theme-color` tags in index.html colour the phone's status bar and
+   * follow the device; a picked theme turns its own tag on and the other
+   * one off.
+   */
+  private colourStatusBar(): void {
+    const picked = this.picked();
+    if (!picked) return;
+    for (const meta of this.document.head.querySelectorAll(
+      'meta[name="theme-color"]',
+    )) {
+      // The tag's own theme, read from its media query the first time.
+      const tag = meta as HTMLMetaElement;
+      tag.dataset['scheme'] ??= tag.getAttribute('media')?.includes('dark')
+        ? 'dark'
+        : 'light';
+      tag.setAttribute(
+        'media',
+        tag.dataset['scheme'] === picked ? 'all' : 'not all',
+      );
     }
   }
 

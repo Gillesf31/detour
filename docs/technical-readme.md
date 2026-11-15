@@ -64,7 +64,7 @@ Mobile-first rules for the website:
 
 Next options, cheapest first, only when a need shows up:
 
-1. **Progressive Web App**: web app manifest and service worker so people can add the site to their home screen and keep the places and photos offline. Web push (iOS 16.4+ once installed) covers "suggestion approved" notifications. Offline map tiles need a provider that allows caching; OpenFreeMap can be self-hosted, which would allow it.
+1. **Progressive Web App**: a service worker to keep the places and photos offline. The web app manifest is already there (`apps/web/public/manifest.json`, with the icons in `icons/`), so people can add the site to their home screen and it opens full screen. Web push (iOS 16.4+ once installed) covers "suggestion approved" notifications. Offline map tiles need a provider that allows caching; OpenFreeMap can be self-hosted, which would allow it.
 2. **Native apps** with ng-native, if we need what a browser cannot do well: reliable offline maps, background geofencing ("you are near a place"), or store presence. Signals that would justify it: most traffic from phones with many repeat visitors, people asking for an app, or offline use in low-coverage areas.
 
 ### Why the website would stay plain Angular even with mobile apps
@@ -490,7 +490,7 @@ Included:
 
 - Directus, self-hosted with SQLite, where content managers edit places; the build reads it.
 
-Not included: visitor accounts, a backend of our own, analytics, PWA, mobile apps. Hosting for the website and for Directus is not chosen yet.
+Not included: visitor accounts, a backend of our own, analytics, a service worker or offline use, mobile apps. The site is installable on a home screen (a manifest and icons only). Hosting for the website and for Directus is not chosen yet.
 
 ## How later steps plug in
 
