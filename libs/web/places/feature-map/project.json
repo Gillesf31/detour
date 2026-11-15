@@ -12,9 +12,6 @@
       "options": {
         "reportsDirectory": "coverage/libs/web/places/feature-map"
       }
-    },
-    "lint": {
-      "executor": "@nx/eslint:lint"
     }
   }
 }

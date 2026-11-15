@@ -13,9 +13,6 @@
         "reportsDirectory": "coverage/libs/web/places/ui-web"
       }
     },
-    "lint": {
-      "executor": "@nx/eslint:lint"
-    },
     "storybook": {
       "executor": "@storybook/angular:start-storybook",
       "continuous": true,

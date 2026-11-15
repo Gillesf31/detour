@@ -17,9 +17,6 @@
         "^production",
         "{workspaceRoot}/apps/web/src/styles.css"
       ]
-    },
-    "lint": {
-      "executor": "@nx/eslint:lint"
     }
   }
 }

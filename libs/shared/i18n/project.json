@@ -12,9 +12,6 @@
       "options": {
         "reportsDirectory": "coverage/libs/shared/i18n"
       }
-    },
-    "lint": {
-      "executor": "@nx/eslint:lint"
     }
   }
 }

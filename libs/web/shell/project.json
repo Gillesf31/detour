@@ -12,9 +12,6 @@
       "options": {
         "reportsDirectory": "coverage/libs/web/shell"
       }
-    },
-    "lint": {
-      "executor": "@nx/eslint:lint"
     }
   }
 }

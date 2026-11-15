@@ -5,9 +5,5 @@
   "prefix": "dt",
   "projectType": "library",
   "tags": ["scope:places", "type:data-access"],
-  "targets": {
-    "lint": {
-      "executor": "@nx/eslint:lint"
-    }
-  }
+  "targets": {}
 }
