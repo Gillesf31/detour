@@ -35,7 +35,7 @@ let nextId = 0;
   // in the bar, as on an iPhone.
   host: {
     class: 'contents',
-    '(document:pointerdown)': 'tappedOutside($event) && putAway()',
+    '(document:pointerdown)': 'tapped($event)',
   },
   template: `<div
     class="absolute top-19 right-17 left-4 z-6 md:top-23 md:right-auto md:left-6 md:w-90"
@@ -187,8 +187,13 @@ export class PlaceSearch {
     return `${this.listId}-${index}`;
   }
 
-  protected tappedOutside(tap: Event): boolean {
-    return !this.element.contains(tap.target as Node | null);
+  /**
+   * A tap anywhere on the page: outside the bar, the suggestions go. It answers
+   * nothing, since Angular cancels an event whose listener answers `false`, and
+   * a cancelled press never gives the bar the cursor on a computer.
+   */
+  protected tapped(tap: Event): void {
+    if (!this.element.contains(tap.target as Node | null)) this.putAway();
   }
 
   /** The suggestions go; the text stays. */

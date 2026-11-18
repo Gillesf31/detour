@@ -360,6 +360,28 @@ describe('PlaceSearch', () => {
     },
   );
 
+  it.each([
+    ['on the bar', (element: HTMLElement) => bar(element)],
+    ['on a suggestion', (element: HTMLElement) => options(element)[0]],
+  ] as const)(
+    'lets a press %s through, so a click on a computer puts the cursor in the bar',
+    async (_where, pressed) => {
+      const rendered = await render();
+      await type(rendered, 'ro');
+
+      // A browser gives a pressed field the cursor unless the press is cancelled.
+      const press = new Event('pointerdown', {
+        bubbles: true,
+        cancelable: true,
+      });
+      const target = pressed(rendered.element);
+      if (!target) throw new Error('There is nothing to press');
+      target.dispatchEvent(press);
+
+      expect(press.defaultPrevented).toBe(false);
+    },
+  );
+
   it('keeps the cursor in the bar while a suggestion is tapped, so the tap still picks it', async () => {
     const rendered = await render();
     const picked = picks(rendered);
