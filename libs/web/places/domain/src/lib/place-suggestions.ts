@@ -11,6 +11,13 @@ export interface PlaceSuggestion {
 
 /** How many letters a visitor types before the first suggestions. */
 const FIRST_LETTERS = 2;
+/** How many suggestions show at most. */
+const MOST_SUGGESTIONS = 8;
+
+/** Whether enough is typed to look for places: before that, nothing is looked for. */
+export function enoughToSearch(typed: string): boolean {
+  return plain(typed).length >= FIRST_LETTERS;
+}
 
 /** The places whose name matches the text typed: by name only, never by category or description. */
 export function suggestPlaces(
@@ -18,8 +25,8 @@ export function suggestPlaces(
   typed: string,
   locale: Locale,
 ): PlaceSuggestion[] {
+  if (!enoughToSearch(typed)) return [];
   const text = plain(typed);
-  if (text.length < FIRST_LETTERS) return [];
   const readings = [text, saintSpelledOut(text)];
   return places
     .filter(({ name }) =>
@@ -27,6 +34,7 @@ export function suggestPlaces(
         readings.some((reading) => startsAWord(reading, plain(written))),
       ),
     )
+    .slice(0, MOST_SUGGESTIONS)
     .map(({ id, name, category }) => ({
       id,
       name: inLocale(name, locale),

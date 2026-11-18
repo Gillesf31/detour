@@ -589,8 +589,9 @@ describe('PlacesMap', () => {
       const { left, right, top, bottom } = extent(
         shape(element, 'region-border'),
       );
-      // Under the header and the filter chips, which end 136px down.
-      const free = { top: 136, width: 800, height: 600 - 136 };
+      // Under the header, the search bar and the filter chips, which end
+      // 188px down.
+      const free = { top: 188, width: 800, height: 600 - 188 };
       expect(left).toBeGreaterThanOrEqual(0);
       expect(top).toBeGreaterThanOrEqual(free.top);
       expect(right).toBeLessThanOrEqual(800);

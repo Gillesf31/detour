@@ -295,5 +295,21 @@ describe('PlaceFilters', () => {
 
       expect(dialog(rendered.element)).toBeNull();
     });
+
+    it('closes when put away for something else the visitor turned to, leaving the cursor there', async () => {
+      const rendered = await render();
+      await openList(rendered);
+      const elsewhere = document.body.appendChild(
+        document.createElement('input'),
+      );
+      onTestFinished(() => elsewhere.remove());
+      elsewhere.focus();
+
+      rendered.fixture.componentInstance.putAway();
+      await rendered.settle();
+
+      expect(dialog(rendered.element)).toBeNull();
+      expect(document.activeElement).toBe(elsewhere);
+    });
   });
 });

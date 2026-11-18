@@ -37,6 +37,11 @@
     "placesUnavailable": "Les lieux n’ont pas pu être chargés.",
     "retry": "Réessayer"
   },
+  "search": {
+    "label": "Chercher un lieu",
+    "nothing": "Rien ne correspond à « {{text}} »",
+    "clear": "Effacer la recherche"
+  },
   "filters": {
     "label": "Types de lieux affichés",
     "open": "Filtres",

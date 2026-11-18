@@ -37,6 +37,11 @@
     "placesUnavailable": "The places could not be loaded.",
     "retry": "Try again"
   },
+  "search": {
+    "label": "Search a place",
+    "nothing": "Nothing matches “{{text}}”",
+    "clear": "Clear the search"
+  },
   "filters": {
     "label": "Kinds of places shown",
     "open": "Filters",

@@ -61,7 +61,7 @@ We will consider phone apps later only if people's use shows we need them, for e
 - Tell at a glance what kind of place a pin is: its colour and the small icon in it show its family (see "Categories").
 - See places that are close together as one group, so no pin hides behind another (see "When pins are close together").
 - Hide the kinds of places they don't care about, for example restaurants (see "Hiding kinds of places").
-- Search for a place by its name, or for a town or a village to move the map there (see "Searching"). Not built yet.
+- Search for a place by its name (see "Searching"). Searching for a town or a village, to move the map there, comes later.
 - Show their own position on the map to find what is nearby (see "Showing your position").
 
 #### Categories
@@ -86,7 +86,7 @@ Every place has one category, picked from a fixed list based on "What kind of pl
 Visitors hide what they don't care about, a whole family or single categories, for example all restaurants while keeping vineyards.
 
 - **Everything shows at first.** Visitors hide what they don't want, rather than pick what they want.
-- **One button per family**, in a row under the site's name (and under the search bar, once search is built), on the map only: a place's own page doesn't show it. Each button has the family's colour and icon, as on its pins, and its short name. The short names are Nature, Food & drink, Culture and Hidden gems in English, and Nature, Saveurs, Culture and Trésors cachés in French, still to confirm. On a phone the row slides sideways when it doesn't fit, and leaves the zoom buttons clear.
+- **One button per family**, in a row under the site's name and the search bar, on the map only: a place's own page doesn't show it. Each button has the family's colour and icon, as on its pins, and its short name. The short names are Nature, Food & drink, Culture and Hidden gems in English, and Nature, Saveurs, Culture and Trésors cachés in French, still to confirm. On a phone the row slides sideways when it doesn't fit, and leaves the zoom buttons clear.
 - **Tapping a family's button** hides all its places, and the button turns pale with a hollow icon. Tapping it again shows all of them again, including categories hidden one by one.
 - **A "Filters" button** comes first in the row and opens the full list: each family with its categories. On a phone the list slides up from the bottom; on a computer it opens as a small panel under the button.
   - Tapping a category hides its places, and the category is crossed out. Tapping it again shows them again.
@@ -104,13 +104,12 @@ Visitors hide what they don't care about, a whole family or single categories, f
 
 #### Searching
 
-Decided in a workshop on 16 November 2026. Not built yet.
+Decided in a workshop on 16 November 2026. On 18 November 2026 we chose to start with Détour's own places only: that part is built. Searching the map for towns and villages comes after (see "Later: searching the map" below).
 
-Visitors type a place's name to open it, or the name of a town, a village or a lake to move the map there. Détour looks in its own places first, then in the map itself, the way a map app does.
+Visitors type a place's name to open it.
 
-- **A search bar, always there.** "Search a place or town" ("Chercher un lieu ou une ville") sits at the top of the map, under the site's name and above the family buttons.
-- **Two kinds of results.** Détour's places come first, found by their name. Under them, "On the map" ("Sur la carte") gives what the map knows by that name: towns, villages, lakes. So "sutton" gives the places with Sutton in their name, then the town of Sutton.
-- **Our places.**
+- **A search bar, always there.** "Search a place" ("Chercher un lieu") sits at the top of the map, under the site's name and above the family buttons.
+- **What it finds.** Détour's places, and nothing else for now: a town's name finds only the places with that word in their name.
   - Found by their name only. Search doesn't look at categories or at the words of descriptions: "vineyard" finds a place only if the word is in its name.
   - Found by their French or their English name, whatever language the visitor is reading, and shown under their name in that language. On the French site, "round top" finds "Sommet Rond".
   - Accents and capitals don't count: "musee" finds "Musée Missisquoi".
@@ -118,23 +117,17 @@ Visitors type a place's name to open it, or the name of a town, a village or a l
   - The start of any word is enough: "pin" finds "Vue sur le mont Pinacle", "top" finds Round Top. The word after an apostrophe counts: "orp" finds "Vignoble de l'Orpailleur".
   - Spaces typed before, after or twice in a row don't count.
   - A place shows its name and its category, for example "Round Top · Summit".
-- **On the map.**
-  - These results come from [Photon](https://photon.komoot.io), a free map search service built on the same map data as the map itself. It asks for fair use and gives no guarantee, so Détour asks it only after a short pause in typing. Détour keeps no list of towns or villages of its own, so "Knowlton", a village in the town of Lac-Brome, is found like any town.
-  - Only what is in the area the map covers is offered: Brome-Missisquoi and the land around it. "Granby" is found; "Paris" isn't.
-  - Towns, villages, hamlets and lakes only. Roads, addresses and businesses are left out: they bring too many results that have nothing to do with a day out.
-  - The map search forgives small typos: "frelighsbourg" finds Frelighsburg. Détour spells out "St" and "Ste" before asking, so "st armand" finds Saint-Armand.
-  - A town is found under the name written on the map: "Lac-Brome", not "Brome Lake".
-  - These results can take a moment longer than our places, which show straight away.
-- **Suggestions as they type.** They start at the second letter, and at most 8 show, our places first.
+- **Suggestions as they type.** They start at the second letter, and at most 8 show.
 - **Picking a place** opens it, as tapping its pin does.
 - **Hidden kinds are still found.** A place whose kind is hidden is suggested like any other. Picking it opens it with its pin, and the filters stay as they were (see "An open place stays open" under "Hiding kinds of places").
-- **Picking a result on the map** zooms the map to it. Nothing else changes: every place stays on the map, hidden kinds stay hidden, and an open place stays open. Search moves the map; it doesn't hide anything.
-- **Outside the region**, the map goes there all the same, and the label already on that land says why it has no places, for example "La Haute-Yamaska · Coming soon to Détour" around Granby (see "Explore the map").
-- **Nothing matches.** When neither our places nor the map have anything, the suggestions say 'Nothing matches "poutine"' ("Rien ne correspond à « poutine »"), still to confirm, and the map doesn't move.
-- **The Enter key**, or "Go" on a phone's keyboard, picks the first suggestion.
-- **After a pick**, the bar keeps the picked name, with a button to clear it. Clearing it doesn't move the map back.
-- **If the places couldn't be loaded**, the map results still show. **If the map search doesn't answer**, our places are still found.
-- **What leaves the device.** The letters typed go to the map search service, as they would in any map app. The visitor's position never goes with them.
+- **Nothing matches.** When no place matches, the suggestions say 'Nothing matches “poutine”' ("Rien ne correspond à « poutine »"), still to confirm, and the map doesn't move. The text is quoted as typed, without the spaces around it. Before the second letter there is nothing to look for yet, so nothing is said.
+- **While the places are loading, or if they couldn't be loaded**, the bar says nothing rather than "nothing matches" for a place that exists.
+- **The Enter key**, or "Go" on a phone's keyboard, picks the first suggestion. On a keyboard, the up and down arrows move through the suggestions and Enter picks the one reached; Escape puts them away and keeps the text.
+- **Typing in the bar closes the list of filters** if it was open, so the suggestions are never hidden under it.
+- **Tapping outside the bar**, or leaving it with the Tab key, puts the suggestions away and keeps the text. Typing again brings them back.
+- **After a pick**, the bar keeps the picked name, with a button to clear it. Clearing it doesn't move the map back. The button is there as soon as the bar holds text, also while typing. On a phone, where a pick opens the place's own page, the name is still in the bar when the visitor closes the place.
+- **Not on a place's own page.** Like the filters and "my position", the bar shows on the map only.
+- **Nothing leaves the device.** The search runs on the visitor's phone or computer: what they type is not sent anywhere.
 - **Not remembered.** A search is gone on the next visit or when the page reloads, and isn't part of the web address, so a shared link always opens on the whole map.
 
 Later, not in the first version:
@@ -144,15 +137,37 @@ Later, not in the first version:
 
 Still to decide:
 
+- What screen readers hear: how many suggestions there are, the "nothing matches" message, and what was picked.
+- What the bar holds after a pick when the visitor switches language: today it keeps the name as picked.
+- Whether the map keeps enough room on a phone with one more row at the top.
+- On a computer, whether picking a place while another is open replaces it. We assume so.
+- Whether the map moves to a picked place when its pin is off the screen.
+
+##### Later: searching the map
+
+Not built yet. Once it is, the bar becomes "Search a place or town" ("Chercher un lieu ou une ville"), and Détour looks in its own places first, then in the map itself, the way a map app does.
+
+- **Two kinds of results.** Détour's places come first, found by their name. Under them, "On the map" ("Sur la carte") gives what the map knows by that name: towns, villages, lakes. So "sutton" gives the places with Sutton in their name, then the town of Sutton.
+- **On the map.**
+  - These results come from [Photon](https://photon.komoot.io), a free map search service built on the same map data as the map itself. It asks for fair use and gives no guarantee, so Détour asks it only after a short pause in typing. Détour keeps no list of towns or villages of its own, so "Knowlton", a village in the town of Lac-Brome, is found like any town.
+  - Only what is in the area the map covers is offered: Brome-Missisquoi and the land around it. "Granby" is found; "Paris" isn't.
+  - Towns, villages, hamlets and lakes only. Roads, addresses and businesses are left out: they bring too many results that have nothing to do with a day out.
+  - The map search forgives small typos: "frelighsbourg" finds Frelighsburg. Détour spells out "St" and "Ste" before asking, so "st armand" finds Saint-Armand.
+  - A town is found under the name written on the map: "Lac-Brome", not "Brome Lake".
+  - These results can take a moment longer than our places, which show straight away.
+- **Picking a result on the map** zooms the map to it. Nothing else changes: every place stays on the map, hidden kinds stay hidden, and an open place stays open. Search moves the map; it doesn't hide anything.
+- **Outside the region**, the map goes there all the same, and the label already on that land says why it has no places, for example "La Haute-Yamaska · Coming soon to Détour" around Granby (see "Explore the map").
+- **If the places couldn't be loaded**, the map results still show. **If the map search doesn't answer**, our places are still found.
+- **What leaves the device.** The letters typed go to the map search service, as they would in any map app. The visitor's position never goes with them.
+- **Nothing matches** then means that neither our places nor the map have anything.
+- **The 8 suggestions** are shared between the two, our places first.
+
+Still to decide for the map search:
+
 - How a map result shows, for example "Knowlton · Village · Lac-Brome".
 - Whether a picked map result gets a mark on the map, or the map only moves.
 - What visitors are told when the map search doesn't answer.
 - How the 8 suggestions are shared between our places and the map when both have many.
-- What screen readers hear: how many suggestions there are, the "nothing matches" message, and what was picked.
-- Whether the bar also shows on a place's own page. For now we assume not, like the filters and "my position".
-- Whether the map keeps enough room on a phone with one more row at the top.
-- On a computer, whether picking a place while another is open replaces it. We assume so.
-- Whether the map moves to a picked place when its pin is off the screen.
 
 #### When pins are close together
 
@@ -405,7 +420,8 @@ Worth it once the map has enough places to need sorting, which suggestions bring
 
 - Categories, based on "What kind of places we show": done early, so pins differ by family (see "Categories").
 - Filters: hide a family or a single category, for example restaurants (see "Hiding kinds of places"). Done.
-- Search our places by name, then the map for towns and villages (see "Searching"). Decided in a workshop on 16 November 2026; not built yet.
+- Search our places by name (see "Searching"). Done.
+- Next: search the map for towns and villages (see "Later: searching the map").
 - Later: search by category, and small typos in our places' names (see "Searching").
 
 ### Step 5: Social features

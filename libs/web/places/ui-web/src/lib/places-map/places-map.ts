@@ -142,11 +142,11 @@ const POPUP_LIFT = 56;
 // The page floats its title and language switch over the map's top edge:
 // 44px pills in a 24px gutter on wide screens.
 const HEADER_HEIGHT = 68;
-// Then the filter chips, beside the zoom buttons (top-19 md:top-23): 44px
-// pills ending 136px down on wide screens. The region and cards keep clear of
-// them; on a screen too short for a whole card under them, the card may rise
-// over the chips, never over the header.
-const TOP_CONTROLS_HEIGHT = 136;
+// Then the search bar, beside the zoom buttons (top-19 md:top-23), and the
+// filter chips under it: 44px pills, the chips ending 188px down on wide
+// screens. The region and cards keep clear of them; on a screen too short for
+// a whole card under them, the card may rise over them, never over the header.
+const TOP_CONTROLS_HEIGHT = 188;
 // The visitor's dot sits over the region's shading (Leaflet's overlay pane,
 // 400) and under the pins and groups (its marker pane, 600).
 const POSITION_PANE = 'visitorPosition';
@@ -413,7 +413,7 @@ const MAP_BUTTON =
     @if (loading()) {
       <p
         role="status"
-        class="absolute inset-x-0 top-32 mx-auto w-fit rounded-full md:top-36 bg-surface-raised px-4 py-2 text-body-sm text-ink-muted shadow-md"
+        class="absolute inset-x-0 top-45 mx-auto w-fit rounded-full md:top-49 bg-surface-raised px-4 py-2 text-body-sm text-ink-muted shadow-md"
       >
         {{ 'map.loading' | transloco }}
       </p>

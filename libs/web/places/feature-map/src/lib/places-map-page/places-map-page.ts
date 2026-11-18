@@ -20,6 +20,7 @@ import { GetPlace, ListPlaces } from '@detour/web/places/application';
 import {
   areasAroundTheRegion,
   directionLinksTo,
+  enoughToSearch,
   familyOf,
   familyShown,
   hiddenOneByOne,
@@ -30,6 +31,7 @@ import {
   NOTHING_HIDDEN,
   sharedTextOf,
   shareWayOn,
+  suggestPlaces,
   toggleCategory,
   toggleFamily,
   type Category,
@@ -47,6 +49,7 @@ import {
   PlaceFilters,
   type FilterKindView,
 } from '@detour/web/places/ui-web/place-filters';
+import { PlaceSearch } from '@detour/web/places/ui-web/place-search';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { filter, map } from 'rxjs';
 import { deviceSystemOf } from './device-system';
@@ -71,15 +74,15 @@ const BOTTOM_NOTE =
  * and a place's own page over the map when the address names one.
  */
 @Component({
-  imports: [PlacesMap, PlaceCard, PlaceFilters, TranslocoPipe],
+  imports: [PlacesMap, PlaceCard, PlaceFilters, PlaceSearch, TranslocoPipe],
   selector: 'dt-places-map-page',
   host: { class: 'relative flex min-h-0 flex-1 flex-col' },
   // The hint floats over the bottom of the map, clear of the credits, and
   // under a place card (z-10); while anything is hidden, the count takes its
   // place, and so does a notice when the places could not be read, with a
-  // button to ask for them again. The filters sit outside the map's @defer
-  // block too, and like the hint leave a place's own page, which they would
-  // float over on computers. Deferred: Leaflet needs a browser, so
+  // button to ask for them again. The search bar and the filters sit outside
+  // the map's @defer block too, and like the hint leave a place's own page,
+  // which they would float over on computers. Deferred: Leaflet needs a browser, so
   // prerendered pages hold a placeholder of the same size and the map loads
   // on the visitor's device. A place's own page is not: prerendering writes
   // it into the HTML, for crawlers and link previews.
@@ -136,8 +139,17 @@ const BOTTOM_NOTE =
         </p>
       }
     }
+    @if (!openPlace()) {
+      <dt-place-search
+        [text]="searchText()"
+        (textChange)="search($event)"
+        [suggestions]="suggestions()"
+        (picked)="pick($event)"
+      />
+    }
     @if (filterKinds().length && !openPlace()) {
       <dt-place-filters
+        #filters
         [kinds]="filterKinds()"
         [hiddenOneByOne]="hiddenOneByOne()"
         [shownCount]="shownCount()"
@@ -275,6 +287,22 @@ export class PlacesMapPage {
   protected readonly shownCount = computed(() => this.shownPlaces().length);
   protected readonly totalCount = computed(() => this.allPlaces().length);
 
+  /** What the search bar holds, for as long as the page lives. */
+  protected readonly searchText = signal('');
+  /** Their list would cover the suggestions, so it closes on a search. */
+  private readonly filters = viewChild<PlaceFilters>('filters');
+  /**
+   * Every place whose name matches it, hidden kinds included; none at all
+   * while there is nothing to look for or in: too little typed, or places
+   * that have not come or could not be read.
+   */
+  protected readonly suggestions = computed(() => {
+    const typed = this.searchText();
+    return enoughToSearch(typed) && this.places.hasValue()
+      ? suggestPlaces(this.places.value(), typed, this.language())
+      : undefined;
+  });
+
   /** The places that show, and the picked one even when its kind is hidden. */
   protected readonly pins = computed<PlacePin[]>(() => {
     const picked = this.selectedId();
@@ -321,6 +349,12 @@ export class PlacesMapPage {
         }
       );
     });
+  }
+
+  /** The bar's new text: typed, picked or cleared. */
+  protected search(text: string): void {
+    this.searchText.set(text);
+    this.filters()?.putAway();
   }
 
   protected hideOrShowFamily(family: CategoryFamily): void {

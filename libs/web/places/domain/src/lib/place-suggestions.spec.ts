@@ -1,6 +1,6 @@
 import type { Locale } from './localized-text';
 import { createPlace, type Place } from './place';
-import { suggestPlaces } from './place-suggestions';
+import { enoughToSearch, suggestPlaces } from './place-suggestions';
 
 const roundTop = createPlace({
   id: 'round-top',
@@ -224,6 +224,49 @@ describe('suggestPlaces', () => {
     'finds both the "Saint" places and the names that start with "St" when the visitor types "st" alone (%s)',
     (typed, among, ids) => {
       expect(found(typed, 'en', among)).toEqual(ids);
+    },
+  );
+
+  it('suggests no more than 8 places when more match', () => {
+    const nine = [...Array(9).keys()].map((index) =>
+      createPlace({
+        ...roundTop,
+        id: `round-top-${index + 1}`,
+        name: { fr: `Sommet Rond ${index + 1}`, en: `Round Top ${index + 1}` },
+      }),
+    );
+
+    expect(suggestPlaces(nine, 'round', 'en')).toHaveLength(8);
+  });
+});
+
+describe('enoughToSearch', () => {
+  it.each(['', 'r'])(
+    'has nothing to look for yet when nothing or a single letter is typed ("%s")',
+    (typed) => {
+      expect(enoughToSearch(typed)).toBe(false);
+    },
+  );
+
+  it.each(['ro', 'poutine'])(
+    'has something to look for from the second letter typed ("%s")',
+    (typed) => {
+      expect(enoughToSearch(typed)).toBe(true);
+    },
+  );
+
+  it.each([
+    [' ', false],
+    ['r ', false],
+    [' r', false],
+    ["l'", false],
+    ['-r', false],
+    ['é', false],
+    [' ro ', true],
+  ])(
+    'counts the letters as the search reads them: spaces, hyphens and apostrophes around a single letter don\'t make a second one ("%s")',
+    (typed, enough) => {
+      expect(enoughToSearch(typed)).toBe(enough);
     },
   );
 });

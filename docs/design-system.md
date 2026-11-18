@@ -74,7 +74,7 @@ The header floats over the map, which fills the whole screen. It holds three pil
 - The theme button is round (`size-11`), `primary-soft` on hover, with a 20px moon in light and a sun in dark, in `primary`. It is named "Dark theme" for screen readers and pressed while dark is on.
 - The language switch: "FR" then "EN" in `text-label`, each 36px tall and at least 44px wide. The current language is filled `primary` with `on-primary` text; the other is a link in `primary`, `primary-soft` on hover, named "Français" or "English" for screen readers.
 
-The header sits at `z-5`: over the map and its hint, under a place card (`z-10`), which covers it on phones. The map keeps its first framing and the place cards clear of the header and the filter row under it: 136px from the top. On a window too short for a whole card under the row, a card may rise over the chips, never over the header.
+The header sits at `z-5`: over the map and its hint, under a place card (`z-10`), which covers it on phones. The map keeps its first framing and the place cards clear of the header, the search bar and the filter row under them: 188px from the top. On a window too short for a whole card under the row, a card may rise over the bar and the chips, never over the header.
 
 The map page's hint ("Pick a pin…") floats at the bottom centre, 40px up so the credits stay readable: a `rounded-full` pill in `surface-raised` with a shadow, `text-body-sm` `ink-muted`. When the places could not be loaded, a notice takes its place: the same pill, at least 44px tall, with the message and a "Try again" button inside it, 36px tall, `rounded-full`, `text-label` in `on-primary` on `primary`, `primary-strong` on hover, its focus ring 2px off the button so it shows against the same colour.
 
@@ -92,12 +92,12 @@ The place card eases in over 200ms (`ease-out`): it fades in while rising 24px o
 
 Visitors hide kinds of places from a row of chips under the header (functional README, "Hiding kinds of places"). The approved mockups are on the [Category filters](https://claude.ai/artifact/DRKVjFiHpw83vQyR4G2HTv) canvas.
 
-- **The row** sits under the header at the zoom buttons' height (`top-19`, `md:top-23`), from `space-4` on phones and `space-6` from `md:`, at `z-5` like the header. On phones it stops short of the zoom buttons and scrolls sideways, without a scrollbar. Chips are `space-2` apart.
+- **The row** sits under the search bar, `space-2` below it (`top-32`, `md:top-36`), from `space-4` on phones and `space-6` from `md:`, at `z-5` like the header. On phones it stops short of the zoom buttons and scrolls sideways, without a scrollbar. Chips are `space-2` apart.
 - **Every chip** is 44px tall (`h-11`), `rounded-full`, `pl-3 pr-4`, with `space-2` between its 20px icon and its label in `text-label` `uppercase`, on one line.
 - **The Filters chip** comes first: `surface-raised` with a shadow (`shadow-md`), a 20px sliders outline icon and its label in `primary`, `primary-soft` while its list is open. When single categories are hidden, a badge follows the label: a 24px `rounded-full` in `primary` with the number in `on-primary`.
 - **A shown family** is `surface-raised` with a shadow and an `ink` label. Its icon is the pin's: a 20px disc in its `pin-*` colour with the family's mark in `on-primary`.
 - **A hidden family** goes flat: `surface` with a 1px `line` border, no shadow, an `ink-muted` label, and its disc becomes a 1.5px `ink-muted` ring with the mark in `ink-muted`. Shown and hidden differ in lightness and shadow, not colour alone; the chip is a toggle button (`aria-pressed`).
-- **The list, on phones**, is a bottom sheet over the map at `z-10`, like a place card, leaving the filter row and a strip of map above it: `surface-raised`, `rounded-t-md`, a `line` top border and an upward shadow. At the top, "Filters" in `text-heading` and a 44px round close button with a 24px cross in `primary`, then one `text-body-sm` `ink-muted` line saying what to do. Then the families, `space-6` apart, scrolling inside the sheet. A footer with a `line` top border holds two buttons sharing the row in equal columns, `space-2` apart, each `rounded-md`, at least 44px tall, in `text-label`: "Show all" in `primary` on `primary-soft`, "See 16 places" in `on-primary` on `primary`.
+- **The list, on phones**, is a bottom sheet over the map at `z-10`, like a place card, leaving the search bar, the filter row and a strip of map above it: `surface-raised`, `rounded-t-md`, a `line` top border and an upward shadow. At the top, "Filters" in `text-heading` and a 44px round close button with a 24px cross in `primary`, then one `text-body-sm` `ink-muted` line saying what to do. Then the families, `space-6` apart, scrolling inside the sheet. A footer with a `line` top border holds two buttons sharing the row in equal columns, `space-2` apart, each `rounded-md`, at least 44px tall, in `text-label`: "Show all" in `primary` on `primary-soft`, "See 16 places" in `on-primary` on `primary`.
 - **The list, on computers**, opens under the Filters chip, `space-2` below it: a 360px panel (`w-90`), `rounded-md`, `surface-raised` with a `line` border and `shadow-lg`, at most 600px tall and scrolling inside. Same content, no footer: the map behind already shows the result.
 - **A family in the list**: a row with its 24px disc and its name in `text-body` weight 600, and a "Hide all" text button in `text-label` `primary` on the right; under it, its categories wrapping `space-2` apart.
 - **A category in the list** is a toggle chip, `rounded-full`, 44px tall on phones and 40px from `md:` (`h-11 md:h-10`), in `text-body-sm`. Shown: `ink` on `primary-soft` with an 18px check in `primary` before the name. Hidden: `ink-muted` on `surface-raised` with a 1px `line` border, crossed out (`line-through`), no check.
@@ -105,6 +105,18 @@ Visitors hide kinds of places from a row of chips under the header (functional R
 - **Motion**: the sheet slides up over 200ms (`ease-out`) and back down over 150ms (`ease-in`), like a place card, with no movement for visitors who ask for less. The panel on computers fades in the same way.
 
 No new token: the filters use only the tokens on this page.
+
+## Search
+
+Visitors find a place by its name from a bar under the header (functional README, "Searching"). There is no approved mockup yet: the bar reuses the header's pills and the filters' panel.
+
+- **The bar** sits under the header at the zoom buttons' height (`top-19`, `md:top-23`), above the filter row, at `z-6` so its suggestions cover the chips. On phones it runs from `space-4` and stops short of the zoom buttons, like the filter row; from `md:` it is 360px wide (`w-90`), from `space-6`.
+- **The field** is a pill like the header's: 44px tall (`h-11`), `rounded-full`, `surface-raised` with a shadow (`shadow-md`), its text in `text-body` `ink` (16px, so phones do not zoom in) and its hint in `ink-muted`. The focus ring is 2px in `primary`.
+- **The clear button** sits inside the pill on the right once the bar holds text: 36px round (`size-9`), a 20px cross in `primary`, `primary-soft` on hover.
+- **The suggestions** open `space-2` under the bar: `rounded-md`, `surface-raised` with a `line` border and `shadow-lg`, like the filters' panel. Each one is at least 44px tall, with the name in `text-body` `ink` and " · category" in `text-body-sm` `ink-muted`; `primary-soft` on hover and for the one the arrow keys reached.
+- **"Nothing matches"** takes the list's place in the same box, one line in `text-body-sm` `ink-muted`.
+
+No new token.
 
 ## Spacing
 
@@ -165,7 +177,7 @@ On the map:
 - **Area labels** name each area around the region and what Détour says about it ("Rouville · Coming soon to Détour"), centred on the area: one line in `text-caption` `ink-muted`, on a `rounded-full` pill of `surface-raised` at 80% opacity, like the credits, with no shadow so they stay quieter than the pins. Night colours are still an open question (see [locked-areas.md](locked-areas.md), Q8).
 - **The visitor's position** is a 16px `rounded-full` dot in `primary` with a shadow and a 2px `on-map` ring, light in both themes: night `surface-raised` is almost the night `land`, so a ring in it would vanish.
 - **Zoom buttons** sit on the right, under the language switch (`top-19`, `md:top-23`): 44px round buttons (`size-11 rounded-full`), `surface-raised` with a shadow, `primary-soft` on hover.
-- **Loading message** sits top centre, `space-2` under the filter row (`top-32`, `md:top-36`), while the base map loads: a `rounded-full` pill in `surface-raised` with a shadow, `text-body-sm` `ink-muted`.
+- **Loading message** sits top centre, `space-2` under the filter row (`top-45`, `md:top-49`), while the base map loads: a `rounded-full` pill in `surface-raised` with a shadow, `text-body-sm` `ink-muted`.
 - **Credits** sit bottom right in `text-caption` `ink-muted`, on `surface-raised` at 80% opacity, with underlined links.
 
 ## Logo

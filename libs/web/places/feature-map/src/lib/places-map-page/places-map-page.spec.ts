@@ -131,30 +131,30 @@ describe('PlacesMapPage', () => {
     },
   );
 
-  describe('when the places cannot be read', () => {
-    /**
-     * A repository that fails `failures` times, then answers: at once, or
-     * when `answer` resolves.
-     */
-    function unreliablePlaces(failures: number, answer = Promise.resolve()) {
-      const places = new InMemoryPlaceRepository(placeFixtures);
-      let left = failures;
-      TestBed.overrideProvider(PLACE_REPOSITORY, {
-        useValue: {
-          findAll: async () => {
-            if (left-- > 0) throw new Error('data/places.json: 503');
-            await answer;
-            return places.findAll();
-          },
-          findById: (id: string) => places.findById(id),
+  /**
+   * A repository that fails `failures` times, then answers: at once, or
+   * when `answer` resolves.
+   */
+  function unreliablePlaces(failures: number, answer = Promise.resolve()) {
+    const places = new InMemoryPlaceRepository(placeFixtures);
+    let left = failures;
+    TestBed.overrideProvider(PLACE_REPOSITORY, {
+      useValue: {
+        findAll: async () => {
+          if (left-- > 0) throw new Error('data/places.json: 503');
+          await answer;
+          return places.findAll();
         },
-      });
-    }
-    const retry = (element: HTMLElement) =>
-      [...element.querySelectorAll('button')].find(
-        (button) => button.textContent?.trim() === 'Try again',
-      );
+        findById: (id: string) => places.findById(id),
+      },
+    });
+  }
+  const retry = (element: HTMLElement) =>
+    [...element.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Try again',
+    );
 
+  describe('when the places cannot be read', () => {
     it('says so in place of the hint, with a way to try again', async () => {
       unreliablePlaces(1);
 
@@ -523,40 +523,41 @@ describe('PlacesMapPage', () => {
     });
   });
 
-  describe('hiding kinds of places', () => {
-    // A third place, of another family than the two fixtures.
-    const museum = createPlace({
-      id: 'test-museum',
-      coordinates: { latitude: 45.13, longitude: -72.95 },
-      name: { fr: 'Musée test', en: 'Test museum' },
-      highlight: { fr: 'Une collection à tester.', en: 'A test collection.' },
-      description: { fr: 'Un musée de test.', en: 'A test museum.' },
-      category: 'museum',
-      photos: [
-        {
-          src: 'places/test-museum.webp',
-          alt: { fr: 'Musée de test', en: 'Test museum' },
-        },
-      ],
+  // A third place, of another family than the two fixtures.
+  const museum = createPlace({
+    id: 'test-museum',
+    coordinates: { latitude: 45.13, longitude: -72.95 },
+    name: { fr: 'Musée test', en: 'Test museum' },
+    highlight: { fr: 'Une collection à tester.', en: 'A test collection.' },
+    description: { fr: 'Un musée de test.', en: 'A test museum.' },
+    category: 'museum',
+    photos: [
+      {
+        src: 'places/test-museum.webp',
+        alt: { fr: 'Musée de test', en: 'Test museum' },
+      },
+    ],
+  });
+
+  async function renderWithMuseum(url = '/en') {
+    TestBed.overrideProvider(PLACE_REPOSITORY, {
+      useValue: new InMemoryPlaceRepository([...placeFixtures, museum]),
     });
+    return render(url);
+  }
 
-    async function renderWithMuseum(url = '/en') {
-      TestBed.overrideProvider(PLACE_REPOSITORY, {
-        useValue: new InMemoryPlaceRepository([...placeFixtures, museum]),
-      });
-      return render(url);
-    }
+  const pinNames = (element: HTMLElement) =>
+    pins(element).map((pin) => pin.textContent?.trim());
+  const row = (element: HTMLElement) =>
+    element.querySelector<HTMLElement>(
+      '[role="group"][aria-label="Kinds of places shown"]',
+    );
+  const rowButton = (element: HTMLElement, name: string) =>
+    [...(row(element)?.querySelectorAll('button') ?? [])].find((button) =>
+      button.textContent?.trim().startsWith(name),
+    );
 
-    const pinNames = (element: HTMLElement) =>
-      pins(element).map((pin) => pin.textContent?.trim());
-    const row = (element: HTMLElement) =>
-      element.querySelector<HTMLElement>(
-        '[role="group"][aria-label="Kinds of places shown"]',
-      );
-    const rowButton = (element: HTMLElement, name: string) =>
-      [...(row(element)?.querySelectorAll('button') ?? [])].find((button) =>
-        button.textContent?.trim().startsWith(name),
-      );
+  describe('hiding kinds of places', () => {
     const listButton = (element: HTMLElement, name: string) =>
       [
         ...(dialogs(element)
@@ -1183,5 +1184,202 @@ describe('PlacesMapPage', () => {
         expect(positionButton(element)).toBeUndefined();
       },
     );
+  });
+
+  describe('searching', () => {
+    const searchBar = (element: HTMLElement) =>
+      element.querySelector<HTMLInputElement>(
+        'input[role="combobox"][aria-label="Search a place"]',
+      );
+
+    const suggestions = (element: HTMLElement) =>
+      [...element.querySelectorAll<HTMLElement>('[role="option"]')].map(
+        (option) => option.textContent?.replace(/\s+/g, ' ').trim(),
+      );
+
+    const suggestion = (element: HTMLElement, name: string) =>
+      [...element.querySelectorAll<HTMLElement>('[role="option"]')].find(
+        (option) => option.textContent?.replace(/\s+/g, ' ').trim() === name,
+      );
+
+    /** What the bar says when it found nothing, if it says so. */
+    const nothingMatches = (element: HTMLElement) =>
+      [...element.querySelectorAll<HTMLElement>('[role="status"]')]
+        .map((status) => status.textContent?.replace(/\s+/g, ' ').trim())
+        .filter((said) => said?.startsWith('Nothing matches'));
+
+    /** Types in the bar as a visitor does: the bar then holds `typed`. */
+    async function typeInBar(
+      harness: RouterTestingHarness,
+      typed: string,
+      name = 'Search a place',
+    ) {
+      const bar = elementOf(harness).querySelector<HTMLInputElement>(
+        `input[role="combobox"][aria-label="${name}"]`,
+      );
+      if (!bar) throw new Error('There is no search bar');
+      bar.value = typed;
+      bar.dispatchEvent(new Event('input', { bubbles: true }));
+      await harness.fixture.whenStable();
+    }
+
+    it('offers the search bar on the map, before the family buttons', async () => {
+      const element = elementOf(await render('/en'));
+
+      const bar = searchBar(element);
+      const kinds = row(element);
+      expect(bar).not.toBeNull();
+      expect(kinds).not.toBeNull();
+      expect(
+        bar &&
+          kinds &&
+          bar.compareDocumentPosition(kinds) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it.each([
+      ['/en', 'bea', 'Search a place', 'Test beach · Beach'],
+      ['/fr', 'beach', 'Chercher un lieu', 'Plage test · Plage'],
+    ])(
+      "suggests the places whose name matches what the visitor types, each with its category, in the page's language (%s, %s)",
+      async (address, typed, barName, suggested) => {
+        const harness = await render(address);
+
+        await typeInBar(harness, typed, barName);
+
+        expect(suggestions(elementOf(harness))).toEqual([suggested]);
+      },
+    );
+
+    it.each([
+      ['phone', '/en/places/test-beach'],
+      ['computer', '/en'],
+    ])(
+      'opens the place picked from the bar as tapping its pin does: its own page on a phone, a popup on a computer (%s)',
+      async (device, address) => {
+        if (device === 'computer') onAComputer();
+        const harness = await render('/en');
+        const element = elementOf(harness);
+        await typeInBar(harness, 'bea');
+
+        await click(harness, suggestion(element, 'Test beach · Beach'));
+
+        expect(url()).toBe(address);
+        expect(dialogs(element)).toHaveLength(1);
+        expect(
+          dialogs(element)[0].querySelector('h2')?.textContent?.trim(),
+        ).toBe('Test beach');
+        expect(pins(element)[1].classList).toContain('text-accent');
+      },
+    );
+
+    it("leaves the search bar out of a place's own page", async () => {
+      onAComputer();
+      const element = elementOf(await render('/en/places/test-beach'));
+
+      expect(dialogs(element)).toHaveLength(1);
+      expect(element.querySelector('[role="combobox"]')).toBeNull();
+    });
+
+    it('still suggests a place whose kind is hidden, and opens it with its pin while the filters stay as they were', async () => {
+      onAComputer();
+      const harness = await renderWithMuseum();
+      const element = elementOf(harness);
+      await click(harness, rowButton(element, 'Culture'));
+
+      await typeInBar(harness, 'mus');
+      expect(suggestions(element)).toEqual(['Test museum · Museum']);
+      await click(harness, suggestion(element, 'Test museum · Museum'));
+
+      expect(dialogs(element)[0].querySelector('h2')?.textContent?.trim()).toBe(
+        'Test museum',
+      );
+      expect(pinNames(element)).toContain('Test museum');
+      expect(rowButton(element, 'Culture')?.getAttribute('aria-pressed')).toBe(
+        'false',
+      );
+      expect(bottomLine(element)?.querySelector('p')?.textContent?.trim()).toBe(
+        '2 of 3 places',
+      );
+    });
+
+    it('says nothing matches only once enough letters are typed to search', async () => {
+      const harness = await render('/en');
+      const element = elementOf(harness);
+
+      await typeInBar(harness, 'p');
+      expect(nothingMatches(element)).toEqual([]);
+      await typeInBar(harness, 'poutine');
+
+      expect(nothingMatches(element)).toEqual(['Nothing matches “poutine”']);
+      expect(dialogs(element)).toEqual([]);
+      expect(url()).toBe('/en');
+    });
+
+    it("keeps the picked name in the bar when the visitor comes back from the place's page on a phone", async () => {
+      const harness = await render('/en');
+      const element = elementOf(harness);
+      await typeInBar(harness, 'bea');
+      await click(harness, suggestion(element, 'Test beach · Beach'));
+      expect(searchBar(element)).toBeNull();
+
+      await click(harness, closeButton(element));
+
+      expect(url()).toBe('/en');
+      expect(searchBar(element)?.value).toBe('Test beach');
+      expect(
+        element.querySelector('button[aria-label="Clear the search"]'),
+      ).not.toBeNull();
+      expect(suggestions(element)).toEqual([]);
+      expect(element.querySelector('[role="listbox"]')).toBeNull();
+    });
+
+    it.each(['could not be loaded', 'are still loading'])(
+      'says nothing, rather than "nothing matches", while the places %s',
+      async (state) => {
+        let arrive = () => undefined as void;
+        unreliablePlaces(1, new Promise<void>((resolve) => (arrive = resolve)));
+        const harness = await render('/en');
+        const element = elementOf(harness);
+        if (state === 'are still loading') {
+          retry(element)?.click();
+          harness.detectChanges();
+        }
+
+        // Typed without waiting for the page to settle: the places never come.
+        const bar = searchBar(element) as HTMLInputElement;
+        bar.value = 'beach';
+        bar.dispatchEvent(new Event('input', { bubbles: true }));
+        harness.detectChanges();
+
+        expect(nothingMatches(element)).toEqual([]);
+        expect(suggestions(element)).toEqual([]);
+        expect(element.querySelector('[role="listbox"]')).toBeNull();
+
+        arrive();
+        await harness.fixture.whenStable();
+      },
+    );
+
+    it('closes the list of filters when the visitor types in the bar, so the suggestions show over the map', async () => {
+      onAComputer();
+      const harness = await renderWithMuseum();
+      const element = elementOf(harness);
+      const filtersList = () =>
+        dialogs(element).find((dialog) => dialog.querySelector('fieldset'));
+      await click(harness, rowButton(element, 'Filters'));
+      expect(filtersList()).toBeDefined();
+      const bar = searchBar(element);
+      bar?.focus();
+
+      await typeInBar(harness, 'mus');
+
+      expect(filtersList()).toBeUndefined();
+      expect(rowButton(element, 'Filters')?.getAttribute('aria-expanded')).toBe(
+        'false',
+      );
+      expect(suggestions(element)).toEqual(['Test museum · Museum']);
+      expect(document.activeElement).toBe(bar);
+    });
   });
 });

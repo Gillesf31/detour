@@ -183,8 +183,9 @@ test.describe('on a narrow phone', { tag: '@phone-only' }, () => {
   });
 });
 
-// Where the filter chips end, under the header (design system, "Header").
-const TOP_CONTROLS_HEIGHT = 136;
+// Where the filter chips end, under the header and the search bar (design
+// system, "Header").
+const TOP_CONTROLS_HEIGHT = 188;
 
 test('map opens on the whole of Brome-Missisquoi, as large as the screen allows, the land around it faded', async ({
   page,
