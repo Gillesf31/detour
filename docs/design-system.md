@@ -86,6 +86,8 @@ The directions are a `primary` button with `on-primary` text in `text-label`, `r
 
 A place with several photos shows them in a carousel at the top of the card, in the same 16:9 frame as a single photo. The previous and next buttons sit on either side, vertically centred, `space-2` from the edge: 44px round buttons (`size-11 rounded-full`) in `surface-raised` at 80% with a shadow, a 24px chevron in `primary`, full `surface-raised` on hover. The dots sit at the bottom centre on a `rounded-full` pill in `surface-raised` at 80%: 8px each, `primary` for the photo showing, `ink-muted` at 40% for the others. A photo slides in over 300ms (`ease-out`), with no movement for visitors who ask for less.
 
+From `md:` up, a 44px round button sits in the photo's top-right corner, `space-2` from the edges, styled like the carousel's arrows, with a 20px outward-arrows icon in `primary`. It opens the photos over the whole window, above everything (the browser's top layer): `surface` behind them, the photo centred at no more than its own size (`object-contain`, `rounded-md`), `space-4` from the edges on phones and 80px from the sides from `md:` (`md:px-20`), clear of the arrows, the same round buttons for the close cross (top right, `space-4` in) and the arrows (vertically centred, `space-4` from the sides), and "2 of 3" at the bottom centre in `text-body-sm` `ink-muted` on a `surface-raised` pill at 80%. No new token.
+
 The place card eases in over 200ms (`ease-out`): it fades in while rising 24px on phones, or 8px and from 95% size out of its pin on computers. Closing plays the same in reverse over 150ms (`ease-in`) before the card goes. Visitors who ask their device for less motion get no movement (`motion-reduce:transition-none`).
 
 ## Filters

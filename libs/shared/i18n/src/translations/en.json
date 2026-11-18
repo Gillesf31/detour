@@ -124,7 +124,10 @@
       "label": "Photos",
       "previous": "Previous photo",
       "next": "Next photo",
-      "slide": "{{number}} of {{count}}"
+      "slide": "{{number}} of {{count}}",
+      "enlarge": "Show the photo full screen",
+      "viewer": "Full-screen photos",
+      "close": "Close full screen"
     }
   },
   "categories": {

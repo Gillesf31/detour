@@ -233,6 +233,7 @@ Every place has at least one photo, and can have as many as the content managers
 - **Several photos**: they show one at a time, in the order the content managers chose, starting with the first. Visitors swipe the photo sideways on a phone, or use the round arrows on either side of it, to see the next or previous one; after the last photo comes the first again. Small dots under the photos say how many there are and which one is showing.
 - Each photo has a short caption in French and in English, read aloud by screen readers, which also announce "photo 2 of 3".
 - Opening a place always starts on its first photo.
+- **Full screen, on a computer**: a button in the corner of the photo shows it over the whole window, as large as the photo allows without blurring it, starting from the one showing. The round arrows or the keyboard's left and right arrows go through the photos, with "2 of 3" under them. The close button or the Escape key brings the place back, still open. On a phone the photo already spans the screen, so there is no such button.
 
 Because the facts come from short lists, they can later sort the map, for example "free places", "under an hour" or "good in winter" (see Step 4), and feed the seasonal selections (see "Later ideas").
 

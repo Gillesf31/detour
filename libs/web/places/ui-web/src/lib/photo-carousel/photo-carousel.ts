@@ -50,8 +50,8 @@ const SWIPE = 40;
             'placeCard.photos.slide'
               | transloco: { number: $index + 1, count: photos().length }
           "
-          [attr.aria-hidden]="$index !== index() || null"
-          [attr.inert]="$index !== index() || null"
+          [attr.aria-hidden]="$index !== shown() || null"
+          [attr.inert]="$index !== shown() || null"
           class="w-full shrink-0"
         >
           <img
@@ -103,7 +103,7 @@ const SWIPE = 40;
       @for (photo of photos(); track $index) {
         <span
           class="size-2 rounded-full"
-          [class]="$index === index() ? 'bg-primary' : 'bg-ink-muted/40'"
+          [class]="$index === shown() ? 'bg-primary' : 'bg-ink-muted/40'"
         ></span>
       }
     </div>
@@ -113,10 +113,12 @@ export class PhotoCarousel {
   readonly photos = input.required<readonly PhotoView[]>();
 
   /** The photo shown; other photos start again from the first. */
-  protected readonly index = linkedSignal({
+  private readonly index = linkedSignal({
     source: this.photos,
     computation: () => 0,
   });
+  /** The position of the photo shown, for the full-screen view. */
+  readonly shown = this.index.asReadonly();
   /** How far the finger has dragged the photos sideways, in pixels. */
   private readonly offset = signal(0);
   protected readonly dragging = computed(() => this.start() !== null);

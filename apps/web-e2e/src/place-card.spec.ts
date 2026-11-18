@@ -159,6 +159,39 @@ test(
 );
 
 test(
+  'on a computer, a photo opens over the whole window, and Escape brings the place back',
+  { tag: '@desktop-only' },
+  async ({ page }) => {
+    await openPlace(page, 'Round Top');
+    const card = page.getByRole('dialog', { name: 'Round Top' });
+    await card.getByRole('button', { name: 'Next photo' }).click();
+
+    await card
+      .getByRole('button', { name: 'Show the photo full screen' })
+      .click();
+
+    const viewer = page.getByRole('dialog', { name: 'Full-screen photos' });
+    await expect(viewer).toBeInViewport({ ratio: 1 });
+    expect(await viewer.boundingBox()).toEqual({
+      x: 0,
+      y: 0,
+      ...page.viewportSize(),
+    });
+    await expect(
+      viewer.getByRole('img', {
+        name: 'Round Top under snow above the fields, from Route 139',
+      }),
+    ).toBeVisible();
+    await expect(viewer).toContainText('2 of 3');
+
+    await page.keyboard.press('Escape');
+
+    await expect(viewer).toBeHidden();
+    await expect(card).toBeVisible();
+  },
+);
+
+test(
   "on a computer, the card's buttons stay on the name's row",
   { tag: '@desktop-only' },
   async ({ page }) => {

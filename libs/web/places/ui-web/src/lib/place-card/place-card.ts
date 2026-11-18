@@ -10,6 +10,7 @@ import {
   Injector,
   input,
   booleanAttribute,
+  linkedSignal,
   output,
   signal,
   viewChild,
@@ -29,6 +30,7 @@ import {
   PhotoCarousel,
   type PhotoView,
 } from '../photo-carousel/photo-carousel';
+import { PhotoViewer } from '../photo-viewer/photo-viewer';
 import { FAMILY_COLOUR } from '../family-colour';
 import type { ScreenArea } from '../screen-area';
 
@@ -96,7 +98,7 @@ const LAYOUT = {
  */
 @Component({
   selector: 'dt-place-card',
-  imports: [PhotoCarousel, RouterLink, TranslocoPipe],
+  imports: [PhotoCarousel, PhotoViewer, RouterLink, TranslocoPipe],
   host: { '(document:keydown.escape)': 'close()' },
   template: `<div
     #dialog
@@ -108,20 +110,48 @@ const LAYOUT = {
   >
     <div [class]="layout().scroller">
       <div [class]="layout().columns">
-        @if (place().photos.length > 1) {
-          <dt-photo-carousel
-            [photos]="place().photos"
-            [class]="layout().photos"
-          />
-        } @else {
-          <div [class]="layout().photos">
+        <div [class]="'relative ' + layout().photos">
+          @if (place().photos.length > 1) {
+            <dt-photo-carousel
+              #carousel
+              [photos]="place().photos"
+              class="block"
+            />
+          } @else {
             <img
               [src]="place().photos[0].src"
               [alt]="place().photos[0].alt"
               class="aspect-video w-full! bg-primary-soft object-cover"
             />
-          </div>
-        }
+          }
+          <!-- Computers only: a phone already shows the photo across its
+          screen. -->
+          <button
+            type="button"
+            [attr.aria-label]="'placeCard.photos.enlarge' | transloco"
+            class="absolute top-2 right-2 hidden size-11 items-center justify-center rounded-full bg-surface-raised/80 text-primary shadow-md hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-primary md:flex"
+            (click)="viewing.set({ index: carousel()?.shown() ?? 0 })"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              class="size-5 fill-none stroke-current stroke-2"
+              aria-hidden="true"
+            >
+              <path
+                d="M14 4h6v6M10 20H4v-6M20 4l-6 6M4 20l6-6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+          @if (viewing(); as start) {
+            <dt-photo-viewer
+              [photos]="place().photos"
+              [start]="start.index"
+              (closed)="viewing.set(null)"
+            />
+          }
+        </div>
         <div>
           <!-- Stays at the top while a long place scrolls, so the close button
       is always in reach. Its bottom padding keeps the scrolled text clear
@@ -375,6 +405,15 @@ export class PlaceCard {
   readonly areaChange = output<ScreenArea>();
 
   protected readonly headingId = `dt-place-card-${nextId++}`;
+  protected readonly carousel = viewChild<PhotoCarousel>('carousel');
+  /**
+   * The photo the full-screen view opened on, while it shows. Another place
+   * in the same card closes it.
+   */
+  protected readonly viewing = linkedSignal<
+    PlaceCardView,
+    { index: number } | null
+  >({ source: this.place, computation: () => null });
   protected readonly layout = computed(() =>
     this.full() ? LAYOUT.page : LAYOUT.popup,
   );

@@ -3,6 +3,7 @@ import { provideRouter, Router } from '@angular/router';
 import type { Language } from '@detour/shared/i18n';
 import { provideI18nTesting } from '@detour/shared/i18n/testing';
 import { FakeResizeObserver } from '../../testing/fake-resize-observer';
+import { stubModalDialogs } from '../../testing/modal-dialogs';
 import type { ScreenArea } from '../screen-area';
 import { PlaceCard, type PlaceCardView } from './place-card';
 
@@ -246,6 +247,93 @@ describe('PlaceCard', () => {
     expect(carousel?.querySelector('img')?.alt).toBe(
       'The valley seen from the top',
     );
+  });
+
+  describe('full screen', () => {
+    const twoPhotos: PlaceCardView = {
+      ...lookout,
+      photos: [
+        ...lookout.photos,
+        { src: 'places/mont-pinacle-lookout-2.webp', alt: 'The orchards' },
+      ],
+    };
+
+    beforeEach(() => stubModalDialogs());
+
+    function enlarge(element: HTMLElement): HTMLButtonElement {
+      const found = element.querySelector<HTMLButtonElement>(
+        'button[aria-label="Show the photo full screen"]',
+      );
+      if (!found) throw new Error('No full-screen button');
+      return found;
+    }
+
+    const viewer = (element: HTMLElement) =>
+      element.querySelector<HTMLDialogElement>('dt-photo-viewer dialog');
+
+    it('offers it on computers only', async () => {
+      const element = (await render()).nativeElement as HTMLElement;
+
+      expect(enlarge(element).classList).toContain('hidden');
+      expect(enlarge(element).classList).toContain('md:flex');
+      expect(viewer(element)).toBeNull();
+    });
+
+    it('shows the single photo full screen', async () => {
+      const fixture = await render();
+      const element = fixture.nativeElement as HTMLElement;
+
+      enlarge(element).click();
+      await fixture.whenStable();
+
+      expect(viewer(element)?.open).toBe(true);
+      expect(viewer(element)?.querySelector('img')?.alt).toBe(
+        'The valley seen from the top',
+      );
+    });
+
+    it('opens on the photo the carousel shows', async () => {
+      const fixture = await render(twoPhotos);
+      const element = fixture.nativeElement as HTMLElement;
+      element
+        .querySelector<HTMLButtonElement>('button[aria-label="Next photo"]')
+        ?.click();
+      await fixture.whenStable();
+
+      enlarge(element).click();
+      await fixture.whenStable();
+
+      expect(viewer(element)?.querySelector('img')?.alt).toBe('The orchards');
+    });
+
+    it('closes the photos when the card moves to another place', async () => {
+      const fixture = await render(twoPhotos);
+      const element = fixture.nativeElement as HTMLElement;
+      enlarge(element).click();
+      await fixture.whenStable();
+
+      fixture.componentRef.setInput('place', lookout);
+      await fixture.whenStable();
+
+      expect(viewer(element)).toBeNull();
+    });
+
+    it('leaves the place open when Escape closes the photos', async () => {
+      const fixture = await render();
+      const element = fixture.nativeElement as HTMLElement;
+      let closed = 0;
+      fixture.componentInstance.closed.subscribe(() => closed++);
+      enlarge(element).click();
+      await fixture.whenStable();
+
+      viewer(element)?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+      await fixture.whenStable();
+
+      expect(viewer(element)).toBeNull();
+      expect(closed).toBe(0);
+    });
   });
 
   it('gives each card its own heading id', async () => {
