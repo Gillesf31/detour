@@ -40,6 +40,29 @@ type Story = StoryObj<PlaceSearch>;
 /** Type to see the suggestions; Enter or a tap picks one. */
 export const Empty: Story = {};
 
+/**
+ * The letters that match what was typed, in bold: here as if the visitor had
+ * typed "mi". Type a letter to see the suggestions.
+ */
+export const MatchedLetters: Story = {
+  args: {
+    suggestions: [
+      {
+        id: 'missisquoi-museum',
+        name: 'Missisquoi Museum',
+        category: 'museum',
+        match: { start: 0, end: 2 },
+      },
+      {
+        id: 'freligh-mill',
+        name: 'Freligh Mill',
+        category: 'heritageBuilding',
+        match: { start: 8, end: 10 },
+      },
+    ],
+  },
+};
+
 /** After a pick: the name stays, with a button to clear it. */
 export const PlacePicked: Story = { args: { text: 'Round Top' } };
 

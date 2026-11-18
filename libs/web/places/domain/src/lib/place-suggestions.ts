@@ -19,6 +19,34 @@ export function enoughToSearch(typed: string): boolean {
   return plain(typed).length >= FIRST_LETTERS;
 }
 
+/**
+ * The letters of a name that the text typed matches, as the name writes them:
+ * from `start` up to `end`, not included. Nothing when the name doesn't match,
+ * as for a place found by its name in the other language.
+ */
+export function matchedLetters(
+  name: string,
+  typed: string,
+): { start: number; end: number } | undefined {
+  if (!enoughToSearch(typed)) return undefined;
+  const text = plain(typed);
+  const { plain: written, at } = read(name);
+  // As typed first: "st" is then the start of Stanbridge, not a whole "Saint".
+  for (const reading of [text, saintSpelledOut(text)]) {
+    const found = ` ${written}`.indexOf(` ${reading}`);
+    if (found < 0) continue;
+    const last = at[found + reading.length - 1];
+    return { start: at[found], end: last + lengthAt(name, last) };
+  }
+  return undefined;
+}
+
+/** How long the letter written at a place is, with the accents that follow it. */
+function lengthAt(text: string, place: number): number {
+  const [letter = ''] = text.slice(place).match(/^[^]\p{Diacritic}*/u) ?? [];
+  return letter.length;
+}
+
 /** The places whose name matches the text typed: by name only, never by category or description. */
 export function suggestPlaces(
   places: readonly Place[],
@@ -48,12 +76,38 @@ export function suggestPlaces(
  * ends a word as a space does.
  */
 function plain(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim();
+  return read(text).plain;
+}
+
+/**
+ * A text read as the search reads it, with where each of its letters is
+ * written: `at[i]` is the place in `text` of the letter `plain[i]`.
+ */
+function read(text: string): { plain: string; at: number[] } {
+  let plain = '';
+  const at: number[] = [];
+  let place = 0;
+  for (const written of text) {
+    const letters = written
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/\p{Diacritic}/gu, '');
+    if (/^[\p{L}\p{N}]+$/u.test(letters)) {
+      for (const letter of letters) {
+        plain += letter;
+        at.push(place);
+      }
+    } else if (letters && plain && !plain.endsWith(' ')) {
+      // Anything else ends a word, once: an accent written on its own
+      // (`letters` is then empty) is part of the letter before it.
+      plain += ' ';
+      at.push(place);
+    }
+    place += written.length;
+  }
+  return plain.endsWith(' ')
+    ? { plain: plain.slice(0, -1), at: at.slice(0, -1) }
+    : { plain, at };
 }
 
 /** The text typed, with "st" and "ste" as the "saint" and "sainte" they stand for. */

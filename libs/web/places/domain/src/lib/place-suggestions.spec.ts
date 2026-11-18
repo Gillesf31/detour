@@ -1,6 +1,10 @@
 import type { Locale } from './localized-text';
 import { createPlace, type Place } from './place';
-import { enoughToSearch, suggestPlaces } from './place-suggestions';
+import {
+  enoughToSearch,
+  matchedLetters,
+  suggestPlaces,
+} from './place-suggestions';
 
 const roundTop = createPlace({
   id: 'round-top',
@@ -269,4 +273,61 @@ describe('enoughToSearch', () => {
       expect(enoughToSearch(typed)).toBe(enough);
     },
   );
+});
+
+describe('matchedLetters', () => {
+  /** The letters of the name that the text typed matches, as written. */
+  function matched(name: string, typed: string): string | undefined {
+    const match = matchedLetters(name, typed);
+    return match && name.slice(match.start, match.end);
+  }
+
+  it.each([
+    ['Round Top', 'ro', 'Ro'],
+    ['Round Top', 'top', 'Top'],
+    ['View of Mont Pinacle', 'mont pin', 'Mont Pin'],
+  ])(
+    'gives the letters of %s that "%s" matches, as the name writes them',
+    (name, typed, letters) => {
+      expect(matched(name, typed)).toBe(letters);
+    },
+  );
+
+  it('gives the accented letters a text typed without accents matches', () => {
+    expect(matched('Musée Missisquoi', 'musee')).toBe('Musée');
+  });
+
+  it('keeps an accent written apart from its letter with that letter', () => {
+    expect(matched('Muse\u0301e Missisquoi', 'muse')).toBe('Muse\u0301');
+  });
+
+  it('gives the letters after an apostrophe, without the apostrophe', () => {
+    expect(matched("Vignoble de l'Orpailleur", 'orp')).toBe('Orp');
+  });
+
+  it.each([
+    ['round-top', 'Round Top'],
+    ['  round   top ', 'Round Top'],
+  ])(
+    'gives the letters as the name writes them, whatever the hyphens and spaces typed (%s)',
+    (typed, letters) => {
+      expect(matched('Round Top', typed)).toBe(letters);
+    },
+  );
+
+  it('gives the whole "Saint" a "st" typed stands for', () => {
+    expect(matched('Saint-Armand church', 'st armand')).toBe('Saint-Armand');
+  });
+
+  it('gives the plain letters first when "st" is also how a word starts', () => {
+    expect(matched('Stanbridge East mill', 'st')).toBe('St');
+  });
+
+  it.each([
+    ['a name found by its other language', 'Round Top', 'sommet'],
+    ['letters from the middle of a word', 'Round Top', 'ound'],
+    ['too few letters to search', 'Round Top', 'r'],
+  ])('gives nothing for %s', (_, name, typed) => {
+    expect(matchedLetters(name, typed)).toBeUndefined();
+  });
 });

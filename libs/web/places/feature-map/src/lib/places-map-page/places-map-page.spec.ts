@@ -1252,6 +1252,22 @@ describe('PlacesMapPage', () => {
     );
 
     it.each([
+      ['/en', 'bea', 'Search a place', 'bea'],
+      // Found by its English name, which the French site doesn't show.
+      ['/fr', 'beach', 'Chercher un lieu', undefined],
+    ])(
+      'marks the letters of the name shown that match what the visitor typed (%s, %s)',
+      async (address, typed, barName, letters) => {
+        const harness = await render(address);
+
+        await typeInBar(harness, typed, barName);
+
+        const [option] = elementOf(harness).querySelectorAll('[role="option"]');
+        expect(option.querySelector('mark')?.textContent).toBe(letters);
+      },
+    );
+
+    it.each([
       ['phone', '/en/places/test-beach'],
       ['computer', '/en'],
     ])(

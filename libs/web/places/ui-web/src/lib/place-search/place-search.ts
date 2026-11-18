@@ -24,6 +24,8 @@ export interface PlaceSuggestionView {
   /** In the site's language. */
   name: string;
   category?: Category;
+  /** The letters of the name that match what was typed, `end` not included. */
+  match?: { start: number; end: number };
 }
 
 let nextId = 0;
@@ -129,7 +131,17 @@ let nextId = 0;
                 }
               </svg>
               <span class="flex min-w-0 flex-col">
-                <span class="text-body text-ink">{{ suggestion.name }}</span>
+                <span class="text-body text-ink">
+                  @if (suggestion.match; as match) {
+                    {{ suggestion.name.slice(0, match.start)
+                    }}<mark class="bg-transparent font-bold text-inherit">{{
+                      suggestion.name.slice(match.start, match.end)
+                    }}</mark
+                    >{{ suggestion.name.slice(match.end) }}
+                  } @else {
+                    {{ suggestion.name }}
+                  }
+                </span>
                 @if (suggestion.category; as category) {
                   <!-- The dot is for screen readers and for one line of
                        text: by eye, the category sits under the name. -->

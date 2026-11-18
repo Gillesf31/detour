@@ -21,6 +21,7 @@ import {
   areasAroundTheRegion,
   directionLinksTo,
   enoughToSearch,
+  matchedLetters,
   familyOf,
   familyShown,
   hiddenOneByOne,
@@ -299,7 +300,12 @@ export class PlacesMapPage {
   protected readonly suggestions = computed(() => {
     const typed = this.searchText();
     return enoughToSearch(typed) && this.places.hasValue()
-      ? suggestPlaces(this.places.value(), typed, this.language())
+      ? suggestPlaces(this.places.value(), typed, this.language()).map(
+          (suggestion) => {
+            const match = matchedLetters(suggestion.name, typed);
+            return { ...suggestion, ...(match && { match }) };
+          },
+        )
       : undefined;
   });
 

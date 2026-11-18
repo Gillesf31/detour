@@ -117,6 +117,7 @@ Visitors type a place's name to open it.
   - The start of any word is enough: "pin" finds "Vue sur le mont Pinacle", "top" finds Round Top. The word after an apostrophe counts: "orp" finds "Vignoble de l'Orpailleur".
   - Spaces typed before, after or twice in a row don't count.
   - A place shows its name, with its category under it, for example "Round Top" over "Summit". In front comes the round mark of its pin, in its family's colour with its icon (see "Categories"), and the category is written in that colour too. A place nobody has categorised yet gets a plain green mark and its name alone. Screen readers hear "Round Top · Summit".
+  - The letters that match what was typed are in bold in the name: "mus" gives "**Mus**ée Missisquoi", and "st armand" gives the whole "**Saint-Armand**". A place found by its name in the other language has nothing in bold, since the name shown isn't the one that matched.
 - **Suggestions as they type.** They start at the second letter, and at most 8 show.
 - **Picking a place** opens it, as tapping its pin does.
 - **Hidden kinds are still found.** A place whose kind is hidden is suggested like any other. Picking it opens it with its pin, and the filters stay as they were (see "An open place stays open" under "Hiding kinds of places").

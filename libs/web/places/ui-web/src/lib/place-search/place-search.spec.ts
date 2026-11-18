@@ -182,6 +182,28 @@ describe('PlaceSearch', () => {
     expect(text(summit)).toBe('· Summit');
   });
 
+  it('marks the letters of a suggestion that match what was typed, leaving its text as it reads', async () => {
+    const rendered = await render({
+      suggestions: [
+        { ...roundTop, match: { start: 6, end: 9 } },
+        { ...museum, match: { start: 2, end: 5 } },
+        { id: 'unmarked', name: 'Topaz' },
+      ],
+    });
+
+    await type(rendered, 'top');
+
+    const [lastWord, midWord, unmarked] = options(rendered.element);
+    expect(text(lastWord.querySelector('mark'))).toBe('Top');
+    expect(text(lastWord)).toBe('Round Top · Summit');
+    // Not a space more around the letters marked inside a word.
+    expect(midWord.querySelector('mark')?.textContent).toBe('ssi');
+    expect(
+      midWord.querySelector('mark')?.parentElement?.textContent?.trim(),
+    ).toBe('Missisquoi Museum');
+    expect(unmarked.querySelector('mark')).toBeNull();
+  });
+
   it('draws a place nobody has categorised yet with a plain disc, like its plain pin', async () => {
     const rendered = await render({
       suggestions: [{ id: 'round-top', name: 'Round Top' }],
