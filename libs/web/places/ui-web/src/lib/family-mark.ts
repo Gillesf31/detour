@@ -17,3 +17,9 @@ export const FAMILY_MARK: Record<CategoryFamily, string> = {
   hiddenGem:
     'M12 4.5l1.3 3.4 3.4 1.3-3.4 1.3L12 13.9l-1.3-3.4-3.4-1.3 3.4-1.3z',
 };
+
+/**
+ * Each mark sits in the pin's head, around (12, 9); the filter chips and the
+ * search suggestions draw it larger, in a disc around (12, 12).
+ */
+export const MARK_IN_DISC = 'translate(12 12) scale(1.3) translate(-12 -9)';

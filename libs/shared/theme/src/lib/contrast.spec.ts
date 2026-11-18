@@ -50,6 +50,11 @@ const PAIRS = [
   ['pin-food-and-drink', 'surface-raised'],
   ['pin-culture', 'surface-raised'],
   ['pin-hidden-gem', 'surface-raised'],
+  // A search suggestion's category, on the row the visitor hovers or reached.
+  ['pin-nature', 'primary-soft'],
+  ['pin-food-and-drink', 'primary-soft'],
+  ['pin-culture', 'primary-soft'],
+  ['pin-hidden-gem', 'primary-soft'],
   // The icon on each family's pin.
   ['on-primary', 'pin-nature'],
   ['on-primary', 'pin-food-and-drink'],

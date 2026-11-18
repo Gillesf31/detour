@@ -9,8 +9,14 @@ import {
   output,
   signal,
 } from '@angular/core';
-import type { Category } from '@detour/web/places/domain';
+import {
+  familyOf,
+  type Category,
+  type CategoryFamily,
+} from '@detour/web/places/domain';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { FAMILY_COLOUR } from '../family-colour';
+import { FAMILY_MARK, MARK_IN_DISC } from '../family-mark';
 
 /** One place offered under the bar: plain data. */
 export interface PlaceSuggestionView {
@@ -103,14 +109,36 @@ let nextId = 0;
               tabindex="-1"
               (click)="pick(suggestion)"
               (keydown.enter)="pick(suggestion)"
-              class="flex min-h-11 cursor-pointer items-center px-4 py-2 text-body text-ink hover:bg-primary-soft"
+              class="flex min-h-14 cursor-pointer items-center gap-3 px-3 py-2 hover:bg-primary-soft"
             >
-              <span>
-                {{ suggestion.name }}
+              <!-- The disc of its pin: its family's colour and mark, or plain
+                   green for a place nobody has categorised yet. -->
+              <svg
+                viewBox="0 0 24 24"
+                [class]="'size-7 shrink-0 ' + colour(suggestion)"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="12" fill="currentColor" />
+                @if (family(suggestion); as family) {
+                  <path
+                    [attr.data-family]="family"
+                    [attr.d]="mark(family)"
+                    [attr.transform]="markInDisc"
+                    class="fill-on-primary"
+                  />
+                }
+              </svg>
+              <span class="flex min-w-0 flex-col">
+                <span class="text-body text-ink">{{ suggestion.name }}</span>
                 @if (suggestion.category; as category) {
-                  <span class="text-body-sm text-ink-muted">
-                    · {{ 'categories.' + category | transloco }}
-                  </span>
+                  <!-- The dot is for screen readers and for one line of
+                       text: by eye, the category sits under the name. -->
+                  <span
+                    data-category
+                    [class]="'text-body-sm ' + colour(suggestion)"
+                    ><span class="sr-only">{{ ' · ' }}</span
+                    >{{ 'categories.' + category | transloco }}</span
+                  >
                 }
               </span>
             </li>
@@ -141,6 +169,7 @@ export class PlaceSearch {
 
   private readonly element: HTMLElement = inject(ElementRef).nativeElement;
   protected readonly listId = `place-search-${nextId++}`;
+  protected readonly markInDisc = MARK_IN_DISC;
 
   /** Whether the visitor is looking: from a letter typed until a pick. */
   private readonly open = signal(false);
@@ -181,6 +210,21 @@ export class PlaceSearch {
     if (last < 0) return;
     const from = this.reached() ?? (step === 1 ? -1 : 0);
     this.reached.set(Math.min(last, Math.max(0, from + step)));
+  }
+
+  /** The family a suggestion's pin shows; none for an uncategorised place. */
+  protected family(suggestion: PlaceSuggestionView): CategoryFamily | null {
+    return suggestion.category ? familyOf(suggestion.category) : null;
+  }
+
+  protected mark(family: CategoryFamily): string {
+    return FAMILY_MARK[family];
+  }
+
+  /** Its pin's colour: its family's, or the plain pin's green. */
+  protected colour(suggestion: PlaceSuggestionView): string {
+    const family = this.family(suggestion);
+    return family ? FAMILY_COLOUR[family] : 'text-primary';
   }
 
   protected optionId(index: number): string {

@@ -17,7 +17,7 @@ import type {
 } from '@detour/web/places/domain';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { FAMILY_COLOUR } from '../family-colour';
-import { FAMILY_MARK } from '../family-mark';
+import { FAMILY_MARK, MARK_IN_DISC } from '../family-mark';
 
 /** One family a visitor can hide, as the filters show it: plain data. */
 export interface FilterKindView {
@@ -29,10 +29,6 @@ export interface FilterKindView {
 }
 
 let nextId = 0;
-
-// Each family's mark sits in the pin's head, a circle of radius 7 around
-// (12, 9); the chips draw it larger in a disc around (12, 12).
-const MARK_IN_DISC = 'translate(12 12) scale(1.3) translate(-12 -9)';
 
 const PRESSED: Record<FamilyShown, string> = {
   all: 'true',

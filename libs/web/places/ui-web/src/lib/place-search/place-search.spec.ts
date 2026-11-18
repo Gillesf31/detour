@@ -148,6 +148,54 @@ describe('PlaceSearch', () => {
     expect(options(rendered.element).map(text)).toEqual(['Round Top']);
   });
 
+  it('draws each suggestion with its family’s mark, in its colour, as on its pin', async () => {
+    const rendered = await render();
+
+    await type(rendered, 'ro');
+
+    const marks = options(rendered.element).map((option) => ({
+      family: option.querySelector('path')?.getAttribute('data-family'),
+      colour: option.querySelector('svg')?.getAttribute('class'),
+    }));
+    expect(marks).toEqual([
+      { family: 'nature', colour: expect.stringContaining('text-pin-nature') },
+      {
+        family: 'culture',
+        colour: expect.stringContaining('text-pin-culture'),
+      },
+    ]);
+  });
+
+  it('writes each suggestion’s category in its family’s colour, as on the place', async () => {
+    const rendered = await render();
+
+    await type(rendered, 'ro');
+
+    const [summit, museumKind] = options(rendered.element).map((option) =>
+      option.querySelector('[data-category]'),
+    );
+    expect(summit?.className).toContain('text-pin-nature');
+    expect(museumKind?.className).toContain('text-pin-culture');
+    // By eye the category sits alone under the name: the dot that joins
+    // them is for screen readers only.
+    expect(text(summit?.querySelector('.sr-only'))).toBe('·');
+    expect(text(summit)).toBe('· Summit');
+  });
+
+  it('draws a place nobody has categorised yet with a plain disc, like its plain pin', async () => {
+    const rendered = await render({
+      suggestions: [{ id: 'round-top', name: 'Round Top' }],
+    });
+
+    await type(rendered, 'ro');
+
+    const [option] = options(rendered.element);
+    expect(option.querySelector('svg')?.getAttribute('class')).toContain(
+      'text-primary',
+    );
+    expect(option.querySelector('path')).toBeNull();
+  });
+
   it('keeps the picked name in the bar and puts the suggestions away after a pick', async () => {
     const rendered = await render();
     await type(rendered, 'ro');

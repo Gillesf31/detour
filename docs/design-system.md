@@ -38,7 +38,7 @@ Each family of places has its own colour, for its pins and for a place's categor
 
 None of them is close to `accent`, so the selected pin still stands out.
 
-Every text pair meets WCAG AA (4.5:1) in both themes: `ink` and `ink-muted` on `surface`, `surface-raised` and `primary-soft`; `on-primary` on `primary` and `primary-strong`; `primary`, `accent` and each `pin-*` on `surface-raised`; `on-primary` on each `pin-*`, for the pin's icon. A unit test in `shared/theme` checks them against `styles.css`.
+Every text pair meets WCAG AA (4.5:1) in both themes: `ink` and `ink-muted` on `surface`, `surface-raised` and `primary-soft`; `on-primary` on `primary` and `primary-strong`; `primary`, `accent` and each `pin-*` on `surface-raised`; each `pin-*` on `primary-soft`, for a search suggestion's category on the row reached; `on-primary` on each `pin-*`, for the pin's icon. A unit test in `shared/theme` checks them against `styles.css`.
 
 ## Dark mode
 
@@ -113,7 +113,7 @@ Visitors find a place by its name from a bar under the header (functional README
 - **The bar** sits under the header at the zoom buttons' height (`top-19`, `md:top-23`), above the filter row, at `z-6` so its suggestions cover the chips. On phones it runs from `space-4` and stops short of the zoom buttons, like the filter row; from `md:` it is 360px wide (`w-90`), from `space-6`.
 - **The field** is a pill like the header's: 44px tall (`h-11`), `rounded-full`, `surface-raised` with a shadow (`shadow-md`), its text in `text-body` `ink` (16px, so phones do not zoom in) and its hint in `ink-muted`. The focus ring is 2px in `primary`.
 - **The clear button** sits inside the pill on the right once the bar holds text: 36px round (`size-9`), a 20px cross in `primary`, `primary-soft` on hover.
-- **The suggestions** open `space-2` under the bar: `rounded-md`, `surface-raised` with a `line` border and `shadow-lg`, like the filters' panel. Each one is at least 44px tall, with the name in `text-body` `ink` and " · category" in `text-body-sm` `ink-muted`; `primary-soft` on hover and for the one the arrow keys reached.
+- **The suggestions** open `space-2` under the bar: `rounded-md`, `surface-raised` with a `line` border and `shadow-lg`, like the filters' panel. Each one is at least 56px tall (`min-h-14`) and starts with the disc of its pin, 28px (`size-7`): its family's colour with its mark in `on-primary`, as on the filter chips, or plain `primary` with no mark for a place nobody has categorised yet. `space-3` to its right come two lines: the name in `text-body` `ink`, and under it the category in `text-body-sm` in its family's colour, as on the place's card. Screen readers hear one line, "name · category". `primary-soft` on hover and for the one the arrow keys reached.
 - **"Nothing matches"** takes the list's place in the same box, one line in `text-body-sm` `ink-muted`.
 
 No new token.
