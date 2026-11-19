@@ -1,0 +1,19 @@
+{
+  "name": "docs-tools",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "targets": {
+    "docs:build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/docs/build.mjs"
+      }
+    },
+    "docs:test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --test \"tools/docs/*.test.mjs\""
+      }
+    }
+  }
+}

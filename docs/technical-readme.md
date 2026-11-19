@@ -173,11 +173,14 @@ libs/
   shared/i18n/               UI translations, loader, language routes scope:shared  type:i18n
   shared/theme/              light or dark: device setting, visitor's pick scope:shared type:ui
   shared/page-head/          a page's own title, description and image scope:shared type:ui
+tools/
+  site/                      render, serve, sitemap, deploy check     site-tools (no tags)
+  docs/                      product-owner pages from the docs        docs-tools (no tags)
 cms/                         Directus: Docker setup and places schema (not an Nx project)
 infra/                       AWS hosting, with Terraform (not an Nx project)
 ```
 
-Every project carries one `scope:*` and one `type:*` tag. `@nx/enforce-module-boundaries` in `eslint.config.mjs` checks both, so a lib must pass its scope rule **and** its type rule.
+The workspace root is not an Nx project: `package.json` has no `nx` key, so a file outside every project (the docs, the workflows) affects nothing, unless Nx reads it for all of them (`nx.json`, `tsconfig.base.json`, `eslint.config.mjs`, the lockfile). Every project under `apps/` and `libs/` carries one `scope:*` and one `type:*` tag. `@nx/enforce-module-boundaries` in `eslint.config.mjs` checks both, so a lib must pass its scope rule **and** its type rule.
 
 In the graphs below, an arrow means "may import from"; a loop means projects with that tag may import from each other.
 

@@ -6,8 +6,8 @@
   "scripts": {
     "commit": "cz",
     "prepare": "husky",
-    "docs:build": "node tools/docs/build.mjs",
-    "docs:test": "node --test \"tools/docs/*.test.mjs\""
+    "docs:build": "nx run docs-tools:docs:build",
+    "docs:test": "nx run docs-tools:docs:test"
   },
   "config": {
     "commitizen": {
@@ -74,7 +74,6 @@
     "vite": "^8.0.0",
     "vitest": "^4.0.8"
   },
-  "nx": {},
   "dependencies": {
     "@angular/common": "~22.1.0",
     "@angular/compiler": "~22.1.0",
