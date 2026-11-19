@@ -21,6 +21,14 @@ Détour (detour.quebec): a bilingual FR/EN map of hand-picked places in Brome-Mi
 - **Review before committing.** When code changes are ready to commit, run the `code-reviewer` agent on the diff with only the diff as its brief (not your reasoning), fix its CONFIRMED findings, and re-run it once at most. Show the user what is still open. Skip it for docs-only changes.
 - **This file wins.** When a skill or agent in `.claude/` disagrees with it, fix the skill or agent.
 
+## MCP servers
+
+`.mcp.json` declares the project's servers (Nx comes with the Nx plugin):
+
+- **context7**: up-to-date docs for a library (Angular, NgRx, Transloco, MapLibre, Directus…). Check it before using an API you are not sure of in the installed version.
+- **playwright**: drive the site in a browser to explore a journey before writing its Playwright test.
+- **chrome-devtools**: inspect the running site (console, network, performance traces, Lighthouse-style audits).
+
 ## Commands for the user's terminal
 
 When you give the user a command that reaches AWS (`terraform` other than `fmt` and `test`, `aws`, or a `gh` command that reads a Terraform output), assume a fresh terminal and give the commands that make it ready first, each in its own block, before the command itself:
