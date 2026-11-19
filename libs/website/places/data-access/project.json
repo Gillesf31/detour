@@ -1,0 +1,9 @@
+{
+  "name": "places-data-access",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/website/places/data-access/src",
+  "prefix": "dt",
+  "projectType": "library",
+  "tags": ["scope:places", "type:data-access"],
+  "targets": {}
+}

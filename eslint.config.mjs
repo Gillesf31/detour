@@ -18,9 +18,9 @@ export default [
           depConstraints: [
             // Scopes: which business area a project belongs to.
             {
-              sourceTag: 'scope:web',
+              sourceTag: 'scope:website',
               onlyDependOnLibsWithTags: [
-                'scope:web',
+                'scope:website',
                 'scope:places',
                 'scope:shared',
               ],

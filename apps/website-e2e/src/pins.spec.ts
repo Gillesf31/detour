@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { recordMapTiles } from './support/map-tiles';
 import { groupOf, pinOf } from './support/places';
 
-// The places curated by the founders, in libs/web/places/adapters/static.
+// The places curated by the founders, in libs/website/places/adapters/static.
 const curatedPlaces = [
   'View of Mont Pinacle',
   "L'Orpailleur vineyard",

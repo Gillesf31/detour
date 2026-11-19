@@ -147,7 +147,7 @@ The base map is "Détour forest": warm paper land, soft green woods, blue-grey w
 
 In dark mode it switches to "Détour night": the same layers, as a forest at night, so the light pins stand out the same way.
 
-A map style needs plain colour values, so these live in `DETOUR_FOREST` and `DETOUR_NIGHT` in [detour-forest-style.ts](../libs/web/places/ui-web/src/lib/places-map/detour-forest-style.ts) rather than in `@theme`. Change them there and here together.
+A map style needs plain colour values, so these live in `DETOUR_FOREST` and `DETOUR_NIGHT` in [detour-forest-style.ts](../libs/website/places/ui-web/src/lib/places-map/detour-forest-style.ts) rather than in `@theme`. Change them there and here together.
 
 | Colour      | Détour forest | Détour night | Use                                                               |
 | ----------- | ------------- | ------------ | ----------------------------------------------------------------- |

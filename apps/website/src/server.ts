@@ -1,9 +1,9 @@
 import { AngularAppEngine, createRequestHandler } from '@angular/ssr';
-import { siteUrl } from '@detour/web/shell';
-import type { RenderContext } from '@detour/web/shell/server';
+import { siteUrl } from '@detour/website/shell';
+import type { RenderContext } from '@detour/website/shell/server';
 
 /** Which addresses get a page: tools/site/render.mjs renders each of them. */
-export { pagesOf } from '@detour/web/shell/server';
+export { pagesOf } from '@detour/website/shell/server';
 
 const engine = new AngularAppEngine({
   allowedHosts: [new URL(siteUrl).hostname],

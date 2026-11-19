@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { recordMapTiles } from './support/map-tiles';
 import { groupOf, pinOf } from './support/places';
 
-// Three of the curated places, in libs/web/places/adapters/static.
+// Three of the curated places, in libs/website/places/adapters/static.
 const MUSEUM = 'Missisquoi Museum';
 const VINEYARD = "L'Orpailleur vineyard";
 const BRIDGE = 'Freeport covered bridge';

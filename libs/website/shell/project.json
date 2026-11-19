@@ -1,0 +1,17 @@
+{
+  "name": "website-shell",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/website/shell/src",
+  "prefix": "dt",
+  "projectType": "library",
+  "tags": ["scope:website", "type:shell"],
+  "targets": {
+    "test": {
+      "executor": "@nx/vitest:test",
+      "outputs": ["{options.reportsDirectory}"],
+      "options": {
+        "reportsDirectory": "coverage/libs/website/shell"
+      }
+    }
+  }
+}

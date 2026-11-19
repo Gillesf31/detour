@@ -22,7 +22,7 @@ From this folder, with Docker running:
 
 ## Demo places
 
-On a local instance, after step 4, `node --env-file=.env seed-demo.mjs` adds every place of `places.json` (`libs/web/places/adapters/static/`), published, with its stand-in photos from `apps/website/public/places/`. Safe to run again: it only adds the places Directus does not have, and never changes one it has. Never run it against the hosted instance: these are not real places.
+On a local instance, after step 4, `node --env-file=.env seed-demo.mjs` adds every place of `places.json` (`libs/website/places/adapters/static/`), published, with its stand-in photos from `apps/website/public/places/`. Safe to run again: it only adds the places Directus does not have, and never changes one it has. Never run it against the hosted instance: these are not real places.
 
 For a local instance, point `PUBLISH_WEBHOOK_URL` at an address nothing listens on, such as `http://host.docker.internal:9/dispatches`, so editing a place does not deploy the website. The agents' `run-detour` skill (`.claude/skills/run-detour/`) does all of this from zero and keeps the build token in `build.env`.
 
@@ -35,7 +35,7 @@ It signs in as the "Places editor" user, which `setup.mjs` makes: it can add and
 - Hosted: run `setup.mjs` against the instance once (`infra/README.md`, "Set up Directus", step 3).
 - Local: the `run-detour` skill runs it.
 
-If the file is lost, generate a new token in Directus (User Directory, Places editor, Token, then save the user) and write `DIRECTUS_URL=<address>` and `DIRECTUS_TOKEN=<token>` to the file. The skill runs `libs/web/places/adapters/directus/scripts/edit-places.ts`, which checks a place against the domain rules before sending it and never deletes anything.
+If the file is lost, generate a new token in Directus (User Directory, Places editor, Token, then save the user) and write `DIRECTUS_URL=<address>` and `DIRECTUS_TOKEN=<token>` to the file. The skill runs `libs/website/places/adapters/directus/scripts/edit-places.ts`, which checks a place against the domain rules before sending it and never deletes anything.
 
 ## Rebuild the website on publish
 
@@ -79,9 +79,9 @@ docker compose exec directus node /directus/cli.js schema snapshot --yes --forma
 docker compose cp directus:/tmp/schema.json schema/schema.json
 ```
 
-Keep `DirectusPlaceRepository` (`libs/web/places/adapters/directus`) in step, test first.
+Keep `DirectusPlaceRepository` (`libs/website/places/adapters/directus`) in step, test first.
 
-The choices of `category` and `other_categories` are the categories in `libs/web/places/domain/src/lib/categories.ts`, each shown as "Family · Category": add or rename one in both places, and in the website's translations (`categories.*`). A place saved with a category the domain doesn't know stops the build.
+The choices of `category` and `other_categories` are the categories in `libs/website/places/domain/src/lib/categories.ts`, each shown as "Family · Category": add or rename one in both places, and in the website's translations (`categories.*`). A place saved with a category the domain doesn't know stops the build.
 
 Apply a new field to the hosted instance (`infra/README.md`, "Set up Directus", step 3) before pushing the code that reads it: Directus answers 403 for a field it doesn't have, which fails every build, content changes included.
 

@@ -64,7 +64,7 @@ The preview must show the real design system, or the catalogue lies.
 
 ### 4. Module boundaries
 
-`.storybook/` and stories belong to the lib, so they follow its tags (`type:ui`): they may import `type:ui`, `type:domain`, `type:application` and `type:i18n` only. In particular, never import `@detour/web/places/adapters/testing` (`type:testing`): write fixtures as plain view models in the stories file. If lint reports a boundary error, move the code; never loosen tags or add `eslint-disable`.
+`.storybook/` and stories belong to the lib, so they follow its tags (`type:ui`): they may import `type:ui`, `type:domain`, `type:application` and `type:i18n` only. In particular, never import `@detour/website/places/adapters/testing` (`type:testing`): write fixtures as plain view models in the stories file. If lint reports a boundary error, move the code; never loosen tags or add `eslint-disable`.
 
 ### 5. Docs and tooling
 
@@ -113,8 +113,8 @@ export const SeveralPhotos: Story = {
 
 - `title`: `<Area>/<Component in plain words>`: `Places/Place card`, `Places/Photo carousel`, `Theme/Theme button`.
 - Inputs are `args`, typed by the component's own view-model types (`PlaceCardView`, `PhotoView`), never `any`. Outputs show in the actions panel through `argTypes` (`{ action: 'closed' }`); never wire them to real behaviour.
-- Fixtures are plain objects in the stories file, typed by the view model, with real places from `libs/web/places/adapters/static/places.json` and their photos from `apps/website/public/places/`. Place content is text in one language, as the component receives it: one fixture per language only when the layout differs (a longer French name).
-- Domain values (`SEASONS`, `PlaceFacts`) come from `@detour/web/places/domain`; do not redefine them.
+- Fixtures are plain objects in the stories file, typed by the view model, with real places from `libs/website/places/adapters/static/places.json` and their photos from `apps/website/public/places/`. Place content is text in one language, as the component receives it: one fixture per language only when the layout differs (a longer French name).
+- Domain values (`SEASONS`, `PlaceFacts`) come from `@detour/website/places/domain`; do not redefine them.
 
 ### Which stories
 

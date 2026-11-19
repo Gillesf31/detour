@@ -146,9 +146,9 @@ The rules in "Searching" (functional README) for Détour's own places are domain
 An app holds as little code as possible. It loads the shell, the shell loads features, and that is all. The goal is that another app (another host, a different build) can reuse the shell as is:
 
 - **App** (`apps/website`): `main.ts` calls `bootstrapApplication(Shell, shellConfig)`, `main.server.ts` the same with `shellServerConfig` for rendering on the server, and `server.ts` gives the build's server bundle its exports (`pagesOf`, `render`, and `reqHandler` for the dev server), nothing more. No components, routes, providers, adapter bindings or unit tests; the end-to-end tests cover it. `index.html`, `styles.css` and `public/` stay in the app because the build needs them there.
-- **Shell** (`libs/web/shell`): the composition root. `Shell` is the page frame (site title, language switch, browser tab title); `shellConfig` holds the router and binds every port to its adapter. Each route lazy-loads one feature lib (`libs/web/<scope>/feature-*`), so a feature's code, Leaflet included, downloads only when its page opens.
-- **Feature** (`libs/web/<scope>/feature-*`): one screen or journey. Its routes provide its use cases from the ports' tokens; it maps domain objects to the UI libs' view models and exports its `Route[]`.
-- **Data access** (`libs/web/<scope>/data-access`): the `InjectionToken` of each port. It is a lib of its own so the shell can bind adapters without importing, and so eagerly loading, any feature.
+- **Shell** (`libs/website/shell`): the composition root. `Shell` is the page frame (site title, language switch, browser tab title); `shellConfig` holds the router and binds every port to its adapter. Each route lazy-loads one feature lib (`libs/website/<scope>/feature-*`), so a feature's code, Leaflet included, downloads only when its page opens.
+- **Feature** (`libs/website/<scope>/feature-*`): one screen or journey. Its routes provide its use cases from the ports' tokens; it maps domain objects to the UI libs' view models and exports its `Route[]`.
+- **Data access** (`libs/website/<scope>/data-access`): the `InjectionToken` of each port. It is a lib of its own so the shell can bind adapters without importing, and so eagerly loading, any feature.
 
 Tags enforce this: `type:app` may only import `type:shell` and `type:i18n`.
 
@@ -156,11 +156,11 @@ Tags enforce this: `type:app` may only import `type:shell` and `type:i18n`.
 
 ```
 apps/
-  website/                   bootstraps the shell                     scope:web     type:app
-  website-e2e/               Playwright tests (phone and desktop)     scope:web     type:e2e
+  website/                   bootstraps the shell                     scope:website type:app
+  website-e2e/               Playwright tests (phone and desktop)     scope:website type:e2e
 libs/
-  web/
-    shell/                   frame, routes, port → adapter bindings   scope:web     type:shell
+  website/
+    shell/                   frame, routes, port → adapter bindings   scope:website type:shell
     places/
       feature-map/           map page: pins and place card            scope:places  type:feature
       data-access/           port tokens (PLACE_REPOSITORY)           scope:places  type:data-access
@@ -180,7 +180,7 @@ cms/                         Directus: Docker setup and places schema (not an Nx
 infra/                       AWS hosting, with Terraform (not an Nx project)
 ```
 
-`website` is the app that gets deployed; `web` (the `libs/web/` folder, `scope:web`) is the platform its libraries are for; a mobile app would get a scope of its own.
+`website` names the app that gets deployed, the libraries only it uses (`libs/website/`, imported as `@detour/website/...`) and their scope (`scope:website`). A mobile app would get a name and a scope of its own. `places-ui-web` keeps "web": it names the platform its UI is drawn for.
 
 The workspace root is not an Nx project: `package.json` has no `nx` key, so a file outside every project (the docs, the workflows) affects nothing, unless Nx reads it for all of them (`nx.json`, `tsconfig.base.json`, `eslint.config.mjs`, the lockfile). Every project under `apps/` and `libs/` carries one `scope:*` and one `type:*` tag. `@nx/enforce-module-boundaries` in `eslint.config.mjs` checks both, so a lib must pass its scope rule **and** its type rule.
 
@@ -190,23 +190,23 @@ Scopes say which business area a project belongs to:
 
 ```mermaid
 flowchart LR
-  web["scope:web<br/>apps/website, apps/website-e2e, libs/web/shell"]
-  places["scope:places<br/>libs/web/places/*"]
+  website["scope:website<br/>apps/website, apps/website-e2e, libs/website/shell"]
+  places["scope:places<br/>libs/website/places/*"]
   shared["scope:shared<br/>libs/shared/*"]
 
-  web --> places
-  web --> shared
+  website --> places
+  website --> shared
   places --> shared
-  web --> web
+  website --> website
   places --> places
   shared --> shared
 ```
 
-| Scope          | May depend on                               |
-| -------------- | ------------------------------------------- |
-| `scope:web`    | `scope:web`, `scope:places`, `scope:shared` |
-| `scope:places` | `scope:places`, `scope:shared`              |
-| `scope:shared` | `scope:shared`                              |
+| Scope           | May depend on                                   |
+| --------------- | ----------------------------------------------- |
+| `scope:website` | `scope:website`, `scope:places`, `scope:shared` |
+| `scope:places`  | `scope:places`, `scope:shared`                  |
+| `scope:shared`  | `scope:shared`                                  |
 
 Types keep the hexagon honest:
 
@@ -378,7 +378,7 @@ A prerendered page shows its places before the file arrives, and the map's pins 
 
 ### `places.json`, for development
 
-`libs/web/places/adapters/static/places.json` holds places written by hand: `pnpm nx build website` renders the site with it, and `nx serve` serves it as `data/places.json`. It lets developers run and build the front end without Directus, and it is never the source of the published places. Its photos are stand-ins (see `apps/website/public/places/CREDITS.md`). Neither is in a release build: a publish adds the places and photos from Directus.
+`libs/website/places/adapters/static/places.json` holds places written by hand: `pnpm nx build website` renders the site with it, and `nx serve` serves it as `data/places.json`. It lets developers run and build the front end without Directus, and it is never the source of the published places. Its photos are stand-ins (see `apps/website/public/places/CREDITS.md`). Neither is in a release build: a publish adds the places and photos from Directus.
 
 Each entry looks like this:
 
@@ -437,12 +437,12 @@ UI strings go through [Transloco](https://jsverse.gitbook.io/transloco), not `@a
 [seo-aeo.md](./seo-aeo.md) asks for complete HTML in the first response, one URL per language with `hreflang`, a canonical address and a sitemap. With no backend, the build writes every page ahead of time:
 
 - **Build**: `pnpm nx build website` runs the Angular build (`build-angular`: `server: main.server.ts`, `outputMode: server`, `ssr.entry: server.ts`), which compiles the app and writes no page, then `tools/site/render.mjs`, which asks the build's server bundle (`dist/apps/website/server/server.mjs`) for each page and writes it. Output in `dist/apps/website/browser`: `fr/index.html`, `en/index.html`, each place's pages, `sitemap.xml` and `index.html`. Any static host can serve it: the server bundle runs at build time only and is never deployed. It needs no `node_modules`, and a page takes about 20 ms. That build shows `places.json`; the published website is rendered with `website:render-published`, from Directus (see "Place data"). `pnpm nx serve website` renders each page when it is asked for, through `reqHandler` in `server.ts`.
-- **Which pages**: `pagesOf` (`@detour/web/shell/server`) lists them: `/fr` and `/en`, then each place's page in both languages (`/fr/lieux/<id>`, `/en/places/<id>`), from the ids in the places file `render.mjs` is given, so `website:render-published` writes the pages of the places pulled from Directus. `shellServerRoutes` lets the server render those addresses (`RenderMode.Server`) and leaves every other one (the home page, unknown addresses) to the browser: `index.html` is the app shell, which redirects by browser language. A host must serve it at `/` and for unknown addresses, and serve `fr/index.html` at `/fr` and `fr/lieux/round-top/index.html` at `/fr/lieux/round-top` ("clean URLs"), as `tools/site/serve.mjs` and the CloudFront function do. A place taken off the website leaves no page: its address gets the app shell, and the page sends it to the map. If the app answers a listed page with anything but the page (a redirect, for a place it cannot find), `render.mjs` stops and names it.
+- **Which pages**: `pagesOf` (`@detour/website/shell/server`) lists them: `/fr` and `/en`, then each place's page in both languages (`/fr/lieux/<id>`, `/en/places/<id>`), from the ids in the places file `render.mjs` is given, so `website:render-published` writes the pages of the places pulled from Directus. `shellServerRoutes` lets the server render those addresses (`RenderMode.Server`) and leaves every other one (the home page, unknown addresses) to the browser: `index.html` is the app shell, which redirects by browser language. A host must serve it at `/` and for unknown addresses, and serve `fr/index.html` at `/fr` and `fr/lieux/round-top/index.html` at `/fr/lieux/round-top` ("clean URLs"), as `tools/site/serve.mjs` and the CloudFront function do. A place taken off the website leaves no page: its address gets the app shell, and the page sends it to the map. If the app answers a listed page with anything but the page (a redirect, for a place it cannot find), `render.mjs` stops and names it.
 - **Head**: `syncPageHead()` in the shell keeps `<title>`, `<meta name="description">`, `<link rel="canonical">`, one `<link rel="alternate" hreflang>` per language plus `x-default` (French), and the preview of a shared link (`og:type`, `og:site_name`, `og:locale`, `og:title`, `og:description`, `og:url`, `og:image`, `twitter:card`) in step with the page, from the translation files and `pathInLanguage()`. Addresses are absolute, from the `SITE_URL` token (`@detour/shared/page-head`, so feature libs can read it too), bound in `shellConfig`: `https://detour.quebec`.
 - **A page's own head**: a page calls `showPageHead(() => ({ title, description, image }))` (`@detour/shared/page-head`) while it is shown; the shell reads it from `PageHead` and writes `<title>` as "name · Détour", the description, and `og:image` with a large preview card. Without one, the site's title and description, and no image. A function, so it follows the language. A place's page gives its name, its why go and its first photo.
 - **A place's page**: the place card in its `full` layout, over the map. A resolver loads the place before the page shows, so prerendering writes it into the HTML and hydration finds the same place in the browser, with no flash.
 - **Sitemap**: `render.mjs` reads the `<head>` of each page it wrote, so the sitemap lists exactly the pages built, with their canonical address and alternates. No `lastmod` yet: places have no "last updated" date.
-- **Browser-only code**: Leaflet touches `window` as soon as it loads, so the map page shows it in an `@defer` block: prerendered pages hold a placeholder and the map loads in the browser. MapLibre needs WebGL and loads later still, from inside the deferred map. Angular moves a component into the browser-only chunk only when the page uses it nowhere but in its `imports` and inside the `@defer` block, so a component from a UI lib that uses Leaflet (`PlacesMap`) is a normal import used only there, and everything else from that lib (view models, `ScreenArea`) is `import type`. Any other value use loads Leaflet on the server and breaks the build. `PlaceCard` has no Leaflet and is also shown outside the block, on a place's page, so it comes from its own entry point, `@detour/web/places/ui-web/place-card`, which imports nothing from the map. `PlaceFilters` and `PlaceSearch` do the same through `@detour/web/places/ui-web/place-filters` and `@detour/web/places/ui-web/place-search`, so the filter chips and the search bar are in the prerendered HTML. Component HMR loads `@defer` blocks eagerly, so `website:serve` runs with `hmr: false`: changes reload the page.
+- **Browser-only code**: Leaflet touches `window` as soon as it loads, so the map page shows it in an `@defer` block: prerendered pages hold a placeholder and the map loads in the browser. MapLibre needs WebGL and loads later still, from inside the deferred map. Angular moves a component into the browser-only chunk only when the page uses it nowhere but in its `imports` and inside the `@defer` block, so a component from a UI lib that uses Leaflet (`PlacesMap`) is a normal import used only there, and everything else from that lib (view models, `ScreenArea`) is `import type`. Any other value use loads Leaflet on the server and breaks the build. `PlaceCard` has no Leaflet and is also shown outside the block, on a place's page, so it comes from its own entry point, `@detour/website/places/ui-web/place-card`, which imports nothing from the map. `PlaceFilters` and `PlaceSearch` do the same through `@detour/website/places/ui-web/place-filters` and `@detour/website/places/ui-web/place-search`, so the filter chips and the search bar are in the prerendered HTML. Component HMR loads `@defer` blocks eagerly, so `website:serve` runs with `hmr: false`: changes reload the page.
 - **Theme**: a prerendered page cannot know the visitor's theme. The stylesheet follows the device (`prefers-color-scheme`), and a small inline script in `apps/website/src/index.html` sets `<html data-theme>` from the visitor's last pick (`localStorage['detour.theme']`) before the first paint, so a dark pick never flashes light. The theme button draws both its icons and lets the `dark:` variant show one. See "Light and dark".
 - **Hydration**: `provideClientHydration(withEventReplay())` takes over the prerendered HTML instead of drawing it again; clicks made before the app starts are replayed.
 - **Tests**: `apps/website-e2e/src/seo.spec.ts` opens each page with JavaScript off and checks language, title, description, heading, the plain link to the other language, canonical, `hreflang` and the sitemap. `pnpm nx run site-tools:site:test` runs the unit tests of `tools/site`.
@@ -463,7 +463,7 @@ Test each rule at the lowest level that can prove it. Edge cases, variants and e
 | Web components    | Component tests in the UI and feature libs, features with the in-memory repository                 | Vitest + Angular Testing Library |
 | User journeys     | End-to-end, main path only, against the built site; both viewports when the layout differs         | Playwright                       |
 
-The contract suite lives in `@detour/web/places/application/testing`, next to the port it checks: adapters may import the application layer but not each other.
+The contract suite lives in `@detour/website/places/application/testing`, next to the port it checks: adapters may import the application layer but not each other.
 
 **CI**: `.github/workflows/ci.yml` runs on every pull request and every push to `main`. It runs the same checks as the `pre-push` hook (format, then `nx affected -t lint test build typecheck-stories e2e docs:test site:test`) plus commitlint on the commits the change adds, so a push that skipped the hook is still caught. "Affected" compares with the pull request's target branch, or with the previous commit on `main`. The e2e tests run as their own job, in parallel, inside Playwright's Docker image (browsers already installed; installing them on the runner downloads from Ubuntu's apt mirror, which stalled a run). The image tag in `ci.yml` must match `@playwright/test` in the lockfile: bump both together. A runner has two CPUs and no GPU, so the map is drawn in software and each test takes several seconds: the e2e tests are split into four jobs (`--shard`), the phone project runs at 1× pixel density (the Pixel 7's 2.625× made software drawing about seven times the work, and every phone test twice as slow), and on CI `playwright.config.mts` gives each assertion 15 s instead of 5 s and each test 90 s instead of 30 s. The Playwright report is kept as an artifact when a run fails. A new push to the same branch cancels the run in progress. CI never deploys: when a run on a push to `main` passes, it starts the Publish workflow, which deploys if the website is affected (see "Rebuild on publish"). `.github/workflows/infra.yml` checks `infra/` (format, the clean-URL function's tests, `terraform validate` and `terraform test`, offline) only when a change touches it. Not set up yet: making the checks required in the branch protection rules (a GitHub setting).
 

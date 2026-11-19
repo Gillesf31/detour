@@ -23,7 +23,7 @@ ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
 cd "$ROOT"
 cli() {
   pnpm --silent tsx --tsconfig tsconfig.base.json \
-    libs/web/places/adapters/directus/scripts/edit-places.ts "$@"
+    libs/website/places/adapters/directus/scripts/edit-places.ts "$@"
 }
 
 COMMAND="${ARGS[0]}"

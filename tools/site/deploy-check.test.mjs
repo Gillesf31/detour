@@ -29,7 +29,7 @@ test('a change to the script that renders the pages deploys', () => {
 test('a change to the script that pulls the published places deploys', () => {
   assert.equal(
     websiteIsAffected(
-      changing('libs/web/places/adapters/directus/scripts/pull-places.ts'),
+      changing('libs/website/places/adapters/directus/scripts/pull-places.ts'),
     ),
     true,
   );

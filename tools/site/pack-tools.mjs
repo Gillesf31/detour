@@ -17,10 +17,11 @@ export async function packTools(out) {
   await build({
     absWorkingDir: workspace,
     entryPoints: {
-      'pull-places': 'libs/web/places/adapters/directus/scripts/pull-places.ts',
+      'pull-places':
+        'libs/website/places/adapters/directus/scripts/pull-places.ts',
       render: 'tools/site/render.mjs',
       'report-failure':
-        'libs/web/places/adapters/directus/scripts/report-failure.ts',
+        'libs/website/places/adapters/directus/scripts/report-failure.ts',
     },
     // The workspace's import paths (@detour/...), as tsx reads them.
     tsconfig: 'tsconfig.base.json',

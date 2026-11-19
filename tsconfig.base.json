@@ -15,39 +15,43 @@
     "skipDefaultLibCheck": true,
     "strict": false,
     "paths": {
-      "@detour/web/places/application/testing": [
-        "./libs/web/places/application/src/testing.ts"
+      "@detour/website/places/application/testing": [
+        "./libs/website/places/application/src/testing.ts"
       ],
-      "@detour/web/shell": ["./libs/web/shell/src/index.ts"],
-      "@detour/web/shell/server": ["./libs/web/shell/src/server.ts"],
-      "@detour/web/places/domain": ["./libs/web/places/domain/src/index.ts"],
-      "@detour/web/places/application": [
-        "./libs/web/places/application/src/index.ts"
+      "@detour/website/shell": ["./libs/website/shell/src/index.ts"],
+      "@detour/website/shell/server": ["./libs/website/shell/src/server.ts"],
+      "@detour/website/places/domain": [
+        "./libs/website/places/domain/src/index.ts"
       ],
-      "@detour/web/places/data-access": [
-        "./libs/web/places/data-access/src/index.ts"
+      "@detour/website/places/application": [
+        "./libs/website/places/application/src/index.ts"
       ],
-      "@detour/web/places/feature-map": [
-        "./libs/web/places/feature-map/src/index.ts"
+      "@detour/website/places/data-access": [
+        "./libs/website/places/data-access/src/index.ts"
       ],
-      "@detour/web/places/adapters/static": [
-        "./libs/web/places/adapters/static/src/index.ts"
+      "@detour/website/places/feature-map": [
+        "./libs/website/places/feature-map/src/index.ts"
       ],
-      "@detour/web/places/adapters/directus": [
-        "./libs/web/places/adapters/directus/src/index.ts"
+      "@detour/website/places/adapters/static": [
+        "./libs/website/places/adapters/static/src/index.ts"
       ],
-      "@detour/web/places/adapters/testing": [
-        "./libs/web/places/adapters/testing/src/index.ts"
+      "@detour/website/places/adapters/directus": [
+        "./libs/website/places/adapters/directus/src/index.ts"
       ],
-      "@detour/web/places/ui-web": ["./libs/web/places/ui-web/src/index.ts"],
-      "@detour/web/places/ui-web/place-card": [
-        "./libs/web/places/ui-web/src/place-card.ts"
+      "@detour/website/places/adapters/testing": [
+        "./libs/website/places/adapters/testing/src/index.ts"
       ],
-      "@detour/web/places/ui-web/place-filters": [
-        "./libs/web/places/ui-web/src/place-filters.ts"
+      "@detour/website/places/ui-web": [
+        "./libs/website/places/ui-web/src/index.ts"
       ],
-      "@detour/web/places/ui-web/place-search": [
-        "./libs/web/places/ui-web/src/place-search.ts"
+      "@detour/website/places/ui-web/place-card": [
+        "./libs/website/places/ui-web/src/place-card.ts"
+      ],
+      "@detour/website/places/ui-web/place-filters": [
+        "./libs/website/places/ui-web/src/place-filters.ts"
+      ],
+      "@detour/website/places/ui-web/place-search": [
+        "./libs/website/places/ui-web/src/place-search.ts"
       ],
       "@detour/shared/i18n": ["./libs/shared/i18n/src/index.ts"],
       "@detour/shared/i18n/testing": ["./libs/shared/i18n/src/testing.ts"],

@@ -10,7 +10,10 @@ import { basename } from 'node:path';
 const url = process.env.DIRECTUS_URL ?? 'http://localhost:8055';
 const places = JSON.parse(
   await readFile(
-    new URL('../libs/web/places/adapters/static/places.json', import.meta.url),
+    new URL(
+      '../libs/website/places/adapters/static/places.json',
+      import.meta.url,
+    ),
     'utf8',
   ),
 );

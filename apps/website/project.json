@@ -4,7 +4,7 @@
   "projectType": "application",
   "prefix": "app",
   "sourceRoot": "apps/website/src",
-  "tags": ["scope:web", "type:app"],
+  "tags": ["scope:website", "type:app"],
   "implicitDependencies": ["site-tools", "places-adapters-directus"],
   "targets": {
     "build-angular": {
@@ -30,7 +30,7 @@
           },
           {
             "glob": "places.json",
-            "input": "libs/web/places/adapters/static",
+            "input": "libs/website/places/adapters/static",
             "output": "data"
           }
         ],
@@ -96,7 +96,7 @@
       "cache": false,
       "outputs": ["{workspaceRoot}/dist/apps/website/browser"],
       "options": {
-        "command": "node tools/site/render.mjs dist/apps/website libs/web/places/adapters/static/places.json"
+        "command": "node tools/site/render.mjs dist/apps/website libs/website/places/adapters/static/places.json"
       }
     },
     "build-release": {

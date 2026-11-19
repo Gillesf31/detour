@@ -15,7 +15,7 @@ Détour (detour.quebec): a bilingual FR/EN map of hand-picked places in Brome-Mi
 ## Working rules
 
 - **TDD, red first.** Every change starts with a failing test at the lowest level that can prove it. Playwright covers only a journey's main path and what only a real browser shows (technical README, "TDD workflow").
-- **New screens go in a feature lib** (`libs/web/<scope>/feature-*`), never in the app or the shell.
+- **New screens go in a feature lib** (`libs/website/<scope>/feature-*`), never in the app or the shell.
 - **Fix a module-boundary error by moving code.** The tags in `eslint.config.mjs` are the architecture: keep them as they are.
 - **Stay in MVP scope**: no visitor accounts, analytics, backend of our own or mobile app until the roadmap step that needs them (technical README, "MVP technical scope").
 - **Review before committing.** When code changes are ready to commit, run the `code-reviewer` agent on the diff with only the diff as its brief (not your reasoning), fix its CONFIRMED findings, and re-run it once at most. Show the user what is still open. Skip it for docs-only changes.
