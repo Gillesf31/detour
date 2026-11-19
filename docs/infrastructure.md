@@ -53,7 +53,7 @@ All four steps are in place. The website is at `https://detour.quebec` (`www.` s
 Our visitors and content managers are in Canada. Every piece that stores data runs in `ca-central-1`, in Montreal.
 
 - **The website holds no personal information**: places, photos and UI text, the same for everyone. CloudFront serves it from edge locations in Montreal and Toronto.
-- **Directus holds personal information**: the content managers' names, emails and passwords today; suggestions and visitor accounts from roadmap step 3. It and its backups stay in Montreal.
+- **Directus holds personal information**: the content managers' names, emails and passwords today; suggestions, with their optional names and emails, from roadmap step 3, and visitor accounts from step 5. It and its backups stay in Montreal.
 - **Quebec's Law 25** asks for a privacy impact assessment before personal information leaves Quebec, other provinces included. Keeping Directus and its backups in `ca-central-1` avoids that step. This is our reading, not legal advice: confirm before step 3 brings in visitors' data.
 - **GitHub's runners** (in the US) read only published places and photos from Directus, no personal information.
 - **The AWS account** (`004356954647`) is a standard one, made with "Sign up for AWS (advanced)". The newer "Sign up for AWS (new)" makes project accounts locked to one Region picked from the contact address, `us-east-2` for Canada, so it cannot host in Montreal.

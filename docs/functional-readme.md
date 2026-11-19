@@ -17,7 +17,7 @@ Everyone uses the same website. Its layout adapts to the size of the screen.
 - **On their phone**, in their usual browser, ideal when they are out exploring the region. They can also add it to their home screen (see "On the home screen").
 - **On their computer**, ideal for planning a day out or suggesting places with longer descriptions and photos.
 
-People find the same places, account and favourites wherever they sign in.
+People find the same places on every device. Once accounts come (see Step 5), they will also find their favourites and suggestions wherever they sign in.
 
 ### On the home screen
 
@@ -273,8 +273,9 @@ Phones and browsers don't all behave the same way here. Which apps show the text
 
 - Suggest a new place by dropping a pin on the map or using their current location.
 - Give it a name, a category, a short description and photos.
-- Follow the status of their suggestions: pending review, approved or declined.
-- Ask for changes to the places they suggested; changes are reviewed too before they appear.
+- No account needed. They can leave their email, to hear whether it was approved or declined, and a name, to be credited on the place once it is on the map. Both are optional.
+- The form keeps out automated spam without asking people to solve a puzzle.
+- Later, with an account (see Step 5): follow the status of all their suggestions, pending review, approved or declined, and ask for changes to the places they suggested; changes are reviewed too before they appear.
 
 ### Add and edit places
 
@@ -289,8 +290,8 @@ Phones and browsers don't all behave the same way here. Which apps show the text
 ### Moderation
 
 - Content managers review every suggested place and every change before it is shown on the map, in the same editing tool.
-- They approve it, decline it, edit it, or ask for more details.
-- The person who suggested it is told the outcome.
+- They approve it, decline it, edit it, or, when the person left an email, ask for more details.
+- The person who suggested it is told the outcome by email, if they left one.
 
 ### Share with others
 
@@ -410,11 +411,14 @@ Make each place easy to share and easy to reach. Nothing in this step needs an a
 
 ### Step 3: Let people suggest places
 
-- Create an account and sign in.
+Anyone can suggest a place, without an account: making one just to suggest a single spot would put most people off, and every suggestion is reviewed anyway. Accounts come later, with the features that need them (see Step 5).
+
 - Suggest a place: drop a pin, add a name, description and photos.
-- See whether each suggestion is pending, approved or declined.
+- Leave an email, if they like, to be told whether it was approved or declined.
+- Leave a name, if they like, shown on the place they suggested once it is approved.
 - Content managers approve, decline or edit suggestions in their editing tool (see "Add and edit places").
-- Ways to encourage people to sign up, for example their name shown on the places they suggest, a "local explorer" badge, or seasonal challenges.
+
+**This step is a success when** people we don't know suggest places worth adding.
 
 ### Step 4: Make the map easier to explore
 
@@ -428,9 +432,12 @@ Worth it once the map has enough places to need sorting, which suggestions bring
 
 ### Step 5: Social features
 
+- Create an account and sign in, to find favourites and suggestions on any device.
 - Save favourite places.
+- See all their suggestions and whether each is pending, approved or declined, and ask for changes to the places they suggested.
 - Report a place that is wrong, closed or inappropriate.
 - Get notified when a suggestion is approved or declined.
+- Ways to encourage people to sign up, for example a "local explorer" badge or seasonal challenges.
 
 ### Later ideas
 
