@@ -62,7 +62,7 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 
 | Component       | AWS service                                       | What it does                                                       | Today                                                    |
 | --------------- | ------------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------- |
-| Website hosting | S3 + CloudFront                                   | Serves the prerendered site (`dist/apps/web/browser`)              | In `infra/website.tf`, applied                           |
+| Website hosting | S3 + CloudFront                                   | Serves the prerendered site (`dist/apps/website/browser`)          | In `infra/website.tf`, applied                           |
 | Directus server | EC2 + EBS                                         | Where 1 to 3 content managers edit places and upload photos        | In `infra/cms.tf`, applied                               |
 | Domain and DNS  | GoDaddy (registrar) + Route 53                    | Public addresses: the site, and `cms.` for Directus                | `detour.quebec`, in `infra/domain.tf`                    |
 | TLS             | ACM (website), Let's Encrypt via Caddy (Directus) | HTTPS for both addresses, renewed automatically                    | ACM, in `infra/domain.tf`; Caddy, in `infra/cms.tf`      |
@@ -107,7 +107,7 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 - **The releases bucket** (`infra/releases.tf`) is private and only the deploy role uses it. A new account needs it applied, and its name set as the `RELEASES_BUCKET` variable, before the first release (`infra/README.md`). A release uploads the compiled app as `releases/<commit>.tar.gz`, which a lifecycle rule deletes after 30 days, and as `current.tar.gz`, which never expires: every publish renders with it. To go back to an earlier release, copy its archive over `current.tar.gz` and start a publish from Directus. That works for archives that hold the publish scripts (`tools/`): the first releases, made before the scripts were packed into the build, do not, and the publish job refuses them.
 - `aws s3 sync <kept build>/browser s3://<website bucket> --delete`, then `aws cloudfront create-invalidation --paths '/*'`.
 - The role's ARN, the two buckets and the distribution are Terraform's outputs, set as the repository's Actions variables (not secrets: none is secret).
-- Publish also runs after each push to `main` whose CI run passes, and releases then publishes the commit CI checked if `nx affected` says the `web` project changed since the last successful Publish run that CI started. A docs-only push or a red CI run deploys nothing.
+- Publish also runs after each push to `main` whose CI run passes, and releases then publishes the commit CI checked if `nx affected` says the `website` project changed since the last successful Publish run that CI started. A docs-only push or a red CI run deploys nothing.
 - The Publish workflow renders from Directus, so it deploys once Directus is hosted. Until then, `infra/README.md` shows how to deploy the development build by hand.
 
 ## Terraform

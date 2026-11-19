@@ -22,7 +22,7 @@ From this folder, with Docker running:
 
 ## Demo places
 
-On a local instance, after step 4, `node --env-file=.env seed-demo.mjs` adds every place of `places.json` (`libs/web/places/adapters/static/`), published, with its stand-in photos from `apps/web/public/places/`. Safe to run again: it only adds the places Directus does not have, and never changes one it has. Never run it against the hosted instance: these are not real places.
+On a local instance, after step 4, `node --env-file=.env seed-demo.mjs` adds every place of `places.json` (`libs/web/places/adapters/static/`), published, with its stand-in photos from `apps/website/public/places/`. Safe to run again: it only adds the places Directus does not have, and never changes one it has. Never run it against the hosted instance: these are not real places.
 
 For a local instance, point `PUBLISH_WEBHOOK_URL` at an address nothing listens on, such as `http://host.docker.internal:9/dispatches`, so editing a place does not deploy the website. The agents' `run-detour` skill (`.claude/skills/run-detour/`) does all of this from zero and keeps the build token in `build.env`.
 

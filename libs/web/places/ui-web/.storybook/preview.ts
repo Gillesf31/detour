@@ -34,7 +34,7 @@ const withLanguage: Decorator[] = [
 /**
  * Light or dark the way the site does it: `data-theme` on `<html>` switches
  * the `--color-*` tokens and the `dark:` variant. The body gets the classes
- * apps/web/src/index.html gives it.
+ * apps/website/src/index.html gives it.
  */
 const withTheme: Decorator = (story, context) => {
   const scheme: ColorScheme =

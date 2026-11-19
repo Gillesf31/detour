@@ -10,13 +10,16 @@ test('a change to the docs does not deploy', () => {
 
 test('a change to the end-to-end tests does not deploy', () => {
   assert.equal(
-    websiteIsAffected(changing('apps/web-e2e/src/seo.spec.ts')),
+    websiteIsAffected(changing('apps/website-e2e/src/seo.spec.ts')),
     false,
   );
 });
 
 test('a change to the app deploys', () => {
-  assert.equal(websiteIsAffected(changing('apps/web/src/styles.css')), true);
+  assert.equal(
+    websiteIsAffected(changing('apps/website/src/styles.css')),
+    true,
+  );
 });
 
 test('a change to the script that renders the pages deploys', () => {

@@ -6,7 +6,7 @@ The look is a forest trail map: a deep green that belongs to the Eastern Townshi
 
 ## Where the tokens live
 
-All tokens are declared once, in `@theme` in [apps/web/src/styles.css](../apps/web/src/styles.css). Tailwind turns each one into utility classes (`--color-primary` gives `bg-primary`, `text-primary`, `border-primary`…).
+All tokens are declared once, in `@theme` in [apps/website/src/styles.css](../apps/website/src/styles.css). Tailwind turns each one into utility classes (`--color-primary` gives `bg-primary`, `text-primary`, `border-primary`…).
 
 - The Tailwind default colour palette is turned off (`--color-*: initial`): only the colours below exist, so `bg-blue-500` or `text-white` do not compile to anything.
 - Never write a raw hex value or an arbitrary value (`bg-[#1f4d36]`) in a template. If a colour is missing, add a token here and in the design system first.
@@ -184,7 +184,7 @@ On the map:
 
 ## Logo
 
-A `primary` map pin at the end of a dotted `accent` trail: the walk to a place worth the trip. The SVG files live in [apps/web/public](../apps/web/public):
+A `primary` map pin at the end of a dotted `accent` trail: the walk to a place worth the trip. The SVG files live in [apps/website/public](../apps/website/public):
 
 | File          | Use                                                                                              |
 | ------------- | ------------------------------------------------------------------------------------------------ |
@@ -202,4 +202,4 @@ The home-screen icons in `icons/` are PNGs of `favicon.svg`, light theme, on a f
 1. Change it in the design system first, so the brand book and the code agree.
 2. Update `@theme` in `styles.css` and the tables above.
 3. Keep text pairs at 4.5:1 contrast or more.
-4. For `surface`, also update the `theme-color` tags in `apps/web/src/index.html`, the colours in `manifest.json`, the expected colours in `apps/web-e2e/src/home-screen.spec.ts`, and redraw the home-screen icons (see "Logo").
+4. For `surface`, also update the `theme-color` tags in `apps/website/src/index.html`, the colours in `manifest.json`, the expected colours in `apps/website-e2e/src/home-screen.spec.ts`, and redraw the home-screen icons (see "Logo").

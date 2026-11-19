@@ -26,7 +26,7 @@ Done means:
 
 ```mermaid
 flowchart LR
-  push["Push to main<br/>CI green, web affected"] --> release["Release<br/>compile once"]
+  push["Push to main<br/>CI green, website affected"] --> release["Release<br/>compile once"]
   release --> kit[("Kept build<br/>browser files + server bundle")]
   release --> publish
   edit["Place saved in Directus"] --> publish["Publish<br/>pull places, render pages"]
@@ -66,14 +66,14 @@ To answer:
 - Which entry works: `AngularNodeAppEngine.handle()` with the routes in `RenderMode.Server`, or `renderApplication()` on the server bundle's bootstrap.
 - Whether the server bundle runs with no `node_modules` next to it.
 - Whether the output matches today's prerendered HTML (head tags, hydration markers, the `@defer` placeholder).
-- What `pnpm nx serve web` does in server mode.
+- What `pnpm nx serve website` does in server mode.
 
 If neither entry works, stop and review this plan: the fallback is keeping Angular's build cache between runs, which shortens the compile but does not remove it.
 
 What it found:
 
-- **Entry**: `AngularAppEngine.handle()`, with the routes in `RenderMode.Server`. `outputMode: server` needs an `ssr.entry` file: `apps/web/src/server.ts` exports `render` and `pagesOf` from it. The places travel as the second argument of `handle()`, which the app reads as `REQUEST_CONTEXT`.
-- **No `node_modules`**: the server bundle runs from a copy of `dist/apps/web` in an empty folder. A page takes about 20 ms.
+- **Entry**: `AngularAppEngine.handle()`, with the routes in `RenderMode.Server`. `outputMode: server` needs an `ssr.entry` file: `apps/website/src/server.ts` exports `render` and `pagesOf` from it. The places travel as the second argument of `handle()`, which the app reads as `REQUEST_CONTEXT`.
+- **No `node_modules`**: the server bundle runs from a copy of `dist/apps/website` in an empty folder. A page takes about 20 ms.
 - **Same HTML**: the pages match the prerendered ones, apart from `ng-server-context="ssr"` in place of `"ssg"`. The sitemap is identical.
 - **Dev server**: `nx serve` renders each page on request. It uses `reqHandler` from `server.ts`, which fetches `data/places.json` from the dev server.
 
@@ -91,7 +91,7 @@ The website still does a full build per edit after this step, but the bundle no 
 
 - `pagesOf(places)` in `shell/server`, unit tested: `/fr`, `/en`, and each place in both languages.
 - `tools/site/render.mjs <build> <places.json>`: renders each page into `<build>/browser`, publishes the places file as `data/places.json`, and writes the sitemap and the app shell (`finish-build.mjs` is folded into it). Node tests against a tiny fake server bundle, like the other `tools/site` tests.
-- `build-angular` moves to `outputMode: server`; `web:build` becomes compile, then render with `places.json`.
+- `build-angular` moves to `outputMode: server`; `website:build` becomes compile, then render with `places.json`.
 - The end-to-end suite is the safety net: it reads the rendered pages, and must pass unchanged.
 
 ### 4. Keep the build (done, applied)
@@ -103,12 +103,12 @@ The website still does a full build per edit after this step, but the bundle no 
 
 `publish.yml` gets two jobs:
 
-- `release` (after CI, when `deploy-check` says so, or by hand): compile and pack the publish scripts (`web:build-release`), archive, upload as `releases/<sha>.tar.gz` and as `current.tar.gz`. It deploys nothing.
+- `release` (after CI, when `deploy-check` says so, or by hand): compile and pack the publish scripts (`website:build-release`), archive, upload as `releases/<sha>.tar.gz` and as `current.tar.gz`. It deploys nothing.
 - `publish` (after `release`, or alone on `repository_dispatch`): download `current.tar.gz`, run its two scripts (`pull-places`, then `render`), deploy. If there is no kept build yet, it fails and says to start the workflow by hand: `current.tar.gz` never expires, so this only happens before the first release.
 
 `deploy-check` now compares with the last successful run that CI started: a run a place edit started succeeds without releasing `main`'s head.
 
-Done: `web:build-published` and `build:directus` are deleted (`web:build-release` and `web:render-published` replace them), and `tools/site/deploy-check.test.mjs` checks that a change to the render script still deploys.
+Done: `web:build-published` and `build:directus` are deleted (`website:build-release` and `website:render-published` replace them), and `tools/site/deploy-check.test.mjs` checks that a change to the render script still deploys.
 
 Checked by hand on 13 November 2026: a place edited in Directus started a run where only `publish` ran, in 15 seconds, and the website's main JavaScript file kept its name (`main-AED575WV.js`). That run rendered with the build of commit `ab0668a` while `main`'s head was the later `b62d2dc`, which was never released: a place edit ships the last release's code.
 
@@ -121,7 +121,7 @@ Checked by hand on 13 November 2026: a place edited in Directus started a run wh
 
 One item is done, two are kept for later. Nothing here is planned: this section says what was measured, why the two were left out, and what would bring them back.
 
-**Done: bundle `pull-places` into the kept build**, so Publish needs no `pnpm install`. `web:build-release` packs `pull-places`, `render` and `report-failure` into the kept build's `tools/` (`tools/site/pack-tools.mjs`), and the `publish` job runs them with plain `node`, with no checkout either. The job went from 55 seconds to about 20.
+**Done: bundle `pull-places` into the kept build**, so Publish needs no `pnpm install`. `website:build-release` packs `pull-places`, `render` and `report-failure` into the kept build's `tools/` (`tools/site/pack-tools.mjs`), and the `publish` job runs them with plain `node`, with no checkout either. The job went from 55 seconds to about 20.
 
 **What a publish takes now**, over the five `publish` jobs of 13 and 14 November 2026, with 32 places and 66 pages:
 

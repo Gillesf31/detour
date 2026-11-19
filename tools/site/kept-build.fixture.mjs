@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 // A tiny stand-in for the server bundle the Angular build keeps: the same
-// two exports as apps/web/src/server.ts.
+// two exports as apps/website/src/server.ts.
 const serverBundle = `
 export const pagesOf = (places) => [
   '/fr',

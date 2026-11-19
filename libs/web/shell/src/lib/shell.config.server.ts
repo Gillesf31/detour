@@ -15,7 +15,7 @@ import { shellServerRoutes } from './shell.routes.server';
 
 /**
  * What the renderer hands over with each page it asks for
- * (apps/web/src/server.ts): the places to render the page with.
+ * (apps/website/src/server.ts): the places to render the page with.
  */
 export interface RenderContext {
   readonly places: PlacesFile;

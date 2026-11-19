@@ -14,7 +14,7 @@ interface Rule {
 
 /**
  * Runs Tailwind on the site's styles.css. The site's build reads
- * apps/web/.postcssrc.json, but Angular's webpack build, which Storybook
+ * apps/website/.postcssrc.json, but Angular's webpack build, which Storybook
  * uses, only looks for one in this lib and at the workspace root.
  */
 function addTailwind(rules: readonly Rule[]): void {
@@ -47,7 +47,7 @@ const config: StorybookConfig = {
   addons: [],
   // The site's own photos (places/round-top.webp…), so stories never fetch
   // the network.
-  staticDirs: ['../../../../../apps/web/public'],
+  staticDirs: ['../../../../../apps/website/public'],
   framework: {
     name: '@storybook/angular',
     options: {},

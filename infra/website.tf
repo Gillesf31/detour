@@ -1,4 +1,4 @@
-# The prerendered website (dist/apps/web/browser): a private bucket that only
+# The prerendered website (dist/apps/website/browser): a private bucket that only
 # CloudFront reads. The Publish workflow syncs each new build into it.
 
 resource "aws_s3_bucket" "website" {

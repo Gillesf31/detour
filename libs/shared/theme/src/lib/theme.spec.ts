@@ -26,7 +26,7 @@ function fakeDevice(dark: boolean) {
   };
 }
 
-/** The phone's status bar colours, as in apps/web/src/index.html. */
+/** The phone's status bar colours, as in apps/website/src/index.html. */
 function addStatusBarColours() {
   document.head.innerHTML = `
     <meta name="theme-color" content="#faf8f3" media="(prefers-color-scheme: light)" />

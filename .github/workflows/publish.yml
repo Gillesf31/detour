@@ -6,7 +6,7 @@
 # changes, never for a draft (repository_dispatch): only `publish` runs, with the last
 # release's code, never main's head. CI starts it once all its checks pass on a
 # push to main (workflow_run): it releases, then publishes, if Nx says the
-# commits affect the `web` project. Started by hand from the Actions tab, it
+# commits affect the `website` project. Started by hand from the Actions tab, it
 # releases main's head, then publishes. Needs the DIRECTUS_URL and
 # DIRECTUS_TOKEN secrets, and the AWS_DEPLOY_ROLE_ARN, WEBSITE_BUCKET,
 # RELEASES_BUCKET and CLOUDFRONT_DISTRIBUTION_ID variables, which are
@@ -105,13 +105,13 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # The app's code only, with no place and no photo in it, and the
       # scripts a publish runs, packed so they need nothing installed.
-      - run: pnpm nx run web:build-release
+      - run: pnpm nx run website:build-release
       # Browser files, server bundle and scripts, with the commit they were
       # built from.
       - name: Pack the build
         run: |
-          echo "$SHA" > dist/apps/web/release-sha
-          tar -czf "$RUNNER_TEMP/build.tar.gz" -C dist/apps/web .
+          echo "$SHA" > dist/apps/website/release-sha
+          tar -czf "$RUNNER_TEMP/build.tar.gz" -C dist/apps/website .
       # The deploy role only trusts main: a run started by hand on another
       # branch builds, then fails here.
       - uses: aws-actions/configure-aws-credentials@v6
@@ -172,8 +172,8 @@ jobs:
           echo "Publishing with the build of commit $(cat kept/release-sha)"
       # Pulls the published places and their photos, then renders every page
       # with them. A place that breaks a rule stops here, by name, and the
-      # website stays as it was. The same two commands as web:render-published
-      # (apps/web/project.json), with what they print kept for the notice
+      # website stays as it was. The same two commands as website:render-published
+      # (apps/website/project.json), with what they print kept for the notice
       # below: pipefail, or `tee` would hide a failure.
       - name: Pull the places and render the pages
         env:

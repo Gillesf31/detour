@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const styles = readFileSync(
-  resolve(import.meta.dirname, '../../../../../apps/web/src/styles.css'),
+  resolve(import.meta.dirname, '../../../../../apps/website/src/styles.css'),
   'utf8',
 );
 

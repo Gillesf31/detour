@@ -19,7 +19,7 @@ export function detourForestLayer(
   liberty: StyleSpecification,
   scheme: ColorScheme,
 ): BaseMapLayer {
-  // The build copies MapLibre's worker to the site root (apps/web/project.json).
+  // The build copies MapLibre's worker to the site root (apps/website/project.json).
   // MapLibre would look for it next to its own code, which the bundler moves.
   setWorkerUrl(
     new URL(`maplibre-gl-worker.mjs?v=${getVersion()}`, document.baseURI).href,

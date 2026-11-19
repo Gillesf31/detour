@@ -28,8 +28,8 @@
       "inputs": [
         "default",
         "^default",
-        "{workspaceRoot}/apps/web/src/styles.css",
-        "{workspaceRoot}/apps/web/public/**/*"
+        "{workspaceRoot}/apps/website/src/styles.css",
+        "{workspaceRoot}/apps/website/public/**/*"
       ]
     },
     "typecheck-stories": {

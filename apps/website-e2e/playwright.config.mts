@@ -37,7 +37,7 @@ export default defineConfig({
   expect: { timeout: process.env['CI'] ? 15_000 : 5_000 },
   timeout: process.env['CI'] ? 90_000 : 30_000,
   webServer: {
-    command: 'pnpm exec nx run web:serve-static',
+    command: 'pnpm exec nx run website:serve-static',
     url: 'http://localhost:4300',
     reuseExistingServer: true,
     cwd: workspaceRoot,

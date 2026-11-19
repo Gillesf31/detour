@@ -55,8 +55,8 @@ pnpm nx g @nx/angular:storybook-configuration <project> --help   # read the flag
 
 The preview must show the real design system, or the catalogue lies.
 
-- **Styles**: load `apps/web/src/styles.css` (Tailwind, the `@theme` tokens, the dark blocks, Leaflet's stylesheet) through the `styles` option of the `storybook` and `build-storybook` targets, plus MapLibre's stylesheet as listed in `apps/web/project.json`. No new CSS file, no `preview-head.html` styles, no raw hex. If Tailwind's automatic source detection does not see the lib's templates, add an `@source` line to `styles.css` only if the site's own build still produces the same CSS; otherwise fix it in the Storybook config.
-- **Static files**: serve `apps/web/public` as Storybook's static directory, so stories use the real photos (`places/round-top.webp`) and never the network.
+- **Styles**: load `apps/website/src/styles.css` (Tailwind, the `@theme` tokens, the dark blocks, Leaflet's stylesheet) through the `styles` option of the `storybook` and `build-storybook` targets, plus MapLibre's stylesheet as listed in `apps/website/project.json`. No new CSS file, no `preview-head.html` styles, no raw hex. If Tailwind's automatic source detection does not see the lib's templates, add an `@source` line to `styles.css` only if the site's own build still produces the same CSS; otherwise fix it in the Storybook config.
+- **Static files**: serve `apps/website/public` as Storybook's static directory, so stories use the real photos (`places/round-top.webp`) and never the network.
 - **Language**: a `locale` toolbar global (`fr`, `en`; default `fr`) and a global decorator using `applicationConfig` with `provideI18nTesting(language)` from `@detour/shared/i18n/testing`, so stories show the real strings from `fr.json` and `en.json`. If that helper cannot switch language live, re-render on change of the global (key the story on it) rather than writing a second loader.
 - **Theme**: a `theme` toolbar global (`light`, `dark`) and a decorator that sets `data-theme` on `<html>`, the same attribute the site uses, so the `--color-*` tokens and the `dark:` variant switch exactly as on the site. The canvas background is `bg-surface`.
 - **Viewports**: the phone (412 × 915, Pixel 7) and desktop sizes Playwright uses, phone first, since the site is mobile-first.
@@ -113,7 +113,7 @@ export const SeveralPhotos: Story = {
 
 - `title`: `<Area>/<Component in plain words>`: `Places/Place card`, `Places/Photo carousel`, `Theme/Theme button`.
 - Inputs are `args`, typed by the component's own view-model types (`PlaceCardView`, `PhotoView`), never `any`. Outputs show in the actions panel through `argTypes` (`{ action: 'closed' }`); never wire them to real behaviour.
-- Fixtures are plain objects in the stories file, typed by the view model, with real places from `libs/web/places/adapters/static/places.json` and their photos from `apps/web/public/places/`. Place content is text in one language, as the component receives it: one fixture per language only when the layout differs (a longer French name).
+- Fixtures are plain objects in the stories file, typed by the view model, with real places from `libs/web/places/adapters/static/places.json` and their photos from `apps/website/public/places/`. Place content is text in one language, as the component receives it: one fixture per language only when the layout differs (a longer French name).
 - Domain values (`SEASONS`, `PlaceFacts`) come from `@detour/web/places/domain`; do not redefine them.
 
 ### Which stories
@@ -138,7 +138,7 @@ Run, and fix until green:
 pnpm nx run-many -t lint test -p <project>
 pnpm nx run <project>:typecheck-stories
 pnpm nx run <project>:build-storybook
-pnpm nx build web          # SETUP only: the site's CSS and prerendering are unchanged
+pnpm nx build website          # SETUP only: the site's CSS and prerendering are unchanged
 pnpm nx format:check
 ```
 

@@ -1,7 +1,7 @@
 // Serves the built site like a static host with clean addresses: /fr serves
 // fr/index.html, files are served as they are, and any other address gets
 // the app shell, which redirects by browser language. Used by the e2e tests:
-// `node tools/site/serve.mjs dist/apps/web/browser 4300`.
+// `node tools/site/serve.mjs dist/apps/website/browser 4300`.
 import { createReadStream, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';

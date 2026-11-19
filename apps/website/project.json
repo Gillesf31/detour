@@ -1,9 +1,9 @@
 {
-  "name": "web",
+  "name": "website",
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
   "prefix": "app",
-  "sourceRoot": "apps/web/src",
+  "sourceRoot": "apps/website/src",
   "tags": ["scope:web", "type:app"],
   "implicitDependencies": ["site-tools", "places-adapters-directus"],
   "targets": {
@@ -12,16 +12,16 @@
       "outputs": ["{options.outputPath}"],
       "defaultConfiguration": "production",
       "options": {
-        "outputPath": "dist/apps/web",
-        "browser": "apps/web/src/main.ts",
-        "server": "apps/web/src/main.server.ts",
+        "outputPath": "dist/apps/website",
+        "browser": "apps/website/src/main.ts",
+        "server": "apps/website/src/main.server.ts",
         "outputMode": "server",
-        "ssr": { "entry": "apps/web/src/server.ts" },
-        "tsConfig": "apps/web/tsconfig.app.json",
+        "ssr": { "entry": "apps/website/src/server.ts" },
+        "tsConfig": "apps/website/tsconfig.app.json",
         "assets": [
           {
             "glob": "**/*",
-            "input": "apps/web/public"
+            "input": "apps/website/public"
           },
           {
             "glob": "maplibre-gl-worker.mjs",
@@ -36,7 +36,7 @@
         ],
         "styles": [
           "node_modules/maplibre-gl/dist/maplibre-gl.css",
-          "apps/web/src/styles.css"
+          "apps/website/src/styles.css"
         ],
         "allowedCommonJsDependencies": ["leaflet"]
       },
@@ -73,7 +73,7 @@
           "assets": [
             {
               "glob": "**/*",
-              "input": "apps/web/public",
+              "input": "apps/website/public",
               "ignore": ["places/**"]
             },
             {
@@ -94,9 +94,9 @@
       "executor": "nx:run-commands",
       "dependsOn": ["build-angular"],
       "cache": false,
-      "outputs": ["{workspaceRoot}/dist/apps/web/browser"],
+      "outputs": ["{workspaceRoot}/dist/apps/website/browser"],
       "options": {
-        "command": "node tools/site/render.mjs dist/apps/web libs/web/places/adapters/static/places.json"
+        "command": "node tools/site/render.mjs dist/apps/website libs/web/places/adapters/static/places.json"
       }
     },
     "build-release": {
@@ -104,8 +104,8 @@
       "cache": false,
       "options": {
         "commands": [
-          "nx run web:build-angular:release",
-          "node tools/site/pack-tools.mjs dist/apps/web/tools"
+          "nx run website:build-angular:release",
+          "node tools/site/pack-tools.mjs dist/apps/website/tools"
         ],
         "parallel": false
       }
@@ -115,8 +115,8 @@
       "cache": false,
       "options": {
         "commands": [
-          "node dist/apps/web/tools/pull-places.mjs dist/places",
-          "node dist/apps/web/tools/render.mjs dist/apps/web dist/places/places.json dist/places/photos"
+          "node dist/apps/website/tools/pull-places.mjs dist/places",
+          "node dist/apps/website/tools/render.mjs dist/apps/website dist/places/places.json dist/places/photos"
         ],
         "parallel": false
       }
@@ -130,10 +130,10 @@
       },
       "configurations": {
         "production": {
-          "buildTarget": "web:build-angular:production"
+          "buildTarget": "website:build-angular:production"
         },
         "development": {
-          "buildTarget": "web:build-angular:development"
+          "buildTarget": "website:build-angular:development"
         }
       }
     },
@@ -142,7 +142,7 @@
       "executor": "nx:run-commands",
       "dependsOn": ["build"],
       "options": {
-        "command": "node tools/site/serve.mjs dist/apps/web/browser 4300"
+        "command": "node tools/site/serve.mjs dist/apps/website/browser 4300"
       }
     }
   }

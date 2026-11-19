@@ -1,5 +1,5 @@
 // Fills a local Directus with demo places (see README.md): every place of
-// places.json, published, with its stand-in photos from apps/web/public/.
+// places.json, published, with its stand-in photos from apps/website/public/.
 // Run it once `setup.mjs` has run. Safe to run again: it only adds the
 // places Directus does not have yet, and never changes one it has.
 //
@@ -14,7 +14,7 @@ const places = JSON.parse(
     'utf8',
   ),
 );
-const publicFolder = new URL('../apps/web/public/', import.meta.url);
+const publicFolder = new URL('../apps/website/public/', import.meta.url);
 
 const session = {};
 const { data: login } = await call('POST', '/auth/login', {
@@ -75,7 +75,7 @@ function bilingual(fields) {
   }));
 }
 
-/** Uploads a photo from apps/web/public/ and returns its Directus file id. */
+/** Uploads a photo from apps/website/public/ and returns its Directus file id. */
 async function upload(src) {
   const bytes = await readFile(new URL(src, publicFolder));
   const form = new FormData();

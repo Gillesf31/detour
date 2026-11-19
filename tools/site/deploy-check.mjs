@@ -1,7 +1,7 @@
 // Tells the Publish workflow whether commits change the website, by asking Nx
-// whether they affect the `web` project: `node tools/site/deploy-check.mjs
+// whether they affect the `website` project: `node tools/site/deploy-check.mjs
 // <base> <head>` prints true or false. Anything the published site is built
-// from must therefore reach `web` in the project graph.
+// from must therefore reach `website` in the project graph.
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
@@ -12,7 +12,7 @@ export function websiteIsAffected(nxArgs) {
       ['exec', 'nx', 'show', 'projects', '--affected', '--json', ...nxArgs],
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
     );
-    return JSON.parse(output).includes('web');
+    return JSON.parse(output).includes('website');
   } catch {
     // An extra deploy is harmless, a missed one leaves the site out of date.
     return true;

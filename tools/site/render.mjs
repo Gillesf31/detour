@@ -1,7 +1,7 @@
 // Writes the website's pages into a build the Angular compiler made, without
 // compiling anything:
 // `node tools/site/render.mjs <build> <places.json> [<photos>]`.
-// <build> holds `server/server.mjs` (apps/web/src/server.ts, compiled) and
+// <build> holds `server/server.mjs` (apps/website/src/server.ts, compiled) and
 // `browser/`, the site to publish. Into `browser/` go:
 // - one index.html per page, rendered by the server bundle with these places;
 // - data/places.json, the same places, which the app fetches in the browser;

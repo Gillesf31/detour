@@ -97,5 +97,5 @@ jobs:
         with:
           name: playwright-report-${{ matrix.shard }}
           # Where nxE2EPreset writes the report and each test's traces.
-          path: dist/.playwright/apps/web-e2e
+          path: dist/.playwright/apps/website-e2e
           if-no-files-found: ignore

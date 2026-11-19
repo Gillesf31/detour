@@ -61,7 +61,7 @@ Check, most important first:
 5. **Conventions**: design-system tokens instead of raw values, UI strings in
    both languages through Transloco, naming that says what the code does,
    duplication, dead code.
-6. **Deploy**: anything the published site is built from must reach `web` in
+6. **Deploy**: anything the published site is built from must reach `website` in
    the project graph (`tools/site/deploy-check.test.mjs`).
 
 Then run the checks and keep their output:

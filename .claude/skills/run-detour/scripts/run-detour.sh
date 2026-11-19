@@ -37,23 +37,23 @@ fi
 
 if [ "$CMS" -eq 0 ]; then
   echo
-  echo "Ready. Serve the dev site (places.json) with preview_start name \"web\": http://localhost:4200"
+  echo "Ready. Serve the dev site (places.json) with preview_start name \"website\": http://localhost:4200"
   exit 0
 fi
 
 "$SCRIPTS/start-cms.sh"
 
-step "Site built from the local Directus (web:build-release, then web:render-published)"
+step "Site built from the local Directus (website:build-release, then website:render-published)"
 set -a
 # shellcheck disable=SC1091
 . "$CMS_DIR/build.env"
 set +a
 [[ "$DIRECTUS_URL" =~ ^http://(localhost|127\.0\.0\.1)(:[0-9]+)?/?$ ]] || die "DIRECTUS_URL is not localhost."
-pnpm nx run web:build-release
-pnpm nx run web:render-published
-[ -f dist/apps/web/browser/fr/index.html ] || die "The build wrote no dist/apps/web/browser/fr/index.html."
-compgen -G "dist/apps/web/browser/places/*.webp" >/dev/null || die "The build copied no photo to dist/apps/web/browser/places/."
+pnpm nx run website:build-release
+pnpm nx run website:render-published
+[ -f dist/apps/website/browser/fr/index.html ] || die "The build wrote no dist/apps/website/browser/fr/index.html."
+compgen -G "dist/apps/website/browser/places/*.webp" >/dev/null || die "The build copied no photo to dist/apps/website/browser/places/."
 
 echo
-echo "Ready. Serve the built site with preview_start name \"web-built\": http://localhost:4301"
+echo "Ready. Serve the built site with preview_start name \"website-built\": http://localhost:4301"
 echo "Directus: http://localhost:8055 (admin sign-in in cms/.env)."

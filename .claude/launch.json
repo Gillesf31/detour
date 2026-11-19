@@ -2,27 +2,31 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "web",
+      "name": "website",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["nx", "serve", "web"],
+      "runtimeArgs": ["nx", "serve", "website"],
       "port": 4200
     },
     {
-      "name": "web-lan",
+      "name": "website-lan",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["nx", "serve", "web", "--host", "0.0.0.0"],
+      "runtimeArgs": ["nx", "serve", "website", "--host", "0.0.0.0"],
       "port": 4200
     },
     {
-      "name": "web-static",
+      "name": "website-static",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["nx", "run", "web:serve-static"],
+      "runtimeArgs": ["nx", "run", "website:serve-static"],
       "port": 4300
     },
     {
-      "name": "web-built",
+      "name": "website-built",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["tools/site/serve.mjs", "dist/apps/web/browser", "4301"],
+      "runtimeArgs": [
+        "tools/site/serve.mjs",
+        "dist/apps/website/browser",
+        "4301"
+      ],
       "port": 4301
     },
     {

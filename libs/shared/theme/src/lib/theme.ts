@@ -11,7 +11,7 @@ import { isPlatformBrowser } from '@angular/common';
 
 export type ColorScheme = 'light' | 'dark';
 
-// Also read by the script in apps/web/src/index.html, before the app starts.
+// Also read by the script in apps/website/src/index.html, before the app starts.
 const STORAGE_KEY = 'detour.theme';
 const DARK_DEVICE = '(prefers-color-scheme: dark)';
 

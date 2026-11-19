@@ -22,7 +22,7 @@
         "tsConfig": "libs/web/places/ui-web/.storybook/tsconfig.json",
         "styles": [
           "node_modules/maplibre-gl/dist/maplibre-gl.css",
-          "apps/web/src/styles.css"
+          "apps/website/src/styles.css"
         ],
         "experimentalZoneless": true,
         "compodoc": false
@@ -42,7 +42,7 @@
         "tsConfig": "libs/web/places/ui-web/.storybook/tsconfig.json",
         "styles": [
           "node_modules/maplibre-gl/dist/maplibre-gl.css",
-          "apps/web/src/styles.css"
+          "apps/website/src/styles.css"
         ],
         "experimentalZoneless": true,
         "compodoc": false
