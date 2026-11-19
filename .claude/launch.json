@@ -30,6 +30,12 @@
       "port": 4301
     },
     {
+      "name": "nx-graph",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["nx", "graph", "--port", "4211", "--open", "false"],
+      "port": 4211
+    },
+    {
       "name": "storybook-places-ui-web",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["nx", "storybook", "places-ui-web"],
