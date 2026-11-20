@@ -15,4 +15,7 @@ services:
       DB_FILENAME: /directus/database/data.db
       # Lets the "Rebuild the website" Flow read these two settings.
       FLOWS_ENV_ALLOW_LIST: PUBLISH_WEBHOOK_URL,PUBLISH_WEBHOOK_TOKEN
+      # At most 50 requests a second from each address, against floods
+      # (README.md, "Rate limit").
+      RATE_LIMITER_ENABLED: 'true'
     restart: unless-stopped

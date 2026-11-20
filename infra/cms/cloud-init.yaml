@@ -32,6 +32,9 @@ write_files:
       COMPOSE_FILE=compose.yaml:compose.aws.yaml
       CMS_DOMAIN=${cms_domain}
       PUBLIC_URL=https://${cms_domain}
+      # Caddy is the one proxy in front: its X-Forwarded-For gives the
+      # visitor's address, which the rate limiter counts.
+      IP_TRUST_PROXY=1
       SECRET=$secret
       ADMIN_EMAIL=${admin_email}
       ADMIN_PASSWORD=$admin_password

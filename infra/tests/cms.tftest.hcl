@@ -138,3 +138,20 @@ run "cms_settings" {
     error_message = "Cloud-init writes Directus's settings, its secrets read from SSM."
   }
 }
+
+run "cms_rate_limit" {
+  command = apply
+
+  assert {
+    condition = lookup(yamldecode(base64decode(one([
+      for written in yamldecode(aws_instance.cms.user_data).write_files :
+      written.content if written.path == "/etc/directus/compose.yaml"
+    ]))).services.directus.environment, "RATE_LIMITER_ENABLED", null) == "true"
+    error_message = "Directus limits how many requests each address may send."
+  }
+
+  assert {
+    condition     = strcontains(aws_instance.cms.user_data, "IP_TRUST_PROXY=1")
+    error_message = "Directus counts requests by the visitor's address that Caddy forwards, not by Caddy's own."
+  }
+}

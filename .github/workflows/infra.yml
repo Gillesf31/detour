@@ -1,14 +1,14 @@
 # Checks infra/ (Terraform) on every pull request and every push to main that
-# changes it. Runs offline: the tests mock AWS, so no AWS credentials are
+# changes it, or cms/compose.yaml, which the instance runs. Runs offline: the tests mock AWS, so no AWS credentials are
 # needed and nothing is created. Applying stays a manual step (infra/README.md).
 name: Infra
 
 on:
   pull_request:
-    paths: [infra/**, .github/workflows/infra.yml]
+    paths: [infra/**, cms/compose.yaml, .github/workflows/infra.yml]
   push:
     branches: [main]
-    paths: [infra/**, .github/workflows/infra.yml]
+    paths: [infra/**, cms/compose.yaml, .github/workflows/infra.yml]
 
 concurrency:
   group: infra-${{ github.ref }}

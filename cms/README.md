@@ -85,6 +85,10 @@ The choices of `category` and `other_categories` are the categories in `libs/web
 
 Apply a new field to the hosted instance (`infra/README.md`, "Set up Directus", step 3) before pushing the code that reads it: Directus answers 403 for a field it doesn't have, which fails every build, content changes included.
 
+## Rate limit
+
+Directus answers 429 ("Too many requests") past 50 requests a second from one address (`RATE_LIMITER_ENABLED` in `compose.yaml`), locally and on the hosted instance. The scripts here and the build send their requests one at a time, well under it. On the hosted instance, Directus counts the visitor's address that Caddy forwards (`docs/infrastructure.md`, "Directus: EC2").
+
 ## Check the adapter against this instance
 
 With at least one published place:
