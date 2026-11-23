@@ -1,0 +1,16 @@
+{
+  "name": "suggestions-application",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/website/suggestions/application/src",
+  "projectType": "library",
+  "tags": ["scope:suggestions", "type:application"],
+  "targets": {
+    "test": {
+      "executor": "@nx/vitest:test",
+      "outputs": ["{options.reportsDirectory}"],
+      "options": {
+        "reportsDirectory": "coverage/libs/website/suggestions/application"
+      }
+    }
+  }
+}

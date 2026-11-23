@@ -1,4 +1,9 @@
-import { CATEGORIES, CATEGORY_FAMILIES, familyOf } from './categories';
+import {
+  CATEGORIES,
+  CATEGORY_FAMILIES,
+  categoryOf,
+  familyOf,
+} from './categories';
 
 describe('familyOf', () => {
   it.each([
@@ -27,5 +32,15 @@ describe('familyOf', () => {
     expect(new Set(CATEGORIES.map(familyOf))).toEqual(
       new Set(CATEGORY_FAMILIES),
     );
+  });
+});
+
+describe('categoryOf', () => {
+  it('takes one of the categories as it is', () => {
+    expect(categoryOf('vineyard')).toBe('vineyard');
+  });
+
+  it('turns down a kind that is not one of the categories', () => {
+    expect(() => categoryOf('casino')).toThrow('Unknown category: casino');
   });
 });

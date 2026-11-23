@@ -95,8 +95,8 @@ So the website stays a normal Angular app, and ng-native would only ever be used
 ```
 
 - **Domain**: entities and value objects with their rules, for example `Coordinates` rejects values outside latitude/longitude ranges, and `LocalizedText` requires both `fr` and `en`.
-- **Application**: one use case per user action. A use case depends only on ports (interfaces). MVP use cases: `ListPlaces` (all pins) and `GetPlace` (details of one pin).
-- **Driven port** `PlaceRepository`: `findAll(): Promise<Place[]>`, `findById(id): Promise<Place | undefined>`.
+- **Application**: one use case per user action. A use case depends only on ports (interfaces). MVP use cases: `ListPlaces` (all pins) and `GetPlace` (details of one pin). Step 3 adds `SuggestPlace` (`suggestions/application`), which checks a visitor's suggestion with `createSuggestion` (`suggestions/domain`) before sending it.
+- **Driven port** `PlaceRepository`: `findAll(): Promise<Place[]>`, `findById(id): Promise<Place | undefined>`. `SuggestionBox`: `send(suggestion): Promise<void>`, with no adapter yet.
 - **Driven adapters**: `DirectusPlaceRepository` reads the published places from Directus, `SnapshotPlaceRepository` reads a places file, the copy the website ships (see "Place data"), `InMemoryPlaceRepository` for tests.
 - **Driving adapters**: the Angular web UI (and an ng-native UI if mobile apps are ever added). They call use cases and never touch adapters directly.
 - **Wiring**: the shell binds ports to adapters in its `shell.config.ts`, with the Angular `InjectionToken`s of the scope's `data-access` lib (`PLACE_REPOSITORY` → `SnapshotPlaceRepository`, loading `data/places.json` in the browser and the renderer's places on the server). A feature's routes provide the use cases its pages and resolvers call, built from those tokens. Visitors never reach Directus: the build reads it (see "Place data").
@@ -170,6 +170,9 @@ libs/
       adapters/directus/     DirectusPlaceRepository                  scope:places  type:adapter
       adapters/testing/      InMemoryPlaceRepository, test fixtures   scope:places  type:testing
       ui-web/                web map, place card, filters, search bar scope:places  type:ui
+    suggestions/
+      domain/                Suggestion and its rules                 scope:suggestions type:domain
+      application/           SuggestPlace + SuggestionBox (port)      scope:suggestions type:application
   shared/i18n/               UI translations, loader, language routes scope:shared  type:i18n
   shared/theme/              light or dark: device setting, visitor's pick scope:shared type:ui
   shared/page-head/          a page's own title, description and image scope:shared type:ui
@@ -192,21 +195,29 @@ Scopes say which business area a project belongs to:
 flowchart LR
   website["scope:website<br/>apps/website, apps/website-e2e, libs/website/shell"]
   places["scope:places<br/>libs/website/places/*"]
+  suggestions["scope:suggestions<br/>libs/website/suggestions/*"]
   shared["scope:shared<br/>libs/shared/*"]
 
   website --> places
+  website --> suggestions
   website --> shared
   places --> shared
+  suggestions --> places
+  suggestions --> shared
   website --> website
   places --> places
+  suggestions --> suggestions
   shared --> shared
 ```
 
-| Scope           | May depend on                                   |
-| --------------- | ----------------------------------------------- |
-| `scope:website` | `scope:website`, `scope:places`, `scope:shared` |
-| `scope:places`  | `scope:places`, `scope:shared`                  |
-| `scope:shared`  | `scope:shared`                                  |
+| Scope               | May depend on                                                        |
+| ------------------- | -------------------------------------------------------------------- |
+| `scope:website`     | `scope:website`, `scope:places`, `scope:suggestions`, `scope:shared` |
+| `scope:places`      | `scope:places`, `scope:shared`                                       |
+| `scope:suggestions` | `scope:suggestions`, `scope:places`, `scope:shared`                  |
+| `scope:shared`      | `scope:shared`                                                       |
+
+`scope:suggestions` depends on `scope:places` on purpose: a suggestion reuses a place's kind, coordinates and locale, and its page may reuse the places' map to drop a pin on. Places never depend on suggestions.
 
 Types keep the hexagon honest:
 
@@ -223,8 +234,8 @@ flowchart TD
   i18n["type:i18n<br/>shared/i18n"]
 
   subgraph core["plain TypeScript: no @angular/*, @ng-native/*, expo-*, leaflet, maplibre"]
-    application["type:application<br/>places/application"]
-    domain["type:domain<br/>places/domain"]
+    application["type:application<br/>places/application, suggestions/application"]
+    domain["type:domain<br/>places/domain, suggestions/domain"]
   end
 
   e2e -. "drives in a browser, no imports" .-> app
@@ -510,7 +521,7 @@ Not included: visitor accounts, a backend of our own, analytics, a service worke
 ## How later steps plug in
 
 - **Step 2, share a place and get there**: no backend. Done: each place has its own route per language, prerendered once per place (`pagesOf`), with the place as text, its own head tags and preview tags (R1, R2, R9), and the sitemap lists them (see "Prerendering"). Still to do: structured data (R5). Sharing uses that URL, built from `SITE_URL` and never from the browser's address (`placeLinkTo`), after the place's name and why go (`sharedTextOf`): `navigator.share({ text })` on iOS, iPadOS and Android when the browser has it, `navigator.clipboard.writeText` everywhere else (`shareWayOn` in `places/domain`; the page reads the share menu after the first render, so the prerendered button copies). The card does the sharing and says how the copy went; "my position" asks the browser's geolocation only on a tap (`findPosition` in `PlacesMapPage`, `getCurrentPosition` once, with a 10-second timeout, and no port: the position never leaves the device); `PlacesMap` only draws the dot, in its own Leaflet pane under the markers, not interactive, and centres on it at the current zoom. Directions hand off to a navigation app with coordinates, never a search by name: the place's optional arrival point (in the domain, checked like `Coordinates`; `arrival_latitude` and `arrival_longitude` in Directus), else its own coordinates (`directionLinksTo` in `places/domain`; `deviceSystemOf` in `places/feature-map` recognises the device). The links depend on the operating system, not the screen width: Apple Maps and Google Maps on iOS and iPadOS, the system's standard link on Android, Google Maps in a new tab everywhere else. The prerendered page holds a real Google Maps link, so directions work before or without browser code. Tests can fix the links Détour builds, but only real devices prove which app they open. Clicks aren't counted (no analytics).
-- **Step 3, suggestions and moderation**: anonymous, with no visitor accounts and no auth port. Content managers review suggestions in Directus, which holds them, so no second backend is planned. Add use cases (`SuggestPlace`, `ModerateSuggestion`); a suggestion carries an optional contributor (a name to credit and an email for the outcome) as a value object, so it can point at an account in step 5 without changing moderation. Suggestions are written at runtime, so that part of Directus becomes public: the public role may only create suggestions and their photos (no read, no update), uploads are limited in size and type and kept apart from the places' files, Directus's rate limiter is on, and the form carries a hidden field that bots fill. A CAPTCHA only if spam gets through.
+- **Step 3, suggestions and moderation**: anonymous, with no visitor accounts and no auth port. Content managers review suggestions in Directus, which holds them, so no second backend is planned. The one piece of server code of ours is the `/suggest` endpoint below, an extension that runs inside Directus: it is the step that "needs" a backend in AGENTS.md's MVP rule, and it stays that one endpoint, with no server or database of its own. It reads untrusted JSON, so it checks the shape of the request (texts are strings, coordinates numbers) before `createSuggestion` checks the rules. Add use cases (`SuggestPlace`, `ModerateSuggestion`); a suggestion carries an optional contributor (a name to credit and an email for the outcome) as a value object, so it can point at an account in step 5 without changing moderation. Suggestions are written at runtime, from the browser, so they go through one public address on Directus, `POST /suggest`: a Directus endpoint extension of ours that checks a [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) token with Cloudflare (the secret key stays on the server), caps suggestions per visitor (a hash of their address), checks the suggestion with the domain rule, and only then saves it as pending with its own access. The public policy gets no permission at all, and the build never reads `suggestions`. Why not a public create permission, tried on a local instance of Directus 12's Core tier: a public create permission on one collection works and field validation (`meta.validation`) applies to it, but field limits and presets on a permission are custom permission rules, refused (`RESOURCE_RESTRICTED`), so a visitor could write any field, a status included; and public photo uploads would need create on `directus_files` for every folder. Still to check on a local instance: that Core allows endpoint extensions. Turnstile shows Cloudflare (in the US) each visitor's address, so Law 25's privacy impact assessment applies before going live (see infrastructure.md, "Directus holds personal information"). Directus needs CORS for the site's address (`CORS_ENABLED`, `CORS_ORIGIN`), off today. Photos come in their own slice, through the same endpoint, with limits on count, size and type checked from the file's content, into a folder of their own.
 - **Step 4, filters and search**: new use cases over the same repository port. Places already carry a category and other ones (see "Place data"); a filter hides a family or single categories, matching a place on its main category only. Search over Détour's own places is built: the `suggestPlaces` domain rule and the `PlaceSearch` bar (see "Searching our places"). Still to do: the map search for towns and villages behind a port (Photon), and later a search that also matches the other categories (functional README, "Searching").
 - **Step 5, social features**: visitor accounts arrive here, held in Directus (its users, roles and permissions) behind an auth port. Favourites, a contributor's own suggestions and reporting are new use cases behind it.
 

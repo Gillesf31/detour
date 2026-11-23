@@ -1,3 +1,5 @@
+import { oneOf } from './one-of';
+
 /**
  * The families of places, from "What kind of places we show": what a pin's
  * colour and icon tell, and what a visitor will one day hide in one go.
@@ -49,6 +51,11 @@ const FAMILY_OF = {
 export type Category = keyof typeof FAMILY_OF;
 
 export const CATEGORIES = Object.keys(FAMILY_OF) as readonly Category[];
+
+/** The category a text names, as a form or Directus gives it. */
+export function categoryOf(value: string): Category {
+  return oneOf(CATEGORIES, value, 'category');
+}
 
 export function familyOf(category: Category): CategoryFamily {
   return FAMILY_OF[category];

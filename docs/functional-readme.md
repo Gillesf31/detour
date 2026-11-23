@@ -277,6 +277,20 @@ Phones and browsers don't all behave the same way here. Which apps show the text
 - The form keeps out automated spam without asking people to solve a puzzle.
 - Later, with an account (see Step 5): follow the status of all their suggestions, pending review, approved or declined, and ask for changes to the places they suggested; changes are reviewed too before they appear.
 
+**The first version** asks for the place only, nothing about the person, and no photos yet:
+
+- **Where it is** (needed): a pin they drop on the map, or their current position.
+- **Its name** (needed): up to 80 characters, for example "Plage du lac Brome".
+- **Why go** (needed): one sentence on what makes it worth the trip, up to 160 characters, like the "why go" of our places.
+- **More details** (optional): anything else worth knowing, up to 2,000 characters.
+- **What kind of place it is** (optional): one of the map's kinds (see "Categories"), or "Not sure".
+- They write in the language they are reading the site in. The content managers write the other language when they add the place.
+- Spaces before and after each text don't count, so a name made only of spaces is no name.
+- Once sent, a message thanks them and says a content manager will review it. If it could not be sent, a message says so and what they wrote is kept, to try again.
+- A suggestion never shows on the map by itself: a content manager adds the place from it (see "Moderation").
+
+The optional email and name come in the next version, then photos.
+
 ### Add and edit places
 
 - A small team of content managers, one to three people, adds and edits the places in an online editing tool made for people without technical skills.

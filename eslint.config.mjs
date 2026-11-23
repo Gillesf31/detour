@@ -22,12 +22,23 @@ export default [
               onlyDependOnLibsWithTags: [
                 'scope:website',
                 'scope:places',
+                'scope:suggestions',
                 'scope:shared',
               ],
             },
             {
               sourceTag: 'scope:places',
               onlyDependOnLibsWithTags: ['scope:places', 'scope:shared'],
+            },
+            {
+              // Deliberate: suggestions reuse places' domain (kind, coordinates,
+              // locale) and may reuse its UI (the map to drop a pin on).
+              sourceTag: 'scope:suggestions',
+              onlyDependOnLibsWithTags: [
+                'scope:suggestions',
+                'scope:places',
+                'scope:shared',
+              ],
             },
             {
               sourceTag: 'scope:shared',

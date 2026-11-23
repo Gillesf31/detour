@@ -1,6 +1,7 @@
-import { CATEGORIES, type Category } from './categories';
+import { categoryOf, type Category } from './categories';
 import { createCoordinates, type Coordinates } from './coordinates';
 import { createLocalizedText, type LocalizedText } from './localized-text';
+import { oneOf } from './one-of';
 
 export interface Photo {
   /** Address of the image file: a path from the website root, or a full URL. */
@@ -120,10 +121,8 @@ function createCategories(
     }
     return { otherCategories: [] };
   }
-  const category = oneOf(CATEGORIES, main, 'category');
-  const otherCategories = new Set(
-    others.map((other) => oneOf(CATEGORIES, other, 'category')),
-  );
+  const category = categoryOf(main);
+  const otherCategories = new Set(others.map(categoryOf));
   otherCategories.delete(category);
   return { category, otherCategories: [...otherCategories] };
 }
@@ -152,15 +151,4 @@ function createSeasons(seasons: readonly string[]): readonly Season[] {
     seasons.map((season) => oneOf(SEASONS, season, 'season')),
   );
   return SEASONS.filter((season) => picked.has(season));
-}
-
-function oneOf<T extends string>(
-  allowed: readonly T[],
-  value: string,
-  fact: string,
-): T {
-  if (!(allowed as readonly string[]).includes(value)) {
-    throw new Error(`Unknown ${fact}: ${value}`);
-  }
-  return value as T;
 }
