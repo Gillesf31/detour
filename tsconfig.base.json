@@ -62,6 +62,9 @@
       ],
       "@detour/website/suggestions/application": [
         "./libs/website/suggestions/application/src/index.ts"
+      ],
+      "@detour/website/suggestions/adapters/directus": [
+        "./libs/website/suggestions/adapters/directus/src/index.ts"
       ]
     },
     "resolveJsonModule": true

@@ -9,6 +9,9 @@ services:
       - ./database:/directus/database
       - ./uploads:/directus/uploads
       - ./schema:/directus/schema:ro
+      # The /suggest endpoint (extensions/suggest), built by
+      # `pnpm nx build-extension suggestions-adapters-directus`.
+      - ./extensions:/directus/extensions:ro
     env_file: .env
     environment:
       DB_CLIENT: sqlite3
@@ -18,4 +21,7 @@ services:
       # At most 50 requests a second from each address, against floods
       # (README.md, "Rate limit").
       RATE_LIMITER_ENABLED: 'true'
+      # The website's pages call /suggest from the browser, from the address
+      # in CORS_ORIGIN (.env); without one, browsers refuse the answer.
+      CORS_ENABLED: 'true'
     restart: unless-stopped

@@ -3,19 +3,21 @@
 Content managers add and edit places in [Directus](https://directus.io) 12, self-hosted: one Docker container, its data in a SQLite file (`database/`) and its photos in `uploads/`. The model and how the website reads it are in "Place data" in the [technical README](../docs/technical-readme.md).
 
 - `compose.yaml`: the Directus container, pinned to one version.
-- `schema/schema.json`: the places model (`languages`, `places`, `places_translations`, `places_photos`, `places_photos_translations`), a Directus schema snapshot.
+- `schema/schema.json`: the places model (`languages`, `places`, `places_translations`, `places_photos`, `places_photos_translations`) and the visitors' `suggestions`, a Directus schema snapshot.
+- `extensions/suggest/`: the `/suggest` endpoint the website sends suggestions to (see "Suggestions from visitors"). Its code is in `libs/website/suggestions/adapters/directus`; `index.js` is built, never committed.
 - `move-photos.mjs`: moves an instance made when places had a single photo to the current model (see "Several photos per place").
 - `setup.mjs`: what a snapshot does not hold: the `fr` and `en` languages, the "Content manager" role, the "Website build" user and its token, the "Places editor" user and its token (see "Enter places with Claude"), and the "Rebuild the website" Flow. Safe to run again: it only adds what is missing, and makes the Flow again when its steps have changed.
 - `check-flow.mjs`: checks on a local Directus when the Flow asks for a publish (see "Rebuild the website on publish").
+- `check-suggest.mjs`: checks the `/suggest` endpoint on a local Directus (see "Suggestions from visitors").
 - `seed-demo.mjs`: fills a local instance with demo places (see "Demo places").
-- `.env.example`: the settings to copy into `.env`. `.env`, `build.env`, `editor.env`, `editor.local.env`, `drafts/`, `database/`, `uploads/` and `backups/` are never committed.
+- `.env.example`: the settings to copy into `.env`. `.env`, `build.env`, `editor.env`, `editor.local.env`, `drafts/`, `database/`, `uploads/`, `backups/` and the built `extensions/*/index.js` are never committed.
 
 ## Start a new instance
 
 From this folder, with Docker running:
 
-1. `cp .env.example .env`, then set a long random `SECRET`, the admin's email and password, `PUBLIC_URL` (the address people open Directus at), and the rebuild settings (see "Rebuild the website on publish").
-2. `docker compose up -d`, then wait until `curl http://localhost:8055/server/ping` answers `pong`.
+1. `cp .env.example .env`, then set a long random `SECRET`, the admin's email and password, `PUBLIC_URL` (the address people open Directus at), the rebuild settings (see "Rebuild the website on publish") and the suggestion settings (see "Suggestions from visitors").
+2. Build the `/suggest` endpoint from the repository's root, `pnpm nx build-extension suggestions-adapters-directus`, then `docker compose up -d` here, and wait until `curl http://localhost:8055/server/ping` answers `pong`.
 3. Apply the model: `docker compose exec directus node /directus/cli.js schema apply --yes /directus/schema/schema.json`
 4. `node --env-file=.env setup.mjs`. It prints the "Website build" token once: keep it for the build, as `DIRECTUS_TOKEN`.
 5. Open `PUBLIC_URL`, sign in as the admin, and invite each content manager with the "Content manager" role.
@@ -100,3 +102,20 @@ DIRECTUS_URL=http://localhost:8055 DIRECTUS_TOKEN=<website build token> pnpm nx 
 ## Licence
 
 Directus 12 is under the Monospace Sustainable Core License. Without a licence key, a self-hosted instance runs the free Core tier: 3 seats, 25 collections and 5 Flows. A seat is any user who can open the Directus app, the admin included. The "Website build" user has no app access and takes no seat. Custom permission rules (for example "only published places") are not part of Core, so the build user can read drafts too and `DirectusPlaceRepository` keeps only published places. The free [Open Innovation Grant](https://directus.com/oig) (under $5M revenue and under 50 employees) lifts these limits with a key.
+
+## Suggestions from visitors
+
+Visitors suggest places from the website. Their browser never writes to Directus's collections: the public role has no permission at all. It sends the suggestion to one address, `POST /suggest`, an endpoint extension of ours (`extensions/suggest/`) that, in this order, turns a visitor away after 5 suggestions in 24 hours (counted in memory, so a restart forgets them, and no address is ever saved), checks it with the domain rules, checks it came from a person with [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) (last, so a visitor's one-time token is not spent on a suggestion the rules turn down), and only then saves it in `suggestions`, as pending. The rebuild Flow watches `places` only, so a suggestion never starts a publish. Content managers read suggestions in the app, add the place from one by hand, then mark it added or declined, or delete spam.
+
+It reads two settings from `.env`:
+
+- `CORS_ORIGIN`: the website's address, the only one whose pages may send suggestions (`http://localhost:4200` for the dev server, `https://detour.quebec` when hosted).
+- `TURNSTILE_SECRET_KEY`: the widget's secret key. Locally, Cloudflare's test key `1x0000000000000000000000000000000AA` accepts every token. Without a key, the endpoint refuses every suggestion.
+
+To build it and check it on a local Directus, from the repository's root:
+
+1. `pnpm nx build-extension suggestions-adapters-directus` writes `extensions/suggest/index.js`.
+2. From this folder, `docker compose up -d` (or `docker compose restart directus` if it runs): Directus loads extensions when it starts.
+3. `node --env-file=.env check-suggest.mjs`: it sends a few suggestions, reads them back, deletes them, and says what the endpoint saved and turned away. Each run counts two suggestions towards the local 5 a day: restart Directus after a few runs.
+
+Not hosted yet: the instance needs the built endpoint, `CORS_ORIGIN` and the real secret key (see `infra/README.md` once that step is written).

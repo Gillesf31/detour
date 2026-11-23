@@ -286,6 +286,7 @@ Phones and browsers don't all behave the same way here. Which apps show the text
 - **What kind of place it is** (optional): one of the map's kinds (see "Categories"), or "Not sure".
 - They write in the language they are reading the site in. The content managers write the other language when they add the place.
 - Spaces before and after each text don't count, so a name made only of spaces is no name.
+- One person can send up to 5 suggestions a day. Past that, the message says they can send more tomorrow.
 - Once sent, a message thanks them and says a content manager will review it. If it could not be sent, a message says so and what they wrote is kept, to try again.
 - A suggestion never shows on the map by itself: a content manager adds the place from it (see "Moderation").
 

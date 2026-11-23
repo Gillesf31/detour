@@ -1,0 +1,23 @@
+{
+  "name": "suggestions-adapters-directus",
+  "$schema": "../../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/website/suggestions/adapters/directus/src",
+  "projectType": "library",
+  "tags": ["scope:suggestions", "type:adapter"],
+  "targets": {
+    "build-extension": {
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/cms/extensions/suggest/index.js"],
+      "options": {
+        "command": "esbuild libs/website/suggestions/adapters/directus/src/extension.ts --bundle --platform=node --format=esm --target=node22 --tsconfig=tsconfig.base.json --outfile=cms/extensions/suggest/index.js"
+      }
+    },
+    "test": {
+      "executor": "@nx/vitest:test",
+      "outputs": ["{options.reportsDirectory}"],
+      "options": {
+        "reportsDirectory": "coverage/libs/website/suggestions/adapters/directus"
+      }
+    }
+  }
+}

@@ -41,11 +41,19 @@ local_url "$(env_value PUBLIC_URL .env)" \
 case "$(env_value PUBLISH_WEBHOOK_URL .env)" in
   *api.github.com*) die "PUBLISH_WEBHOOK_URL in cms/.env is GitHub's: every local edit would start the Publish workflow. Set it to http://host.docker.internal:9/dispatches." ;;
 esac
+# Only once the .env is known to be local, as these are test values.
+# The /suggest endpoint's settings (cms/README.md, "Suggestions from visitors"):
+# the dev server's address, and Cloudflare's test key, which accepts every token.
+grep -q '^CORS_ORIGIN=' .env || echo 'CORS_ORIGIN=http://localhost:4200' >> .env
+grep -q '^TURNSTILE_SECRET_KEY=' .env \
+  || echo 'TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA' >> .env
 
 FRESH=0
 [ -f database/data.db ] || FRESH=1
 
 step "2/6 Directus container"
+# Directus loads the /suggest endpoint when it starts; its bundle is built, never committed.
+(cd "$ROOT" && pnpm nx build-extension suggestions-adapters-directus)
 docker compose up -d
 for _ in $(seq 1 60); do
   [ "$(curl -s "$URL/server/ping" || true)" = pong ] && break

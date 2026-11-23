@@ -42,6 +42,14 @@ const contentManager = await policy(
     ...crud('directus_files'),
     read('languages'),
     read('directus_folders'),
+    // Visitors' suggestions arrive through the /suggest endpoint, never from
+    // here: content managers review them, mark them added or declined, and
+    // delete spam. What the visitor wrote is read-only in the app (the
+    // schema); limiting the update to `status` would be a custom permission
+    // rule, which Core refuses.
+    read('suggestions'),
+    { collection: 'suggestions', action: 'update', fields: ['*'] },
+    { collection: 'suggestions', action: 'delete', fields: ['*'] },
   ],
 );
 await role('Content manager', 'edit_note', contentManager);
@@ -331,7 +339,7 @@ function read(collection) {
   return { collection, action: 'read', fields: ['*'] };
 }
 
-async function call(method, path, body) {
+async function call(method, path, body, tries = 5) {
   const response = await fetch(url + path, {
     method,
     headers: {
@@ -343,6 +351,12 @@ async function call(method, path, body) {
     body: body && JSON.stringify(body),
   });
   const text = await response.text();
+  // Directus's rate limiter (compose.yaml) counts these calls too: on a
+  // local instance they come faster than 50 a second.
+  if (response.status === 429 && tries > 1) {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    return call(method, path, body, tries - 1);
+  }
   if (!response.ok) {
     throw new Error(`${method} ${path}: ${response.status} ${text}`);
   }

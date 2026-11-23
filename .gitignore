@@ -46,3 +46,6 @@ infra/terraform.tfvars
 *.tfstate
 *.tfstate.*
 *.tfplan
+
+# The built /suggest endpoint (pnpm nx build-extension suggestions-adapters-directus)
+cms/extensions/*/index.js

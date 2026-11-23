@@ -1,0 +1,13 @@
+{
+  "name": "directus-extension-detour-suggest",
+  "description": "The /suggest endpoint: receives the places visitors suggest from the website.",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "directus:extension": {
+    "type": "endpoint",
+    "path": "index.js",
+    "source": "../../../libs/website/suggestions/adapters/directus/src/extension.ts",
+    "host": "^12.0.0"
+  }
+}
