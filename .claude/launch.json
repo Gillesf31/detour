@@ -40,6 +40,12 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["nx", "storybook", "places-ui-web"],
       "port": 4400
+    },
+    {
+      "name": "storybook-suggestions-ui-web",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["nx", "storybook", "suggestions-ui-web"],
+      "port": 4401
     }
   ]
 }

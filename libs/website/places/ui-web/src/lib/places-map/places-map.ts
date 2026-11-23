@@ -49,6 +49,7 @@ import {
   type Point,
 } from 'leaflet';
 import { FAMILY_MARK } from '../family-mark';
+import type { VisitorPosition } from '../position/visitor-position';
 import type { ScreenArea } from '../screen-area';
 import region from './brome-missisquoi.json';
 import { freeArea, overflow } from './framing';
@@ -56,7 +57,8 @@ import { libertyStyle } from './liberty-style';
 
 /** The border of Brome-Missisquoi, from OpenStreetMap. */
 const BORDER = region.border.map(([lat, lng]): LatLngTuple => [lat, lng]);
-const BROME_MISSISQUOI = latLngBounds(BORDER);
+/** The region, for a map to frame. */
+export const BROME_MISSISQUOI = latLngBounds(BORDER);
 const WORLD: LatLngTuple[] = [
   [-90, -180],
   [90, -180],
@@ -98,10 +100,28 @@ export interface PlacePin {
   family?: CategoryFamily;
 }
 
-/** Where the visitor is: plain data, no domain types. */
-export interface VisitorPosition {
+export type { VisitorPosition } from '../position/visitor-position';
+
+/** Where the map looks: its centre and zoom. Plain data. */
+export interface MapView {
   latitude: number;
   longitude: number;
+  zoom: number;
+}
+
+/**
+ * Where a map looks, on the globe: Leaflet's centre goes on round the world
+ * as the map is dragged (a longitude of -432), so it is wrapped back, and
+ * kept exactly as it is when already on the globe.
+ */
+export function centreOnTheGlobe(leafletMap: LeafletMap): {
+  latitude: number;
+  longitude: number;
+} {
+  const centre = leafletMap.getCenter();
+  const { lat, lng } =
+    Math.abs(centre.lng) > 180 ? leafletMap.wrapLatLng(centre) : centre;
+  return { latitude: lat, longitude: lng };
 }
 
 /** What the map needs to label one area around the region: plain data. */
@@ -114,7 +134,8 @@ export interface AreaLabel {
 
 // The pin's head is a circle of radius 7 around (12, 9): each family's icon
 // fits inside it, in on-primary like the plain pin's dot.
-const PIN_HEAD =
+/** A pin's outline, in a 24×24 box, its tip at the bottom middle. */
+export const PIN_HEAD =
   'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z';
 const PLAIN_DOT = '<circle cx="12" cy="9" r="2.5" class="fill-on-primary" />';
 
@@ -131,10 +152,10 @@ function pinSvg(family: CategoryFamily | undefined): string {
 // Pins and groups share this square tap area, also what counts as too close.
 const PIN_HEIGHT = 44;
 // The closest zoom: street level, enough to tell neighbouring places apart.
-const MAX_ZOOM = 18;
+export const MAX_ZOOM = 18;
 const MARGIN = 16;
 // Fine enough steps for the region to fill the map on any screen.
-const ZOOM_SNAP = 0.1;
+export const ZOOM_SNAP = 0.1;
 // Tailwind's md: breakpoint. From there, details sit in a popup over the pin.
 const WIDE_SCREEN = '(min-width: 48rem)';
 // How far the popup's bottom sits above the pin's tip: bottom-14 below.
@@ -247,7 +268,7 @@ function tapArea({ x, y }: { x: number; y: number }): Box {
  * The region's border, and a faded mask over the rest of the world: drawn
  * over the base map and under the pins, letting taps through.
  */
-function regionLayers(): Layer[] {
+export function regionLayers(): Layer[] {
   const renderer = svg();
   const named = <T extends Layer & { getElement(): Element | undefined }>(
     layer: T,
@@ -322,7 +343,8 @@ function paint(
   element?.firstElementChild?.classList.toggle('scale-125', selected);
 }
 
-const MAP_BUTTON =
+/** A round button over the map, like the zoom buttons. */
+export const MAP_BUTTON =
   'flex size-11 items-center justify-center rounded-full bg-surface-raised text-ink shadow-md hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary';
 
 @Component({
@@ -497,6 +519,8 @@ export class PlacesMap {
   readonly mapClicked = output<void>();
   /** A tap on the my position button. */
   readonly positionAsked = output<void>();
+  /** Where the map looks, each time it stops moving. */
+  readonly viewChange = output<MapView>();
 
   private readonly container =
     viewChild.required<ElementRef<HTMLElement>>('container');
@@ -759,7 +783,13 @@ export class PlacesMap {
       leafletMap
         .on('zoomend', () => this.zoom.set(leafletMap.getZoom()))
         .on('zoomstart click', () => this.stack.set(null))
-        .on('click', () => this.mapClicked.emit());
+        .on('click', () => this.mapClicked.emit())
+        .on('moveend', () =>
+          this.viewChange.emit({
+            ...centreOnTheGlobe(leafletMap),
+            zoom: leafletMap.getZoom(),
+          }),
+        );
       let removed = false;
       this.pendingTasks.run(async () => {
         const baseMap = await this.baseMap(untracked(this.colorScheme));

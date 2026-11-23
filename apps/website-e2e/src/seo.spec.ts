@@ -167,3 +167,51 @@ test(
     );
   },
 );
+
+test.describe(
+  'the suggestion page without JavaScript',
+  { tag: '@phone-only' },
+  () => {
+    test('is complete HTML in its language, which asks search engines not to list it', async ({
+      page,
+    }) => {
+      await page.goto('/fr/suggerer');
+
+      await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+      await expect(page).toHaveTitle('Suggérer un lieu · Détour');
+      // A phone's first step, as prerendered: the browser draws the rest.
+      await expect(
+        page.getByRole('heading', { level: 2, name: /^Où est-ce/ }),
+      ).toBeVisible();
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+        'content',
+        'noindex',
+      );
+    });
+
+    test('keeps its pair of languages, each opening the other', async ({
+      page,
+    }) => {
+      await page.goto('/en/suggest');
+      const head = page.locator('head');
+      const absolute = (path: string) => new RegExp(`^https://[^/]+${path}$`);
+
+      await expect(
+        head.locator('link[rel="alternate"][hreflang="fr"]'),
+      ).toHaveAttribute('href', absolute('/fr/suggerer'));
+      await expect(
+        head.locator('link[rel="alternate"][hreflang="en"]'),
+      ).toHaveAttribute('href', absolute('/en/suggest'));
+      await expect(
+        page.getByRole('link', { name: 'Français' }),
+      ).toHaveAttribute('href', '/fr/suggerer');
+    });
+
+    test('stays out of the sitemap', async ({ request }) => {
+      const sitemap = await (await request.get('/sitemap.xml')).text();
+
+      expect(sitemap).not.toContain('/suggest');
+      expect(sitemap).not.toContain('/suggerer');
+    });
+  },
+);

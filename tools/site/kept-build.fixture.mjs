@@ -16,15 +16,18 @@ export async function render(path, places) {
   const place = places.find(({ id }) => path.endsWith('/' + id));
   if (place.id === 'no-route') return null;
   if (place.id === 'no-head') return new Response('<html>app shell</html>');
+  if (place.id === 'unlisted') {
+    return page(path, place.name, '<meta name="robots" content="noindex">');
+  }
   if (!place.name) {
     return new Response(null, { status: 302, headers: { location: '/fr' } });
   }
   return page(path, place.name);
 }
-const page = (path, text) =>
+const page = (path, text, head = '') =>
   new Response(
-    '<html><head><link rel="canonical" href="https://detour.test' + path +
-      '"></head><body>' + text + '</body></html>',
+    '<html><head>' + head + '<link rel="canonical" href="https://detour.test' +
+      path + '"></head><body>' + text + '</body></html>',
   );
 `;
 

@@ -40,6 +40,12 @@ describe('pathInLanguage', () => {
     expect(pathInLanguage('/fr/lieux/places', 'en')).toBe('/en/places/places');
   });
 
+  it('gives the suggestion page in the other language, its word translated', () => {
+    expect(pathInLanguage('/en/suggest', 'fr')).toBe('/fr/suggerer');
+    expect(pathInLanguage('/fr/suggerer', 'en')).toBe('/en/suggest');
+    expect(segments.suggest).toEqual({ fr: 'suggerer', en: 'suggest' });
+  });
+
   it('fixes a word written in the other language', () => {
     expect(pathInLanguage('/en/lieux/beach', 'en')).toBe('/en/places/beach');
   });

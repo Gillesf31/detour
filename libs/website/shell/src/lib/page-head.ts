@@ -17,8 +17,8 @@ const locales = { fr: 'fr_CA', en: 'en_CA' } as const;
  * Keeps <head> in step with the page: title, description, canonical address
  * and the page in each language (French by default), for search engines and
  * answer engines, and the preview of a shared link. The site's own title and
- * description, unless the page gives its own. Prerendering writes them into
- * the HTML of each page.
+ * description, unless the page gives its own, and `noindex` for a page that
+ * asks for it. Prerendering writes them into the HTML of each page.
  */
 export function syncPageHead(): void {
   const document = inject(DOCUMENT);
@@ -52,6 +52,14 @@ export function syncPageHead(): void {
     title.setTitle(own ? `${own} · ${brand()}` : siteTitle());
   });
   effect(() => meta.updateTag({ name: 'description', content: description() }));
+  // A page with nothing to find asks not to be listed; the others say nothing.
+  effect(() => {
+    if (page()?.noindex) {
+      meta.updateTag({ name: 'robots', content: 'noindex' });
+    } else {
+      meta.removeTag('name="robots"');
+    }
+  });
   effect(() => {
     link('canonical').href = canonical();
     for (const other of languages) {

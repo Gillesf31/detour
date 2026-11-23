@@ -8,7 +8,8 @@
 // - the places' photos, when given their folder, laid out from the website
 //   root as pull-places writes them (`places/<id>.webp`). With no place,
 //   pull-places makes no such folder, and there is nothing to copy;
-// - sitemap.xml, from those pages' own <head>;
+// - sitemap.xml, from those pages' own <head>, leaving out the ones that
+//   ask not to be listed (`noindex`);
 // - index.html, the app shell for the home page and any address without a
 //   page: most static hosts serve it there.
 // It replaces the pages of an earlier render, and its photos when given a
@@ -27,7 +28,7 @@ import {
 } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { pageLinks, sitemapXml } from './sitemap.mjs';
+import { isListed, pageLinks, sitemapXml } from './sitemap.mjs';
 
 /** Renders every page of `places`; resolves to how many it wrote. */
 export async function renderSite(build, placesFile, photos) {
@@ -47,7 +48,7 @@ export async function renderSite(build, placesFile, photos) {
     const { html, links } = await pageAt(path, () => render(path, places));
     mkdirSync(join(site, path), { recursive: true });
     writeFileSync(join(site, path, 'index.html'), html);
-    pages.push(links);
+    if (isListed(html)) pages.push(links);
   }
   for (const folder of photos && existsSync(photos)
     ? readdirSync(photos)
@@ -59,7 +60,7 @@ export async function renderSite(build, placesFile, photos) {
   copyFileSync(placesFile, join(site, 'data', 'places.json'));
   writeFileSync(join(site, 'sitemap.xml'), sitemapXml(pages));
   copyFileSync(join(site, 'index.csr.html'), join(site, 'index.html'));
-  return pages.length;
+  return paths.length;
 }
 
 /** The page's HTML and the links in its <head>, or an error that names the page. */

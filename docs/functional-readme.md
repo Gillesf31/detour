@@ -279,7 +279,7 @@ Phones and browsers don't all behave the same way here. Which apps show the text
 
 **The first version** asks for the place only, nothing about the person, and no photos yet:
 
-- **Where it is** (needed): a pin they drop on the map, or their current position.
+- **Where it is** (needed): a pin they place on the map, or their current position.
 - **Its name** (needed): up to 80 characters, for example "Plage du lac Brome".
 - **Why go** (needed): one sentence on what makes it worth the trip, up to 160 characters, like the "why go" of our places.
 - **More details** (optional): anything else worth knowing, up to 2,000 characters.
@@ -291,6 +291,24 @@ Phones and browsers don't all behave the same way here. Which apps show the text
 - A suggestion never shows on the map by itself: a content manager adds the place from it (see "Moderation").
 
 The optional email and name come in the next version, then photos.
+
+#### The suggestion page
+
+- **Opening it.** A "Suggest a place" pill ("Suggérer un lieu") floats at the bottom right of the map, above the map credits, within thumb reach on a phone. It opens the suggestion page, at its own address in each language: detour.quebec/fr/suggerer and detour.quebec/en/suggest. Its map starts where the visitor's map was; opened from a link, it shows the whole region.
+- **Placing the pin.** A pin stays fixed in the middle of the map, and visitors drag the map until the pin sits on the place, zooming in as they like. A "Use my position" button ("Utiliser ma position") moves the map to them and zooms in to the streets, the same way as "Showing your position": the browser asks only after the tap, and if no position comes, a line says "Your position isn't available" and the map stays where it was. The position is only sent as the place's pin, when they send the suggestion.
+- **Close enough.** A pin placed from too far away could be anywhere in a town. Until the map is zoomed in to about the size of a village (zoom 14), going on says "Zoom in to put the pin on the place" ("Zoomez pour placer l'épingle sur le lieu").
+- **On a phone, two steps.** First the map, titled "Where is it?" ("Où est-ce ?"), with "Use my position" and "Next" ("Suivant"). Then the form, titled "Tell us more" ("Parlez-nous-en"), with the fields, a "Pin placed · Change" line ("Épingle placée · Modifier") that goes back to the map, and "Send" ("Envoyer"). The browser's back button goes back a step too.
+- **On a computer, one screen.** The map on the left, the form on the right, with "Send" under it.
+- **The fields**, in this order: the name, why go, more details (a bigger box), and the kind of place, a list grouped by family whose first choice is "Not sure" ("Je ne sais pas"). A field stops taking letters at its limit, and says how many are left once fewer than 20 remain.
+- **Something missing.** "Send" with no name or no why go says what is missing under that field, for example "Give the place a name" ("Donnez un nom au lieu"), and puts the cursor there. Nothing is sent.
+- **Sending.** While it sends, the button says "Sending…" ("Envoi…") and further taps do nothing. Cloudflare's check runs then, unseen; there is never a puzzle to solve. A short line under the button says the form is protected by Cloudflare Turnstile, with a link to Cloudflare's privacy policy (still to confirm, with the Law 25 check).
+- **Sent.** The form gives way to "Thanks! A content manager will review your suggestion before it shows on the map." ("Merci ! Un gestionnaire de contenu va examiner votre suggestion avant qu'elle n'apparaisse sur la carte."), with "Back to the map" ("Retour à la carte") and "Suggest another place" ("Suggérer un autre lieu"), which starts again with an empty form and the pin where it was.
+- **Not sent.** "We couldn't send your suggestion. Check your connection and try again." ("Nous n'avons pas pu envoyer votre suggestion. Vérifiez votre connexion et réessayez."), with what they wrote and the pin kept. Past the 5 a day: "You've sent 5 suggestions today, thank you! You can send more tomorrow." ("Vous avez envoyé 5 suggestions aujourd'hui, merci ! Vous pourrez en envoyer d'autres demain."), with what they wrote kept.
+- **Switching language** keeps what they wrote and the pin; the suggestion is sent in the language they are reading in when they press "Send".
+- **Leaving.** The back arrow at the top left ("Back to the map") returns to the map. What they wrote is kept while they move around the site, and gone when the page reloads. Once a suggestion is sent, leaving the thanks by any way, the back arrow or the browser's back button included, is like their "Back to the map": the next visit starts with an empty form, on the map, where the visitor's map was.
+- **Search engines** don't list the page: it holds no place to find.
+
+The texts in this section are still to confirm.
 
 ### Add and edit places
 

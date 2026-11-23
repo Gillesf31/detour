@@ -52,6 +52,20 @@ test('lists exactly the pages it rendered in the sitemap', async () => {
   );
 });
 
+test('writes a page that asks not to be listed, and leaves it out of the sitemap', async () => {
+  const unlisted = { id: 'unlisted', name: 'A form' };
+  const { build, placesFile, site } = keptBuild([roundTop, unlisted]);
+
+  await renderSite(build, placesFile);
+
+  assert.ok(existsSync(join(site, 'fr', 'lieux', 'unlisted', 'index.html')));
+  const sitemap = readFileSync(join(site, 'sitemap.xml'), 'utf8');
+  assert.deepEqual(
+    [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => loc),
+    ['https://detour.test/fr', 'https://detour.test/fr/lieux/round-top'],
+  );
+});
+
 test('serves the app shell at the home page and unknown addresses', async () => {
   const { build, placesFile, site } = keptBuild([]);
 

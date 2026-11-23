@@ -24,4 +24,18 @@ describe('pagesOf', () => {
       pagesOf([lookout, { ...lookout, id: 'test-beach', photos: [] }]),
     ).rejects.toThrow('Place test-beach: A place needs at least one photo');
   });
+
+  it('lists the suggestion page in each language after the others, when suggestions are on', async () => {
+    const on = { directusUrl: 'https://cms.test', turnstileSiteKey: 'key' };
+
+    expect(await pagesOf([lookout], on)).toEqual([
+      '/fr',
+      '/en',
+      '/fr/lieux/test-lookout',
+      '/en/places/test-lookout',
+      '/fr/suggerer',
+      '/en/suggest',
+    ]);
+    expect(await pagesOf([lookout], null)).not.toContain('/en/suggest');
+  });
 });

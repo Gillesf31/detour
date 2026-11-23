@@ -1,0 +1,9 @@
+{
+  "name": "suggestions-data-access",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/website/suggestions/data-access/src",
+  "prefix": "dt",
+  "projectType": "library",
+  "tags": ["scope:suggestions", "type:data-access"],
+  "targets": {}
+}

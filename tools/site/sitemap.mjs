@@ -26,6 +26,20 @@ export function pageLinks(html) {
   };
 }
 
+/**
+ * Whether a page wants search engines to list it: not when its <head> says
+ * `noindex`, as a page with nothing to find does (docs/seo-aeo.md, R7).
+ */
+export function isListed(html) {
+  const head = html.slice(0, html.indexOf('</head>'));
+  return ![...head.matchAll(/<meta\b[^>]*>/g)]
+    .map(([tag]) => attributes(tag))
+    .some(
+      ({ name, content }) =>
+        name === 'robots' && /\bnoindex\b/.test(content ?? ''),
+    );
+}
+
 const escape = (text) =>
   text
     .replaceAll('&', '&amp;')

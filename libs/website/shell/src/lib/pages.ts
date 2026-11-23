@@ -3,14 +3,20 @@ import {
   SnapshotPlaceRepository,
   type PlacesFile,
 } from '@detour/website/places/adapters/static';
+import type { SuggestionSettings } from '@detour/website/suggestions/data-access';
+import { suggestionSettingsOfTheBuild } from './build-settings';
 
 /**
  * The address of every page written ahead of time for a places file: the
- * map and each place's own page, in each language. Every other address gets
+ * map and each place's own page, in each language, then the suggestion
+ * page when the build's settings turn suggestions on. Every other address gets
  * the app shell. It checks every place first, so a place that breaks a rule
  * stops the render, by name, before any page is written.
  */
-export async function pagesOf(file: PlacesFile): Promise<string[]> {
+export async function pagesOf(
+  file: PlacesFile,
+  settings: SuggestionSettings | null = suggestionSettingsOfTheBuild(),
+): Promise<string[]> {
   const places = await new SnapshotPlaceRepository(async () => file).findAll();
   return [
     ...languages.map((language) => `/${language}`),
@@ -18,6 +24,10 @@ export async function pagesOf(file: PlacesFile): Promise<string[]> {
       languages.map(
         (language) => `/${language}/${segments.places[language]}/${id}`,
       ),
+    ),
+    // Only in a build that takes suggestions.
+    ...(settings ? languages : []).map(
+      (language) => `/${language}/${segments.suggest[language]}`,
     ),
   ];
 }

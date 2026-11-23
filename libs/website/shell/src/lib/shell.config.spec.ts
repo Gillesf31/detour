@@ -1,7 +1,14 @@
 import { TestBed } from '@angular/core/testing';
-import { PLACE_REPOSITORY } from '@detour/website/places/data-access';
+import {
+  OFFERS_SUGGESTIONS,
+  PLACE_REPOSITORY,
+} from '@detour/website/places/data-access';
+import {
+  SUGGESTION_BOX,
+  SUGGESTION_SETTINGS,
+} from '@detour/website/suggestions/data-access';
 import { TranslocoService } from '@jsverse/transloco';
-import { shellConfig } from './shell.config';
+import { shellConfig, shellConfigWith } from './shell.config';
 import { SITE_URL } from '@detour/shared/page-head';
 import { placesFile } from './testing/places-file';
 
@@ -38,5 +45,80 @@ describe('shellConfig', () => {
 
   it('gives the address the site is published at', () => {
     expect(TestBed.inject(SITE_URL)).toBe('https://detour.quebec');
+  });
+});
+
+describe('shellConfigWith', () => {
+  const on = { directusUrl: 'https://cms.test', turnstileSiteKey: 'site-key' };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete (window as { turnstile?: unknown }).turnstile;
+    document.head
+      .querySelectorAll('script[src^="https://challenges.cloudflare.com/"]')
+      .forEach((script) => script.remove());
+  });
+
+  /** What Cloudflare's script does once loaded: its API, then `onload`. */
+  function cloudflareAnswers(token: string) {
+    const script = document.head.querySelector<HTMLScriptElement>(
+      'script[src^="https://challenges.cloudflare.com/"]',
+    );
+    const onload = new URL(script?.src ?? 'https://x').searchParams.get(
+      'onload',
+    );
+    (window as { turnstile?: unknown }).turnstile = {
+      render: (
+        _container: HTMLElement,
+        options: { callback: (token: string) => void },
+      ) => {
+        (window as { answer?: () => void }).answer = () =>
+          options.callback(token);
+        return 'widget';
+      },
+      execute: () => (window as { answer?: () => void }).answer?.(),
+      reset: () => undefined,
+    };
+    (window as unknown as Record<string, () => void>)[onload ?? '']();
+  }
+
+  it('sends suggestions to Directus with a Turnstile token, and tells the map to offer them, when suggestions are on', async () => {
+    TestBed.configureTestingModule({
+      providers: shellConfigWith(on).providers,
+    });
+    const fetch = vi.fn(async () =>
+      Response.json({ saved: true }, { status: 201 }),
+    );
+    vi.stubGlobal('fetch', fetch);
+    // A suggestion as the rule makes it: the shell may not import the domain.
+    const beach = {
+      coordinates: { latitude: 45.2262, longitude: -72.5171 },
+      name: 'Plage Douglass',
+      highlight: 'Du sable fin.',
+      locale: 'fr' as const,
+    };
+
+    const sending = TestBed.inject(SUGGESTION_BOX).send(beach);
+    await vi.waitFor(() => cloudflareAnswers('token-1'));
+    await sending;
+
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(
+      'https://cms.test/suggest',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ suggestion: beach, token: 'token-1' }),
+      }),
+    );
+    expect(TestBed.inject(OFFERS_SUGGESTIONS)).toBe(true);
+    expect(TestBed.inject(SUGGESTION_SETTINGS)).toEqual(on);
+  });
+
+  it('offers no suggestion when the build turns them off', () => {
+    TestBed.configureTestingModule({
+      providers: shellConfigWith(null).providers,
+    });
+
+    expect(TestBed.inject(OFFERS_SUGGESTIONS)).toBe(false);
+    expect(TestBed.inject(SUGGESTION_SETTINGS)).toBeNull();
   });
 });

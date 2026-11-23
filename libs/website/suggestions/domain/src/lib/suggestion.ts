@@ -5,6 +5,13 @@ import {
   type Coordinates,
   type Locale,
 } from '@detour/website/places/domain';
+import {
+  MAX_DETAILS_LENGTH,
+  MAX_HIGHLIGHT_LENGTH,
+  MAX_NAME_LENGTH,
+  problemsOf,
+  type SuggestionProblem,
+} from './suggestion-problems';
 
 /** A place a visitor suggests, for a content manager to review. */
 export interface Suggestion {
@@ -28,55 +35,56 @@ export interface SuggestionData
   readonly category?: string;
 }
 
-export const MAX_NAME_LENGTH = 80;
-export const MAX_HIGHLIGHT_LENGTH = 160;
-export const MAX_DETAILS_LENGTH = 2000;
-
+/**
+ * The suggestion, once `problemsOf` finds nothing wrong with it: its texts
+ * without the spaces around them, and no details or kind when there are
+ * none. Otherwise throws, saying what is wrong first.
+ */
 export function createSuggestion(data: SuggestionData): Suggestion {
-  if (!data.coordinates) {
-    throw new Error('A suggestion needs where the place is');
+  const [problem] = problemsOf(data);
+  if (problem) {
+    throw errorFor(problem, data);
   }
-  const details = detailsOf(data.details ?? '');
+  const details = data.details?.trim();
   return {
-    coordinates: createCoordinates(data.coordinates),
-    name: neededText(data.name, 'name', MAX_NAME_LENGTH),
-    highlight: neededText(data.highlight, 'why go', MAX_HIGHLIGHT_LENGTH),
+    coordinates: createCoordinates(data.coordinates as Coordinates),
+    name: data.name.trim(),
+    highlight: data.highlight.trim(),
     ...(details && { details }),
     ...(data.category && { category: categoryOf(data.category) }),
-    locale: localeOf(data.locale),
+    locale: data.locale,
   };
 }
 
-/** The text without the spaces around it, which count for nothing. */
-function neededText(value: string, what: string, maxLength: number): string {
-  const text = value.trim();
-  if (!text) {
-    throw new Error(`A suggestion needs a ${what}`);
+function errorFor(
+  { field, kind }: SuggestionProblem,
+  data: SuggestionData,
+): Error {
+  switch (`${field} ${kind}`) {
+    case 'where missing':
+      return new Error('A suggestion needs where the place is');
+    case 'where offTheGlobe':
+      return new RangeError("A suggestion's pin is off the globe");
+    case 'name missing':
+      return new Error('A suggestion needs a name');
+    case 'name tooLong':
+      return new Error(
+        `A suggestion's name has at most ${MAX_NAME_LENGTH} characters`,
+      );
+    case 'highlight missing':
+      return new Error('A suggestion needs a why go');
+    case 'highlight tooLong':
+      return new Error(
+        `A suggestion's why go has at most ${MAX_HIGHLIGHT_LENGTH} characters`,
+      );
+    case 'details tooLong':
+      return new Error(
+        `A suggestion's details have at most ${MAX_DETAILS_LENGTH} characters`,
+      );
+    case 'category unknown':
+      return new Error(`Unknown category: ${data.category}`);
+    case 'locale unknown':
+    default:
+      return new Error(`Unknown language: ${data.locale}`);
   }
-  if (text.length > maxLength) {
-    throw new Error(
-      `A suggestion's ${what} has at most ${maxLength} characters`,
-    );
-  }
-  return text;
-}
-
-/** The details without the spaces around them; empty when there are none. */
-function detailsOf(value: string): string {
-  const text = value.trim();
-  if (text.length > MAX_DETAILS_LENGTH) {
-    throw new Error(
-      `A suggestion's details have at most ${MAX_DETAILS_LENGTH} characters`,
-    );
-  }
-  return text;
-}
-
-const LOCALES: readonly Locale[] = ['fr', 'en'];
-
-function localeOf(value: string): Locale {
-  if (!(LOCALES as readonly string[]).includes(value)) {
-    throw new Error(`Unknown language: ${value}`);
-  }
-  return value as Locale;
 }

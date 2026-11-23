@@ -12,3 +12,8 @@ The adapters of "Suggest a place", for both sides of `POST /suggest` on Directus
 The Directus types it uses are declared here (`EndpointContext`, `EndpointRouter`, `EndpointRequest`, `EndpointResponse`): no `@directus/*` dependency.
 
 Run `pnpm nx test suggestions-adapters-directus` to execute the tests: fakes of Directus and Cloudflare, no network.
+
+## Turnstile in the browser
+
+- `turnstileTokens({ siteKey, container, loadScript })` gives `DirectusSuggestionBox` its `freshToken`: one token per send, from Cloudflare's invisible check (the site key makes it invisible). The first send loads Cloudflare's script and draws the check into `container()`, once; each send then executes it and resets it afterwards, since a token is good for one send. A failed, expired or timed-out check, a script that cannot load (an ad blocker), or no token within 15 s, loading included, rejects, so the page says it could not send. A script that could not load is loaded again on the next send. Nothing touches the page before the first send, so prerendering builds it freely.
+- `turnstileScript(document)` adds Cloudflare's script, `https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit` with an `onload` callback of its own, as a classic script, and resolves with `window.turnstile` once ready; it rejects when the script cannot load.

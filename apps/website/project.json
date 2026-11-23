@@ -54,7 +54,10 @@
               "maximumError": "8kb"
             }
           ],
-          "outputHashing": "all"
+          "outputHashing": "all",
+          "define": {
+            "DETOUR_SUGGESTION_SETTINGS": "{\"directusUrl\": \"http://localhost:8055\", \"turnstileSiteKey\": \"1x00000000000000000000BB\"}"
+          }
         },
         "release": {
           "budgets": [
@@ -81,12 +84,18 @@
               "input": "node_modules/maplibre-gl/dist",
               "output": "/"
             }
-          ]
+          ],
+          "define": {
+            "DETOUR_SUGGESTION_SETTINGS": "null"
+          }
         },
         "development": {
           "optimization": false,
           "extractLicenses": false,
-          "sourceMap": true
+          "sourceMap": true,
+          "define": {
+            "DETOUR_SUGGESTION_SETTINGS": "{\"directusUrl\": \"http://localhost:8055\", \"turnstileSiteKey\": \"1x00000000000000000000BB\"}"
+          }
         }
       }
     },

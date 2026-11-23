@@ -53,6 +53,9 @@
       "@detour/website/places/ui-web/place-search": [
         "./libs/website/places/ui-web/src/place-search.ts"
       ],
+      "@detour/website/places/ui-web/position": [
+        "./libs/website/places/ui-web/src/position.ts"
+      ],
       "@detour/shared/i18n": ["./libs/shared/i18n/src/index.ts"],
       "@detour/shared/i18n/testing": ["./libs/shared/i18n/src/testing.ts"],
       "@detour/shared/page-head": ["./libs/shared/page-head/src/index.ts"],
@@ -65,6 +68,18 @@
       ],
       "@detour/website/suggestions/adapters/directus": [
         "./libs/website/suggestions/adapters/directus/src/index.ts"
+      ],
+      "@detour/website/suggestions/data-access": [
+        "./libs/website/suggestions/data-access/src/index.ts"
+      ],
+      "@detour/website/suggestions/adapters/testing": [
+        "./libs/website/suggestions/adapters/testing/src/index.ts"
+      ],
+      "@detour/website/suggestions/feature-suggest": [
+        "./libs/website/suggestions/feature-suggest/src/index.ts"
+      ],
+      "@detour/website/suggestions/ui-web": [
+        "./libs/website/suggestions/ui-web/src/index.ts"
       ]
     },
     "resolveJsonModule": true

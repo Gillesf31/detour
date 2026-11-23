@@ -17,10 +17,12 @@ export function pickLanguage(browserLanguages: readonly string[]): Language {
 
 /**
  * The words of the addresses, in each language: a place's page is
- * `/fr/lieux/<id>` and `/en/places/<id>`. Published addresses never change.
+ * `/fr/lieux/<id>` and `/en/places/<id>`, the suggestion page `/fr/suggerer`
+ * and `/en/suggest`. Published addresses never change.
  */
 export const segments = {
   places: { fr: 'lieux', en: 'places' },
+  suggest: { fr: 'suggerer', en: 'suggest' },
 } as const satisfies Record<string, Record<Language, string>>;
 
 /** The same page in `language`: `/en/places/x` → `/fr/lieux/x`. */

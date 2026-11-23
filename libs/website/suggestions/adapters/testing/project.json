@@ -1,0 +1,16 @@
+{
+  "name": "suggestions-adapters-testing",
+  "$schema": "../../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/website/suggestions/adapters/testing/src",
+  "projectType": "library",
+  "tags": ["scope:suggestions", "type:testing"],
+  "targets": {
+    "test": {
+      "executor": "@nx/vitest:test",
+      "outputs": ["{options.reportsDirectory}"],
+      "options": {
+        "reportsDirectory": "coverage/libs/website/suggestions/adapters/testing"
+      }
+    }
+  }
+}

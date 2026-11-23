@@ -10,7 +10,10 @@ import {
   placeFixtures,
 } from '@detour/website/places/adapters/testing';
 import { Theme } from '@detour/shared/theme';
-import { PLACE_REPOSITORY } from '@detour/website/places/data-access';
+import {
+  OFFERS_SUGGESTIONS,
+  PLACE_REPOSITORY,
+} from '@detour/website/places/data-access';
 import { createPlace } from '@detour/website/places/domain';
 import { BASE_MAP } from '@detour/website/places/ui-web';
 import { tileLayer } from 'leaflet';
@@ -153,6 +156,68 @@ describe('PlacesMapPage', () => {
     [...element.querySelectorAll('button')].find(
       (button) => button.textContent?.trim() === 'Try again',
     );
+
+  describe('suggesting a place', () => {
+    /** The page, on a site that takes suggestions or not. */
+    async function renderOffering(offered: boolean, url = '/en') {
+      TestBed.overrideProvider(OFFERS_SUGGESTIONS, { useValue: offered });
+      return render(url);
+    }
+
+    const pill = (element: HTMLElement) =>
+      [...element.querySelectorAll<HTMLAnchorElement>('a')].find((link) =>
+        /^(Suggest a place|Suggérer un lieu)$/.test(
+          link.textContent?.trim() ?? '',
+        ),
+      );
+
+    it.each([
+      ['/en', 'Suggest a place', '/en/suggest'],
+      ['/fr', 'Suggérer un lieu', '/fr/suggerer'],
+    ])(
+      'offers to suggest a place, at the page’s word in its language, carrying where the map looks (%s)',
+      async (url, name, address) => {
+        const harness = await renderOffering(true, url);
+        const element = elementOf(harness);
+        const router = TestBed.inject(Router);
+        const navigate = vi.spyOn(router, 'navigateByUrl');
+        await click(
+          harness,
+          element.querySelector<HTMLElement>(
+            `button[aria-label="${url === '/en' ? 'Zoom in' : 'Zoom avant'}"]`,
+          ) ?? undefined,
+        );
+
+        const link = pill(element);
+        const shown = [link?.textContent?.trim(), link?.getAttribute('href')];
+        await click(harness, link);
+
+        expect(shown).toEqual([name, address]);
+        const [, extras] = navigate.mock.calls.at(-1) ?? [];
+        expect(extras?.state).toEqual({
+          mapView: {
+            latitude: expect.any(Number),
+            longitude: expect.any(Number),
+            zoom: expect.any(Number),
+          },
+        });
+      },
+    );
+
+    it('offers no suggestion over a place’s own page', async () => {
+      const element = elementOf(
+        await renderOffering(true, '/en/places/test-beach'),
+      );
+
+      expect(pill(element)).toBeUndefined();
+    });
+
+    it('offers no suggestion when the site does not take them', async () => {
+      const element = elementOf(await renderOffering(false));
+
+      expect(pill(element)).toBeUndefined();
+    });
+  });
 
   describe('when the places cannot be read', () => {
     it('says so in place of the hint, with a way to try again', async () => {

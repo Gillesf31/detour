@@ -35,7 +35,8 @@
     },
     "nothingShown": "Aucun lieu à afficher.",
     "placesUnavailable": "Les lieux n’ont pas pu être chargés.",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "suggest": "Suggérer un lieu"
   },
   "search": {
     "label": "Chercher un lieu",
@@ -161,5 +162,64 @@
     "photoSpot": "Coin photo",
     "unusual": "Lieu insolite",
     "localFavourite": "Coup de cœur local"
+  },
+  "suggest": {
+    "where": {
+      "title": "Où est-ce ?"
+    },
+    "more": {
+      "title": "Parlez-nous-en"
+    },
+    "fields": {
+      "name": "Nom",
+      "highlight": "Pourquoi y aller",
+      "details": "Plus de détails (facultatif)",
+      "category": "Type de lieu (facultatif)",
+      "notSure": "Je ne sais pas"
+    },
+    "send": "Envoyer",
+    "left": {
+      "one": "Il reste {{count}} caractère",
+      "other": "Il reste {{count}} caractères"
+    },
+    "problems": {
+      "name": {
+        "missing": "Donnez un nom au lieu",
+        "tooLong": "Raccourcissez le nom à 80 caractères"
+      },
+      "highlight": {
+        "missing": "Dites pourquoi le lieu vaut le détour",
+        "tooLong": "Raccourcissez le pourquoi y aller à 160 caractères"
+      },
+      "where": {
+        "missing": "Zoomez pour placer l’épingle sur le lieu",
+        "offTheGlobe": "Ramenez la carte sur le lieu"
+      },
+      "details": {
+        "tooLong": "Raccourcissez les détails à 2 000 caractères"
+      },
+      "other": "Vérifiez ce champ"
+    },
+    "sent": "Merci ! Un gestionnaire de contenu va examiner votre suggestion avant qu’elle n’apparaisse sur la carte.",
+    "backToTheMap": "Retour à la carte",
+    "another": "Suggérer un autre lieu",
+    "sending": "Envoi…",
+    "notSent": "Nous n’avons pas pu envoyer votre suggestion. Vérifiez votre connexion et réessayez.",
+    "tooMany": "Vous avez envoyé 5 suggestions aujourd’hui, merci ! Vous pourrez en envoyer d’autres demain.",
+    "next": "Suivant",
+    "pinPlaced": "Épingle placée",
+    "change": "Modifier",
+    "map": {
+      "label": "Carte pour placer l’épingle",
+      "usePosition": "Utiliser ma position"
+    },
+    "head": {
+      "title": "Suggérer un lieu",
+      "description": "Faites-nous découvrir un lieu de Brome-Missisquoi qui vaut le détour : placez l’épingle et dites pourquoi y aller."
+    },
+    "turnstile": {
+      "protected": "Protégé par Cloudflare Turnstile",
+      "policy": "Politique de confidentialité de Cloudflare"
+    }
   }
 }

@@ -12,11 +12,20 @@ import {
   type Signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
-import { injectActiveLanguage } from '@detour/shared/i18n';
+import {
+  ActivatedRoute,
+  NavigationEnd,
+  Router,
+  RouterLink,
+} from '@angular/router';
+import { injectActiveLanguage, segments } from '@detour/shared/i18n';
 import { showPageHead, SITE_URL } from '@detour/shared/page-head';
 import { Theme } from '@detour/shared/theme';
 import { GetPlace, ListPlaces } from '@detour/website/places/application';
+import {
+  MAP_VIEW_STATE,
+  OFFERS_SUGGESTIONS,
+} from '@detour/website/places/data-access';
 import {
   areasAroundTheRegion,
   directionLinksTo,
@@ -51,6 +60,7 @@ import {
   type FilterKindView,
 } from '@detour/website/places/ui-web/place-filters';
 import { PlaceSearch } from '@detour/website/places/ui-web/place-search';
+import { injectVisitorPosition } from '@detour/website/places/ui-web/position';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { filter, map } from 'rxjs';
 import { deviceSystemOf } from './device-system';
@@ -58,13 +68,10 @@ import { placeLinkTo, placePath } from './place-link';
 // Types only: a value import would load Leaflet on the server.
 import type {
   AreaLabel,
+  MapView,
   PlacePin,
   ScreenArea,
-  VisitorPosition,
 } from '@detour/website/places/ui-web';
-
-// Browsers wait forever for a position unless told when to give up.
-const POSITION_TIMEOUT = 10_000;
 
 /** A short line at the bottom of the map, with nothing to tap. */
 const BOTTOM_NOTE =
@@ -75,7 +82,14 @@ const BOTTOM_NOTE =
  * and a place's own page over the map when the address names one.
  */
 @Component({
-  imports: [PlacesMap, PlaceCard, PlaceFilters, PlaceSearch, TranslocoPipe],
+  imports: [
+    PlacesMap,
+    PlaceCard,
+    PlaceFilters,
+    PlaceSearch,
+    RouterLink,
+    TranslocoPipe,
+  ],
   selector: 'dt-places-map-page',
   host: { class: 'relative flex min-h-0 flex-1 flex-col' },
   // The hint floats over the bottom of the map, clear of the credits, and
@@ -141,6 +155,27 @@ const BOTTOM_NOTE =
       }
     }
     @if (!openPlace()) {
+      @if (offersSuggestions) {
+        <!-- Above the hint on phones, beside it from md:, over the credits. -->
+        <a
+          [routerLink]="suggestPath()"
+          [state]="suggestState()"
+          class="absolute right-4 bottom-22 z-5 flex h-11 items-center gap-2 rounded-full bg-primary pr-4 pl-3 text-label text-on-primary shadow-md hover:bg-primary-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:right-6 md:bottom-10"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            class="size-5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          {{ 'map.suggest' | transloco }}
+        </a>
+      }
       <dt-place-search
         [text]="searchText()"
         (textChange)="search($event)"
@@ -173,6 +208,7 @@ const BOTTOM_NOTE =
         (pinSelected)="pick($event)"
         (positionAsked)="findPosition()"
         (mapClicked)="placeCard()?.close()"
+        (viewChange)="mapView.set($event)"
       >
         @if (card(); as place) {
           <dt-place-card
@@ -206,9 +242,19 @@ export class PlacesMapPage {
   private readonly system = injectDeviceSystem();
   private readonly hasShareMenu = injectShareMenu();
   private readonly siteUrl = inject(SITE_URL);
-  private readonly browser = inject(DOCUMENT).defaultView?.navigator;
   protected readonly colorScheme = inject(Theme).scheme;
   protected readonly bottomNote = BOTTOM_NOTE;
+  /** Whether the site takes suggestions: the build says. */
+  protected readonly offersSuggestions = inject(OFFERS_SUGGESTIONS);
+  /** Where the map looks, once it has moved: the suggestion page starts there. */
+  protected readonly mapView = signal<MapView | null>(null);
+  protected readonly suggestPath = computed(
+    () => `/${this.language()}/${segments.suggest[this.language()]}`,
+  );
+  protected readonly suggestState = computed(() => {
+    const view = this.mapView();
+    return view ? { [MAP_VIEW_STATE]: view } : {};
+  });
   private readonly places = resource({
     loader: () => this.listPlaces.execute(),
   });
@@ -234,15 +280,11 @@ export class PlacesMapPage {
   protected readonly selectedId = linkedSignal(
     () => this.openPlace()?.id ?? null,
   );
-  /**
-   * Where the visitor is, once they asked: kept for as long as the page
-   * lives, never stored nor sent.
-   */
-  protected readonly position = signal<VisitorPosition | null>(null);
-  /** From the tap until the browser answers. */
-  protected readonly locating = signal(false);
-  /** The browser gave no position: refused, not found or given up. */
-  protected readonly positionUnavailable = signal(false);
+  /** Where the visitor is, once they asked: for as long as the page lives. */
+  private readonly visitorPosition = injectVisitorPosition();
+  protected readonly position = this.visitorPosition.position;
+  protected readonly locating = this.visitorPosition.locating;
+  protected readonly positionUnavailable = this.visitorPosition.unavailable;
   protected readonly cardArea = signal<ScreenArea | null>(null);
   protected readonly pageArea = signal<ScreenArea | null>(null);
   /** Shown while a place is picked; eases out like its close button. */
@@ -376,34 +418,9 @@ export class PlacesMapPage {
     this.hidden.set(NOTHING_HIDDEN);
   }
 
-  /**
-   * Asks the browser where the visitor is, once per tap. Some in-app
-   * browsers, as Messenger's, have no way to tell.
-   */
+  /** Asks the browser where the visitor is, once per tap. */
   protected findPosition(): void {
-    this.positionUnavailable.set(false);
-    const geolocation = this.browser?.geolocation;
-    if (!geolocation) {
-      this.noPosition();
-      return;
-    }
-    this.locating.set(true);
-    geolocation.getCurrentPosition(
-      ({ coords }) => {
-        this.locating.set(false);
-        this.position.set({
-          latitude: coords.latitude,
-          longitude: coords.longitude,
-        });
-      },
-      () => this.noPosition(),
-      { timeout: POSITION_TIMEOUT },
-    );
-  }
-
-  private noPosition(): void {
-    this.locating.set(false);
-    this.positionUnavailable.set(true);
+    this.visitorPosition.find();
   }
 
   protected loadPlacesAgain(): void {

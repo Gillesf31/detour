@@ -22,6 +22,17 @@ class PlacePage {
   }
 }
 
+@Component({ template: 'A form' })
+class FormPage {
+  constructor() {
+    showPageHead(() => ({
+      title: 'A form',
+      description: 'Nothing to find here.',
+      noindex: true,
+    }));
+  }
+}
+
 describe('Shell', () => {
   afterEach(() => {
     delete document.documentElement.dataset['theme'];
@@ -37,6 +48,7 @@ describe('Shell', () => {
           languageRoutes([
             { path: '', component: RoutedPage },
             { path: 'places/beach', component: PlacePage },
+            { path: 'form', component: FormPage },
           ]),
         ),
       ],
@@ -149,7 +161,7 @@ describe('Shell', () => {
     afterEach(() =>
       head()
         .querySelectorAll(
-          'link[rel="canonical"], link[rel="alternate"], meta[name="description"], meta[property^="og:"], meta[name^="twitter:"]',
+          'link[rel="canonical"], link[rel="alternate"], meta[name="description"], meta[name="robots"], meta[property^="og:"], meta[name^="twitter:"]',
         )
         .forEach((tag) => tag.remove()),
     );
@@ -247,6 +259,17 @@ describe('Shell', () => {
         'Discover Places in Brome-Missisquoi',
       );
       expect(meta('property="og:image"')).toBeUndefined();
+    });
+
+    it('asks search engines not to list a page that says so, and only while it shows', async () => {
+      const fixture = await render('/en/form');
+      const shown = meta('name="robots"');
+
+      await TestBed.inject(Router).navigateByUrl('/en');
+      await fixture.whenStable();
+
+      expect(shown).toBe('noindex');
+      expect(meta('name="robots"')).toBeUndefined();
     });
 
     it('updates the tags in place on each new page', async () => {

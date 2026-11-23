@@ -120,6 +120,24 @@ Visitors find a place by its name from a bar under the header (functional README
 
 No new token.
 
+## Suggestion page
+
+Visitors suggest a place on a page of its own (functional README, "The suggestion page"). There is no approved mockup yet: the page reuses the search bar's field and the directions button.
+
+- **The pill on the map** ("Suggest a place"): a 44px `rounded-full` pill in `primary` with `on-primary` text in `text-label`, a 20px plus and a shadow (`shadow-md`), `primary-strong` on hover, its focus ring 2px off it. Bottom right, above the credits: `space-4` in on phones and `bottom-22`, above the hint's line; `space-6` in and `bottom-10`, beside the hint, from `md:`. Only on the map, never over a place's own page.
+- **The back arrow** sits first, at the top left under the header's pills: a 44px round button (`size-11 rounded-full`) in `surface-raised` with a shadow, a 24px left arrow in `primary`, `primary-soft` on hover, named "Back to the map" for screen readers.
+- **The page** starts `space-4` under the back arrow, `space-4` from the edges on phones and `space-6` from `md:`. On a computer the map takes the left and the form a 480px column on the right (`md:w-120`), `space-6` apart; on a phone each step fills the width. Each part has a `text-heading` title in `ink`, "Where is it?" and "Tell us more".
+- **The map** fills its area (at least 256px tall, `min-h-64`) with `rounded-md` corners, on the Détour forest base map with the region's border and faded surroundings, as on the map page. Until it loads in the browser, a `rounded-md` box in `surface-raised` with a `line` border holds its place.
+- **The pin** stays in the middle of the map, its tip on the centre: a 44px (`size-11`) plain pin in `primary` with an `on-primary` dot and a soft drop shadow, like a place without a category. Drags go through it.
+- **On the map**: the zoom buttons, top right, `space-4` in (`top-4 right-4`), as on the map page. "Use my position" sits bottom left, `space-4` in and above the credits: a 44px `rounded-full` pill in `surface-raised` with a shadow, the map page's 20px crosshair and the label in `text-label` `primary`, `primary-soft` on hover; the crosshair pulses while the browser answers (`motion-safe:animate-pulse`). "Your position isn't available." shows top centre, `space-4` in, on the map's loading pill: `rounded-full`, `surface-raised` with a shadow, `text-body-sm` `ink-muted`. The credits sit bottom right, as on the map page.
+- **Fields** are `space-4` apart, each with its label above it, `space-2` away, in `text-body-sm` weight 600 `ink`. A one-line field (the name, the kind) is the search bar's pill: 44px tall (`h-11`), `rounded-full`, `surface-raised` with a shadow (`shadow-md`), `text-body` `ink`, a 2px `primary` focus ring. A field on several lines (why go, 2 lines; more details, 6) is the same box with `rounded-md` corners.
+- **Under a field**: how many characters are left, in `text-body-sm` `ink-muted`; what is missing, in `text-body-sm` weight 600 `ink`, and the field is marked invalid for screen readers, who hear both after its label. Not `accent`: several fields can be missing at once, and `accent` is one per screen at most.
+- **Buttons**: "Next", "Send" and "Suggest another place" are the directions button: `primary` with `on-primary` text in `text-label`, `rounded-md`, at least 44px tall (`min-h-11`), `primary-strong` on hover. "Back to the map" is the same shape in `primary` on `primary-soft`, like the filters' "Show all". "Change", in the "Pin placed · Change" line (`text-body-sm` `ink-muted`), is an underlined `primary` text button.
+- **Under "Send"**: "Protected by Cloudflare Turnstile · Cloudflare's privacy policy" in `text-caption` `ink-muted`, the link underlined, `ink` on hover, opening in a new tab.
+- **After "Send"**: "We couldn't send…" and the day's limit show under the button in `text-body-sm` `ink`. The thanks take the form's place: a `rounded-md` `surface-raised` card with a shadow, the message in `text-body` and its two buttons sharing a row, `space-2` apart.
+
+No new token.
+
 ## Spacing
 
 The design system's four steps match Tailwind's default spacing scale, so no token is needed:

@@ -17,6 +17,7 @@ import {
   PlacesMap,
   type AreaLabel,
   type BaseMapLayer,
+  type MapView,
   type PlacePin,
 } from './places-map';
 
@@ -191,6 +192,40 @@ describe('PlacesMap', () => {
         'https://github.com/tilezen/joerd/blob/master/docs/attribution.md',
       ],
     ]);
+  });
+
+  it('says where the map looks each time it stops moving: its centre and zoom', async () => {
+    const fixture = await render();
+    const element = fixture.nativeElement as HTMLElement;
+    const views: MapView[] = [];
+    fixture.componentInstance.viewChange.subscribe((view) => views.push(view));
+
+    zoomButton(element, 'Zoom in').click();
+    zoomButton(element, 'Zoom in').click();
+    await fixture.whenStable();
+
+    const [first, second] = views;
+    expect(views).toHaveLength(2);
+    expect(second.zoom).toBeCloseTo(first.zoom + 1, 5);
+    expect(second.latitude).toBeCloseTo(first.latitude, 4);
+    expect(second.longitude).toBeCloseTo(first.longitude, 4);
+    expect(first.latitude).toBeGreaterThan(44.9);
+    expect(first.latitude).toBeLessThan(45.5);
+  });
+
+  it('says where the map looks with its longitude wrapped onto the globe, however far round it the map went', async () => {
+    const fixture = await render();
+    const views: MapView[] = [];
+    fixture.componentInstance.viewChange.subscribe((view) => views.push(view));
+
+    // The map centres on a position a whole turn round, as a drag can take it.
+    fixture.componentRef.setInput('position', {
+      latitude: 45.2262,
+      longitude: -72.5171 - 360,
+    });
+    await fixture.whenStable();
+
+    expect(views.at(-1)?.longitude).toBeCloseTo(-72.5171, 6);
   });
 
   describe('zoom buttons', () => {

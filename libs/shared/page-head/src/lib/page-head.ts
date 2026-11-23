@@ -12,6 +12,8 @@ export interface PageInfo {
   description: string;
   /** Its preview image for shared links, a path from the site root. */
   image?: string;
+  /** A page with nothing to find, which search engines should not list. */
+  noindex?: boolean;
 }
 
 /** The head of the page shown, for the shell to write into <head>. */

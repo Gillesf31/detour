@@ -1,0 +1,58 @@
+{
+  "name": "suggestions-ui-web",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/website/suggestions/ui-web/src",
+  "prefix": "dt",
+  "projectType": "library",
+  "tags": ["scope:suggestions", "type:ui"],
+  "targets": {
+    "test": {
+      "executor": "@nx/vitest:test",
+      "outputs": ["{options.reportsDirectory}"],
+      "options": {
+        "reportsDirectory": "coverage/libs/website/suggestions/ui-web"
+      }
+    },
+    "storybook": {
+      "executor": "@storybook/angular:start-storybook",
+      "continuous": true,
+      "options": {
+        "port": 4401,
+        "configDir": "libs/website/suggestions/ui-web/.storybook",
+        "tsConfig": "libs/website/suggestions/ui-web/.storybook/tsconfig.json",
+        "styles": [
+          "node_modules/maplibre-gl/dist/maplibre-gl.css",
+          "apps/website/src/styles.css"
+        ],
+        "experimentalZoneless": true,
+        "compodoc": false
+      },
+      "configurations": {
+        "ci": {
+          "quiet": true
+        }
+      }
+    },
+    "build-storybook": {
+      "executor": "@storybook/angular:build-storybook",
+      "outputs": ["{options.outputDir}"],
+      "options": {
+        "outputDir": "dist/storybook/suggestions-ui-web",
+        "configDir": "libs/website/suggestions/ui-web/.storybook",
+        "tsConfig": "libs/website/suggestions/ui-web/.storybook/tsconfig.json",
+        "styles": [
+          "node_modules/maplibre-gl/dist/maplibre-gl.css",
+          "apps/website/src/styles.css"
+        ],
+        "experimentalZoneless": true,
+        "compodoc": false
+      },
+      "configurations": {
+        "ci": {
+          "quiet": true
+        }
+      }
+    },
+    "typecheck-stories": {}
+  }
+}

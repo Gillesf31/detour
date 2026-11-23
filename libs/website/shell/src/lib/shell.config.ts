@@ -1,5 +1,7 @@
+import { DOCUMENT } from '@angular/common';
 import {
   type ApplicationConfig,
+  inject,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import {
@@ -8,13 +10,27 @@ import {
 } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { provideI18n } from '@detour/shared/i18n';
+import { SITE_URL } from '@detour/shared/page-head';
 import {
   SnapshotPlaceRepository,
   type PlacesFile,
 } from '@detour/website/places/adapters/static';
-import { PLACE_REPOSITORY } from '@detour/website/places/data-access';
-import { shellRoutes } from './shell.routes';
-import { SITE_URL } from '@detour/shared/page-head';
+import {
+  OFFERS_SUGGESTIONS,
+  PLACE_REPOSITORY,
+} from '@detour/website/places/data-access';
+import {
+  DirectusSuggestionBox,
+  turnstileScript,
+  turnstileTokens,
+} from '@detour/website/suggestions/adapters/directus';
+import {
+  SUGGESTION_BOX,
+  SUGGESTION_SETTINGS,
+  type SuggestionSettings,
+} from '@detour/website/suggestions/data-access';
+import { suggestionSettingsOfTheBuild } from './build-settings';
+import { shellRoutesWith } from './shell.routes';
 
 /** Where the website is published: canonical, hreflang and sitemap use it. */
 export const siteUrl = 'https://detour.quebec';
@@ -30,18 +46,61 @@ async function placesOfTheWebsite(): Promise<PlacesFile> {
   return response.json();
 }
 
-/** Everything the shell needs to run: router, translations, and each port bound to its adapter. */
-export const shellConfig: ApplicationConfig = {
-  providers: [
-    provideBrowserGlobalErrorListeners(),
-    provideRouter(shellRoutes),
-    provideI18n(),
-    // Takes over the prerendered HTML instead of drawing the page again.
-    provideClientHydration(withEventReplay()),
-    {
-      provide: PLACE_REPOSITORY,
-      useFactory: () => new SnapshotPlaceRepository(placesOfTheWebsite),
-    },
-    { provide: SITE_URL, useValue: siteUrl },
-  ],
-};
+/**
+ * Sends suggestions to Directus's /suggest, each with a fresh Turnstile
+ * token. Nothing touches the page until the first send, so prerendering
+ * builds it freely and Cloudflare's script loads on the suggestion page
+ * only.
+ */
+function suggestionBox(): DirectusSuggestionBox {
+  const settings = inject(SUGGESTION_SETTINGS);
+  const document = inject(DOCUMENT);
+  if (!settings) throw new Error('Suggestions are off in this build');
+  let check: HTMLElement | undefined;
+  return new DirectusSuggestionBox({
+    url: settings.directusUrl,
+    // Called on its own: a browser's fetch refuses to be anything's method.
+    fetch: (input, init) => fetch(input, init),
+    freshToken: turnstileTokens({
+      siteKey: settings.turnstileSiteKey,
+      loadScript: turnstileScript(document),
+      // Invisible with the site's key: an empty element at the page's end.
+      container: () => {
+        check ??= document.body.appendChild(document.createElement('div'));
+        return check;
+      },
+    }),
+  });
+}
+
+/**
+ * Everything the shell needs to run, for a build's suggestion settings:
+ * router, translations, and each port bound to its adapter. With `null`,
+ * the release build's, the site takes no suggestion: no route, no pill.
+ */
+export function shellConfigWith(
+  settings: SuggestionSettings | null,
+): ApplicationConfig {
+  return {
+    providers: [
+      provideBrowserGlobalErrorListeners(),
+      provideRouter(shellRoutesWith(settings)),
+      provideI18n(),
+      // Takes over the prerendered HTML instead of drawing the page again.
+      provideClientHydration(withEventReplay()),
+      {
+        provide: PLACE_REPOSITORY,
+        useFactory: () => new SnapshotPlaceRepository(placesOfTheWebsite),
+      },
+      { provide: SITE_URL, useValue: siteUrl },
+      { provide: SUGGESTION_SETTINGS, useValue: settings },
+      { provide: OFFERS_SUGGESTIONS, useValue: settings !== null },
+      { provide: SUGGESTION_BOX, useFactory: suggestionBox },
+    ],
+  };
+}
+
+/** The shell as this build makes it, with its suggestion settings. */
+export const shellConfig: ApplicationConfig = shellConfigWith(
+  suggestionSettingsOfTheBuild(),
+);
