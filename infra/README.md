@@ -89,9 +89,27 @@ The instance installs Docker and starts Directus and Caddy on its own, a few min
    sudo systemctl restart directus
    ```
 
-5. Open `cms_url`, sign in as the admin, and invite each content manager.
+5. Give the `/suggest` endpoint the Turnstile widget's secret key, from Cloudflare (`docs/suggestions-go-live-plan.md`, step 1), the same way, then restart Directus as in step 4. Until then, the endpoint refuses every suggestion.
 
-On the instance, Directus and Caddy run as the `directus` systemd service, from `/etc/directus` (`sudo docker compose logs` there). The database, photos and Caddy's certificates are on their own volume, at `/var/lib/directus`.
+   ```bash
+   read -rs TURNSTILE_SECRET && aws ssm put-parameter --name /detour/directus/turnstile-secret --type SecureString --overwrite --value "$TURNSTILE_SECRET"
+   ```
+
+6. Open `cms_url`, sign in as the admin, and invite each content manager.
+
+On the instance, Directus and Caddy run as the `directus` systemd service, from `/etc/directus` (`sudo docker compose logs` there). The database, photos, Caddy's certificates and Directus's extensions are on their own volume, at `/var/lib/directus`.
+
+### Update the `/suggest` endpoint
+
+Each release of the Publish workflow builds the endpoint and keeps it in the releases bucket, under `cms-extensions/`. Each time the `directus` service starts, the instance copies that folder to `/var/lib/directus/extensions`, which Directus reads. Directus starts even if the copy fails: with the endpoint copied last time, or with no `/suggest` if none ever was. So after a release that changes the endpoint (its code in `libs/website/suggestions`), restart Directus for it to run the new one, from a Session Manager session as in step 4:
+
+```bash
+sudo systemctl restart directus && systemctl status directus --no-pager | grep fetch-extensions && ls /var/lib/directus/extensions/suggest
+```
+
+It must show `fetch-extensions.sh` ending with `status=0/SUCCESS`, then list `index.js` and `package.json`. Any other status means the copy failed and the previous endpoint still runs: `sudo journalctl -u directus` says why.
+
+A change to `cms/extensions/suggest/package.json` alone starts no release: start one by hand (`gh workflow run publish.yml --ref main`), then restart Directus.
 
 ### Replace the instance
 

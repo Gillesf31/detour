@@ -3,7 +3,9 @@
 # (docs/content-publish-plan.md). Each release uploads the compiled app twice:
 # - releases/<commit>.tar.gz, kept 30 days, to go back to an earlier release;
 # - current.tar.gz, the one every publish renders with, which never expires.
-# Private: only the deploy role reads and writes it (deploy.tf).
+# It also keeps Directus's /suggest endpoint, under cms-extensions/.
+# Private: the deploy role reads and writes it (deploy.tf); Directus's
+# instance reads cms-extensions/ only (cms.tf).
 
 resource "aws_s3_bucket" "releases" {
   bucket_prefix = "detour-releases-"

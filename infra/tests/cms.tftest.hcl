@@ -9,6 +9,15 @@ mock_provider "aws" {
   source = "./tests/mocks"
 }
 
+# The mocks give every bucket the same ARN: tell the two apart.
+override_resource {
+  target = aws_s3_bucket.releases
+  values = {
+    arn    = "arn:aws:s3:::detour-releases-test"
+    bucket = "detour-releases-test"
+  }
+}
+
 run "cms_server" {
   command = apply
 
@@ -92,16 +101,30 @@ run "cms_role" {
   }
 
   assert {
-    condition = jsondecode(aws_iam_role_policy.cms_settings.policy).Statement == [{
-      Effect = "Allow"
-      Action = "ssm:GetParameter"
-      Resource = [
-        aws_ssm_parameter.directus_secret.arn,
-        aws_ssm_parameter.directus_admin_password.arn,
-        aws_ssm_parameter.publish_webhook_token.arn,
-      ]
-    }]
-    error_message = "The instance may only read Directus's own settings."
+    condition = jsondecode(aws_iam_role_policy.cms_settings.policy).Statement == [
+      {
+        Effect = "Allow"
+        Action = "ssm:GetParameter"
+        Resource = [
+          aws_ssm_parameter.directus_secret.arn,
+          aws_ssm_parameter.directus_admin_password.arn,
+          aws_ssm_parameter.publish_webhook_token.arn,
+          aws_ssm_parameter.turnstile_secret.arn,
+        ]
+      },
+      {
+        Effect    = "Allow"
+        Action    = "s3:ListBucket"
+        Resource  = "arn:aws:s3:::detour-releases-test"
+        Condition = { StringLike = { "s3:prefix" = "cms-extensions/*" } }
+      },
+      {
+        Effect   = "Allow"
+        Action   = "s3:GetObject"
+        Resource = "arn:aws:s3:::detour-releases-test/cms-extensions/*"
+      },
+    ]
+    error_message = "The instance may only read Directus's own settings and, in the releases bucket, the extensions under cms-extensions/."
   }
 }
 
@@ -114,6 +137,7 @@ run "cms_settings" {
         aws_ssm_parameter.directus_secret,
         aws_ssm_parameter.directus_admin_password,
         aws_ssm_parameter.publish_webhook_token,
+        aws_ssm_parameter.turnstile_secret,
       ] : parameter.type == "SecureString" && startswith(parameter.name, "/detour/directus/")
     ])
     error_message = "Directus's secrets are SecureStrings under /detour/directus/."
@@ -133,9 +157,51 @@ run "cms_settings" {
         aws_ssm_parameter.directus_secret.name,
         aws_ssm_parameter.directus_admin_password.name,
         aws_ssm_parameter.publish_webhook_token.name,
+        aws_ssm_parameter.turnstile_secret.name,
+        "TURNSTILE_SECRET_KEY=$turnstile_secret",
       ] : strcontains(aws_instance.cms.user_data, setting)
     ])
     error_message = "Cloud-init writes Directus's settings, its secrets read from SSM."
+  }
+
+  # EC2 refuses user data over 16 KB, which the mocked provider does not check.
+  assert {
+    condition     = length(aws_instance.cms.user_data) < 16384
+    error_message = "Cloud-init must stay under EC2's 16 KB of user data."
+  }
+}
+
+run "cms_suggestions" {
+  command = apply
+
+  # Only the website's pages may send suggestions: the site, not cms.
+  assert {
+    condition     = strcontains(aws_instance.cms.user_data, "CORS_ORIGIN=https://detour.quebec\n")
+    error_message = "Directus answers the website's address only, https://detour.quebec."
+  }
+
+  assert {
+    condition     = strcontains(aws_instance.cms.user_data, "s3://detour-releases-test/cms-extensions/")
+    error_message = "The instance takes its extensions from cms-extensions/ in the releases bucket."
+  }
+
+  # Before `docker compose up`, and its failure ignored (the leading `-`):
+  # without the bundle, Directus still starts, without /suggest.
+  assert {
+    condition = strcontains(one([
+      for written in yamldecode(aws_instance.cms.user_data).write_files :
+      written.content if written.path == "/etc/systemd/system/directus.service"
+    ]), "ExecStartPre=-/etc/directus/fetch-extensions.sh\n")
+    error_message = "Each start of Directus fetches its extensions first, and starts Directus even when that fails."
+  }
+
+  # Read as text: yamldecode cannot read Compose's !reset tag.
+  assert {
+    condition = strcontains(base64decode(one([
+      for written in yamldecode(aws_instance.cms.user_data).write_files :
+      written.content if written.path == "/etc/directus/compose.aws.yaml"
+    ])), "- /var/lib/directus/extensions:/directus/extensions:ro\n")
+    error_message = "Directus reads, without writing, the extensions fetched onto the data volume."
   }
 }
 

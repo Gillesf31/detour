@@ -35,6 +35,17 @@ test('a change to the script that pulls the published places deploys', () => {
   );
 });
 
+// The release also builds Directus's /suggest endpoint and keeps it for the
+// instance (publish.yml).
+test('a change to the /suggest endpoint deploys', () => {
+  assert.equal(
+    websiteIsAffected(
+      changing('libs/website/suggestions/adapters/directus/src/extension.ts'),
+    ),
+    true,
+  );
+});
+
 test('deploys when Nx cannot compare the commits, rather than skip a deploy', () => {
   assert.equal(
     websiteIsAffected([

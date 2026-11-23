@@ -1,5 +1,6 @@
 # Directus on its EC2 instance (infra/cms.tf), on top of cms/compose.yaml:
-# Caddy in front for HTTPS, the data on the instance's data volume.
+# Caddy in front for HTTPS, the data and the extensions on the instance's data
+# volume.
 services:
   directus:
     # Reached through Caddy only.
@@ -7,6 +8,9 @@ services:
     volumes:
       - /var/lib/directus/database:/directus/database
       - /var/lib/directus/uploads:/directus/uploads
+      # In place of cms/compose.yaml's ./extensions: what the service copies
+      # from the releases bucket at each start (cloud-init.yaml).
+      - /var/lib/directus/extensions:/directus/extensions:ro
 
   # Gets and renews the Let's Encrypt certificate for CMS_DOMAIN.
   caddy:

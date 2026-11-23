@@ -1,6 +1,6 @@
 # Plan: turn on suggestions on detour.quebec
 
-Technical plan, proposed on 23 November 2026. Status: nothing done yet. Everything step 3 of the roadmap needs is built and tested locally ("Suggest a place" in the functional README), and off on the published site: the `release` build has no suggestion settings, so it has no pill, no page and no route. This plan turns it on.
+Technical plan, proposed on 23 November 2026. Status: step 3 done (the endpoint and its settings are in Terraform and the Publish workflow, not applied yet); steps 1, 2 and 4 next. Everything step 3 of the roadmap needs is built and tested locally ("Suggest a place" in the functional README), and off on the published site: the `release` build has no suggestion settings, so it has no pill, no page and no route. This plan turns it on.
 
 ## Goal
 
@@ -61,10 +61,10 @@ This is our reading, not legal advice. Step 7 waits for this decision; steps 3 t
 
 ### 3. Bring the endpoint and its settings to the instance (Claude, one commit, test first where Terraform tests can)
 
-- `infra/cms.tf`: a `/detour/directus/turnstile-secret` SecureString parameter set by hand (`value = "set-by-hand"`, `ignore_changes = [value]`, like the webhook token), which the instance's role may read; the role may also read `cms-extensions/*` in the releases bucket, and nothing else there.
+- `infra/cms.tf`: a `/detour/directus/turnstile-secret` SecureString parameter set by hand (`value = "set-by-hand"`, `ignore_changes = [value]`, like the webhook token), which the instance's role may read; the role may also list and read `cms-extensions/*` in the releases bucket (listing it lets the instance copy the whole folder), and nothing else there.
 - `infra/cms/cloud-init.yaml`:
   - `write-env.sh` writes `TURNSTILE_SECRET_KEY` from that parameter and `CORS_ORIGIN=https://detour.quebec`.
-  - At every start of the service, before `docker compose up`, it copies `s3://<releases bucket>/cms-extensions/` to `/var/lib/directus/extensions/`. A missing bundle leaves the folder empty and Directus starts without `/suggest`; it never stops Directus from starting.
+  - At every start of the service, before `docker compose up`, it copies `s3://<releases bucket>/cms-extensions/` to `/var/lib/directus/extensions/`. A missing bundle leaves the folder empty and Directus starts without `/suggest`; a failed copy keeps the last one copied. Neither stops Directus from starting.
 - `infra/cms/compose.aws.yaml`: mounts `/var/lib/directus/extensions` as Directus's extensions, read-only, in place of `cms/compose.yaml`'s `./extensions`.
 - `.github/workflows/publish.yml`, the `release` job: builds the bundle (`pnpm nx build-extension suggestions-adapters-directus`) and uploads `cms/extensions/suggest/index.js` and `package.json` to `s3://$RELEASES_BUCKET/cms-extensions/suggest/`. The deploy role may already write anywhere in that bucket.
 - `infra/tests`: the instance's role reads that one parameter more and that one prefix only; nothing else changes for the website bucket or the deploy role.
@@ -94,13 +94,11 @@ read -rs TURNSTILE_SECRET && aws ssm put-parameter --name /detour/directus/turns
 
 ### 5. Put the endpoint on the instance and the model in Directus (you)
 
-1. Start a release by hand, so the bundle reaches the bucket (step 3's commit changes no website code, so it does not start one):
+1. Make sure the bundle is in the bucket. Pushing step 3's commit starts a release, since it changes a test of the site's tools: if that run's `release` job passed (`gh run list --workflow Publish --limit 3`), the bundle is there. If not, start a release by hand and wait for its `release` job to pass (`gh run watch`):
 
    ```bash
    gh workflow run publish.yml --ref main
    ```
-
-   Wait for its `release` job to pass (`gh run watch`).
 
 2. Restart Directus, so it reads the secret and copies the bundle:
 
@@ -109,10 +107,10 @@ read -rs TURNSTILE_SECRET && aws ssm put-parameter --name /detour/directus/turns
    ```
 
    ```bash
-   sudo systemctl restart directus && ls /var/lib/directus/extensions/suggest
+   sudo systemctl restart directus && systemctl status directus --no-pager | grep fetch-extensions && ls /var/lib/directus/extensions/suggest
    ```
 
-   It must list `index.js` and `package.json`.
+   It must show `fetch-extensions.sh` ending with `status=0/SUCCESS`, then list `index.js` and `package.json`.
 
 3. Apply the model and run `setup.mjs` against the hosted Directus, as in `infra/README.md`, "Set up Directus", step 3: it adds `suggestions` and the content managers' rights on it, and nothing else.
 

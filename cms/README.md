@@ -118,4 +118,4 @@ To build it and check it on a local Directus, from the repository's root:
 2. From this folder, `docker compose up -d` (or `docker compose restart directus` if it runs): Directus loads extensions when it starts.
 3. `node --env-file=.env check-suggest.mjs`: it sends a few suggestions, reads them back, deletes them, and says what the endpoint saved and turned away. Each run counts two suggestions towards the local 5 a day: restart Directus after a few runs.
 
-Not hosted yet: the instance needs the built endpoint, `CORS_ORIGIN` and the real secret key (see `infra/README.md` once that step is written).
+On the hosted instance, the Publish workflow keeps the built endpoint in the releases bucket, cloud-init writes `CORS_ORIGIN`, and the secret key comes from SSM (`infra/README.md`, "Set up Directus" and "Update the `/suggest` endpoint"). The website sends no suggestions to it until `docs/suggestions-go-live-plan.md` is done.

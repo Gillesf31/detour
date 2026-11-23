@@ -91,6 +91,18 @@ resource "aws_ssm_parameter" "publish_webhook_token" {
   }
 }
 
+# The Turnstile widget's secret key, which the /suggest endpoint checks each
+# suggestion with. Set by hand, from Cloudflare (see README.md).
+resource "aws_ssm_parameter" "turnstile_secret" {
+  name  = "/detour/directus/turnstile-secret"
+  type  = "SecureString"
+  value = "set-by-hand"
+
+  lifecycle {
+    ignore_changes = [value]
+  }
+}
+
 resource "aws_iam_role" "cms" {
   name = "detour-cms"
   assume_role_policy = jsonencode({
@@ -109,21 +121,38 @@ resource "aws_iam_role_policy_attachment" "cms_ssm" {
 }
 
 # The parameters use the AWS managed key, which any role of the account may
-# decrypt through SSM: no KMS permission needed.
+# decrypt through SSM: no KMS permission needed. In the releases bucket, the
+# instance reads the extensions the Publish workflow keeps under
+# cms-extensions/, and nothing else; listing them lets it copy the whole
+# folder.
 resource "aws_iam_role_policy" "cms_settings" {
   name = "read-directus-settings"
   role = aws_iam_role.cms.id
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
-      Effect = "Allow"
-      Action = "ssm:GetParameter"
-      Resource = [
-        aws_ssm_parameter.directus_secret.arn,
-        aws_ssm_parameter.directus_admin_password.arn,
-        aws_ssm_parameter.publish_webhook_token.arn,
-      ]
-    }]
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = "ssm:GetParameter"
+        Resource = [
+          aws_ssm_parameter.directus_secret.arn,
+          aws_ssm_parameter.directus_admin_password.arn,
+          aws_ssm_parameter.publish_webhook_token.arn,
+          aws_ssm_parameter.turnstile_secret.arn,
+        ]
+      },
+      {
+        Effect    = "Allow"
+        Action    = "s3:ListBucket"
+        Resource  = aws_s3_bucket.releases.arn
+        Condition = { StringLike = { "s3:prefix" = "cms-extensions/*" } }
+      },
+      {
+        Effect   = "Allow"
+        Action   = "s3:GetObject"
+        Resource = "${aws_s3_bucket.releases.arn}/cms-extensions/*"
+      },
+    ]
   })
 }
 
@@ -159,7 +188,11 @@ resource "aws_instance" "cms" {
     secret_parameter    = aws_ssm_parameter.directus_secret.name
     password_parameter  = aws_ssm_parameter.directus_admin_password.name
     webhook_parameter   = aws_ssm_parameter.publish_webhook_token.name
-    data_device         = local.cms_data_device
+    turnstile_parameter = aws_ssm_parameter.turnstile_secret.name
+    # The only address whose pages may send suggestions: the website's.
+    website_url     = "https://${var.domain}"
+    releases_bucket = aws_s3_bucket.releases.bucket
+    data_device     = local.cms_data_device
   })
 
   # Containers get no route to the instance's credentials.
