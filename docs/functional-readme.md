@@ -326,6 +326,13 @@ The texts in this section are still to confirm.
 - They approve it, decline it, edit it, or, when the person left an email, ask for more details.
 - The person who suggested it is told the outcome by email, if they left one.
 
+**How it works today.** A suggestion arrives in the editing tool, under Suggestions, as pending, with what the visitor wrote and the pin. To add it, a content manager creates the place by hand under Places, copying from the suggestion what is worth keeping, then marks the suggestion added or declined, or deletes it if it is spam.
+
+**To improve: turn a suggestion into a draft.** Copying by hand is slow and easy to get wrong, and it is the part content managers like least. Better: one action on a suggestion creates a draft place from it, with the name, the description and the pin already filled in, in the language the visitor wrote, and marks the suggestion added. The content manager then edits and enhances the draft like any other place: the other language, the category, the quick facts, the photos. A draft stays off the website until they publish it (see "Add and edit places"). Not built yet. Still to decide:
+
+- Which part of a place the visitor's description fills in: "why go", the description, or neither.
+- What happens to the suggestion afterwards: kept and linked to its draft, or deleted once the place is published.
+
 ### Share with others
 
 - Send a link to a place to friends, who can open it on their phone or computer.
@@ -449,7 +456,7 @@ Anyone can suggest a place, without an account: making one just to suggest a sin
 - Suggest a place: drop a pin, add a name, description and photos.
 - Leave an email, if they like, to be told whether it was approved or declined.
 - Leave a name, if they like, shown on the place they suggested once it is approved.
-- Content managers approve, decline or edit suggestions in their editing tool (see "Add and edit places").
+- Content managers approve, decline or edit suggestions in their editing tool (see "Add and edit places"). Today they copy a suggestion into a new place by hand; turning it into a draft in one action is still to come (see "Moderation").
 
 **This step is a success when** people we don't know suggest places worth adding.
 

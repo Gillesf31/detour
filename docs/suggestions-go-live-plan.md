@@ -1,6 +1,6 @@
 # Plan: turn on suggestions on detour.quebec
 
-Technical plan, proposed on 23 November 2026. Status: steps 1 to 6 done on 23 November 2026: the hosted Directus runs `/suggest` with the real Turnstile key, answers the site only (CORS) and has the `suggestions` collection; the Law 25 conclusion is recorded (`docs/infrastructure.md`, "Users in Canada"); the `release` build turns suggestions on. Next: step 7, once step 6 is pushed and deployed. Everything step 3 of the roadmap needs was built and tested locally first ("Suggest a place" in the functional README), and off on the published site: the `release` build had no suggestion settings, so it had no pill, no page and no route. This plan turns it on.
+Technical plan, proposed on 23 November 2026. Status: done on 23 November 2026. Suggestions are on at detour.quebec: a test suggestion sent from the live site arrived in Directus as pending (step 7). What content managers do with a suggestion next is in the functional README, "Moderation". Everything step 3 of the roadmap needs was built and tested locally first ("Suggest a place" in the functional README), and off on the published site: the `release` build had no suggestion settings, so it had no pill, no page and no route. This plan turns it on.
 
 ## Goal
 
