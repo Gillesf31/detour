@@ -1,6 +1,6 @@
 # Plan: turn on suggestions on detour.quebec
 
-Technical plan, proposed on 23 November 2026. Status: step 3 done (the endpoint and its settings are in Terraform and the Publish workflow, not applied yet); steps 1, 2 and 4 next. Everything step 3 of the roadmap needs is built and tested locally ("Suggest a place" in the functional README), and off on the published site: the `release` build has no suggestion settings, so it has no pill, no page and no route. This plan turns it on.
+Technical plan, proposed on 23 November 2026. Status: steps 3 to 5 done on 23 November 2026: the hosted Directus runs `/suggest`, answers the site only (CORS) and has the `suggestions` collection. Still missing from step 4: the Turnstile secret key, which waits for step 1, then a restart of Directus. Next: steps 1 and 2, then 6. Everything step 3 of the roadmap needs is built and tested locally ("Suggest a place" in the functional README), and off on the published site: the `release` build has no suggestion settings, so it has no pill, no page and no route. This plan turns it on.
 
 ## Goal
 
