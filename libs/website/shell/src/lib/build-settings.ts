@@ -2,9 +2,9 @@ import type { SuggestionSettings } from '@detour/website/suggestions/data-access
 
 /**
  * Set by the build, through Angular's `define` option in
- * apps/website/project.json: the settings of local, dev and e2e builds,
- * or `null` in the release build, which leaves suggestions off until the
- * go-live step. Undefined where nothing defines it, as in unit tests.
+ * apps/website/project.json: the local Directus for local, dev and e2e
+ * builds, the hosted one for the release build, or `null` for a build that
+ * takes no suggestion. Undefined where nothing defines it, as in unit tests.
  */
 declare const DETOUR_SUGGESTION_SETTINGS: SuggestionSettings | null | undefined;
 

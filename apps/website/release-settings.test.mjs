@@ -1,0 +1,21 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+// What publish.yml deploys: the `release` build of apps/website/project.json.
+const project = JSON.parse(
+  await readFile(new URL('./project.json', import.meta.url)),
+);
+const releaseSettings = JSON.parse(
+  project.targets['build-angular'].configurations.release.define
+    .DETOUR_SUGGESTION_SETTINGS,
+);
+
+test('the published site sends suggestions to the hosted Directus', () => {
+  assert.equal(releaseSettings?.directusUrl, 'https://cms.detour.quebec');
+});
+
+test("the published site checks visitors with Détour's own Turnstile widget, not a test key", () => {
+  // Cloudflare's test site keys are 1x…, 2x… and 3x…; real ones are 0x….
+  assert.match(releaseSettings?.turnstileSiteKey ?? '', /^0x[\w-]+$/);
+});

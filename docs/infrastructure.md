@@ -8,13 +8,14 @@ Everything runs on AWS, in the `ca-central-1` region (Montreal). The website is 
 
 ## How it fits together
 
-Visitors only ever reach CloudFront. Directus is used by content managers and read by the build, never by visitors' browsers.
+Visitors reach CloudFront, and Directus at one address only: their browser sends a suggested place to `POST /suggest` (CORS allows the site's pages only). Otherwise Directus is used by content managers and read by the build, never by visitors' browsers.
 
 ```mermaid
 flowchart LR
   editor["Content manager"] -->|HTTPS| eip
   admin["Admin"] -->|Systems Manager<br/>Session Manager| ec2
   visitor["Visitor"] -->|HTTPS| cdn
+  visitor -->|"POST /suggest only"| eip
 
   subgraph aws["AWS"]
     dns["Route 53<br/>detour.quebec"] --> eip
@@ -55,7 +56,7 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 
 - **The website holds no personal information**: places, photos and UI text, the same for everyone. CloudFront serves it from edge locations in Montreal and Toronto.
 - **Directus holds personal information**: the content managers' names, emails and passwords today; suggestions, with their optional names and emails, from roadmap step 3, and visitor accounts from step 5. It and its backups stay in Montreal.
-- **Quebec's Law 25** asks for a privacy impact assessment before personal information leaves Quebec, other provinces included. Keeping Directus and its backups in `ca-central-1` avoids that step. This is our reading, not legal advice: confirm before step 3 brings in visitors' data.
+- **Quebec's Law 25** asks for a privacy impact assessment before personal information leaves Quebec, other provinces included. Keeping Directus and its backups in `ca-central-1` avoids that step. This is our reading, not legal advice. For suggestions (roadmap step 3), our conclusion, accepted by the product owner on 23 November 2026: Cloudflare, in the United States, receives the visitor's address and browser details at each "Send", for the Turnstile check, and keeps nothing for us; Directus, in Montreal, saves what the visitor wrote and the pin, and no address. The line under "Send" names Cloudflare Turnstile and links to its privacy policy (`docs/suggestions-go-live-plan.md`, step 2).
 - **GitHub's runners** (in the US) read only published places and photos from Directus, no personal information.
 - **The AWS account** (`004356954647`) is a standard one, made with "Sign up for AWS (advanced)". The newer "Sign up for AWS (new)" makes project accounts locked to one Region picked from the contact address, `us-east-2` for Canada, so it cannot host in Montreal.
 
@@ -151,5 +152,4 @@ AWS has no hard spending cap, and billing data arrives 8 to 24 hours late, so th
 
 ## Open questions
 
-- Does a lawyer or the product owner confirm our reading of Law 25 before step 3?
 - Who gets an alert when Directus is down or a backup fails (a CloudWatch alarm on the instance's status check, sent by email)?

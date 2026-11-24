@@ -86,7 +86,7 @@
             }
           ],
           "define": {
-            "DETOUR_SUGGESTION_SETTINGS": "null"
+            "DETOUR_SUGGESTION_SETTINGS": "{\"directusUrl\": \"https://cms.detour.quebec\", \"turnstileSiteKey\": \"0x4AAAAAAGPsMu4GIhayX3nc\"}"
           }
         },
         "development": {
@@ -106,6 +106,12 @@
       "outputs": ["{workspaceRoot}/dist/apps/website/browser"],
       "options": {
         "command": "node tools/site/render.mjs dist/apps/website libs/website/places/adapters/static/places.json"
+      }
+    },
+    "site:test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --test \"apps/website/*.test.mjs\""
       }
     },
     "build-release": {

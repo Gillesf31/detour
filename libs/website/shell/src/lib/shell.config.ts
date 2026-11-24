@@ -76,7 +76,7 @@ function suggestionBox(): DirectusSuggestionBox {
 /**
  * Everything the shell needs to run, for a build's suggestion settings:
  * router, translations, and each port bound to its adapter. With `null`,
- * the release build's, the site takes no suggestion: no route, no pill.
+ * for a build that takes no suggestion, there is no route and no pill.
  */
 export function shellConfigWith(
   settings: SuggestionSettings | null,

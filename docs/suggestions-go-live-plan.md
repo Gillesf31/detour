@@ -1,6 +1,6 @@
 # Plan: turn on suggestions on detour.quebec
 
-Technical plan, proposed on 23 November 2026. Status: steps 3 to 5 done on 23 November 2026: the hosted Directus runs `/suggest`, answers the site only (CORS) and has the `suggestions` collection. Still missing from step 4: the Turnstile secret key, which waits for step 1, then a restart of Directus. Next: steps 1 and 2, then 6. Everything step 3 of the roadmap needs is built and tested locally ("Suggest a place" in the functional README), and off on the published site: the `release` build has no suggestion settings, so it has no pill, no page and no route. This plan turns it on.
+Technical plan, proposed on 23 November 2026. Status: steps 1 to 6 done on 23 November 2026: the hosted Directus runs `/suggest` with the real Turnstile key, answers the site only (CORS) and has the `suggestions` collection; the Law 25 conclusion is recorded (`docs/infrastructure.md`, "Users in Canada"); the `release` build turns suggestions on. Next: step 7, once step 6 is pushed and deployed. Everything step 3 of the roadmap needs was built and tested locally first ("Suggest a place" in the functional README), and off on the published site: the `release` build had no suggestion settings, so it had no pill, no page and no route. This plan turns it on.
 
 ## Goal
 
@@ -13,14 +13,14 @@ Done means:
 - A request to `/suggest` from any other address is refused by the browser (CORS), and a visitor still has no permission on any collection.
 - Law 25: the privacy impact assessment is done, or its conclusion recorded, before step 7.
 
-## What is missing today
+## What was missing (before step 1)
 
 1. **No Turnstile widget.** Local builds use Cloudflare's test keys, which accept every token.
 2. **The instance has no endpoint.** Its compose files mount an empty `extensions/` folder: the bundle (`cms/extensions/suggest/index.js`) is built, never committed, and nothing brings it to the instance.
 3. **The instance has no settings for it:** no `TURNSTILE_SECRET_KEY` (the endpoint then refuses every suggestion) and no `CORS_ORIGIN` (browsers then refuse the answer).
 4. **The hosted model has no `suggestions` collection** and the content managers' role has no right on it.
-5. **The `release` build has no settings**: `DETOUR_SUGGESTION_SETTINGS` is `null` (`apps/website/project.json`).
-6. **The docs say visitors never reach Directus** (`docs/infrastructure.md`), true until step 7.
+5. **The `release` build had no settings**: `DETOUR_SUGGESTION_SETTINGS` was `null` (`apps/website/project.json`).
+6. **The docs said visitors never reach Directus** (`docs/infrastructure.md`).
 
 Why the bundle is not in the instance's cloud-init, like the compose files: EC2 caps user data at 16 KB before encoding, cloud-init already takes about half of it, and the bundle is 10 KB, a third more once encoded. And every change to cloud-init replaces the instance.
 
@@ -55,9 +55,9 @@ Keep the **site key** (public: it goes into the website in step 6) and the **sec
 
 - **To Cloudflare (United States):** the visitor's address and browser details, at each "Send", for the Turnstile check (Directus also passes the address to the check, as `remoteip`, to make it more accurate).
 - **To Directus (Montreal):** what the visitor wrote and the pin. No name, no email and no address is saved; the address is held in memory only, to count the 5 a day, and forgotten when Directus restarts.
-- **On the page:** a line under "Send" names Cloudflare Turnstile and links to Cloudflare's privacy policy (still to confirm, functional README).
+- **On the page:** a line under "Send" names Cloudflare Turnstile and links to Cloudflare's privacy policy.
 
-This is our reading, not legal advice. Step 7 waits for this decision; steps 3 to 5 don't, since nothing reaches the page before step 7.
+Decided on 23 November 2026: this reading is our conclusion, recorded in `docs/infrastructure.md`, "Users in Canada". It is our reading, not legal advice. Step 7 waits for this decision; steps 3 to 5 don't, since nothing reaches the page before step 7.
 
 ### 3. Bring the endpoint and its settings to the instance (Claude, one commit, test first where Terraform tests can)
 

@@ -11,7 +11,8 @@ import { suggestionSettingsOfTheBuild } from './build-settings';
  */
 export function shellRoutesWith(settings: SuggestionSettings | null): Route[] {
   return languageRoutes([
-    // Off in the release build: its addresses are then unknown ones.
+    // Off when the build has no suggestion settings (`null`): its addresses
+    // are then unknown ones.
     ...(settings ? Object.values(segments.suggest) : []).map(
       (word): Route => ({
         path: word,
