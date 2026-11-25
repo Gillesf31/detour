@@ -8,3 +8,7 @@ Détour ([detour.quebec](https://detour.quebec)) is a map of cool places across 
 - [Technical README](docs/technical-readme.md): stack, hexagonal architecture, workspace layout, TDD workflow and MVP scope.
 
 `pnpm docs:build` turns the functional README into a readable page for non-developers, in `dist/docs/functional.html`.
+
+## License
+
+A personal project, public to be read. It does not take contributions: pull requests and issues are closed. All rights reserved, see [LICENSE](LICENSE).
