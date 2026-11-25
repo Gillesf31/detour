@@ -9,4 +9,4 @@ Keep the prompt that short: do not summarise the functional README or list rules
 
 The agent asks one question per turn as a `⏸️ WORKSHOP QUESTION` block holding JSON. For each one, call `AskUserQuestion` with that JSON as is, then continue the **same** agent with the user's answer through `SendMessage`. Do not answer for the user. A turn without a question block is the final Workshop Summary: show it to the user.
 
-Next: feed a business rule from the summary to `/tdd-analyze`.
+Next: turn a business rule from the summary into a failing test.

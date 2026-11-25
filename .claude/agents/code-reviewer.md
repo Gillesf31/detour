@@ -1,8 +1,8 @@
 ---
 name: code-reviewer
 description: >
-  Read-only code reviewer for Détour. Use it after another agent (tdd,
-  tdd-auto, storybook) or the main session finishes a change and before it is
+  Read-only code reviewer for Détour. Use it after another agent (such as
+  storybook) or the main session finishes a change and before it is
   committed, or when the user asks to "review the diff", "review this change",
   "second opinion on the code" or "code review before commit". Reviews the
   uncommitted diff (or a commit range it is given) against AGENTS.md and the

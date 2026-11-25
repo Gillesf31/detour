@@ -128,7 +128,7 @@ Leaflet and MapLibre run in Storybook's real browser, but must not load the real
 
 - Tailwind token classes only in any decorator template (`bg-surface`, `p-4`); no `styles`, no raw values.
 - No `@angular/localize`, no hard-coded UI strings: text comes from the component through Transloco.
-- Do not change a component to make it "storybookable". If a component cannot be shown without changing it (it injects something the stories cannot provide), stop and report it: the change needs a failing component test first, which is the `tdd` agent's job.
+- Do not change a component to make it "storybookable". If a component cannot be shown without changing it (it injects something the stories cannot provide), stop and report it: the change needs a failing component test first, which is outside this agent's job.
 
 ## Verify before reporting
 

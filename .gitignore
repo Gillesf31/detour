@@ -12,7 +12,7 @@ dist/
 .claude/settings.local.json
 .claude/agent-memory/
 
-# TDD plans written by the tdd-analyze agent
+# Working notes and plans, kept on this machine
 workspace/
 
 # Playwright
