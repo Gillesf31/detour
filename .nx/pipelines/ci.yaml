@@ -1,4 +1,7 @@
 # yaml-language-server: $schema=https://cloud.nx.app/nx-cloud/static/schemas/workflow.schema.json
+# GitHub shows this run's status as "Nx Cloud: CI".
+name: CI
+
 triggers:
   pull-requests:
     event: PR
