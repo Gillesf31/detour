@@ -2,7 +2,7 @@
 # GitHub shows this run's status as "Nx Cloud: CI".
 name: CI
 
-triggers:
+on:
   pull-requests:
     event: PR
     branches: ['main']
@@ -10,7 +10,7 @@ triggers:
     event: PUSH
     branches: ['main']
 
-workflows:
+jobs:
   main:
     runs-on: linux-large-js
     # Tasks run on this one machine, which fits most workspaces.
@@ -20,5 +20,4 @@ workflows:
     # workers: 3
     steps:
       - name: Run affected tasks
-        script: |
-          pnpm exec nx affected -t lint test build
+        run: pnpm exec nx affected -t lint test build
