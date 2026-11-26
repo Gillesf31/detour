@@ -11,4 +11,4 @@ Détour ([detour.quebec](https://detour.quebec)) is a map of cool places across 
 
 ## License
 
-A personal project, public to be read. It does not take contributions: pull requests and issues are closed. All rights reserved, see [LICENSE](LICENSE).
+A personal project, public to be read. It does not take contributions: pull requests and issues from others are closed. The issues are the owner's backlog. All rights reserved, see [LICENSE](LICENSE).
