@@ -76,13 +76,20 @@ test('a long place scrolls clear of its name', async ({ page }) => {
     .scrollIntoViewIfNeeded();
 
   // The name stays at the top, with a band of card under it that the
-  // scrolled text does not reach.
+  // scrolled text does not reach: the card's topmost element there is its top
+  // row. What else may cover the card is another check (issue #15, the
+  // filter chips).
   await expect(name).toBeInViewport({ ratio: 1 });
   const under = await name.evaluate((heading) => {
     const { left, right, bottom } = heading.getBoundingClientRect();
-    const reached = document.elementFromPoint((left + right) / 2, bottom + 12);
+    const card = heading.closest('[role="dialog"]');
+    const reached = document
+      .elementsFromPoint((left + right) / 2, bottom + 12)
+      .find((element) => card?.contains(element));
     // The top row: the name and the category sit in it through their hgroup.
-    return heading.parentElement?.parentElement?.contains(reached) ?? false;
+    return (
+      heading.parentElement?.parentElement?.contains(reached ?? null) ?? false
+    );
   });
   expect(under).toBe(true);
 });

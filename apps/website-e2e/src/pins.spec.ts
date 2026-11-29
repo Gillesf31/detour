@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Response } from '@playwright/test';
 import { recordMapTiles } from './support/map-tiles';
 import { groupOf, pinOf } from './support/places';
 
@@ -41,10 +41,13 @@ test(
   { tag: '@phone-only' },
   async ({ page }) => {
     await recordMapTiles(page);
-    const scripts: Promise<string>[] = [];
+    // Kept as responses and read once the pins show, the ones received by
+    // then: a body read as each response arrives fails the test when a
+    // script lands after the last check, as on a fast machine.
+    const scripts: Response[] = [];
     page.on('response', (response) => {
       if (new URL(response.url()).pathname.endsWith('.js')) {
-        scripts.push(response.text());
+        scripts.push(response);
       }
     });
     const placesFile = page.waitForResponse('**/data/places.json');
@@ -56,7 +59,7 @@ test(
     ).toHaveCount(1);
 
     expect((await placesFile).ok()).toBe(true);
-    const code = await Promise.all(scripts);
+    const code = await Promise.all(scripts.map((script) => script.text()));
     expect(code.length).toBeGreaterThan(0);
     for (const script of code) {
       expect(script).not.toContain('Round Top');
