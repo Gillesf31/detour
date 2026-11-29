@@ -504,6 +504,8 @@ pnpm exec playwright show-report /tmp/e2e-report/outputs/dist/.playwright/apps/w
 | Nothing to deploy | That run's `release` and `publish` jobs are skipped, and its `check` job prints `deploy=false`                                                              |
 | No Publish run    | The pipeline's `publish` job failed (its log says what GitHub answered), or the pipeline did not pass                                                       |
 
+How long it takes (28 November 2026, a push that affects the website): the pipeline about 5 minutes when no task comes from the cache, about 2.5 when they all do, then Publish 2 minutes.
+
 **GitHub Actions and Nx Cloud** do different jobs:
 
 |               | GitHub Actions                        | Nx Cloud                                                                                                                                  |
