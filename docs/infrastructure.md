@@ -4,7 +4,7 @@ What the published website needs to run, what is missing today, and how we host 
 
 ## Summary
 
-Everything runs on AWS, in the `ca-central-1` region (Montreal). The website is a private S3 bucket behind CloudFront. Directus runs in Docker on one small EC2 instance. The domain, `detour.quebec`, is registered at GoDaddy and its DNS is in Route 53. Terraform creates and changes all of it; the GitHub Actions Publish workflow deploys each new build, after a place changes in Directus or a push to `main` that affects the website passes CI. Expected cost: about 20 to 25 USD a month, plus the domain.
+Everything runs on AWS, in the `ca-central-1` region (Montreal). The website is a private S3 bucket behind CloudFront. Directus runs in Docker on one small EC2 instance. The domain, `detour.quebec`, is registered at GoDaddy and its DNS is in Route 53. Terraform creates and changes all of it; the GitHub Actions Publish workflow deploys each new build, after a place changes in Directus or a push to `main` that affects the website passes CI (Nx Cloud CI, which starts Publish). Expected cost: about 20 to 25 USD a month, plus the domain.
 
 ## How it fits together
 
@@ -31,6 +31,7 @@ flowchart LR
   end
 
   ec2 -->|"Rebuild the website" Flow<br/>repository_dispatch| gha["GitHub Actions<br/>publish.yml"]
+  nxci["Nx Cloud CI<br/>ci.yaml"] -->|"checks passed on main<br/>repository_dispatch"| gha
   gha -->|reads published places<br/>and photos| eip
   gha -->|OIDC token| role
   role -->|keeps and reads builds| releases
@@ -111,7 +112,7 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 - **The releases bucket** (`infra/releases.tf`) is private. The deploy role reads and writes it; Directus's instance reads `cms-extensions/` only, where a release also keeps the `/suggest` endpoint. A new account needs it applied, and its name set as the `RELEASES_BUCKET` variable, before the first release (`infra/README.md`). A release uploads the compiled app as `releases/<commit>.tar.gz`, which a lifecycle rule deletes after 30 days, and as `current.tar.gz`, which never expires: every publish renders with it. To go back to an earlier release, copy its archive over `current.tar.gz` and start a publish from Directus. That works for archives that hold the publish scripts (`tools/`): the first releases, made before the scripts were packed into the build, do not, and the publish job refuses them. Going back this way leaves the `/suggest` endpoint as it is (`cms-extensions/` holds the last release's only): to bring back an earlier one, revert its change on `main`, let that push release, then restart Directus.
 - `aws s3 sync <kept build>/browser s3://<website bucket> --delete`, then `aws cloudfront create-invalidation --paths '/*'`.
 - The role's ARN, the two buckets and the distribution are Terraform's outputs, set as the repository's Actions variables (not secrets: none is secret).
-- Publish also runs after each push to `main` whose CI run passes, and releases then publishes the commit CI checked if `nx affected` says the `website` project changed since the last successful Publish run that CI started. A docs-only push or a red CI run deploys nothing.
+- Publish also runs after each push to `main` whose CI run passes: Nx Cloud CI sends a `repository_dispatch` (`main-checked`) with the commit it checked, and Publish releases then publishes that commit if `nx affected` says the `website` project changed since the last release CI started. A docs-only push or a red CI run deploys nothing. Nx Cloud CI has no OIDC token, so the deploy stays on GitHub Actions, and the role needs no change: a dispatch runs on `main`.
 - The Publish workflow renders from Directus, so it deploys once Directus is hosted. Until then, `infra/README.md` shows how to deploy the development build by hand.
 
 ## Terraform

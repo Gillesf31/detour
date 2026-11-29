@@ -1,4 +1,11 @@
 # yaml-language-server: $schema=https://cloud.nx.app/nx-cloud/static/schemas/workflow.schema.json
+# Nx Cloud CI: checks every pull request and every push to main, with the
+# checks of the pre-push hook (.husky/pre-push, e2e-ci in place of e2e) plus
+# site:test and the commit messages, so a push that skipped the hook is still
+# caught. Only the projects a change touches are checked (nx affected): Nx
+# Cloud sets NX_BASE and NX_HEAD before the first step. When every check passes on a push to main, it asks GitHub to
+# start the Publish workflow (.github/workflows/publish.yml), which deploys if
+# the website is affected.
 # GitHub shows this run's status as "Nx Cloud: CI".
 name: CI
 
@@ -10,14 +17,56 @@ on:
     event: PUSH
     branches: ['main']
 
+env:
+  # playwright.config.mts gives the map more time on CI, and prints one line
+  # per test.
+  CI: 'true'
+
 jobs:
-  main:
+  checks:
+    name: Checks
     runs-on: linux-large-js
-    # Tasks run on this one machine, which fits most workspaces.
-    # For a large workspace, uncomment workers to add 3 more machines like this one.
-    # They start with every run: large runs can finish sooner, and runs usually use more credits.
-    # https://nx.dev/docs/reference/nx-cloud/ci-config#jobsjobworkers
-    # workers: 3
+    # The end-to-end tests run one task per test file (e2e-ci, from
+    # @nx/playwright's ciTargetName in nx.json), spread over these machines and
+    # the job's own. The map is drawn in software, so each test takes several
+    # seconds: one machine alone would take most of the hour a job may last.
+    workers: 3
     steps:
-      - name: Run affected tasks
-        run: pnpm exec nx affected -t lint test build
+      - name: What is checked
+        run: echo "$NX_CLOUD_EVENT_NAME on $NX_CLOUD_REPOSITORY, from $NX_BASE to $NX_HEAD"
+
+      - name: Commit messages
+        run: pnpm exec commitlint --from "$NX_BASE" --to "$NX_HEAD"
+
+      - name: Format
+        run: pnpm exec nx format:check --base="$NX_BASE" --head="$NX_HEAD"
+
+      - name: Lint, test, build, type-check stories, end-to-end tests
+        run: pnpm exec nx affected -t lint test build typecheck-stories docs:test site:test e2e-ci
+
+  # Nx Cloud CI has no OIDC token, which the deploy signs in to AWS with, so
+  # the deploy stays on GitHub Actions. This job only starts it, with the
+  # commit these checks passed on. Its token may write to the repository,
+  # which a repository_dispatch needs; only this job's machine gets it.
+  publish:
+    name: Start the Publish workflow
+    needs: [checks]
+    if: ${{ nxcloud.event_name == 'push' && needs.checks.result == 'success' }}
+    runs-on: linux-large-js
+    permissions:
+      repository-contents: write
+    steps:
+      - name: Ask GitHub to publish this commit
+        env:
+          GITHUB_TOKEN: ${{ secrets.NX_CLOUD_VCS_TOKEN }}
+        run: |
+          status=$(curl -sS -o response.json -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H 'Accept: application/vnd.github+json' \
+            "https://api.github.com/repos/$NX_CLOUD_REPOSITORY/dispatches" \
+            -d "{\"event_type\":\"main-checked\",\"client_payload\":{\"sha\":\"$NX_CLOUD_SHA\"}}")
+          if [ "$status" != 204 ]; then
+            echo "GitHub answered HTTP $status:"; cat response.json
+            exit 1
+          fi
+          echo "Publish asked for $NX_CLOUD_SHA: https://github.com/$NX_CLOUD_REPOSITORY/actions/workflows/publish.yml"

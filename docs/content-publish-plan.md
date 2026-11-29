@@ -106,7 +106,7 @@ The website still does a full build per edit after this step, but the bundle no 
 - `release` (after CI, when `deploy-check` says so, or by hand): compile and pack the publish scripts (`website:build-release`), archive, upload as `releases/<sha>.tar.gz` and as `current.tar.gz`. It deploys nothing.
 - `publish` (after `release`, or alone on `repository_dispatch`): download `current.tar.gz`, run its two scripts (`pull-places`, then `render`), deploy. If there is no kept build yet, it fails and says to start the workflow by hand: `current.tar.gz` never expires, so this only happens before the first release.
 
-`deploy-check` now compares with the last successful run that CI started: a run a place edit started succeeds without releasing `main`'s head.
+`deploy-check` now compares with the last successful run that CI started: a run a place edit started succeeds without releasing `main`'s head. Since 28 November 2026 CI runs on Nx Cloud CI and starts Publish with a `repository_dispatch` (`main-checked`) instead of `workflow_run`; the run is named `Release <sha>`, and the next one compares with that commit (`tools/site/last-release.mjs`, technical README, "Rebuild on publish").
 
 Done: `web:build-published` and `build:directus` are deleted (`website:build-release` and `website:render-published` replace them), and `tools/site/deploy-check.test.mjs` checks that a change to the render script still deploys.
 

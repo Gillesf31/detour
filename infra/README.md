@@ -15,7 +15,7 @@ Built so far: the website at `detour.quebec`, the deploy role, and Directus on E
 
 ## Check the configuration
 
-From the repository root, test first like the rest of the code. CI runs the same checks (`.github/workflows/infra.yml`) on every change to `infra/`.
+From the repository root, test first like the rest of the code. GitHub Actions runs the same checks (`.github/workflows/infra.yml`) on every change to `infra/`.
 
 ```bash
 node --test "infra/**/*.test.mjs"
@@ -134,7 +134,7 @@ For an account applied before `releases.tf` existed. Do it before the Publish wo
 1. `terraform -chdir=infra plan -out=detour.tfplan`. The plan must add the releases bucket, its public access block and its lifecycle rule, change the deploy role's policy in place, and destroy nothing.
 2. `terraform -chdir=infra apply detour.tfplan`.
 3. `gh variable set RELEASES_BUCKET --body "$(terraform -chdir=infra output -raw releases_bucket)"`.
-4. Push. The first Publish run after CI compiles the app, keeps it as `current.tar.gz`, then publishes with it.
+4. Push. The first Publish run after CI (Nx Cloud CI starts it once its checks pass) compiles the app, keeps it as `current.tar.gz`, then publishes with it.
 
 ## Change the infrastructure
 
