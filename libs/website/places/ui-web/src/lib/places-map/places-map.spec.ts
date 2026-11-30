@@ -109,6 +109,26 @@ describe('PlacesMap', () => {
     return pane;
   }
 
+  // Without 3D transforms, as in jsdom, Leaflet zooms by whole levels only,
+  // and at once. Browsers have them, so the region can fill the map more
+  // closely, and a zoom eases in.
+  function withBrowser3d() {
+    const any3d = Browser.any3d;
+    Browser.any3d = true;
+    onTestFinished(() => {
+      Browser.any3d = any3d;
+    });
+  }
+
+  /** Where a marker is on the map, in pixels from its top left corner. */
+  function onScreen(element: HTMLElement, marker: HTMLElement) {
+    const pane = element.querySelector<HTMLElement>('.leaflet-map-pane');
+    return {
+      x: parseFloat(marker.style.left) + parseFloat(pane?.style.left || '0'),
+      y: parseFloat(marker.style.top) + parseFloat(pane?.style.top || '0'),
+    };
+  }
+
   function pinNames(element: HTMLElement): string[] {
     return [
       ...element.querySelectorAll('.leaflet-marker-pane [role="button"]'),
@@ -607,16 +627,6 @@ describe('PlacesMap', () => {
       };
     }
 
-    // Without 3D transforms, as in jsdom, Leaflet zooms by whole levels only.
-    // Browsers have them, so the region can fill the map more closely.
-    function withBrowser3d() {
-      const any3d = Browser.any3d;
-      Browser.any3d = true;
-      onTestFinished(() => {
-        Browser.any3d = any3d;
-      });
-    }
-
     it('opens on the whole region, as large as the map allows', async () => {
       withBrowser3d();
       const element = (await render()).nativeElement as HTMLElement;
@@ -992,12 +1002,37 @@ describe('PlacesMap', () => {
       return fixture;
     }
 
-    function markerOf(element: HTMLElement, selector: string): HTMLElement {
-      const found = element
-        .querySelector(selector)
-        ?.closest<HTMLElement>('.leaflet-marker-icon');
-      if (!found) throw new Error(`${selector} is not on a marker`);
-      return found;
+    /**
+     * The box that holds the details, or a stack's list, over the map: two
+     * levels up from what the page projects.
+     */
+    function popupOf(element: HTMLElement): HTMLElement {
+      const box = element.querySelector('#details')?.parentElement
+        ?.parentElement as HTMLElement | null | undefined;
+      if (!box) throw new Error('No details');
+      return box;
+    }
+
+    /** Where the popup's anchor is, in pixels from the map's top left. */
+    function popupSpot(element: HTMLElement) {
+      const popup = popupOf(element);
+      return {
+        x: parseFloat(popup.style.left),
+        y: parseFloat(popup.style.top),
+      };
+    }
+
+    /** Pans the map one step to the left, as the arrow key does. */
+    function panLeft(element: HTMLElement) {
+      const container = mapPane(element);
+      container.dispatchEvent(new FocusEvent('focus'));
+      // Leaflet reads the key's old code, which jsdom leaves at 0.
+      const press = new KeyboardEvent('keydown', {
+        key: 'ArrowLeft',
+        bubbles: true,
+      });
+      Object.defineProperty(press, 'keyCode', { value: 37 });
+      container.dispatchEvent(press);
     }
 
     it('keeps them off the map on narrow screens, for a bottom sheet', async () => {
@@ -1009,7 +1044,8 @@ describe('PlacesMap', () => {
 
       const element = fixture.nativeElement as HTMLElement;
       expect(element.querySelector('#details')).not.toBeNull();
-      expect(element.querySelector('.leaflet-marker-pane #details')).toBeNull();
+      // Laid out by the page, not placed on the map.
+      expect(popupSpot(element)).toEqual({ x: NaN, y: NaN });
     });
 
     it('pins them to the selected place on wide screens', async () => {
@@ -1020,8 +1056,57 @@ describe('PlacesMap', () => {
       await fixture.whenStable();
 
       const element = fixture.nativeElement as HTMLElement;
-      expect(markerOf(element, '#details').style.transform).toBe(
-        pinNamed(element, 'Holder').style.transform,
+      expect(popupSpot(element)).toEqual(
+        onScreen(element, pinNamed(element, 'Holder')),
+      );
+    });
+
+    // Leaflet's panes stack inside the map, under whatever floats over it:
+    // the page can only lift the details over its search bar and chips if
+    // they are outside them.
+    it("keeps them out of the map's panes on wide screens", async () => {
+      onScreensThatAreWide(true);
+      const fixture = await renderWithDetails();
+
+      fixture.componentInstance.selectedId.set('holder');
+      await fixture.whenStable();
+
+      const element = fixture.nativeElement as HTMLElement;
+      expect(element.querySelector('.leaflet-container #details')).toBeNull();
+    });
+
+    it('keeps them on the selected place as the map pans', async () => {
+      onScreensThatAreWide(true);
+      const fixture = await renderWithDetails();
+      fixture.componentInstance.selectedId.set('holder');
+      await fixture.whenStable();
+      const element = fixture.nativeElement as HTMLElement;
+      const before = popupSpot(element);
+
+      panLeft(element);
+      // Leaflet eases the step in.
+      await vi.waitFor(() => expect(popupSpot(element)).not.toEqual(before));
+      await fixture.whenStable();
+
+      expect(popupSpot(element)).toEqual(
+        onScreen(element, pinNamed(element, 'Holder')),
+      );
+    });
+
+    it('keeps them on the selected place as the map zooms', async () => {
+      onScreensThatAreWide(true);
+      const fixture = await renderWithDetails();
+      fixture.componentInstance.selectedId.set('holder');
+      await fixture.whenStable();
+      const element = fixture.nativeElement as HTMLElement;
+      const before = popupSpot(element);
+
+      zoomButton(element, 'Zoom in').click();
+      await fixture.whenStable();
+
+      expect(popupSpot(element)).not.toEqual(before);
+      expect(popupSpot(element)).toEqual(
+        onScreen(element, pinNamed(element, 'Holder')),
       );
     });
 
@@ -1043,6 +1128,25 @@ describe('PlacesMap', () => {
       expect(clicked).toBe(0);
     });
 
+    it('glides them to where the place will be while the map eases a zoom', async () => {
+      withBrowser3d();
+      onScreensThatAreWide(true);
+      const fixture = await renderWithDetails();
+      fixture.componentInstance.selectedId.set('holder');
+      await fixture.whenStable();
+      const element = fixture.nativeElement as HTMLElement;
+      const popup = popupOf(element);
+      const before = popupSpot(element);
+
+      zoomButton(element, 'Zoom in').click();
+      await vi.waitFor(() => expect(popup.dataset['zooming']).toBeDefined());
+      const gliding = popupSpot(element);
+      await vi.waitFor(() => expect(popup.dataset['zooming']).toBeUndefined());
+
+      expect(gliding).not.toEqual(before);
+      expect(popupSpot(element)).toEqual(gliding);
+    });
+
     it('moves them to the next place picked', async () => {
       onScreensThatAreWide(true);
       const fixture = await renderWithDetails();
@@ -1053,8 +1157,8 @@ describe('PlacesMap', () => {
       await fixture.whenStable();
 
       const element = fixture.nativeElement as HTMLElement;
-      expect(markerOf(element, '#details').style.transform).toBe(
-        pinNamed(element, 'Other').style.transform,
+      expect(popupSpot(element)).toEqual(
+        onScreen(element, pinNamed(element, 'Other')),
       );
     });
 
@@ -1069,7 +1173,8 @@ describe('PlacesMap', () => {
 
       const element = fixture.nativeElement as HTMLElement;
       expect(element.querySelector('#details')).not.toBeNull();
-      expect(element.querySelector('.leaflet-marker-pane #details')).toBeNull();
+      // Laid out by the page, not placed on the map.
+      expect(popupSpot(element)).toEqual({ x: NaN, y: NaN });
     });
   });
 
@@ -1287,15 +1392,6 @@ describe('PlacesMap', () => {
           '[data-testid="visitor-position"]',
         ),
       ];
-    }
-
-    /** Where the dot is on the map, in pixels from its top left corner. */
-    function onScreen(element: HTMLElement, dot: HTMLElement) {
-      const pane = element.querySelector<HTMLElement>('.leaflet-map-pane');
-      return {
-        x: parseFloat(dot.style.left) + parseFloat(pane?.style.left || '0'),
-        y: parseFloat(dot.style.top) + parseFloat(pane?.style.top || '0'),
-      };
     }
 
     it('shows a dot where the visitor is and centres the map on it, keeping the zoom', async () => {

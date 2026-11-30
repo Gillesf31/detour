@@ -45,8 +45,13 @@ let nextId = 0;
     class: 'contents',
     '(document:pointerdown)': 'tapped($event)',
   },
+  // Under a place card over its pin (z-7), which may rise over the bar;
+  // over it while it shows suggestions, or that nothing matches, under the
+  // filters' list (z-10).
   template: `<div
-    class="absolute top-19 right-17 left-4 z-6 md:top-23 md:right-auto md:left-6 md:w-90"
+    class="absolute top-19 right-17 left-4 md:top-23 md:right-auto md:left-6 md:w-90"
+    [class.z-6]="found() === undefined"
+    [class.z-9]="found() !== undefined"
   >
     <div class="relative">
       <input

@@ -388,6 +388,35 @@ describe('PlaceSearch', () => {
     expect(bar(element)?.value).toBe('Missisquoi Museum');
   });
 
+  // A place card over its pin (z-7) may rise over the bar (z-6); the
+  // suggestions the visitor asks for come over it, under the filters' list
+  // (z-10).
+  it('rises over a place card while it shows suggestions, and goes back under it after', async () => {
+    const rendered = await render();
+    // The box laid out against the page: around the field and the list.
+    const layer = () => bar(rendered.element)?.parentElement?.parentElement;
+
+    expect(layer()?.classList).toContain('z-6');
+    await type(rendered, 'ro');
+    expect(layer()?.classList).toContain('z-9');
+    expect(layer()?.classList).not.toContain('z-6');
+
+    await press(rendered, 'Escape');
+    expect(layer()?.classList).toContain('z-6');
+    expect(layer()?.classList).not.toContain('z-9');
+  });
+
+  it('rises over a place card too while it says nothing matches', async () => {
+    const rendered = await render({ suggestions: [] });
+    const layer = () => bar(rendered.element)?.parentElement?.parentElement;
+
+    await type(rendered, 'poutine');
+
+    expect(statuses(rendered.element)).toHaveLength(1);
+    expect(layer()?.classList).toContain('z-9');
+    expect(layer()?.classList).not.toContain('z-6');
+  });
+
   it('puts the suggestions away on Escape, keeping the text typed', async () => {
     const rendered = await render();
     const picked = picks(rendered);

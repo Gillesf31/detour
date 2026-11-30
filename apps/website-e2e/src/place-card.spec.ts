@@ -77,8 +77,8 @@ test('a long place scrolls clear of its name', async ({ page }) => {
 
   // The name stays at the top, with a band of card under it that the
   // scrolled text does not reach: the card's topmost element there is its top
-  // row. What else may cover the card is another check (issue #15, the
-  // filter chips).
+  // row. What else may cover the card is another check ("a card moved up
+  // with the map covers the search bar and the chips").
   await expect(name).toBeInViewport({ ratio: 1 });
   const under = await name.evaluate((heading) => {
     const { left, right, bottom } = heading.getBoundingClientRect();
@@ -93,6 +93,106 @@ test('a long place scrolls clear of its name', async ({ page }) => {
   });
   expect(under).toBe(true);
 });
+
+test(
+  "a card moved up with the map covers the search bar and the chips, not the header's pills or the suggestions",
+  { tag: '@desktop-only' },
+  async ({ page }) => {
+    await openPlace(page, 'Round Top');
+    const card = page.getByRole('dialog', { name: 'Round Top' });
+    const name = card.getByRole('heading', { level: 2 });
+    await mapSettled(page);
+
+    for (const control of [
+      page.getByRole('button', { name: 'Filters' }),
+      page.getByRole('button', { name: 'Culture' }),
+      page.getByRole('combobox', { name: 'Search a place' }),
+    ]) {
+      await dragMapSoThat(page, name, control);
+      expect(await topmostAt(page, control)).toBe('the card');
+    }
+
+    const title = page.getByRole('banner').getByRole('heading', { level: 1 });
+    await dragMapSoThat(page, name, title);
+    expect(await topmostAt(page, title)).toBe('the header');
+
+    // The suggestions the visitor asks for come over the card.
+    const search = page.getByRole('combobox', { name: 'Search a place' });
+    await dragMapSoThat(page, name, search);
+    await search.fill('Ro');
+    expect(await topmostAt(page, page.getByRole('option').first())).toBe(
+      'a suggestion',
+    );
+  },
+);
+
+/**
+ * Drags the map, and the card riding with it, until the middle of `moved`
+ * sits on the middle of `target`. The mouse slows down before letting go, so
+ * the map does not glide on.
+ */
+async function dragMapSoThat(
+  page: Page,
+  moved: Locator,
+  target: Locator,
+): Promise<void> {
+  const from = middleOf(await moved.boundingBox());
+  const to = middleOf(await target.boundingBox());
+  const viewport = page.viewportSize();
+  if (!viewport) throw new Error('No viewport');
+  // A spot of map below the controls, clear of the card's left side.
+  const start = {
+    x: Math.min(from.x + 400, viewport.width - 100),
+    y: viewport.height - 150,
+  };
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.x + to.x - from.x, start.y + to.y - from.y, {
+    steps: 20,
+  });
+  // Holding still is what stops Leaflet's glide: no event says when it is
+  // long enough, and Leaflet only looks at the last 50ms of the drag.
+  // eslint-disable-next-line playwright/no-wait-for-timeout
+  await page.waitForTimeout(200);
+  await page.mouse.up();
+  await mapSettled(page);
+}
+
+/**
+ * What is drawn on top at the middle of `target`, now that the card is over
+ * it: the card, the header, a suggestion, or the mistake.
+ */
+async function topmostAt(page: Page, target: Locator): Promise<string> {
+  const { x, y } = middleOf(await target.boundingBox());
+  return page.evaluate(
+    ({ x, y }) => {
+      const card = document.querySelector('[role="dialog"]');
+      const box = card?.getBoundingClientRect();
+      if (
+        !box ||
+        x < box.left ||
+        x > box.right ||
+        y < box.top ||
+        y > box.bottom
+      ) {
+        return 'nothing: the card is not there';
+      }
+      const top = document.elementFromPoint(x, y);
+      if (card?.contains(top)) return 'the card';
+      if (top?.closest('header')) return 'the header';
+      if (top?.closest('[role="option"]')) return 'a suggestion';
+      return top?.outerHTML.slice(0, 80) ?? 'nothing';
+    },
+    { x, y },
+  );
+}
+
+function middleOf(
+  box: { x: number; y: number; width: number; height: number } | null,
+): { x: number; y: number } {
+  if (!box) throw new Error('Not on screen');
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
 
 /** Drags a finger, or the mouse, across most of `area`. */
 async function swipe(

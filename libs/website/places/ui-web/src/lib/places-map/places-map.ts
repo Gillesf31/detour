@@ -31,7 +31,6 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { FAMILY_COLOUR } from '../family-colour';
 import {
   divIcon,
-  DomEvent,
   latLngBounds,
   layerGroup,
   map,
@@ -47,6 +46,7 @@ import {
   type LatLngTuple,
   type LeafletKeyboardEvent,
   type Point,
+  type ZoomAnimEvent,
 } from 'leaflet';
 import { FAMILY_MARK } from '../family-mark';
 import type { VisitorPosition } from '../position/visitor-position';
@@ -158,7 +158,7 @@ const MARGIN = 16;
 export const ZOOM_SNAP = 0.1;
 // Tailwind's md: breakpoint. From there, details sit in a popup over the pin.
 const WIDE_SCREEN = '(min-width: 48rem)';
-// How far the popup's bottom sits above the pin's tip: bottom-14 below.
+// How far the popup's bottom sits above the pin's tip: -mt-14 below.
 const POPUP_LIFT = 56;
 // The page floats its title and language switch over the map's top edge:
 // 44px pills in a 24px gutter on wide screens.
@@ -350,9 +350,12 @@ export const MAP_BUTTON =
 @Component({
   selector: 'dt-places-map',
   imports: [TranslocoPipe],
-  // Leaflet's panes stack inside the isolated container; a card over the
-  // whole page (z-10) stays out of it, so it covers the page's header.
-  host: { class: 'relative block' },
+  // Leaflet's panes stack inside the isolated container, under whatever the
+  // page floats over the map. The details stay out of it: over the whole page
+  // on phones (z-10, over the header too), and over their pin on wide screens
+  // (z-7: over the page's search bar and chips, under its header, z-8). The
+  // host clips them where the map ends, as the map clips its panes.
+  host: { class: 'relative block overflow-clip' },
   template: `<div
       #container
       role="region"
@@ -445,12 +448,13 @@ export const MAP_BUTTON =
       class="absolute right-0 bottom-0 rounded-tl-md bg-surface-raised/80 px-2 text-caption text-ink-muted *:underline"
       [innerHTML]="'map.attribution' | transloco"
     ></p>
-    <!-- Details of the selected place: over the page on phones, moved into a
-      popup over the pin on wide screens. Leaflet turns pointer events and
-      text selection off in its marker pane, so turn them back on. -->
+    <!-- Details of the selected place: over the page on phones, a popup
+      over the pin on wide screens, placed at the pin's tip and lifted above
+      it. While Leaflet eases a zoom (250ms), the popup glides along with the
+      pins: ease-out is close to Leaflet's own curve. -->
     <div
       #details
-      class="pointer-events-auto select-text md:absolute md:bottom-14 md:left-1/2 md:-translate-x-1/2"
+      class="md:absolute md:z-7 md:-mt-14 md:-translate-x-1/2 md:-translate-y-full md:data-zooming:transition-all md:data-zooming:duration-250 md:data-zooming:ease-out"
     >
       @if (stack(); as list) {
         <div
@@ -578,7 +582,6 @@ export class PlacesMap {
   private readonly details =
     viewChild.required<ElementRef<HTMLElement>>('details');
   private readonly wide = signal(false);
-  private popup?: Marker;
   /** The one dot where the visitor is, moved along as they tap again. */
   private dot?: Marker;
   /** The place to focus once a group opened from the keyboard splits. */
@@ -586,7 +589,6 @@ export class PlacesMap {
 
   constructor() {
     const destroyRef = inject(DestroyRef);
-    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
     const media = window.matchMedia(WIDE_SCREEN);
     const followMedia = () => this.wide.set(media.matches);
@@ -698,17 +700,46 @@ export class PlacesMap {
     });
 
     // Wide screens: the details, or the list of a stack, ride along with
-    // their pin.
-    effect(() => {
+    // their pin: kept on its tip as the map moves, and gliding to where it
+    // will be while Leaflet eases a zoom. A zoom that closes a stack's list
+    // over a selected place lands that place's card on its pin at the end
+    // instead: a short jump, in a rare case.
+    effect((onCleanup) => {
       const leafletMap = this.leafletMap();
       const anchor = this.stack()?.latLng ?? this.selectedPin()?.getLatLng();
-      if (!leafletMap || !this.popup) return;
-      if (this.wide() && anchor) {
-        this.popup.setLatLng(anchor).addTo(leafletMap);
-      } else {
-        this.popup.remove();
-        host.append(this.details().nativeElement);
+      const popup = this.details().nativeElement;
+      if (!leafletMap || !anchor || !this.wide()) {
+        popup.style.left = popup.style.top = '';
+        return;
       }
+      const placeAt = ({ x, y }: Point) => {
+        popup.style.left = `${x}px`;
+        popup.style.top = `${y}px`;
+      };
+      const follow = () => placeAt(leafletMap.latLngToContainerPoint(anchor));
+      const glide = ({ center, zoom }: ZoomAnimEvent) => {
+        popup.dataset['zooming'] = '';
+        placeAt(
+          leafletMap
+            .project(anchor, zoom)
+            .subtract(leafletMap.project(center, zoom))
+            .add(leafletMap.getSize().divideBy(2))
+            .round(),
+        );
+      };
+      const land = () => delete popup.dataset['zooming'];
+      follow();
+      leafletMap
+        .on('move zoom viewreset resize', follow)
+        .on('zoomanim', glide)
+        .on('zoomend', land);
+      onCleanup(() => {
+        land();
+        leafletMap
+          .off('move zoom viewreset resize', follow)
+          .off('zoomanim', glide)
+          .off('zoomend', land);
+      });
     });
     // Phones: the picked pin goes to the middle of the map left uncovered by
     // the card, or of the whole map behind a card filling the screen.
@@ -802,17 +833,6 @@ export class PlacesMap {
       for (const layer of regionLayers()) layer.addTo(leafletMap);
       this.areaLayer.addTo(leafletMap);
       this.pinLayer.addTo(leafletMap);
-
-      const details = this.details().nativeElement;
-      // Clicks, drags and scrolls in the popup stay out of the map.
-      DomEvent.disableClickPropagation(details);
-      DomEvent.disableScrollPropagation(details);
-      this.popup = marker([0, 0], {
-        icon: divIcon({ html: details, className: '', iconSize: [0, 0] }),
-        interactive: false,
-        keyboard: false,
-        zIndexOffset: 1000,
-      });
       this.leafletMap.set(leafletMap);
 
       const observer = new ResizeObserver(() => {

@@ -16,10 +16,11 @@ import { syncPageHead } from './page-head';
   imports: [RouterOutlet, RouterLink, TranslocoPipe],
   host: { class: 'relative flex h-dvh flex-col' },
   // Pills floating over the page, so the map gets the whole screen: the logo
-  // with the short name on phones, the whole title from md:. z-5 keeps them
-  // over the map and under a place card, which is z-10.
+  // with the short name on phones, the whole title from md:. z-8 keeps them
+  // over the map, its search bar and chips (z-6, z-5) and a card over its pin
+  // on computers (z-7), and under a place card on phones (z-10).
   template: `<header
-      class="pointer-events-none absolute inset-x-0 top-0 z-5 flex items-start justify-between gap-2 px-4 pt-4 md:px-6 md:pt-6"
+      class="pointer-events-none absolute inset-x-0 top-0 z-8 flex items-start justify-between gap-2 px-4 pt-4 md:px-6 md:pt-6"
     >
       <div
         class="pointer-events-auto flex min-h-11 items-center gap-2 rounded-full bg-surface-raised py-1 pr-4 pl-3 text-primary shadow-md"
