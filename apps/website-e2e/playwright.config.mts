@@ -29,7 +29,7 @@ export default defineConfig({
   ...preset,
   // On CI, one line per test as it runs, then each failure in full, in the
   // task's log on Nx Cloud CI; the HTML report and traces of a failed task are
-  // fetched from Nx Cloud (technical README, "When an e2e test fails on CI").
+  // fetched from Nx Cloud (docs/ci.md, "When an e2e test fails on CI").
   reporter: process.env['CI']
     ? [['list'], ...preset.reporter]
     : preset.reporter,
