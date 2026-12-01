@@ -95,7 +95,7 @@ test('a long place scrolls clear of its name', async ({ page }) => {
 });
 
 test(
-  "a card moved up with the map covers the search bar and the chips, not the header's pills or the suggestions",
+  'a card moved up with the map covers the header, the search bar and the chips, not the suggestions',
   { tag: '@desktop-only' },
   async ({ page }) => {
     await openPlace(page, 'Round Top');
@@ -103,7 +103,10 @@ test(
     const name = card.getByRole('heading', { level: 2 });
     await mapSettled(page);
 
+    const header = page.getByRole('banner');
     for (const control of [
+      header.getByRole('heading', { level: 1 }),
+      header.getByRole('button', { name: 'Dark theme' }),
       page.getByRole('button', { name: 'Filters' }),
       page.getByRole('button', { name: 'Culture' }),
       page.getByRole('combobox', { name: 'Search a place' }),
@@ -112,14 +115,9 @@ test(
       expect(await topmostAt(page, control)).toBe('the card');
     }
 
-    const title = page.getByRole('banner').getByRole('heading', { level: 1 });
-    await dragMapSoThat(page, name, title);
-    expect(await topmostAt(page, title)).toBe('the header');
-
-    // The suggestions the visitor asks for come over the card.
-    const search = page.getByRole('combobox', { name: 'Search a place' });
-    await dragMapSoThat(page, name, search);
-    await search.fill('Ro');
+    // The suggestions the visitor asks for come over the card, still on the
+    // search bar.
+    await page.getByRole('combobox', { name: 'Search a place' }).fill('Ro');
     expect(await topmostAt(page, page.getByRole('option').first())).toBe(
       'a suggestion',
     );

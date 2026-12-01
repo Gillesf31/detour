@@ -78,7 +78,7 @@ const LAYOUT = {
     columns: '',
     photos: 'block md:overflow-hidden md:rounded-t-md',
   },
-  // Under the header's pills (z-8), which stay in reach; the page scrolls
+  // Under the header's pills (z-6), which stay in reach; the page scrolls
   // under them, photos on the left and text on the right.
   page: {
     dialog: `${DIALOG} md:z-4 md:flex md:overflow-hidden md:pt-20`,

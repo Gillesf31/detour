@@ -166,7 +166,7 @@ const HEADER_HEIGHT = 68;
 // Then the search bar, beside the zoom buttons (top-19 md:top-23), and the
 // filter chips under it: 44px pills, the chips ending 188px down on wide
 // screens. The region and cards keep clear of them; on a screen too short for
-// a whole card under them, the card may rise over them, never over the header.
+// a whole card under them, the card may rise over them, but not over the header.
 const TOP_CONTROLS_HEIGHT = 188;
 // The visitor's dot sits over the region's shading (Leaflet's overlay pane,
 // 400) and under the pins and groups (its marker pane, 600).
@@ -353,8 +353,9 @@ export const MAP_BUTTON =
   // Leaflet's panes stack inside the isolated container, under whatever the
   // page floats over the map. The details stay out of it: over the whole page
   // on phones (z-10, over the header too), and over their pin on wide screens
-  // (z-7: over the page's search bar and chips, under its header, z-8). The
-  // host clips them where the map ends, as the map clips its panes.
+  // (z-7: over the page's header, search bar and chips, when a drag moves them
+  // up there). The host clips them where the map ends, as the map clips its
+  // panes.
   host: { class: 'relative block overflow-clip' },
   template: `<div
       #container
