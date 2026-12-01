@@ -330,3 +330,40 @@ test(
     );
   },
 );
+
+test(
+  "on a computer, a long place's scrollbar wears the site's colours",
+  { tag: '@desktop-only' },
+  async ({ page }) => {
+    // The scrolling box, the dialog's first child.
+    const scrollbarOf = (card: Locator) =>
+      card.evaluate((dialog) => {
+        const scroller = dialog.firstElementChild as HTMLElement;
+        const style = getComputedStyle(scroller);
+        return {
+          scrolls: scroller.scrollHeight > scroller.clientHeight,
+          // Thin, not none: the visitor still sees the bar and can drag it.
+          // Headless Chromium hides every bar, so its width cannot be measured.
+          width: style.scrollbarWidth,
+          colour: style.scrollbarColor,
+        };
+      });
+
+    for (const [theme, inkMuted] of [
+      ['light', 'rgb(90, 100, 94)'],
+      ['dark', 'rgb(163, 173, 166)'],
+    ] as const) {
+      await page.emulateMedia({ colorScheme: theme });
+      await page.goto('/en');
+      await openPlace(page, 'Round Top');
+      const card = page.getByRole('dialog', { name: 'Round Top' });
+      await expect(card).toBeVisible();
+
+      expect(await scrollbarOf(card)).toEqual({
+        scrolls: true,
+        width: 'thin',
+        colour: `${inkMuted} rgba(0, 0, 0, 0)`,
+      });
+    }
+  },
+);

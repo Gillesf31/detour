@@ -80,7 +80,7 @@ The map page's hint ("Pick a pin…") floats at the bottom centre, 40px up so th
 
 On a place card, the category sits on its own line above the name, in `text-label` and its family's `pin-*` colour.
 
-On a place card, sections are `space-4` apart and always in the same order: the "why go" line in `text-body` on a `primary-soft` box (`rounded-md`), the quick facts as a two-column grid of `text-body-sm` with a 20px outline icon in `primary` each, the directions, the description in `text-body`, then "Good to know" as a `text-heading` over a `text-body-sm` bulleted list. On computers the card is at most 480px tall (`max-h-120`) and scrolls inside, with the name and close button pinned at the top.
+On a place card, sections are `space-4` apart and always in the same order: the "why go" line in `text-body` on a `primary-soft` box (`rounded-md`), the quick facts as a two-column grid of `text-body-sm` with a 20px outline icon in `primary` each, the directions, the description in `text-body`, then "Good to know" as a `text-heading` over a `text-body-sm` bulleted list. On computers the card is at most 480px tall (`max-h-120`) and scrolls inside, with the name and close button pinned at the top. Its scrollbar is thin, an `ink-muted` thumb on no track (`thin-scrollbar`), so it fits the small card in both themes.
 
 The directions are a `primary` button with `on-primary` text in `text-label`, `rounded-md`, at least 44px tall (`min-h-11`), `primary-strong` on hover, filling the width of the card. Where a device gets two links, they share the row in equal columns, `space-2` apart, at the same height as one button, so nothing jumps when the page comes alive.
 

@@ -115,3 +115,9 @@
 @utility no-scrollbar {
   scrollbar-width: none;
 }
+
+/* A thin bar in the site's colours, for a box that scrolls inside a card. */
+@utility thin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-ink-muted) transparent;
+}

@@ -74,7 +74,7 @@ const LAYOUT = {
     dialog: `${DIALOG} md:relative md:inset-auto md:w-80 md:origin-bottom md:overflow-visible md:rounded-md md:shadow-lg md:starting:translate-y-2 md:starting:scale-95 md:data-leaving:translate-y-2 md:data-leaving:scale-95`,
     // The card stays short enough to sit above its pin, and a long place
     // scrolls inside it.
-    scroller: 'md:max-h-120 md:overflow-y-auto md:rounded-md',
+    scroller: 'md:thin-scrollbar md:max-h-120 md:overflow-y-auto md:rounded-md',
     columns: '',
     photos: 'block md:overflow-hidden md:rounded-t-md',
   },
