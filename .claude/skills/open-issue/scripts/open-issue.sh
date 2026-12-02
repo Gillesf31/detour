@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Open an issue on Gillesf31/detour. Dry run by default: prints the issue.
+# Usage: open-issue.sh --title "<title>" --label <label> [--label <label>] --body-file <file> [--yes]
+set -euo pipefail
+
+repo="Gillesf31/detour"
+title=""
+body_file=""
+labels=()
+yes=false
+
+usage() {
+  sed -n '2,3p' "$0" | sed 's/^# //'
+  exit "${1:-0}"
+}
+
+need_value() {
+  [[ $2 -ge 2 ]] || { echo "Missing value for $1" >&2; usage 1; }
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --title) need_value "$1" $#; title="$2"; shift 2 ;;
+    --label) need_value "$1" $#; labels+=("$2"); shift 2 ;;
+    --body-file) need_value "$1" $#; body_file="$2"; shift 2 ;;
+    --yes) yes=true; shift ;;
+    -h|--help) usage 0 ;;
+    *) echo "Unknown argument: $1" >&2; usage 1 ;;
+  esac
+done
+
+[[ -n "$title" ]] || { echo "Missing --title" >&2; exit 1; }
+[[ ${#labels[@]} -gt 0 ]] || { echo "Missing --label" >&2; exit 1; }
+[[ -s "$body_file" ]] || { echo "Missing or empty --body-file: $body_file" >&2; exit 1; }
+
+kinds=0
+for label in "${labels[@]}"; do
+  case "$label" in
+    idea|enhancement|bug) kinds=$((kinds + 1)) ;;
+    documentation|accessibility) ;;
+    *) echo "Unknown label: $label (idea, enhancement, bug, documentation, accessibility)" >&2; exit 1 ;;
+  esac
+done
+[[ $kinds -eq 1 ]] || { echo "Give exactly one kind label: idea, enhancement or bug" >&2; exit 1; }
+
+# Every link target must be a full URL or an anchor on the issue page.
+if grep -noE '\]\([^)]*\)' "$body_file" | grep -vE ':\]\((https?://|#)'; then
+  echo "Relative links do not work in an issue: use https://github.com/$repo/blob/main/<path>" >&2
+  exit 1
+fi
+# Template placeholders: several words in angle brackets, or one of the one-word ones.
+if grep -niE '<[a-z][^<>"=]* [^<>"=]*>|<(step|path|anchor|title|label|body|file)>' "$body_file"; then
+  echo "Template placeholders left in the body (lines above)" >&2
+  exit 1
+fi
+
+label_list=$(IFS=,; echo "${labels[*]}")
+
+if [[ "$yes" != true ]]; then
+  echo "DRY RUN: nothing sent. Add --yes to open it on $repo."
+  echo "Title:  $title"
+  echo "Labels: $label_list"
+  echo "----"
+  cat "$body_file"
+  exit 0
+fi
+
+echo "Opening the issue on $repo"
+gh issue create --repo "$repo" --title "$title" --label "$label_list" --body-file "$body_file"

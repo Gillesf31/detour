@@ -1,6 +1,6 @@
 ---
 name: open-issue
-description: 'Open a GitHub issue for a new idea, feature or bug, from chat. Use when the user brings an idea, asks for a feature, reports a bug, or wants something put in the backlog. Writes the issue, opens it on Gillesf31/detour with gh, and stops there: the work starts later, when the user asks for it.'
+description: 'Open a GitHub issue for a new idea, feature or bug, from chat. Use when the user brings an idea, asks for a feature, reports a bug, says "open an issue", "make a ticket", "add it to the backlog" or "note this for later". Writes the issue with context links and checkable outcomes, shows the draft and waits for an OK, then opens it on Gillesf31/detour with gh and stops there: the work starts later, when the user asks for it.'
 ---
 
 # Open an issue
@@ -25,74 +25,42 @@ gh issue list --repo Gillesf31/detour --state all --search "<two or three keywor
 
 When an open issue already covers it, show it to the user and offer to add a comment there instead (`gh issue comment <n>`). Done when no issue matches, or the user chose what to do with the match.
 
-## 3. Write the issue
+## 3. Find the context
 
-Read just enough of the docs or code to write it precisely: the section of `docs/functional-readme.md` for the behaviour, the page or lib for a bug. Writing it is not designing it: leave the how to the work on the issue.
+Find the heading of `docs/functional-readme.md` that describes the behaviour (`grep -n '^#' docs/functional-readme.md`), and for a feature or bug the lib or page it touches (`libs/website/<scope>/…`). Read only enough to name them. Writing the issue is not designing it: leave the how to the work on the issue. Done when you have one or two links, or know there is none.
+
+## 4. Write the draft
 
 - **Title**: in English, a short phrase describing the change or the fault ("Show opening hours on the place card", "Map pins overlap at low zoom").
-- **Body**: in English, in plain words, using the template of its kind below. Where the user gave exact wording, keep it verbatim, in the language they wrote it.
+- **Body**: in English, in plain words, using the template of its kind in [references/templates.md](references/templates.md). Where the user gave exact wording, keep it verbatim, in the language they wrote it.
+- **Done when** (feature): one checkbox per outcome, each a Given/When/Then example someone can check on the site or in the CMS, with a real place, screen or device. It becomes the acceptance test the work starts from.
+- **Bug**: ask for the page URL and the viewport (mobile or computer) when they are missing, and for the steps to reproduce. Ask whether there is a screenshot.
+- **Out of scope**: add it only when the user named something to leave out, or the request has an obvious neighbour a reader could mistake for part of it.
 - The text describes the change only, like a commit message: no mention of AI tools, no signature.
 
-Idea:
+Drop a section the user gave nothing for, rather than inventing its content. Done when every section left in the body comes from what the user said or what you read.
 
-```markdown
-## Idea
+## 5. Show the draft and wait
 
-<what, and why it would help a visitor or the editor>
-
-## Open questions
-
-- <what must be decided before it becomes a feature>
-```
-
-Feature:
-
-```markdown
-## What
-
-<what a visitor or the editor can now do>
-
-## Why
-
-<the reason, in one or two sentences>
-
-## Done when
-
-- [ ] <an outcome someone can check on the site or in the CMS>
-```
-
-Bug:
-
-```markdown
-## What happens
-
-<the fault>
-
-## What should happen
-
-<the expected behaviour>
-
-## Steps to reproduce
-
-1. <step>
-
-## Where
-
-<page URL, device, browser>
-```
-
-Drop a section the user gave nothing for, rather than inventing its content; for a bug, ask for the steps to reproduce when they are missing. Done when every section left in the body comes from what the user said or what you read.
-
-## 4. Open it
+Write the body to `<scratchpad>/issue.md`, then show what will be sent:
 
 ```bash
-gh issue create --repo Gillesf31/detour --title "<title>" --label "<label>" --body-file - <<'EOF'
-<body>
-EOF
+.claude/skills/open-issue/scripts/open-issue.sh --title "<title>" --label <label> [--label <label>] --body-file <scratchpad>/issue.md
 ```
 
-Done when `gh` prints the issue URL.
+Show the user the dry run's output and ask for an OK. Apply their changes to the file and show it again. Done when the user says yes.
 
-## 5. Report and stop
+## 6. Open it
 
-Tell the user the issue number, its title, its label and the link. The user can ask for changes (`gh issue edit <n>`). Work on it starts only when the user asks ("work on #12"), following the "Issue first" rule in `AGENTS.md`.
+Run the same command with `--yes` at the end. Done when it prints the issue URL.
+
+## 7. Report and stop
+
+Tell the user the issue number, its title, its labels and the link. When they have a screenshot, tell them to drag it into a comment on the issue on GitHub. Work on it starts only when the user asks ("work on #12"), following the "Issue first" rule in `AGENTS.md`.
+
+## Gotchas
+
+- Relative links do not work in an issue body. Link files as `https://github.com/Gillesf31/detour/blob/main/<path>`, and a README section by its anchor (`…/docs/functional-readme.md#searching`).
+- `gh` cannot attach an image to an issue. Never paste a local file path as a screenshot: the user adds it on GitHub.
+- Never run the script with `--yes` before the user approved this exact draft. Approval of an earlier draft does not cover a changed one.
+- A "Done when" line such as "it works well" or "the scrollbar looks nicer" cannot be checked: rewrite it as Given/When/Then with what a person sees.
