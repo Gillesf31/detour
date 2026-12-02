@@ -27,6 +27,7 @@ import {
   OFFERS_SUGGESTIONS,
 } from '@detour/website/places/data-access';
 import {
+  areaMapForNow,
   areasAroundTheRegion,
   directionLinksTo,
   enoughToSearch,
@@ -262,7 +263,7 @@ export class PlacesMapPage {
   /** The areas around the region, labelled by their kind. */
   protected readonly areas: AreaLabel[] = areasAroundTheRegion.flatMap(
     (area) => {
-      const kind = kindOfArea(area);
+      const kind = kindOfArea(area, areaMapForNow);
       const { latitude, longitude } = area.labelPoint;
       return kind ? [{ name: area.name, kind, latitude, longitude }] : [];
     },

@@ -1,0 +1,151 @@
+# Unlocking an area
+
+Détour started with Brome-Missisquoi, but places elsewhere in Québec are welcome. This page says what happens to the map when a place is published outside Brome-Missisquoi: its area unlocks, like Brome-Missisquoi today.
+
+Decided in a workshop on 2 December 2026 ([issue #8](https://github.com/Gillesf31/detour/issues/8)). It changes some of [Areas outside Brome-Missisquoi](locked-areas.md), decided on 1 November: see "What this changes" below.
+
+**Built so far:** the rule that says which areas are Coming soon (rule 4) is written, but the site still treats Brome-Missisquoi as the only unlocked area, because a place does not say which area it is in yet. Nothing else is built.
+
+## Words used on this page
+
+- **Area**: a Québec MRC (a group of towns, like a county), or a city that does an MRC's job, such as Sherbrooke, Longueuil, Montréal or Laval. Outside Québec, a province or a US state.
+- **Unlocked**: the area is not faded, has its own border line and has no label, like Brome-Missisquoi today.
+- **Locked**: the area is faded and has a label ("Coming soon to Détour", "No places here yet" or "Détour stays in Québec").
+
+## Rules
+
+### 1. One published place unlocks its area; none locks it again
+
+An area is unlocked as soon as it has one published place, and locks again when it has none. The site works this out from the published places at each publish. Nothing else is remembered.
+
+Examples:
+
+- Memphrémagog shows "Coming soon to Détour". A content manager publishes "Abbaye de Saint-Benoît-du-Lac". After that publish, Memphrémagog is no longer faded, its border is drawn and its label is gone.
+- The abbey is the only place in Memphrémagog and goes back to draft. After that publish, Memphrémagog is faded again with "Memphrémagog · Coming soon to Détour" (it still borders Brome-Missisquoi). The abbey's old link behaves like the link of any unpublished place.
+- A visitor hides "Culture" with the filters, so Memphrémagog shows no pin. It stays unlocked: the filters never change the areas, the opening view or the wording. The bottom line already says "17 of 18 places · Show all".
+
+### 2. The exact borders decide which area a place is in
+
+At publish, each place's area is found with the precise official borders and stored with the place. The map draws simpler borders that are lighter to load, which can be off by tens of metres, but they never decide.
+
+Examples:
+
+- "Vignoble du Domaine Pinnacle" in Frelighsburg is 60 m north of the US border. On the simpler border drawn on the map its pin looks like it is in Vermont. It is in Brome-Missisquoi, because the exact border decides.
+- A pin on the water of Lake Memphrémagog, or on the line between two MRCs, gets the area the exact border gives it.
+
+### 3. Only places in Québec can be published
+
+Every area of Québec has a border on file, so a place outside all of them is outside Québec. The website update is refused, and the editing tool shows the failed-update notice, naming the place and saying it is outside Québec. The site stays as it was. US states never unlock.
+
+Examples:
+
+- A content manager publishes "Jay Peak" in Vermont: the update is refused, and the notice names Jay Peak.
+- A content manager drops a Frelighsburg vineyard's pin 300 m south of the border by mistake: the update is refused the same way, which catches the mistake.
+- To confirm: a place in Ontario or New Brunswick is refused the same way.
+
+### 4. Coming soon = a Québec area next to an unlocked area
+
+A locked Québec area is "Coming soon to Détour" when it borders at least one unlocked area. The list follows the unlocked areas by itself: nobody keeps it by hand. Provinces and US states are never Coming soon.
+
+Examples:
+
+- Today, with only Brome-Missisquoi unlocked: La Haute-Yamaska, Memphrémagog, Le Haut-Richelieu and Rouville are Coming soon.
+- Memphrémagog unlocks: Sherbrooke, Coaticook and Le Val-Saint-François go from "No places here yet" to "Coming soon to Détour". La Haute-Yamaska, Le Haut-Richelieu and Rouville stay Coming soon.
+- Memphrémagog locks again: Sherbrooke, Coaticook and Le Val-Saint-François go back to "No places here yet".
+- Vermont borders both Brome-Missisquoi and Memphrémagog and still says "Détour stays in Québec".
+
+### 5. The map's view follows the unlocked areas
+
+The map opens on all unlocked areas together, and can't be dragged or zoomed out much further than them, with a margin so their Coming soon neighbours stay in reach.
+
+Examples:
+
+- Brome-Missisquoi and Memphrémagog are unlocked. A visitor opens detour.quebec on a phone, with no link to a place: both areas are on the screen.
+- A lookout in Percé is published: Le Rocher-Percé unlocks, and the map can now reach it too.
+- As long as only Brome-Missisquoi is unlocked, the view is as today.
+
+### 6. The texts name the unlocked areas
+
+The page title, the description search engines show, and the sentence screen readers hear name the unlocked areas. They are updated at each publish. When the list gets long, it is cut short.
+
+Examples:
+
+- "Places cover Brome-Missisquoi and Memphrémagog. Coming soon to Détour: Coaticook, La Haute-Yamaska, Le Haut-Richelieu, Le Val-Saint-François, Rouville, Sherbrooke."
+- The description says "in Brome-Missisquoi and Memphrémagog".
+- With many areas: "Brome-Missisquoi, Memphrémagog and 3 more areas" (where to cut is still open).
+
+### 7. A slow connection does not change the areas
+
+The page arrives with the areas as they were at the last publish. If the places then fail to load, the borders, fade, labels and view stay as they arrived; only the pins are missing until "Try again" works.
+
+Example:
+
+- A visitor in Sutton on a weak connection opens the home page. Loading the places fails: Memphrémagog stays unlocked, with no pins, and the bottom line offers "Try again".
+
+### 8. Visitors can suggest a place anywhere in Québec
+
+A suggestion is accepted in any Québec area, locked or not: a good suggestion is how a new area gets its first place. A pin outside Québec is refused before sending.
+
+Examples:
+
+- A visitor suggests a café in Granby (La Haute-Yamaska, locked): it is sent and thanked as today.
+- A visitor puts the pin in Burlington, Vermont: the form says "Détour stays in Québec" (wording to confirm), nothing is sent, and what they wrote is kept.
+
+## What this changes in "Areas outside Brome-Missisquoi"
+
+- **Coming soon** is no longer "the four MRCs that border Brome-Missisquoi" but rule 4 above.
+- **Rule 6** ("the map stays around the region") becomes rule 5 above: the limit follows the unlocked areas, not "southern Québec".
+- **"When a second region opens"** (not decided yet) is decided: rule 4.
+- **Open question 4** (cities that act as an MRC) is answered: each one is one area, named as in the official list.
+- **Open question 9** (where the shapes come from) is partly answered: the borders of every Québec MRC and city that does an MRC's job come from one official dataset and ship together. Which dataset, and how it is kept up to date, is still open.
+- The content rule "Places outside Brome-Missisquoi, for now" becomes "Places outside Québec are not allowed".
+
+## Questions asked in the workshop
+
+Each question, the answer chosen, and the other options that were turned down. Kept so we know why, if a choice is questioned later.
+
+| #   | Question                                                                                       | Chosen                                                                                             | Turned down, and why                                                                                                                                                                                                                                                                           |
+| --- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | How many places unlock an area?                                                                | One place                                                                                          | A minimum such as 5: the "Coming soon" label would contradict the pins, and the number is arbitrary. A content manager opens the area by hand: one more field, and a step people forget. Places hidden until the area unlocks: a published place could stay invisible without anyone noticing. |
+| 2   | A place is published in an area whose border is not in the code yet. What happens?             | Ship the borders first, so this cannot happen                                                      | Pin on faded land, area stays locked: the map contradicts itself. Refuse the publish: blocks the content manager until a developer ships the border. Borders for the 4 neighbours only: leaves the problem for every other area.                                                               |
+| 3   | A place is published in Vermont (on purpose, or by a pin dropped on the wrong side).           | Refused, the content manager is told                                                               | Pin on faded land: contradicts "Détour stays in Québec". Vermont unlocks like any area: drops the Québec-only promise. Place silently left off the map: it goes missing and nobody knows.                                                                                                      |
+| 4   | Once Memphrémagog unlocks, what do its own neighbours show?                                    | They become Coming soon, by themselves                                                             | A list kept by hand: it runs out and goes stale. No more Coming soon at all: we lose the message that the map is growing.                                                                                                                                                                      |
+| 5   | Where does the map open once two areas are unlocked?                                           | On all unlocked areas                                                                              | Always Brome-Missisquoi: a newly unlocked area is easy to miss. Fit all the pins: the view moves with every publish, and one far-away place stretches it.                                                                                                                                      |
+| 6   | What replaces "Brome-Missisquoi" in the title, the description and the screen-reader sentence? | A list of the unlocked areas, cut short when long                                                  | "Eastern Townships": wrong for Le Haut-Richelieu and Rouville, in Montérégie. "Southern Québec": loses the local search words. Keep "Brome-Missisquoi": the texts stop matching the map.                                                                                                       |
+| 7   | An area's last place goes back to draft.                                                       | The area locks again                                                                               | Stays unlocked once opened: needs a record of the areas kept outside the places. Refuse to unpublish the last place: blocks taking down a private or unsafe place.                                                                                                                             |
+| 8   | The places fail to load on a weak connection.                                                  | Keep the areas as the page arrived                                                                 | Fall back to Brome-Missisquoi only: areas flash back to faded. Hide all labels and fades: the map looks unfinished on every slow connection.                                                                                                                                                   |
+| 9   | A place is published in Sherbrooke, which has no border on file.                               | Ship the border of every Québec MRC (about 90) and of every city that does an MRC's job            | Refuse it like Vermont: blocks real Québec places. Pin on faded land: the map contradicts itself.                                                                                                                                                                                              |
+| 10  | What is one area for Sherbrooke, Longueuil, Montréal?                                          | One area each, as in the official list (Montréal is the whole island, Longueuil the agglomeration) | Merge each city into a neighbouring MRC: hand-made borders, and the label would cover Sherbrooke without naming it. Use the 22 tourism regions: goes back on the 1 November decision, and one place would unlock all of the Eastern Townships.                                                 |
+| 11  | A pin sits a few metres from a border. Which area is it in?                                    | The exact borders decide, at publish                                                               | Simpler borders with a tolerance of about 200 m: the tolerance is a guess, and a pin between two MRCs could get the wrong one. The content manager picks the area: one more field, which can contradict the pin.                                                                               |
+| 12  | The filters hide every place of an area.                                                       | The area stays unlocked                                                                            | The area fades while its places are hidden: borders blink as visitors use the filters. A "All places here are hidden" message: repeats the count in the bottom line.                                                                                                                           |
+| 13  | Where may visitors suggest a place?                                                            | Anywhere in Québec; refused outside it                                                             | Unlocked areas only: no area could ever get its first place from a suggestion. Anywhere, as today: a visitor in Vermont is thanked for a place that can never be published.                                                                                                                    |
+| 14  | Rule 6 stops the map at "southern Québec", but places are now allowed anywhere in Québec.      | The limit follows the unlocked areas                                                               | A fixed limit at all of Québec: visitors can zoom out to a mostly faded province. Keep southern Québec: a place in Gaspésie could only be reached by a link.                                                                                                                                   |
+
+## Open questions
+
+1. **Where the lists are cut short** in the title, the description and the screen-reader sentence, and the French wording ("et 3 autres territoires"?).
+2. **The margin** around the unlocked areas for how far the map can be zoomed out.
+3. **Which official dataset** gives the borders, its licence, and how often it is refreshed.
+4. **Where each of the ~100 labels sits**, now that the list is no longer picked by hand (question 5 of "Areas outside Brome-Missisquoi").
+5. **How the suggestion form knows a pin is in Québec** without refusing a real pin near the border.
+6. **Two unlocked areas that touch**: one outline around both, or the line between them drawn too?
+7. **Ontario and New Brunswick**: refused like Vermont? Do they still show a label?
+8. **Brome-Missisquoi with no place.** By rule 1 it would lock too. Is that wanted?
+9. **French wording** of the new sentences and of the refusal notice in the editing tool.
+
+## In what order it gets built
+
+1. Which areas are Coming soon, from the unlocked areas and which areas touch (rule 4). Written; the site still passes Brome-Missisquoi as the only unlocked area.
+2. The borders of every Québec area, from the official dataset, and which areas touch.
+3. At publish, each place gets its area, and a place outside Québec is refused (rules 2 and 3).
+4. The map: fade, borders and labels from the unlocked areas (rules 1 and 7).
+5. The opening view and the zoom-out limit (rule 5).
+6. The texts (rule 6).
+7. Suggestions (rule 8).
+
+## To update in the functional README once built
+
+- "What kind of places we show": places anywhere in Québec, not only Brome-Missisquoi.
+- "Explore the map": the opening view, the Coming soon areas and the screen-reader sentence.
+- "Add and edit places": the notice when a place is outside Québec.
+- "Suggest a place": a pin outside Québec is refused.

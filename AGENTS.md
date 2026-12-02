@@ -11,6 +11,7 @@ Détour (detour.quebec): a bilingual FR/EN map of hand-picked places in Brome-Mi
 - [docs/ci.md](docs/ci.md): read before changing `.nx/pipelines/ci.yaml`, `.github/workflows/` or how a push reaches the deploy, or when CI fails or stays quiet.
 - [docs/infrastructure.md](docs/infrastructure.md): read before changing `infra/`, the hosting or the deploy; [infra/README.md](infra/README.md) says how to test and apply it.
 - [docs/content-publish-plan.md](docs/content-publish-plan.md): read before changing how places reach the website (the build, the prerendering or `publish.yml`). A plan under way: it says which steps are done.
+- [docs/unlocking-areas.md](docs/unlocking-areas.md): read before changing what the map shows around the areas with places (Coming soon, the fade, borders, the opening view) or where places may be published. Decided in the 2 December 2026 workshop on issue #8; it replaces parts of `docs/locked-areas.md` and says which steps are built.
 - [docs/suggestions-go-live-plan.md](docs/suggestions-go-live-plan.md): read before turning suggestions on for the published site, or changing how the `/suggest` endpoint reaches the hosted Directus. A plan under way: it says which steps are done.
 - [cms/README.md](cms/README.md): read before changing the Directus model or its setup.
 

@@ -1,9 +1,12 @@
-import { kindOfArea } from './area-kinds';
+import { areaMapForNow, kindOfArea } from './area-kinds';
 import { areasAroundTheRegion } from './areas-around';
 
 /** Each area's name and the kind its label tells. */
 function namesAndKinds(): [string, string | undefined][] {
-  return areasAroundTheRegion.map((area) => [area.name, kindOfArea(area)]);
+  return areasAroundTheRegion.map((area) => [
+    area.name,
+    kindOfArea(area, areaMapForNow),
+  ]);
 }
 
 describe('areasAroundTheRegion', () => {

@@ -17,7 +17,9 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import type { ColorScheme } from '@detour/shared/theme';
 import {
-  comingSoonAreas,
+  areaMapForNow,
+  areasAroundTheRegion,
+  comingSoonNames,
   groupPins,
   labelsThatFit,
   zoomStepsToSeparate,
@@ -571,7 +573,10 @@ export class PlacesMap {
   protected readonly stack = signal<Stack | null>(null);
   protected readonly stackHeadingId = `dt-places-stack-${nextId++}`;
   protected readonly descriptionId = `dt-places-map-description-${nextId++}`;
-  protected readonly comingSoonNames = comingSoonAreas.join(', ');
+  protected readonly comingSoonNames = comingSoonNames(
+    areasAroundTheRegion,
+    areaMapForNow,
+  ).join(', ');
   protected readonly mapButton = MAP_BUTTON;
   /** Until the base map shows its land, roads and names. */
   protected readonly loading = signal(true);

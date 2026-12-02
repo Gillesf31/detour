@@ -117,7 +117,7 @@ The rule in "When pins are close together" (functional README) is domain code, `
 
 The labels in [Areas outside Brome-Missisquoi](locked-areas.md) follow the same split as the groups: rules in `places/domain`, drawing in `PlacesMap`.
 
-- **`kindOfArea(area)`** (`area-kinds.ts`) says what an area's label tells: Coming soon for the MRCs in `comingSoonAreas`, Détour stays in Québec for US states, No places here yet for the rest, nothing for Brome-Missisquoi itself.
+- **`kindOfArea(area, map)`** (`area-kinds.ts`) says what an area's label tells, from an `AreaMap`: the unlocked areas (those with a published place) and which areas touch which. Nothing for an unlocked area, Détour stays in Québec for US states, Coming soon for a Québec MRC that touches an unlocked area, No places here yet for the rest. `comingSoonNames` lists the Coming soon areas for the screen-reader sentence. Until each place carries its area, the site passes `areaMapForNow`: Brome-Missisquoi alone unlocked, with its four neighbours (issue #8).
 - **`areasAroundTheRegion`** (`areas-around.ts`) is the list of labelled areas, each with its name, whether it is an MRC, a province or a state, and the point its label sits on. It is hand-written and provisional until the area shapes are chosen (open questions 1, 4 and 9). It lives in the domain so `PlacesMapPage` can import it outside its `@defer` block without loading Leaflet; the page maps it to `AreaLabel` view models for the `areas` input.
 - **`labelsThatFit(labels, places)`** (`area-labels.ts`) takes screen boxes in pixels and keeps the labels that touch no pin or group tap area and no more important label already kept (Coming soon, then Détour stays in Québec, then No places yet). Ties keep the list's order.
 

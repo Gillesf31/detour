@@ -1,13 +1,41 @@
-import { kindOfArea } from './area-kinds';
+import {
+  type AreaMap,
+  comingSoonNames,
+  kindOfArea,
+  touchesOfBromeMissisquoi,
+} from './area-kinds';
+
+/** Brome-Missisquoi the only area with places, as on the site today. */
+const bromeMissisquoiOnly: AreaMap = {
+  unlocked: ['Brome-Missisquoi'],
+  touches: touchesOfBromeMissisquoi,
+};
+
+/** Memphrémagog unlocked too, with the MRCs it touches (test data). */
+const withMemphremagog: AreaMap = {
+  unlocked: ['Brome-Missisquoi', 'Memphrémagog'],
+  touches: [
+    ...touchesOfBromeMissisquoi,
+    ['Memphrémagog', 'Sherbrooke'],
+    ['Coaticook', 'Memphrémagog'],
+    ['Memphrémagog', 'Le Val-Saint-François'],
+    ['Memphrémagog', 'Vermont'],
+  ],
+};
+
+const mrc = (name: string) => ({ name, division: 'mrc' as const });
 
 describe('kindOfArea', () => {
-  it('says there are no places here yet for a Québec MRC that does not border Brome-Missisquoi, and for another Canadian province', () => {
-    expect(kindOfArea({ name: 'Coaticook', division: 'mrc' })).toBe(
+  it('says there are no places here yet for a Québec MRC that does not border an area with places, and for another Canadian province', () => {
+    expect(kindOfArea(mrc('Coaticook'), bromeMissisquoiOnly)).toBe(
       'noPlacesYet',
     );
-    expect(kindOfArea({ name: 'Ontario', division: 'province' })).toBe(
-      'noPlacesYet',
-    );
+    expect(
+      kindOfArea(
+        { name: 'Ontario', division: 'province' },
+        bromeMissisquoiOnly,
+      ),
+    ).toBe('noPlacesYet');
   });
 
   it('says coming soon to Détour for the four MRCs that border Brome-Missisquoi, Le Haut-Richelieu and Rouville in Montérégie included', () => {
@@ -19,22 +47,73 @@ describe('kindOfArea', () => {
     ];
 
     expect(
-      neighbours.map((name) => kindOfArea({ name, division: 'mrc' })),
+      neighbours.map((name) => kindOfArea(mrc(name), bromeMissisquoiOnly)),
     ).toEqual(['comingSoon', 'comingSoon', 'comingSoon', 'comingSoon']);
   });
 
-  it('says Détour stays in Québec for every US state, Vermont included although it borders Brome-Missisquoi', () => {
-    expect(kindOfArea({ name: 'Vermont', division: 'state' })).toBe(
-      'outsideQuebec',
-    );
-    expect(kindOfArea({ name: 'New Hampshire', division: 'state' })).toBe(
-      'outsideQuebec',
-    );
+  it('says Détour stays in Québec for every US state, Vermont included although it borders areas with places', () => {
+    expect(
+      kindOfArea({ name: 'Vermont', division: 'state' }, withMemphremagog),
+    ).toBe('outsideQuebec');
+    expect(
+      kindOfArea(
+        { name: 'New Hampshire', division: 'state' },
+        withMemphremagog,
+      ),
+    ).toBe('outsideQuebec');
   });
 
-  it('gives Brome-Missisquoi itself no label', () => {
+  it('gives an area with places no label', () => {
     expect(
-      kindOfArea({ name: 'Brome-Missisquoi', division: 'mrc' }),
+      kindOfArea(mrc('Brome-Missisquoi'), bromeMissisquoiOnly),
     ).toBeUndefined();
+    expect(kindOfArea(mrc('Memphrémagog'), withMemphremagog)).toBeUndefined();
+  });
+
+  it('says coming soon for the MRCs that border Memphrémagog once it has a place, whichever way round the border is written', () => {
+    const neighbours = ['Sherbrooke', 'Coaticook', 'Le Val-Saint-François'];
+
+    expect(
+      neighbours.map((name) => kindOfArea(mrc(name), withMemphremagog)),
+    ).toEqual(['comingSoon', 'comingSoon', 'comingSoon']);
+  });
+
+  it('puts the label of Memphrémagog back, and its neighbours back to no places yet, once it has no place again', () => {
+    const relocked: AreaMap = {
+      ...withMemphremagog,
+      unlocked: ['Brome-Missisquoi'],
+    };
+
+    expect(kindOfArea(mrc('Memphrémagog'), relocked)).toBe('comingSoon');
+    expect(kindOfArea(mrc('Coaticook'), relocked)).toBe('noPlacesYet');
+  });
+
+  it('never says coming soon for a province, even one that borders an area with places', () => {
+    const touchingOntario: AreaMap = {
+      unlocked: ['Vaudreuil-Soulanges'],
+      touches: [['Vaudreuil-Soulanges', 'Ontario']],
+    };
+
+    expect(
+      kindOfArea({ name: 'Ontario', division: 'province' }, touchingOntario),
+    ).toBe('noPlacesYet');
+  });
+});
+
+describe('comingSoonNames', () => {
+  it('names the coming soon areas in the order of the list it is given', () => {
+    const areas = [
+      mrc('Coaticook'),
+      mrc('Sherbrooke'),
+      mrc('Memphrémagog'),
+      mrc('La Haute-Yamaska'),
+      { name: 'Vermont', division: 'state' as const },
+    ];
+
+    expect(comingSoonNames(areas, withMemphremagog)).toEqual([
+      'Coaticook',
+      'Sherbrooke',
+      'La Haute-Yamaska',
+    ]);
   });
 });
