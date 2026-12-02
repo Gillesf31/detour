@@ -56,7 +56,7 @@ Run the same command with `--yes` at the end. Done when it prints the issue URL.
 
 ## 7. Report and stop
 
-Tell the user the issue number, its title, its labels and the link. When they have a screenshot, tell them to drag it into a comment on the issue on GitHub. Work on it starts only when the user asks ("work on #12"), following the "Issue first" rule in `AGENTS.md`.
+Tell the user the issue number, its title, its labels and the link. When they have a screenshot, tell them to drag it into a comment on the issue on GitHub. Work on it starts only when the user asks ("work on #12"), following the "Issue first" rule in `AGENTS.md`, which first asks whether to run `/bdd-workshop` on it.
 
 ## Gotchas
 
