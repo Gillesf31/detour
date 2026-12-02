@@ -367,3 +367,19 @@ test(
     }
   },
 );
+
+test(
+  'on a computer, every control on the card shows the pointing hand',
+  { tag: '@desktop-only' },
+  async ({ page }) => {
+    await openPlace(page, 'Round Top');
+    const card = page.getByRole('dialog', { name: 'Round Top' });
+    await expect(card).toBeVisible();
+
+    const controls = card.locator('a[href], button');
+    await expect(controls.first()).toBeVisible();
+    for (const control of await controls.all()) {
+      await expect(control).toHaveCSS('cursor', 'pointer');
+    }
+  },
+);

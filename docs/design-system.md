@@ -65,6 +65,10 @@ One family, the device's system sans (`font-sans`), so no font download. Seven t
 
 Body text stays at 16px so phones do not zoom into form fields.
 
+## Pointer
+
+On a computer, everything a visitor can press shows the pointing hand: links, buttons, pins, lists to pick from. Text fields keep the text cursor, and the map itself keeps the hand that grabs. One rule in `styles.css` gives buttons the hand, so no component sets `cursor-pointer` itself.
+
 ## Header
 
 The header floats over the map, which fills the whole screen. It holds three pills, `space-4` from the edges on phones and `space-6` from `md:`, each `rounded-full`, `surface-raised` with a shadow (`shadow-md`), 44px tall:

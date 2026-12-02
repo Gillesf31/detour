@@ -105,6 +105,10 @@ test(
       page.getByRole('heading', { name: 'Tell us more' }),
     ).toBeVisible();
     await expect(page.getByLabel('Name', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Kind of place (optional)')).toHaveCSS(
+      'cursor',
+      'pointer',
+    );
     expect(errors).toEqual([]);
   },
 );

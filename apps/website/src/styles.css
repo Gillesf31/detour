@@ -96,6 +96,18 @@
   }
 }
 
+/* Everything a visitor can press shows the pointing hand, as links do:
+   Tailwind 4 leaves buttons on the arrow. */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='option'],
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+}
+
 /* Only for what a token cannot do, such as swapping an icon. */
 @custom-variant dark {
   &:where([data-theme='dark'], [data-theme='dark'] *) {

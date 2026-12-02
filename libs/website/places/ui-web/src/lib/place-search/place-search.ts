@@ -116,7 +116,7 @@ let nextId = 0;
               tabindex="-1"
               (click)="pick(suggestion)"
               (keydown.enter)="pick(suggestion)"
-              class="flex min-h-14 cursor-pointer items-center gap-3 px-3 py-2 hover:bg-primary-soft"
+              class="flex min-h-14 items-center gap-3 px-3 py-2 hover:bg-primary-soft"
             >
               <!-- The disc of its pin: its family's colour and mark, or plain
                    green for a place nobody has categorised yet. -->

@@ -46,7 +46,9 @@ test(
     await bar.click();
     await expect(bar).toBeFocused();
     await page.keyboard.type('round');
-    await page.getByRole('option', { name: 'Round Top · Summit' }).click();
+    const suggestion = page.getByRole('option', { name: 'Round Top · Summit' });
+    await expect(suggestion).toHaveCSS('cursor', 'pointer');
+    await suggestion.click();
 
     await expect(page.getByRole('dialog', { name: 'Round Top' })).toBeVisible();
     await expect(bar).toHaveValue('Round Top');
