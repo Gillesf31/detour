@@ -1,11 +1,11 @@
 ---
 name: open-issue
-description: 'Open a GitHub issue for a new idea, feature or bug, from chat. Use when the user brings an idea, asks for a feature, reports a bug, says "open an issue", "make a ticket", "add it to the backlog" or "note this for later". Writes the issue with context links and checkable outcomes, shows the draft and waits for an OK, then opens it on Gillesf31/detour with gh and stops there: the work starts later, when the user asks for it.'
+description: 'Open a GitHub issue to keep an idea, feature or bug for later. Use when the user says "open an issue", "make a ticket", "add it to the backlog", "note this for later" or "we will refine it later", or says yes to a suggestion to keep something for later. Not for a change the user wants done now: do that work instead. Writes the issue with context links and checkable outcomes, shows the draft and waits for an OK, then opens it on Gillesf31/detour with gh and stops there: the work starts later, when the user asks for it.'
 ---
 
 # Open an issue
 
-The issues of `Gillesf31/detour` are the backlog. This skill captures one item in it. It writes no code and starts no work.
+The issues of `Gillesf31/detour` are the to-do list for later: things to build or refine another day. This skill captures one item in it. It writes no code and starts no work.
 
 ## 1. Pick the kind
 
@@ -56,7 +56,7 @@ Run the same command with `--yes` at the end. Done when it prints the issue URL.
 
 ## 7. Report and stop
 
-Tell the user the issue number, its title, its labels and the link. When they have a screenshot, tell them to drag it into a comment on the issue on GitHub. Work on it starts only when the user asks ("work on #12"), following the "Issue first" rule in `AGENTS.md`, which first asks whether to run `/bdd-workshop` on it.
+Tell the user the issue number, its title, its labels and the link. When they have a screenshot, tell them to drag it into a comment on the issue on GitHub. Work on it starts only when the user asks ("work on #12"), following the "Issues are the to-do list for later" rule in `AGENTS.md`, which first asks whether to run `/bdd-workshop` on it.
 
 ## Gotchas
 
