@@ -6,6 +6,7 @@ export * from './lib/destination';
 export * from './lib/direction-links';
 export * from './lib/pin-groups';
 export * from './lib/area-kinds';
+export * from './lib/areas-of-quebec';
 export * from './lib/area-labels';
 export * from './lib/areas-around';
 export * from './lib/shared-text';

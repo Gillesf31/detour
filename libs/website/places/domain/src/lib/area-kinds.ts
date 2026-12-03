@@ -1,3 +1,5 @@
+import { touchesInQuebec } from './areas-of-quebec';
+
 /** What an area of the map is: a Québec MRC, a province or a US state. */
 export type Division = 'mrc' | 'province' | 'state';
 
@@ -22,21 +24,13 @@ export interface AreaMap {
   readonly touches: readonly Touch[];
 }
 
-/** The MRCs that border Brome-Missisquoi. */
-export const touchesOfBromeMissisquoi: readonly Touch[] = [
-  ['Brome-Missisquoi', 'La Haute-Yamaska'],
-  ['Brome-Missisquoi', 'Memphrémagog'],
-  ['Brome-Missisquoi', 'Le Haut-Richelieu'],
-  ['Brome-Missisquoi', 'Rouville'],
-];
-
 /**
  * The map as the site shows it until each place carries its area:
  * Brome-Missisquoi alone is unlocked.
  */
 export const areaMapForNow: AreaMap = {
   unlocked: ['Brome-Missisquoi'],
-  touches: touchesOfBromeMissisquoi,
+  touches: touchesInQuebec,
 };
 
 /** Whether an area shares a border with an unlocked area. */

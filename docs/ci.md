@@ -89,12 +89,12 @@ Each e2e worker gets its own copy of the code the same way. The machines share t
 
 The `checks` job runs the `pre-push` hook's checks (`.husky/pre-push`), plus a few the hook does not run, so a push that skipped the hook is still caught:
 
-| Step            | Command                                                                                                        |
-| --------------- | -------------------------------------------------------------------------------------------------------------- |
-| What is checked | Prints the event, the repository and the range `NX_BASE` to `NX_HEAD`                                          |
-| Commit messages | `commitlint --from "$NX_BASE" --to "$NX_HEAD"` (not in the hook)                                               |
-| Format          | `nx format:check`                                                                                              |
-| Everything else | `nx affected -t lint test build typecheck-stories docs:test site:test e2e-ci` (`site:test` is not in the hook) |
+| Step            | Command                                                                                                                                     |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| What is checked | Prints the event, the repository and the range `NX_BASE` to `NX_HEAD`                                                                       |
+| Commit messages | `commitlint --from "$NX_BASE" --to "$NX_HEAD"` (not in the hook)                                                                            |
+| Format          | `nx format:check`                                                                                                                           |
+| Everything else | `nx affected -t lint test build typecheck-stories docs:test site:test areas:test e2e-ci` (`site:test` and `areas:test` are not in the hook) |
 
 Only the projects a change touches are checked (`nx affected`). A new push to the same pull request cancels the run in progress. A job may last 60 minutes at most.
 

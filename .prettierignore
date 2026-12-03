@@ -8,3 +8,6 @@ pnpm-lock.yaml
 
 # Skills installed by the skills CLI (skills-lock.json), kept as their authors wrote them
 /.agents
+
+# Official borders, written by tools/areas/fetch-borders.mjs one point per line
+/tools/areas/borders

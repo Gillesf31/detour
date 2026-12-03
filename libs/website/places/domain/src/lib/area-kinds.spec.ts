@@ -1,21 +1,23 @@
-import {
-  type AreaMap,
-  comingSoonNames,
-  kindOfArea,
-  touchesOfBromeMissisquoi,
-} from './area-kinds';
+import { type AreaMap, comingSoonNames, kindOfArea } from './area-kinds';
 
 /** Brome-Missisquoi the only area with places, as on the site today. */
 const bromeMissisquoiOnly: AreaMap = {
   unlocked: ['Brome-Missisquoi'],
-  touches: touchesOfBromeMissisquoi,
+  touches: [
+    ['Brome-Missisquoi', 'La Haute-Yamaska'],
+    ['Brome-Missisquoi', 'Memphrémagog'],
+    ['Le Haut-Richelieu', 'Brome-Missisquoi'],
+    ['Brome-Missisquoi', 'Rouville'],
+    ['Coaticook', 'Memphrémagog'],
+  ],
 };
 
 /** Memphrémagog unlocked too, with the MRCs it touches (test data). */
 const withMemphremagog: AreaMap = {
   unlocked: ['Brome-Missisquoi', 'Memphrémagog'],
   touches: [
-    ...touchesOfBromeMissisquoi,
+    ['Brome-Missisquoi', 'La Haute-Yamaska'],
+    ['Brome-Missisquoi', 'Memphrémagog'],
     ['Memphrémagog', 'Sherbrooke'],
     ['Coaticook', 'Memphrémagog'],
     ['Memphrémagog', 'Le Val-Saint-François'],

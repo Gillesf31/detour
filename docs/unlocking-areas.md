@@ -4,7 +4,7 @@ Détour started with Brome-Missisquoi, but places elsewhere in Québec are welco
 
 Decided in a workshop on 2 December 2026 ([issue #8](https://github.com/Gillesf31/detour/issues/8)). It changes some of [Areas outside Brome-Missisquoi](locked-areas.md), decided on 1 November: see "What this changes" below.
 
-**Built so far:** the rule that says which areas are Coming soon (rule 4) is written, but the site still treats Brome-Missisquoi as the only unlocked area, because a place does not say which area it is in yet. Nothing else is built.
+**Built so far:** the rule that says which areas are Coming soon (rule 4) is written, and the borders of every Québec area and which areas touch are in the code (step 2). The site still treats Brome-Missisquoi as the only unlocked area, because a place does not say which area it is in yet, so it looks as before. Nothing else is built.
 
 ## Words used on this page
 
@@ -132,12 +132,14 @@ Each question, the answer chosen, and the other options that were turned down. K
 7. **Ontario and New Brunswick**: refused like Vermont? Do they still show a label?
 8. **Brome-Missisquoi with no place.** By rule 1 it would lock too. Is that wanted?
 9. **French wording** of the new sentences and of the refusal notice in the editing tool.
+10. **Areas that touch across water.** The official borders run through rivers and lakes, so Montréal touches Longueuil and Laval across the water, and would make them Coming soon. Is that wanted? The same goes for the Îles-de-la-Madeleine, which touch Le Golfe-du-Saint-Laurent, Le Rocher-Percé and Minganie across the gulf.
+11. **Areas that meet at a single point** do not count as touching (for example Longueuil and Le Haut-Richelieu). Is that right?
 
 ## Where the borders come from
 
 Decided on 2 December 2026 (open question 3).
 
-- **The dataset**: "Découpages administratifs", published by Québec's Ministère des Ressources naturelles et des Forêts on [Données Québec](https://www.donneesquebec.ca/recherche/fr/dataset/decoupages-administratifs). Its MRC layer has 106 areas: the MRCs, and the cities that do an MRC's job, such as Sherbrooke, Longueuil, Montréal and Laval (listed there as "Municipalité régionale de comté géographique").
+- **The dataset**: "Découpages administratifs", published by Québec's Ministère des Ressources naturelles et des Forêts on [Données Québec](https://www.donneesquebec.ca/recherche/fr/dataset/decoupages-administratifs). Its MRC layer has 104 areas: the MRCs, and the cities that do an MRC's job, such as Sherbrooke, Longueuil, Montréal and Laval (listed there as "Municipalité régionale de comté géographique").
 - **Licence**: CC-BY 4.0, free to use if the source is named. The map's credits say "Source : MRNF, Découpages administratifs (CC-BY 4.0)".
 - **Two versions of the same borders**: the precise one (1:20 000) decides at publish which area a place is in (rule 2). A lighter copy with fewer points draws the map. Which areas touch is worked out from the same data, not written by hand.
 - **Kept up to date**: the ministry updates the dataset monthly when something changes. We keep the version we use in the code (first one: November 2026) and take a new one by hand when its list of changes shows an MRC border moved, which is rare.
@@ -147,7 +149,7 @@ Decided on 2 December 2026 (open question 3).
 ## In what order it gets built
 
 1. Which areas are Coming soon, from the unlocked areas and which areas touch (rule 4). Written; the site still passes Brome-Missisquoi as the only unlocked area.
-2. The borders of every Québec area, from "Découpages administratifs", and which areas touch.
+2. The borders of every Québec area, from "Découpages administratifs", and which areas touch. Done: version of November 2026, 104 areas. Brome-Missisquoi's neighbours in the official data are the same four as before.
 3. At publish, each place gets its area, and a place outside Québec is refused (rules 2 and 3).
 4. The map: fade, borders and labels from the unlocked areas (rules 1 and 7).
 5. The opening view and the zoom-out limit (rule 5).

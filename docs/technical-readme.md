@@ -117,11 +117,13 @@ The rule in "When pins are close together" (functional README) is domain code, `
 
 The labels in [Areas outside Brome-Missisquoi](locked-areas.md) follow the same split as the groups: rules in `places/domain`, drawing in `PlacesMap`.
 
-- **`kindOfArea(area, map)`** (`area-kinds.ts`) says what an area's label tells, from an `AreaMap`: the unlocked areas (those with a published place) and which areas touch which. Nothing for an unlocked area, Détour stays in Québec for US states, Coming soon for a Québec MRC that touches an unlocked area, No places here yet for the rest. `comingSoonNames` lists the Coming soon areas for the screen-reader sentence. Until each place carries its area, the site passes `areaMapForNow`: Brome-Missisquoi alone unlocked, with its four neighbours (issue #8).
+- **`kindOfArea(area, map)`** (`area-kinds.ts`) says what an area's label tells, from an `AreaMap`: the unlocked areas (those with a published place) and which areas touch which. Nothing for an unlocked area, Détour stays in Québec for US states, Coming soon for a Québec MRC that touches an unlocked area, No places here yet for the rest. `comingSoonNames` lists the Coming soon areas for the screen-reader sentence. Which areas touch is `touchesInQuebec` (`areas-of-quebec.ts`), with `areasOfQuebec`, the official names. Until each place carries its area, the site passes `areaMapForNow`: Brome-Missisquoi alone unlocked, with the official touches (issue #8).
 - **`areasAroundTheRegion`** (`areas-around.ts`) is the list of labelled areas, each with its name, whether it is an MRC, a province or a state, and the point its label sits on. It is hand-written and provisional until the area shapes are chosen (open questions 1, 4 and 9). It lives in the domain so `PlacesMapPage` can import it outside its `@defer` block without loading Leaflet; the page maps it to `AreaLabel` view models for the `areas` input.
 - **`labelsThatFit(labels, places)`** (`area-labels.ts`) takes screen boxes in pixels and keeps the labels that touch no pin or group tap area and no more important label already kept (Coming soon, then Détour stays in Québec, then No places yet). Ties keep the list's order.
 
 `PlacesMap` draws each label as a Leaflet marker with no keyboard access and `aria-hidden`, translated from its kind with `map.areas.<kind>`. It has no click listener, so a click on it reaches the map. After each zoom the map puts every label on, measures them all at once (`offsetWidth`/`offsetHeight`), runs `labelsThatFit` against the tap areas `groupPins` returns and removes the rest. Screen readers get one sentence through the map region's `aria-describedby` instead. If labels ever move into MapLibre (open question 7), the measuring and hiding would move there too.
+
+**Area borders** (`tools/areas`): `pnpm nx run areas-tools:fetch-borders` takes the MRC layer of the official "Découpages administratifs" dataset from the government's map service (every point to 5 decimals, about 1 m), and writes one GeoJSON file per area to `tools/areas/borders/` (one point per line, left out of Prettier, about 31 MB, 5 MB compressed) and the generated `areas-of-quebec.ts` in `places/domain`. Run it by hand to take a new version; a run with nothing new changes no file. Two areas touch when they share at least two border points, so meeting at a corner does not count. The rows of the 1927 line go into their area (Le Golfe-du-Saint-Laurent, Minganie). `pnpm nx run areas-tools:areas:test` runs its unit tests. Nothing reads the border files yet: the publish step will (step 3 in [unlocking-areas.md](unlocking-areas.md)).
 
 ### Hiding kinds of places
 
@@ -186,6 +188,7 @@ libs/
 tools/
   site/                      render, serve, sitemap, deploy check     site-tools (no tags)
   docs/                      product-owner pages from the docs        docs-tools (no tags)
+  areas/                     Québec's area borders and which touch    areas-tools (no tags)
 cms/                         Directus: Docker setup and places schema (not an Nx project)
 infra/                       AWS hosting, with Terraform (not an Nx project)
 ```
@@ -483,7 +486,7 @@ Test each rule at the lowest level that can prove it. Edge cases, variants and e
 
 The contract suite lives in `@detour/website/places/application/testing`, next to the port it checks: adapters may import the application layer but not each other.
 
-**CI**: Nx Cloud CI runs `.nx/pipelines/ci.yaml` on every pull request and every push to `main`, with the `pre-push` hook's checks plus `site:test` and commitlint, and starts the Publish workflow when they pass on `main`. How it talks to GitHub, gets the code, runs the e2e tests, and why the deploy stays on GitHub Actions: [ci.md](ci.md).
+**CI**: Nx Cloud CI runs `.nx/pipelines/ci.yaml` on every pull request and every push to `main`, with the `pre-push` hook's checks plus `site:test`, `areas:test` and commitlint, and starts the Publish workflow when they pass on `main`. How it talks to GitHub, gets the code, runs the e2e tests, and why the deploy stays on GitHub Actions: [ci.md](ci.md).
 
 A release build may come from the cache: no place is in it, so its inputs are the code alone. Rendering never does (`website:build` and `website:render-published` have `cache: false`): the places pulled from Directus are not one of Nx's inputs, so a cached render would show the places as they were.
 

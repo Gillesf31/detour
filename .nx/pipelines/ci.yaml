@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://cloud.nx.app/nx-cloud/static/schemas/workflow.schema.json
 # Nx Cloud CI: checks every pull request and every push to main, with the
 # checks of the pre-push hook (.husky/pre-push, e2e-ci in place of e2e) plus
-# site:test and the commit messages, so a push that skipped the hook is still
+# site:test, areas:test and the commit messages, so a push that skipped the hook is still
 # caught. Only the projects a change touches are checked (nx affected): Nx
 # Cloud sets NX_BASE and NX_HEAD before the first step. When every check passes on a push to main, it asks GitHub to
 # start the Publish workflow (.github/workflows/publish.yml), which deploys if
@@ -42,7 +42,7 @@ jobs:
         run: pnpm exec nx format:check --base="$NX_BASE" --head="$NX_HEAD"
 
       - name: Lint, test, build, type-check stories, end-to-end tests
-        run: pnpm exec nx affected -t lint test build typecheck-stories docs:test site:test e2e-ci
+        run: pnpm exec nx affected -t lint test build typecheck-stories docs:test site:test areas:test e2e-ci
 
   # Nx Cloud CI has no OIDC token, which the deploy signs in to AWS with, so
   # the deploy stays on GitHub Actions. This job only starts it, with the

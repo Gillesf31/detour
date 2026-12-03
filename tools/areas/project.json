@@ -1,0 +1,20 @@
+{
+  "name": "areas-tools",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "targets": {
+    "areas:test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --test \"tools/areas/*.test.mjs\""
+      }
+    },
+    "fetch-borders": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node tools/areas/fetch-borders.mjs"
+      }
+    }
+  }
+}
