@@ -3,12 +3,15 @@
 // - pull-places.mjs, from the Directus adapter's pull-places.ts;
 // - render.mjs, from tools/site/render.mjs;
 // - report-failure.mjs, from the adapter's report-failure.ts, for a publish
-//   that failed.
+//   that failed;
+// - areas/, the exact borders of Québec's areas from tools/areas/borders,
+//   which pull-places reads to find each place's area.
 // The Publish workflow's `publish` job runs them from the kept build with
 // plain `node`: no checkout, no pnpm install, and always the scripts of the
 // release the build was made with.
 import { build } from 'esbuild';
-import { realpathSync } from 'node:fs';
+import { cpSync, realpathSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const workspace = fileURLToPath(new URL('../..', import.meta.url));
@@ -32,6 +35,9 @@ export async function packTools(out) {
     outExtension: { '.js': '.mjs' },
     logLevel: 'warning',
   });
+  cpSync(join(workspace, 'tools/areas/borders'), join(out, 'areas'), {
+    recursive: true,
+  });
 }
 
 if (
@@ -40,5 +46,7 @@ if (
 ) {
   const [out] = process.argv.slice(2);
   await packTools(out);
-  console.log(`pull-places.mjs, render.mjs and report-failure.mjs in ${out}`);
+  console.log(
+    `pull-places.mjs, render.mjs, report-failure.mjs and areas/ in ${out}`,
+  );
 }

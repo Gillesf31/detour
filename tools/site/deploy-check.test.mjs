@@ -35,6 +35,14 @@ test('a change to the script that pulls the published places deploys', () => {
   );
 });
 
+// The release packs the exact borders, which decide each place's area.
+test('a change to the borders of the areas deploys', () => {
+  assert.equal(
+    websiteIsAffected(changing('tools/areas/borders/brome-missisquoi.geojson')),
+    true,
+  );
+});
+
 // The release also builds Directus's /suggest endpoint and keeps it for the
 // instance (publish.yml).
 test('a change to the /suggest endpoint deploys', () => {

@@ -61,6 +61,11 @@ export interface Place {
   readonly tips: readonly LocalizedText[];
   /** At least one; the first one opens the place. */
   readonly photos: readonly Photo[];
+  /**
+   * The Québec area the place is in, found by its pin and the exact borders
+   * when the website is published (`areaOf`).
+   */
+  readonly area?: string;
 }
 
 /** A place as it is stored, before its rules are checked. */
@@ -101,6 +106,7 @@ export function createPlace(data: PlaceData): Place {
     facts: createFacts(data.facts ?? {}),
     tips: tips.map(createLocalizedText),
     photos: data.photos.map(createPhoto),
+    ...(data.area && { area: data.area }),
   };
 }
 

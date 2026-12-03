@@ -3,11 +3,22 @@
 // user's token) set. tools/site/pack-tools.mjs packs it into each release's
 // kept build as tools/pull-places.mjs, which a publish runs with plain node
 // (`pnpm nx run website:render-published`, and the Publish workflow).
-// Writes <out>/places.json, in the shape of places.json, and the photos:
-// <out>/photos/places/<id>.webp, then <id>-2.webp and so on.
+// Writes <out>/places.json, in the shape of places.json, with each place's
+// Québec area, and the photos: <out>/photos/places/<id>.webp, then
+// <id>-2.webp and so on. The areas come from the exact borders that
+// pack-tools puts in areas/ next to this script; a place outside all of
+// them stops the pull (docs/unlocking-areas.md, rules 2 and 3).
+import { type AreaBorder, areaOf } from '@detour/website/places/domain';
 import { DirectusPlaceRepository, takePlaceSnapshot } from '../src';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const [out] = process.argv.slice(2);
 const url = process.env['DIRECTUS_URL'];
@@ -22,8 +33,11 @@ pullPlaces(out, url, token);
 
 async function pullPlaces(out: string, url: string, token: string) {
   const repository = new DirectusPlaceRepository({ url, token });
-  const { places, photos } = await takePlaceSnapshot(repository, (src) =>
-    repository.readPhoto(src),
+  const borders = readBorders(fileURLToPath(new URL('areas', import.meta.url)));
+  const { places, photos } = await takePlaceSnapshot(
+    repository,
+    (src) => repository.readPhoto(src),
+    (pin) => areaOf(pin, borders),
   );
 
   rmSync(out, { recursive: true, force: true });
@@ -38,4 +52,14 @@ async function pullPlaces(out: string, url: string, token: string) {
   );
 
   console.log(`${places.length} places and their photos from ${url}`);
+}
+
+/** The exact borders in a folder of GeoJSON files, one area each. */
+function readBorders(folder: string): AreaBorder[] {
+  return readdirSync(folder).map((file) => {
+    const { properties, geometry } = JSON.parse(
+      readFileSync(join(folder, file), 'utf8'),
+    );
+    return { name: properties.name, polygons: geometry.coordinates };
+  });
 }

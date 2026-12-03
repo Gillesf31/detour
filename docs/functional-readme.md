@@ -316,7 +316,7 @@ The texts in this section are still to confirm.
 - They write each place's name, why go, description, tips and photo captions in French and in English, pick its category and any other ones (see "Categories") and its quick facts, and upload its photos: at least one, as many as they like, in the order they choose by dragging them. The first one is the one visitors see first.
 - They can also give a place an arrival point, when the spot to drive to isn't its pin (see "Getting directions"). It takes a latitude and a longitude; with only one of them, the route ends at the pin.
 - A place they publish, or a change to a published place, is on the website under a minute after they save it. A place left as a draft stays off the website, and saving a draft does not touch the website.
-- If the website could not be updated, the person who saved gets a notice in the editing tool. When a place is the cause, for example one with no photo, the notice names it and says what is wrong; once it is fixed and saved, the website updates.
+- If the website could not be updated, the person who saved gets a notice in the editing tool. When a place is the cause, for example one with no photo, or one whose pin is outside Québec (in Vermont, Ontario or New Brunswick, or dropped south of the border by mistake), the notice names it and says what is wrong; once it is fixed and saved, the website updates.
 - The editing tool is [Directus](https://directus.io), an open-source tool we run on our own server, so the places and photos stay ours and there is no monthly subscription.
 - The founders' first places move into it before the website goes online. Their photos are temporary stand-ins until the content managers upload real ones.
 

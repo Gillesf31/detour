@@ -109,6 +109,7 @@ test('the packed scripts publish from Directus with nothing installed', async (t
     readFileSync(join(site, 'data', 'places.json'), 'utf8'),
   );
   assert.deepEqual(published.name, { fr: 'Sommet Rond', en: 'Round Top' });
+  assert.equal(published.area, 'Brome-Missisquoi');
   assert.equal(published.photos[0].src, 'places/round-top.webp');
   assert.equal(
     readFileSync(join(site, 'places', 'round-top.webp'), 'utf8'),
@@ -182,6 +183,43 @@ test('the packed report names the place the packed pull stopped at', async (t) =
   assert.equal(notices[0].recipient, 'user-1');
   assert.equal(notices[0].item, 'round-top');
   assert.match(notices[0].message, /A place needs at least one photo/);
+});
+
+// Rule 3 of docs/unlocking-areas.md: the pin decides, with the exact
+// borders the kept build holds.
+test('the packed pull refuses a place outside Québec, and the report names it', async (t) => {
+  const { build } = keptBuild([]);
+  await packTools(join(build, 'tools'));
+  const notices = [];
+  const jayPeak = {
+    ...roundTop,
+    id: 'jay-peak',
+    latitude: 44.9379,
+    longitude: -72.5045,
+  };
+  const options = {
+    cwd: build,
+    env: {
+      PATH: process.env.PATH,
+      DIRECTUS_URL: await fakeDirectus(t, notices, jayPeak),
+      DIRECTUS_TOKEN: 'build-token',
+      RECIPIENT: 'user-1',
+      RUN_URL: 'https://github.test/runs/1',
+    },
+  };
+  const pull = await run(
+    'node',
+    ['tools/pull-places.mjs', join(build, 'places')],
+    options,
+  ).catch((failure) => failure);
+  assert.equal(pull.code, 1);
+  const log = join(build, 'publish.log');
+  writeFileSync(log, pull.stdout + pull.stderr);
+
+  await run('node', ['tools/report-failure.mjs', log], options);
+
+  assert.equal(notices[0].item, 'jay-peak');
+  assert.match(notices[0].message, /A place must be in Québec/);
 });
 
 test('the packed report tells no one when no one saved a place', async (t) => {

@@ -1,5 +1,5 @@
 import type { PlaceRepository } from '@detour/website/places/application';
-import type { Photo, Place } from '@detour/website/places/domain';
+import type { Coordinates, Photo, Place } from '@detour/website/places/domain';
 
 /** The places and their photos, ready to ship with the website. */
 export interface PlaceSnapshot {
@@ -13,23 +13,31 @@ export interface PlaceSnapshot {
 }
 
 /**
- * Copies every place of a repository, with its photo, so the website can
- * ship them and never call the repository's source.
+ * Copies every place of a repository, with its photo and the Québec area
+ * its pin is in, so the website can ship them and never call the
+ * repository's source. Refuses a place outside every Québec area.
  */
 export async function takePlaceSnapshot(
   repository: PlaceRepository,
   readPhoto: (src: string) => Promise<Uint8Array>,
+  areaOf: (pin: Coordinates) => string | undefined,
 ): Promise<PlaceSnapshot> {
   const photos = new Map<string, Uint8Array>();
   const places = [];
   for (const place of await repository.findAll()) {
+    const area = areaOf(place.coordinates);
+    if (!area) {
+      throw new Error(
+        `Place ${place.id}: A place must be in Québec: its pin is outside every Québec area`,
+      );
+    }
     const copies = [];
     for (const [index, photo] of place.photos.entries()) {
       const file = `places/${place.id}${index ? `-${index + 1}` : ''}.webp`;
       photos.set(file, await readPhotoOf(place, photo, readPhoto));
       copies.push({ ...photo, src: file });
     }
-    places.push({ ...place, photos: copies });
+    places.push({ ...place, photos: copies, area });
   }
   return { places, photos };
 }

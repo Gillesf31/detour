@@ -13,3 +13,4 @@ export * from './lib/shared-text';
 export * from './lib/share-way';
 export * from './lib/hidden-kinds';
 export * from './lib/place-suggestions';
+export * from './lib/area-of';

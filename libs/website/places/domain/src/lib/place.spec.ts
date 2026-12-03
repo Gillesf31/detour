@@ -32,6 +32,12 @@ describe('createPlace', () => {
     expect(createPlace(lookout)).toEqual(lookout);
   });
 
+  it('keeps the area a publish found for the place', () => {
+    expect(createPlace({ ...lookout, area: 'Brome-Missisquoi' }).area).toBe(
+      'Brome-Missisquoi',
+    );
+  });
+
   it('rejects a place without an id', () => {
     expect(() => createPlace({ ...lookout, id: ' ' })).toThrow(
       'A place needs an id',

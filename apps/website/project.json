@@ -5,7 +5,11 @@
   "prefix": "app",
   "sourceRoot": "apps/website/src",
   "tags": ["scope:website", "type:app"],
-  "implicitDependencies": ["site-tools", "places-adapters-directus"],
+  "implicitDependencies": [
+    "site-tools",
+    "places-adapters-directus",
+    "areas-tools"
+  ],
   "targets": {
     "build-angular": {
       "executor": "@angular/build:application",
