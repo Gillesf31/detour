@@ -97,7 +97,7 @@ Examples:
 - **Rule 6** ("the map stays around the region") becomes rule 5 above: the limit follows the unlocked areas, not "southern Québec".
 - **"When a second region opens"** (not decided yet) is decided: rule 4.
 - **Open question 4** (cities that act as an MRC) is answered: each one is one area, named as in the official list.
-- **Open question 9** (where the shapes come from) is partly answered: the borders of every Québec MRC and city that does an MRC's job come from one official dataset and ship together. Which dataset, and how it is kept up to date, is still open.
+- **Open question 9** (where the shapes come from) is answered: see "Where the borders come from" below.
 - The content rule "Places outside Brome-Missisquoi, for now" becomes "Places outside Québec are not allowed".
 
 ## Questions asked in the workshop
@@ -125,7 +125,7 @@ Each question, the answer chosen, and the other options that were turned down. K
 
 1. **Where the lists are cut short** in the title, the description and the screen-reader sentence, and the French wording ("et 3 autres territoires"?).
 2. **The margin** around the unlocked areas for how far the map can be zoomed out.
-3. **Which official dataset** gives the borders, its licence, and how often it is refreshed.
+3. ~~**Which official dataset** gives the borders, its licence, and how often it is refreshed.~~ Answered on 2 December 2026: see "Where the borders come from".
 4. **Where each of the ~100 labels sits**, now that the list is no longer picked by hand (question 5 of "Areas outside Brome-Missisquoi").
 5. **How the suggestion form knows a pin is in Québec** without refusing a real pin near the border.
 6. **Two unlocked areas that touch**: one outline around both, or the line between them drawn too?
@@ -133,10 +133,21 @@ Each question, the answer chosen, and the other options that were turned down. K
 8. **Brome-Missisquoi with no place.** By rule 1 it would lock too. Is that wanted?
 9. **French wording** of the new sentences and of the refusal notice in the editing tool.
 
+## Where the borders come from
+
+Decided on 2 December 2026 (open question 3).
+
+- **The dataset**: "Découpages administratifs", published by Québec's Ministère des Ressources naturelles et des Forêts on [Données Québec](https://www.donneesquebec.ca/recherche/fr/dataset/decoupages-administratifs). Its MRC layer has 106 areas: the MRCs, and the cities that do an MRC's job, such as Sherbrooke, Longueuil, Montréal and Laval (listed there as "Municipalité régionale de comté géographique").
+- **Licence**: CC-BY 4.0, free to use if the source is named. The map's credits say "Source : MRNF, Découpages administratifs (CC-BY 4.0)".
+- **Two versions of the same borders**: the precise one (1:20 000) decides at publish which area a place is in (rule 2). A lighter copy with fewer points draws the map. Which areas touch is worked out from the same data, not written by hand.
+- **Kept up to date**: the ministry updates the dataset monthly when something changes. We keep the version we use in the code (first one: November 2026) and take a new one by hand when its list of changes shows an MRC border moved, which is rare.
+- **Not in it**: Vermont, New Hampshire, Ontario and the other neighbours. None of the rules needs their borders: a place outside every Québec border is refused, and their labels only need a point, as today. If we want to draw them one day, Natural Earth is a public-domain source.
+- **Turned down**: Statistics Canada's census divisions. Nearly the same areas, but updated only every 5 years.
+
 ## In what order it gets built
 
 1. Which areas are Coming soon, from the unlocked areas and which areas touch (rule 4). Written; the site still passes Brome-Missisquoi as the only unlocked area.
-2. The borders of every Québec area, from the official dataset, and which areas touch.
+2. The borders of every Québec area, from "Découpages administratifs", and which areas touch.
 3. At publish, each place gets its area, and a place outside Québec is refused (rules 2 and 3).
 4. The map: fade, borders and labels from the unlocked areas (rules 1 and 7).
 5. The opening view and the zoom-out limit (rule 5).
