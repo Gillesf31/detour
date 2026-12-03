@@ -22,6 +22,7 @@ Examples:
 
 - Memphrémagog shows "Coming soon to Détour". A content manager publishes "Abbaye de Saint-Benoît-du-Lac". After that publish, Memphrémagog is no longer faded, its border is drawn and its label is gone.
 - The abbey is the only place in Memphrémagog and goes back to draft. After that publish, Memphrémagog is faded again with "Memphrémagog · Coming soon to Détour" (it still borders Brome-Missisquoi). The abbey's old link behaves like the link of any unpublished place.
+- Brome-Missisquoi is no exception. If its last place goes back to draft, it locks like any other area (decided on 2 December 2026).
 - A visitor hides "Culture" with the filters, so Memphrémagog shows no pin. It stays unlocked: the filters never change the areas, the opening view or the wording. The bottom line already says "17 of 18 places · Show all".
 
 ### 2. The exact borders decide which area a place is in
@@ -130,7 +131,7 @@ Each question, the answer chosen, and the other options that were turned down. K
 5. **How the suggestion form knows a pin is in Québec** without refusing a real pin near the border.
 6. **Two unlocked areas that touch**: one outline around both, or the line between them drawn too?
 7. **Ontario and New Brunswick**: refused like Vermont? Do they still show a label?
-8. **Brome-Missisquoi with no place.** By rule 1 it would lock too. Is that wanted?
+8. ~~**Brome-Missisquoi with no place.** By rule 1 it would lock too. Is that wanted?~~ Answered on 2 December 2026: yes, it locks like any other area (rule 1).
 9. **French wording** of the new sentences and of the refusal notice in the editing tool.
 10. **Areas that touch across water.** The official borders run through rivers and lakes, so Montréal touches Longueuil and Laval across the water, and would make them Coming soon. Is that wanted? The same goes for the Îles-de-la-Madeleine, which touch Le Golfe-du-Saint-Laurent, Le Rocher-Percé and Minganie across the gulf.
 11. **Areas that meet at a single point** do not count as touching (for example Longueuil and Le Haut-Richelieu). Is that right?
