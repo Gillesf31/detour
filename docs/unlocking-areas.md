@@ -154,7 +154,7 @@ Decided on 2 December 2026 (open question 3).
 3. At publish, each place gets its area, and a place outside Québec is refused (rules 2 and 3).
 4. The map: fade, borders and labels from the unlocked areas (rules 1 and 7).
 5. The opening view and the zoom-out limit (rule 5).
-6. The texts (rule 6).
+6. The texts (rule 6), and the product description in `README.md`, `AGENTS.md` and the functional README ("places across Québec, starting with Brome-Missisquoi"), so the docs and the site change together.
 7. Suggestions (rule 8).
 
 ## To update in the functional README once built
