@@ -10,6 +10,7 @@ import {
   areasOf,
   borderFile,
   fileNameOf,
+  labelPointOf,
   lightBordersOf,
   rowsOf,
   touchesModule,
@@ -59,17 +60,25 @@ for (const area of areas) {
 for (const name of await readdir(bordersFolder))
   if (!written.has(name)) await rm(join(bordersFolder, name));
 
+const lightBorders = lightBordersOf(areas);
+const labelPoints = Object.fromEntries(
+  Object.entries(lightBorders).map(([name, polygons]) => [
+    name,
+    labelPointOf(polygons),
+  ]),
+);
+
 const options = {
   ...(await resolveConfig(domainModule)),
   filepath: domainModule,
 };
 await writeFile(
   domainModule,
-  await format(touchesModule(areas, touchesOf(areas)), options),
+  await format(touchesModule(areas, touchesOf(areas), labelPoints), options),
 );
 
-await writeFile(lightBordersFile, `${JSON.stringify(lightBordersOf(areas))}\n`);
+await writeFile(lightBordersFile, `${JSON.stringify(lightBorders)}\n`);
 
 console.log(
-  `${areas.length} areas of version ${areas[0].version} written to ${bordersFolder}, which areas touch to ${domainModule}, and their light borders to ${lightBordersFile}.`,
+  `${areas.length} areas of version ${areas[0].version} written to ${bordersFolder}, which areas touch and where their labels go to ${domainModule}, and their light borders to ${lightBordersFile}.`,
 );

@@ -1383,6 +1383,29 @@ describe('PlacesMap', () => {
       ].find((marker) => marker.textContent?.trim() === text);
     }
 
+    it('shows only the labels near where the map looks, and those it reaches once it stops moving', async () => {
+      const kativik: AreaLabel = {
+        name: 'Administration régionale Kativik',
+        kind: 'noPlacesYet',
+        latitude: 58.1,
+        longitude: -68.4,
+      };
+      const fixture = await renderWithAreas([rouville, kativik]);
+      const element = fixture.nativeElement as HTMLElement;
+
+      expect(labelTexts(element)).toEqual(['Rouville · Coming soon to Détour']);
+
+      fixture.componentRef.setInput('position', {
+        latitude: 58.1,
+        longitude: -68.4,
+      });
+      await fixture.whenStable();
+
+      expect(labelTexts(element)).toEqual([
+        'Administration régionale Kativik · No places here yet',
+      ]);
+    });
+
     /** Where a marker's point is on the map, in pixels. */
     function spot(marker: HTMLElement | undefined) {
       return (
@@ -1409,11 +1432,12 @@ describe('PlacesMap', () => {
     });
 
     it("says Coming soon to Détour, No places here yet or Détour stays in Québec after each area's name, by its kind", async () => {
+      // Test data only: near enough to the region to be in view.
       const ontario: AreaLabel = {
         name: 'Ontario',
         kind: 'noPlacesYet',
         latitude: 45.4,
-        longitude: -75.7,
+        longitude: -73.6,
       };
       const vermont: AreaLabel = {
         name: 'Vermont',

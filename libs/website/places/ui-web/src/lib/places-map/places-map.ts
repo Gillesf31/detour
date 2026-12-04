@@ -673,6 +673,8 @@ export class PlacesMap {
   });
   /** The places of a group no zoom can pull apart, once it is tapped. */
   protected readonly stack = signal<Stack | null>(null);
+  /** Counts each time the map stops moving, to place the labels again. */
+  private readonly moves = signal(0);
   protected readonly stackHeadingId = `dt-places-stack-${nextId++}`;
   protected readonly descriptionId = `dt-places-map-description-${nextId++}`;
   protected readonly mapButton = MAP_BUTTON;
@@ -785,11 +787,17 @@ export class PlacesMap {
 
     // Places come first: a label that would cover a pin or a group, or a
     // more important label, steps aside until zooming makes room for it.
+    // Only the labels near where the map looks, a screen's width and height
+    // around it: placed again each time the map stops moving.
     effect(() => {
       const layout = this.layout();
-      const labels = this.areaMarkers();
+      this.moves();
       if (!layout) return;
       const { leafletMap, zoom, groups } = layout;
+      const near = leafletMap.getBounds().pad(1);
+      const labels = this.areaMarkers().filter(({ area }) =>
+        near.contains([area.latitude, area.longitude]),
+      );
 
       // Every label goes on the map first, so they are all measured at once.
       this.areaLayer.clearLayers();
@@ -924,12 +932,13 @@ export class PlacesMap {
         .on('zoomend', () => this.zoom.set(leafletMap.getZoom()))
         .on('zoomstart click', () => this.stack.set(null))
         .on('click', () => this.mapClicked.emit())
-        .on('moveend', () =>
+        .on('moveend', () => {
+          this.moves.update((count) => count + 1);
           this.viewChange.emit({
             ...centreOnTheGlobe(leafletMap),
             zoom: leafletMap.getZoom(),
-          }),
-        );
+          });
+        });
       let removed = false;
       this.pendingTasks.run(async () => {
         const baseMap = await this.baseMap(untracked(this.colorScheme));

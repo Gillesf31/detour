@@ -1,71 +1,43 @@
 import type { Area } from './area-kinds';
+import { areasOfQuebec, labelPointsInQuebec } from './areas-of-quebec';
 import type { Coordinates } from './coordinates';
 
-/** An area around the region, and the point its label sits on. */
-export interface AreaAround extends Area {
+/** An area on the map, and the point its label sits on. */
+export interface AreaOnTheMap extends Area {
   readonly labelPoint: Coordinates;
 }
 
 /**
- * The areas labelled around Brome-Missisquoi, the most important first.
- * Provisional: a hand-picked list, each label on a hand-picked point
- * roughly in the middle of its area, on land, until the shapes are chosen
- * (open questions 1, 4 and 9 in docs/locked-areas.md).
+ * Every area the map can label (but the one the official dataset calls
+ * "Nouveau toponyme à venir" until it gets a name): each Québec area at the point worked out
+ * inside it (tools/areas/fetch-borders.mjs), in French order, then the US
+ * states next to the region, at points picked by hand. An unlocked area
+ * gets no label (`kindOfArea`), and the map shows only the labels near
+ * where it looks.
  */
-export const areasAroundTheRegion: readonly AreaAround[] = [
-  {
-    name: 'La Haute-Yamaska',
-    division: 'mrc',
-    labelPoint: { latitude: 45.41, longitude: -72.66 },
-  },
-  {
-    name: 'Memphrémagog',
-    division: 'mrc',
-    labelPoint: { latitude: 45.2, longitude: -72.08 },
-  },
-  {
-    name: 'Le Haut-Richelieu',
-    division: 'mrc',
-    labelPoint: { latitude: 45.18, longitude: -73.22 },
-  },
-  {
-    name: 'Rouville',
-    division: 'mrc',
-    labelPoint: { latitude: 45.43, longitude: -73.1 },
-  },
+/** The official dataset's placeholder for an area waiting for its name. */
+const nameToCome = 'Nouveau toponyme à venir';
+
+function hasAName(name: string): boolean {
+  return name !== nameToCome;
+}
+
+export const areasOnTheMap: readonly AreaOnTheMap[] = [
+  ...areasOfQuebec.filter(hasAName).map(
+    (name): AreaOnTheMap => ({
+      name,
+      division: 'mrc',
+      labelPoint: labelPointsInQuebec[name],
+    }),
+  ),
   {
     name: 'Vermont',
     division: 'state',
-    labelPoint: { latitude: 44.07, longitude: -72.67 },
+    labelPoint: { latitude: 44.6, longitude: -72.6 },
   },
   {
     name: 'New Hampshire',
     division: 'state',
-    labelPoint: { latitude: 43.7, longitude: -71.6 },
-  },
-  {
-    name: 'Le Val-Saint-François',
-    division: 'mrc',
-    labelPoint: { latitude: 45.55, longitude: -72.2 },
-  },
-  {
-    name: 'Acton',
-    division: 'mrc',
-    labelPoint: { latitude: 45.63, longitude: -72.6 },
-  },
-  {
-    name: 'Coaticook',
-    division: 'mrc',
-    labelPoint: { latitude: 45.1, longitude: -71.7 },
-  },
-  {
-    name: 'La Vallée-du-Richelieu',
-    division: 'mrc',
-    labelPoint: { latitude: 45.55, longitude: -73.2 },
-  },
-  {
-    name: 'Les Maskoutains',
-    division: 'mrc',
-    labelPoint: { latitude: 45.62, longitude: -72.85 },
+    labelPoint: { latitude: 44.3, longitude: -71.6 },
   },
 ];

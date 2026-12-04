@@ -32,7 +32,7 @@ import {
   areaMapOf,
   comingSoonNames,
   unlockedAreas,
-  areasAroundTheRegion,
+  areasOnTheMap,
   directionLinksTo,
   enoughToSearch,
   matchedLetters,
@@ -279,14 +279,14 @@ export class PlacesMapPage {
   );
   /** The areas around the region, labelled by their kind. */
   protected readonly areas = computed<AreaLabel[]>(() =>
-    areasAroundTheRegion.flatMap((area) => {
+    areasOnTheMap.flatMap((area) => {
       const kind = kindOfArea(area, this.areaMap());
       const { latitude, longitude } = area.labelPoint;
       return kind ? [{ name: area.name, kind, latitude, longitude }] : [];
     }),
   );
   protected readonly comingSoonNames = computed(() =>
-    comingSoonNames(areasAroundTheRegion, this.areaMap()),
+    comingSoonNames(areasOnTheMap, this.areaMap()),
   );
 
   /** The place whose own page the address names. */

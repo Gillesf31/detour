@@ -4,6 +4,7 @@ import {
   areasOf,
   borderFile,
   fileNameOf,
+  labelPointOf,
   lightBordersOf,
   rowsOf,
   touchesModule,
@@ -290,4 +291,57 @@ test('draws a big winding border with fewer points, up to a cap', () => {
   const points = lightBordersOf([area], { maxPoints: 300 }).Grand.flat(2);
   assert.ok(points.length <= 300, `${points.length} points`);
   assert.ok(points.length > 20, `${points.length} points`);
+});
+
+test('puts a label in the middle of a square area', () => {
+  const [x, y] = labelPointOf([[square(0, 0)[0]]]);
+
+  assert.ok(Math.abs(x - 0.5) < 0.01 && Math.abs(y - 0.5) < 0.01, `${x},${y}`);
+});
+
+test('puts a label inside an L-shaped area, away from its edges, not in the bend', () => {
+  // An L: a 3 by 1 bar along the bottom, a 1 by 3 bar up the left side.
+  const ell = [
+    [0, 0],
+    [3, 0],
+    [3, 1],
+    [1, 1],
+    [1, 3],
+    [0, 3],
+    [0, 0],
+  ];
+
+  const [x, y] = labelPointOf([[ell]]);
+
+  const inBottomBar = y > 0.3 && y < 0.7 && x > 0.3 && x < 2.7;
+  const inLeftBar = x > 0.3 && x < 0.7 && y > 0.3 && y < 2.7;
+  assert.ok(inBottomBar || inLeftBar, `${x},${y}`);
+});
+
+test("puts a label in an area's largest part, outside its holes", () => {
+  const big = square(10, 0)[0];
+  const scaled = big.map(([x, y]) => [10 + (x - 10) * 4, y * 4]);
+  const hole = [
+    [11, 1],
+    [13, 1],
+    [13, 3],
+    [11, 3],
+    [11, 1],
+  ];
+
+  const [x, y] = labelPointOf([[square(0, 0)[0]], [scaled, hole]]);
+
+  assert.ok(x > 10 && x < 14 && y > 0 && y < 4, `${x},${y}`);
+  assert.ok(!(x > 11 && x < 13 && y > 1 && y < 3), `${x},${y} in the hole`);
+});
+
+test('writes the label point of each area in the module for the domain', () => {
+  const areas = areasOf([row('Ouest', '01', square(0, 0))]);
+
+  const text = touchesModule(areas, [], { Ouest: [0.5, 0.5] });
+
+  assert.match(
+    text,
+    /export const labelPointsInQuebec: Readonly<\s*Record<string, Coordinates>\s*> = \{\s*'?Ouest'?: \{ latitude: 0.5, longitude: 0.5 \}/,
+  );
 });
