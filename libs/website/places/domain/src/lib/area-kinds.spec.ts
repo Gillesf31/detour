@@ -28,23 +28,16 @@ const withMemphremagog: AreaMap = {
     ['Memphrémagog', 'Sherbrooke'],
     ['Coaticook', 'Memphrémagog'],
     ['Memphrémagog', 'Le Val-Saint-François'],
-    ['Memphrémagog', 'Vermont'],
   ],
 };
 
-const mrc = (name: string) => ({ name, division: 'mrc' as const });
+const mrc = (name: string) => ({ name });
 
 describe('kindOfArea', () => {
-  it('says there are no places here yet for a Québec MRC that does not border an area with places, and for another Canadian province', () => {
+  it('says there are no places here yet for a Québec MRC that does not border an area with places', () => {
     expect(kindOfArea(mrc('Coaticook'), bromeMissisquoiOnly)).toBe(
       'noPlacesYet',
     );
-    expect(
-      kindOfArea(
-        { name: 'Ontario', division: 'province' },
-        bromeMissisquoiOnly,
-      ),
-    ).toBe('noPlacesYet');
   });
 
   it('says coming soon to Détour for the four MRCs that border Brome-Missisquoi, Le Haut-Richelieu and Rouville in Montérégie included', () => {
@@ -58,18 +51,6 @@ describe('kindOfArea', () => {
     expect(
       neighbours.map((name) => kindOfArea(mrc(name), bromeMissisquoiOnly)),
     ).toEqual(['comingSoon', 'comingSoon', 'comingSoon', 'comingSoon']);
-  });
-
-  it('says Détour stays in Québec for every US state, Vermont included although it borders areas with places', () => {
-    expect(
-      kindOfArea({ name: 'Vermont', division: 'state' }, withMemphremagog),
-    ).toBe('outsideQuebec');
-    expect(
-      kindOfArea(
-        { name: 'New Hampshire', division: 'state' },
-        withMemphremagog,
-      ),
-    ).toBe('outsideQuebec');
   });
 
   it('gives an area with places no label', () => {
@@ -96,16 +77,24 @@ describe('kindOfArea', () => {
     expect(kindOfArea(mrc('Memphrémagog'), relocked)).toBe('comingSoon');
     expect(kindOfArea(mrc('Coaticook'), relocked)).toBe('noPlacesYet');
   });
+});
 
-  it('never says coming soon for a province, even one that borders an area with places', () => {
-    const touchingOntario: AreaMap = {
-      unlocked: ['Vaudreuil-Soulanges'],
-      touches: [['Vaudreuil-Soulanges', 'Ontario']],
-    };
+describe("kindOfArea on Québec's map of which areas touch", () => {
+  it('says coming soon for the areas across the water from an unlocked area: Longueuil and Laval from Montréal (open question 10)', () => {
+    const montreal = areaMapOf(['Montréal']);
 
     expect(
-      kindOfArea({ name: 'Ontario', division: 'province' }, touchingOntario),
-    ).toBe('noPlacesYet');
+      ['Longueuil', 'Laval'].map((name) => kindOfArea({ name }, montreal)),
+    ).toEqual(['comingSoon', 'comingSoon']);
+  });
+
+  it('says coming soon across the gulf too: Le Rocher-Percé from the Îles-de-la-Madeleine', () => {
+    expect(
+      kindOfArea(
+        { name: 'Le Rocher-Percé' },
+        areaMapOf(['Communauté maritime des Îles-de-la-Madeleine']),
+      ),
+    ).toBe('comingSoon');
   });
 });
 
@@ -116,7 +105,6 @@ describe('comingSoonNames', () => {
       mrc('Sherbrooke'),
       mrc('Memphrémagog'),
       mrc('La Haute-Yamaska'),
-      { name: 'Vermont', division: 'state' as const },
     ];
 
     expect(comingSoonNames(areas, withMemphremagog)).toEqual([

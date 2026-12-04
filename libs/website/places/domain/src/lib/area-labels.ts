@@ -14,11 +14,7 @@ export interface LabelBox extends Box {
 }
 
 /** Labels earlier in the list win when two would cover each other. */
-const importance: readonly AreaKind[] = [
-  'comingSoon',
-  'outsideQuebec',
-  'noPlacesYet',
-];
+const importance: readonly AreaKind[] = ['comingSoon', 'noPlacesYet'];
 
 /** Whether two boxes overlap or touch: one would crowd the other. */
 function touch(a: Box, b: Box): boolean {

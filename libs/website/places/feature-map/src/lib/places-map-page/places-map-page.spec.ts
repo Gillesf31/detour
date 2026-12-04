@@ -326,7 +326,6 @@ describe('PlacesMapPage', () => {
       expect.arrayContaining([
         'La Haute-Yamaska · Coming soon to Détour',
         'Coaticook · No places here yet',
-        'Vermont · Détour stays in Québec',
       ]),
     );
   });

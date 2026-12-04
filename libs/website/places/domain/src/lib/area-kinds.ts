@@ -1,17 +1,17 @@
 import { touchesInQuebec } from './areas-of-quebec';
 import type { Place } from './place';
 
-/** What an area of the map is: a Québec MRC, a province or a US state. */
-export type Division = 'mrc' | 'province' | 'state';
-
-/** An area of the map. */
+/**
+ * An area of the map: a Québec MRC, or a city that does an MRC's job. The
+ * land outside Québec has no label (docs/unlocking-areas.md, open
+ * question 7).
+ */
 export interface Area {
   readonly name: string;
-  readonly division: Division;
 }
 
 /** What an area's label tells visitors about it. */
-export type AreaKind = 'comingSoon' | 'noPlacesYet' | 'outsideQuebec';
+export type AreaKind = 'comingSoon' | 'noPlacesYet';
 
 /** Two areas that share a border, in either order. */
 export type Touch = readonly [string, string];
@@ -59,18 +59,11 @@ function bordersAnUnlockedArea(name: string, { unlocked, touches }: AreaMap) {
 
 /**
  * Which kind of area an area is, for its label: none for an unlocked
- * area. A US state always stays outside Québec, and only a Québec MRC
- * that borders an unlocked area is coming soon.
+ * area, coming soon for one that borders an unlocked area.
  */
-export function kindOfArea(
-  { name, division }: Area,
-  map: AreaMap,
-): AreaKind | undefined {
-  if (division === 'state') return 'outsideQuebec';
+export function kindOfArea({ name }: Area, map: AreaMap): AreaKind | undefined {
   if (map.unlocked.includes(name)) return undefined;
-  return division === 'mrc' && bordersAnUnlockedArea(name, map)
-    ? 'comingSoon'
-    : 'noPlacesYet';
+  return bordersAnUnlockedArea(name, map) ? 'comingSoon' : 'noPlacesYet';
 }
 
 /** The names of the coming soon areas, in the order they are given. */

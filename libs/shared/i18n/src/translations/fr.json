@@ -36,7 +36,6 @@
     "areas": {
       "comingSoon": "Bientôt sur Détour",
       "noPlacesYet": "Pas encore de lieux ici",
-      "outsideQuebec": "Détour reste au Québec",
       "description": "Les lieux couvrent {{areas}}. Bientôt sur Détour : {{names}}."
     },
     "count": {

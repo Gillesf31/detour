@@ -110,12 +110,6 @@ const areasAround: AreaLabel[] = [
     latitude: 45.1,
     longitude: -71.75,
   },
-  {
-    name: 'Vermont',
-    kind: 'outsideQuebec',
-    latitude: 44.9,
-    longitude: -72.7,
-  },
 ];
 
 /** The map fills the screen, as on the map page. */

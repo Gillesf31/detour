@@ -1465,27 +1465,20 @@ describe('PlacesMap', () => {
       ).toEqual({ x: (pin?.x ?? 0) + offset.x, y: (pin?.y ?? 0) + offset.y });
     });
 
-    it("says Coming soon to Détour, No places here yet or Détour stays in Québec after each area's name, by its kind", async () => {
-      // Test data only: near enough to the region to be in view.
-      const ontario: AreaLabel = {
-        name: 'Ontario',
+    it("says Coming soon to Détour or No places here yet after each area's name, by its kind", async () => {
+      // Near enough to the region to be in view.
+      const montreal: AreaLabel = {
+        name: 'Montréal',
         kind: 'noPlacesYet',
         latitude: 45.4,
         longitude: -73.6,
       };
-      const vermont: AreaLabel = {
-        name: 'Vermont',
-        kind: 'outsideQuebec',
-        latitude: 44.9,
-        longitude: -72.7,
-      };
-      const element = (await renderWithAreas([rouville, ontario, vermont]))
+      const element = (await renderWithAreas([rouville, montreal]))
         .nativeElement as HTMLElement;
 
       expect(labelTexts(element)).toEqual([
         'Rouville · Coming soon to Détour',
-        'Ontario · No places here yet',
-        'Vermont · Détour stays in Québec',
+        'Montréal · No places here yet',
       ]);
     });
 
@@ -1530,13 +1523,13 @@ describe('PlacesMap', () => {
         latitude: 45.15,
         longitude: -72.25,
       };
-      const vermont: AreaLabel = {
-        name: 'Vermont',
-        kind: 'outsideQuebec',
-        latitude: 44.9,
-        longitude: -72.7,
+      const coaticook: AreaLabel = {
+        name: 'Coaticook',
+        kind: 'noPlacesYet',
+        latitude: 45.1,
+        longitude: -71.75,
       };
-      const fixture = await renderWithAreas([memphremagog, vermont]);
+      const fixture = await renderWithAreas([memphremagog, coaticook]);
       const element = fixture.nativeElement as HTMLElement;
       const mapPosition = () => {
         const pane = element.querySelector<HTMLElement>('.leaflet-map-pane');
@@ -1550,7 +1543,7 @@ describe('PlacesMap', () => {
 
       expect(labelTexts(element)).toEqual([
         'Memphrémagog · Bientôt sur Détour',
-        'Vermont · Détour reste au Québec',
+        'Coaticook · Pas encore de lieux ici',
       ]);
       expect(tileZooms(element)).toEqual(zooms);
       expect(mapPosition()).toEqual(position);

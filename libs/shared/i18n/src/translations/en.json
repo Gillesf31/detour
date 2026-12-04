@@ -36,7 +36,6 @@
     "areas": {
       "comingSoon": "Coming soon to Détour",
       "noPlacesYet": "No places here yet",
-      "outsideQuebec": "Détour stays in Québec",
       "description": "Places cover {{areas}}. Coming soon to Détour: {{names}}."
     },
     "count": {

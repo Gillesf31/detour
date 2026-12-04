@@ -4,7 +4,7 @@ Détour only has places in Brome-Missisquoi for now. This page says what the map
 
 Decided in a workshop on 1 November 2026. Rules 1 to 5 are built; rule 6 is not.
 
-**Changed on 2 December 2026:** an area now unlocks when a place is published in it. Which areas are Coming soon, rule 6, "When a second region opens" and open questions 4 and 9 are replaced by [Unlocking an area](unlocking-areas.md).
+**Changed on 2 December 2026:** an area now unlocks when a place is published in it. Which areas are Coming soon, rule 6, "When a second region opens" and open questions 4 and 9 are replaced by [Unlocking an area](unlocking-areas.md). **Changed on 4 December 2026:** the land outside Québec has no label any more, so the "Outside Québec" kind and "Détour stays in Québec" are gone ([Unlocking an area](unlocking-areas.md), open question 7).
 
 **The list of areas on the map is provisional.** Until open questions 1, 4 and 9 are answered, the map labels a hand-picked list of nearby areas: the four Coming soon MRCs, Le Val-Saint-François, Acton, Coaticook, La Vallée-du-Richelieu, Les Maskoutains, Vermont and New Hampshire. Each label sits on a point picked by hand, roughly in the middle of its area and on land. Areas whose name is still an open question (Sherbrooke, Longueuil, the Montréal area, New York, New Brunswick) and Ontario have no label yet.
 

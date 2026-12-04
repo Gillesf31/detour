@@ -34,23 +34,18 @@ describe('labelsThatFit', () => {
     expect(labelsThatFit([rouville], [tapArea(200, 0)])).toEqual([rouville]);
   });
 
-  it.each([
-    ['noPlacesYet', 'outsideQuebec'],
-    ['noPlacesYet', 'comingSoon'],
-    ['outsideQuebec', 'comingSoon'],
-  ] as const)(
-    'keeps the more important of two area labels that would cover each other: Coming soon, then Détour stays in Québec, then No places yet (%s under %s)',
-    (lesser, greater) => {
-      const kept = label(greater, 60, 0);
+  it('keeps the more important of two area labels that would cover each other: Coming soon over No places yet', () => {
+    const kept = label('comingSoon', 60, 0);
 
-      expect(labelsThatFit([label(lesser, 0, 0), kept], [])).toEqual([kept]);
-    },
-  );
+    expect(labelsThatFit([label('noPlacesYet', 0, 0), kept], [])).toEqual([
+      kept,
+    ]);
+  });
 
   it('shows an area label whose only overlap is with a label already hidden', () => {
     // Coming soon covers the middle label, which covers the last one only.
     const comingSoon = label('comingSoon', 0, 0);
-    const hidden = label('outsideQuebec', 80, 0);
+    const hidden = label('noPlacesYet', 80, 0);
     const last = label('noPlacesYet', 160, 0);
 
     expect(labelsThatFit([comingSoon, hidden, last], [])).toEqual([
