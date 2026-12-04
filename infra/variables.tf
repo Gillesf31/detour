@@ -7,7 +7,7 @@ variable "github_repository" {
 variable "github_repository_subject" {
   description = "How GitHub's OIDC tokens name the repository whose main branch may deploy the website: by owner and name, each with its ID; read it again after a rename. `gh api repos/<owner>/<name>/actions/oidc/customization/sub` gives it (sub_claim_prefix)."
   type        = string
-  default     = "repo:Gillesf31@47625745/detour@1424530711"
+  default     = "repo:Gillesf31@47625745/detour@1483676077"
 }
 
 variable "cms_admin_email" {
