@@ -16,13 +16,14 @@ import type { ColorScheme } from '@detour/shared/theme';
 import { isCloseEnough } from '@detour/website/suggestions/domain';
 import {
   BASE_MAP,
-  BROME_MISSISQUOI,
   centreOnTheGlobe,
+  frameOf,
   MAP_BUTTON,
   MAX_ZOOM,
   PIN_HEAD,
   regionLayers,
   ZOOM_SNAP,
+  type AreaOutline,
   type BaseMapLayer,
   type MapView,
 } from '@detour/website/places/ui-web';
@@ -158,8 +159,13 @@ export interface PinPlacement extends MapView {
   </div>`,
 })
 export class PinPicker {
-  /** Where the map starts; the whole region when none is given. */
+  /** Where the map starts; the unlocked areas when none is given. */
   readonly start = input<MapView | null>(null);
+  /**
+   * The light borders of the unlocked areas, for the map to start on them
+   * all together when given no view; Brome-Missisquoi when none.
+   */
+  readonly unlockedBorders = input<readonly AreaOutline[] | null>(null);
   /** The page's theme: Détour forest by day, Détour night in the dark. */
   readonly colorScheme = input<ColorScheme>('light');
   /** Where the pin is, each time the map stops moving. */
@@ -211,7 +217,7 @@ export class PinPicker {
       if (start) {
         leafletMap.setView([start.latitude, start.longitude], start.zoom);
       } else {
-        leafletMap.fitBounds(BROME_MISSISQUOI);
+        leafletMap.fitBounds(frameOf(untracked(this.unlockedBorders)));
       }
       let removed = false;
       this.pendingTasks.run(async () => {

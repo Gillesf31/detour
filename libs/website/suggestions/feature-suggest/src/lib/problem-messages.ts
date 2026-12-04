@@ -8,7 +8,7 @@ import type {
 const OWN_MESSAGES: {
   readonly [F in SuggestionField]?: readonly ProblemKind[];
 } = {
-  where: ['missing', 'offTheGlobe'],
+  where: ['missing', 'offTheGlobe', 'outsideQuebec'],
   name: ['missing', 'tooLong'],
   highlight: ['missing', 'tooLong'],
   details: ['tooLong'],

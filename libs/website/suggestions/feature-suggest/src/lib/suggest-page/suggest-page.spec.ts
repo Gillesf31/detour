@@ -13,7 +13,8 @@ import {
   createSuggestion,
   type Suggestion,
 } from '@detour/website/suggestions/domain';
-import type { Coordinates } from '@detour/website/places/domain';
+import type { AreaBorder, Coordinates } from '@detour/website/places/domain';
+import { CARRIED_UNLOCKED_BORDERS } from '@detour/website/places/data-access';
 import { BASE_MAP } from '@detour/website/places/ui-web';
 import { tileLayer } from 'leaflet';
 import { suggestRoutes } from '../suggest.routes';
@@ -58,11 +59,18 @@ describe('SuggestPage', () => {
   /** The page at `url`, on a computer unless told it is a phone. */
   async function render(
     url = '/en/suggest',
-    { on }: { on: 'computer' | 'phone' } = { on: 'computer' },
+    {
+      on,
+      unlockedBorders = null,
+    }: {
+      on: 'computer' | 'phone';
+      unlockedBorders?: readonly AreaBorder[] | null;
+    } = { on: 'computer' },
   ) {
     if (on === 'computer') onAComputer();
     TestBed.configureTestingModule({
       providers: [
+        { provide: CARRIED_UNLOCKED_BORDERS, useValue: unlockedBorders },
         provideI18nTesting('en'),
         provideRouter(routes),
         // A history the specs can go back and forth in, as the browser's
@@ -261,7 +269,7 @@ describe('SuggestPage', () => {
       {
         title: 'Suggest a place',
         description:
-          'Tell us about a place in Brome-Missisquoi worth the trip: put the pin on it and say why go.',
+          'Tell us about a place in Québec worth the trip: put the pin on it and say why go.',
         noindex: true,
       },
     ],
@@ -270,7 +278,7 @@ describe('SuggestPage', () => {
       {
         title: 'Suggérer un lieu',
         description:
-          'Faites-nous découvrir un lieu de Brome-Missisquoi qui vaut le détour\u00a0: placez l’épingle et dites pourquoi y aller.',
+          'Faites-nous découvrir un lieu du Québec qui vaut le détour\u00a0: placez l’épingle et dites pourquoi y aller.',
         noindex: true,
       },
     ],
@@ -630,6 +638,37 @@ describe('SuggestPage', () => {
     expect(box.sent).toEqual([]);
   });
 
+  /** Burlington, Vermont: some 40 km south of Québec. */
+  const burlington = { latitude: 44.4759, longitude: -73.2121 };
+
+  it('says Détour covers Québec only, under the map, when the pin is outside it, sends nothing and keeps what was written', async () => {
+    const harness = await render();
+    const element = elementOf(harness);
+    placePin(burlington);
+    await writeAboutTheBeach(harness);
+
+    await press(harness, button(element, 'Send'));
+
+    expect(box.sent).toEqual([]);
+    expect(field(element, 'Name').value).toBe(beachAsWritten.name);
+    expect(await alertInBothLanguages(harness)).toEqual([
+      'Détour covers Québec only: move the pin into Québec',
+      'Détour couvre seulement le Québec\u00a0: placez l’épingle au Québec',
+    ]);
+  });
+
+  it('sends a pin on Lake Memphrémagog some 300 m north of the border with Vermont', async () => {
+    const harness = await render();
+    const element = elementOf(harness);
+    // The border crosses the lake at about 45.0045° north.
+    placePin({ latitude: 45.0075, longitude: -72.25 });
+    await writeAboutTheBeach(harness);
+
+    await press(harness, button(element, 'Send'));
+
+    expect(box.sent).toHaveLength(1);
+  });
+
   it('withdraws the pin once the map zooms back out too far, so "Send" says to zoom in', async () => {
     const harness = await render();
     const element = elementOf(harness);
@@ -673,6 +712,33 @@ describe('SuggestPage', () => {
 
   /** Knowlton's village beach, where the visitor's map was. */
   const knowltonBeach = { latitude: 45.2155, longitude: -72.5134 };
+
+  it('starts the map on the unlocked areas the page carries, when nothing brings a view', async () => {
+    // Memphrémagog alone, as a box around Magog.
+    await render('/en/suggest', {
+      on: 'computer',
+      unlockedBorders: [
+        {
+          name: 'Memphrémagog',
+          polygons: [
+            [
+              [
+                [-72.4, 45.0],
+                [-71.9, 45.0],
+                [-71.9, 45.4],
+                [-72.4, 45.4],
+                [-72.4, 45.0],
+              ],
+            ],
+          ],
+        },
+      ],
+    });
+
+    const view = TestBed.inject(SuggestionDraft).view();
+    expect(view?.latitude).toBeCloseTo(45.2, 1);
+    expect(view?.longitude).toBeCloseTo(-72.15, 1);
+  });
 
   it('starts the map at the view the navigation brings, from the map page', async () => {
     const harness = await render('/en');
@@ -894,6 +960,19 @@ describe('SuggestPage', () => {
       expect(headings(element)).toEqual(['Where is it?']);
       expect(textOf(element.querySelector('[role="alert"]'))).toBe(
         'Zoom in to put the pin on the place',
+      );
+    });
+
+    it('says Détour covers Québec only when "Next" has a pin outside it, and stays on the map', async () => {
+      const harness = await render('/en/suggest', { on: 'phone' });
+      const element = elementOf(harness);
+      placePin(burlington);
+
+      await press(harness, button(element, 'Next'));
+
+      expect(headings(element)).toEqual(['Where is it?']);
+      expect(textOf(element.querySelector('[role="alert"]'))).toBe(
+        'Détour covers Québec only: move the pin into Québec',
       );
     });
 

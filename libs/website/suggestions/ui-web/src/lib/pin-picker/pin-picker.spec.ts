@@ -5,6 +5,7 @@ import { provideI18nTesting } from '@detour/shared/i18n/testing';
 import {
   BASE_MAP,
   BROME_MISSISQUOI,
+  type AreaOutline,
   type BaseMapLayer,
 } from '@detour/website/places/ui-web';
 import { tileLayer } from 'leaflet';
@@ -28,12 +29,14 @@ function baseMapStandIn(painted: string[]) {
   imports: [PinPicker],
   template: `<dt-pin-picker
     [start]="start()"
+    [unlockedBorders]="unlockedBorders()"
     [colorScheme]="scheme()"
     (moved)="moves.push($event)"
   />`,
 })
 class PageWithPicker {
   readonly start = signal<MapView | null>(null);
+  readonly unlockedBorders = signal<readonly AreaOutline[] | null>(null);
   readonly scheme = signal<ColorScheme>('light');
   /** What the picker said, each time the map stopped moving. */
   readonly moves: PinPlacement[] = [];
@@ -60,13 +63,17 @@ describe('PinPicker', () => {
     );
   }
 
-  async function render(start: MapView | null = null) {
+  async function render(
+    start: MapView | null = null,
+    unlockedBorders: readonly AreaOutline[] | null = null,
+  ) {
     TestBed.configureTestingModule({
       imports: [PageWithPicker],
       providers: [provideI18nTesting('en'), baseMapStandIn(painted)],
     });
     const fixture = TestBed.createComponent(PageWithPicker);
     fixture.componentInstance.start.set(start);
+    fixture.componentInstance.unlockedBorders.set(unlockedBorders);
     await fixture.whenStable();
     return fixture;
   }
@@ -120,6 +127,38 @@ describe('PinPicker', () => {
     expect(first.longitude).toBeCloseTo(regionCentre.lng, 2);
     expect(first.zoom).toBeGreaterThan(8);
     expect(first.zoom).toBeLessThan(11);
+    expect(first.closeEnough).toBe(false);
+  });
+
+  /** A square area, from its south-west corner to its north-east one. */
+  const squareArea = (
+    name: string,
+    [west, south]: readonly number[],
+    [east, north]: readonly number[],
+  ): AreaOutline => ({
+    name,
+    polygons: [
+      [
+        [
+          [west, south],
+          [east, south],
+          [east, north],
+          [west, north],
+          [west, south],
+        ],
+      ],
+    ],
+  });
+
+  it('starts on all the unlocked areas together when given no view', async () => {
+    const fixture = await render(null, [
+      squareArea('Brome-Missisquoi', [-73.1, 45.0], [-72.4, 45.3]),
+      squareArea('Memphrémagog', [-72.4, 45.0], [-71.9, 45.4]),
+    ]);
+
+    const [first] = fixture.componentInstance.moves;
+    expect(first.latitude).toBeCloseTo(45.2, 1);
+    expect(first.longitude).toBeCloseTo(-72.5, 1);
     expect(first.closeEnough).toBe(false);
   });
 

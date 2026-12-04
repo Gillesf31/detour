@@ -203,7 +203,8 @@
       },
       "where": {
         "missing": "Zoom in to put the pin on the place",
-        "offTheGlobe": "Move the map back to the place"
+        "offTheGlobe": "Move the map back to the place",
+        "outsideQuebec": "Détour covers Québec only: move the pin into Québec"
       },
       "details": {
         "tooLong": "Keep the details to 2,000 characters"
@@ -225,7 +226,7 @@
     },
     "head": {
       "title": "Suggest a place",
-      "description": "Tell us about a place in Brome-Missisquoi worth the trip: put the pin on it and say why go."
+      "description": "Tell us about a place in Québec worth the trip: put the pin on it and say why go."
     },
     "turnstile": {
       "protected": "Protected by Cloudflare Turnstile",

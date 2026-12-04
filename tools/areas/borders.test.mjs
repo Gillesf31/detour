@@ -6,6 +6,7 @@ import {
   fileNameOf,
   labelPointOf,
   lightBordersOf,
+  quebecOutlineOf,
   rowsOf,
   touchesModule,
   touchesOf,
@@ -344,4 +345,62 @@ test('writes the label point of each area in the module for the domain', () => {
     text,
     /export const labelPointsInQuebec: Readonly<\s*Record<string, Coordinates>\s*> = \{\s*'?Ouest'?: \{ latitude: 0.5, longitude: 0.5 \}/,
   );
+});
+
+/** The corners of each ring of an outline, sorted, to compare. */
+const cornersOf = (outline) =>
+  outline.map((ring) => [...pointsIn([[ring]])].sort());
+
+test('outlines Québec around its areas, without the borders between them', () => {
+  const areas = areasOf([
+    row('Ouest', '01', square(0, 0)),
+    row('Est', '02', square(1, 0)),
+  ]);
+
+  assert.deepEqual(cornersOf(quebecOutlineOf(areas)), [
+    ['0,0', '0,1', '2,0', '2,1'],
+  ]);
+});
+
+test('keeps an island apart as a ring of its own', () => {
+  const areas = areasOf([
+    row('Terre', '01', square(0, 0)),
+    row('Île', '02', square(5, 0)),
+  ]);
+
+  assert.deepEqual(cornersOf(quebecOutlineOf(areas)).sort(), [
+    ['0,0', '0,1', '1,0', '1,1'],
+    ['5,0', '5,1', '6,0', '6,1'],
+  ]);
+});
+
+test('leaves out a hole between the areas, so a pin in it is not refused', () => {
+  const outer = square(0, 0)[0].map(([x, y]) => [x * 3, y * 3]);
+  const hole = [
+    [1, 1],
+    [1, 2],
+    [2, 2],
+    [2, 1],
+    [1, 1],
+  ];
+  const areas = areasOf([row('Troué', '01', [outer, hole])]);
+
+  assert.deepEqual(cornersOf(quebecOutlineOf(areas)), [
+    ['0,0', '0,3', '3,0', '3,3'],
+  ]);
+});
+
+test('outlines with fewer points, none of them moving the line more than the tolerance', () => {
+  // A south side that wiggles by 0.004 degree, and one bump of 0.02.
+  const south = [];
+  for (let i = 0; i <= 100; i++)
+    south.push([i / 100, i === 50 ? -0.02 : (i % 2) * -0.004]);
+  const ring = [...south, [1, 1], [0, 1], [0, 0]];
+  const [area] = areasOf([row('Rivage', '01', [ring])]);
+
+  const [outline] = quebecOutlineOf([area], { tolerance: 0.005 });
+
+  assert.ok(outline.length < 12, `${outline.length} points`);
+  assert.ok(pointsIn([[outline]]).has('0.5,-0.02'), 'the bump stays');
+  assert.deepEqual(outline[0], outline.at(-1), 'the ring is closed');
 });

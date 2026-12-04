@@ -188,18 +188,21 @@ function offLine([x, y], [ax, ay], [bx, by]) {
   return Math.abs((by - ay) * x - (bx - ax) * y + bx * ay - by * ax) / length;
 }
 
-/** A line with only the points that move it by more than `tolerance`. */
-function simplified(line, tolerance) {
+/**
+ * A line with only the points that move it by more than `tolerance`, as
+ * `distance` measures it.
+ */
+function simplified(line, tolerance, distance = offLine) {
   const keep = new Uint8Array(line.length);
   keep[0] = keep[line.length - 1] = 1;
   const spans = [[0, line.length - 1]];
   while (spans.length) {
     const [from, to] = spans.pop();
     let farthest = -1;
-    let distance = tolerance;
+    let most = tolerance;
     for (let i = from + 1; i < to; i++) {
-      const d = offLine(line[i], line[from], line[to]);
-      if (d > distance) [farthest, distance] = [i, d];
+      const d = distance(line[i], line[from], line[to]);
+      if (d > most) [farthest, most] = [i, d];
     }
     if (farthest > 0) {
       keep[farthest] = 1;
@@ -382,4 +385,128 @@ export function labelPointOf(polygons, precision = 0.005) {
   }
   const rounded = (value) => Math.round(value * 1000) / 1000;
   return [rounded(found.x), rounded(found.y)];
+}
+
+/** The distance from a point to the segment between two others, in degrees. */
+function offSegment([x, y], [ax, ay], [bx, by]) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const along =
+    dx || dy
+      ? Math.max(
+          0,
+          Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)),
+        )
+      : 0;
+  return Math.hypot(x - ax - along * dx, y - ay - along * dy);
+}
+
+/** A segment as text, the same whichever way it is walked. */
+const segmentKey = (a, b) => {
+  const [from, to] = [text(a), text(b)].sort();
+  return `${from}|${to}`;
+};
+
+/** Whether a ray going east from the point crosses the ring an odd number of times. */
+function encloses(ring, [x, y]) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi)
+      inside = !inside;
+  }
+  return inside;
+}
+
+/** The closed rings the segments make, each walked from one of its segments. */
+function ringsOf(segments) {
+  const next = new Map();
+  for (const [a, b] of segments) {
+    next.set(text(a), [...(next.get(text(a)) ?? []), b]);
+    next.set(text(b), [...(next.get(text(b)) ?? []), a]);
+  }
+  const walked = new Set();
+  const rings = [];
+  for (const [a, b] of segments) {
+    if (walked.has(segmentKey(a, b))) continue;
+    walked.add(segmentKey(a, b));
+    const ring = [a, b];
+    let here = b;
+    while (text(here) !== text(a)) {
+      const ahead = next
+        .get(text(here))
+        .find((point) => !walked.has(segmentKey(here, point)));
+      if (!ahead) break;
+      walked.add(segmentKey(here, ahead));
+      ring.push(ahead);
+      here = ahead;
+    }
+    rings.push(ring);
+  }
+  return rings;
+}
+
+/**
+ * A closed ring with fewer points, none moving it by more than `tolerance`.
+ * It is cut at its westmost point and the point farthest from it, two
+ * corners any drawing of it keeps.
+ */
+function simplifiedRing(ring, tolerance) {
+  const open = ring.slice(0, -1);
+  const west = open.reduce(
+    (best, [x, y], i) =>
+      x < open[best][0] || (x === open[best][0] && y < open[best][1])
+        ? i
+        : best,
+    0,
+  );
+  const round = [...open.slice(west), ...open.slice(0, west), open[west]];
+  const [ox, oy] = round[0];
+  let far = 0;
+  let most = -1;
+  round.forEach(([x, y], i) => {
+    const d = Math.hypot(x - ox, y - oy);
+    if (d > most) [far, most] = [i, d];
+  });
+  return [
+    ...simplified(round.slice(0, far + 1), tolerance, offSegment),
+    ...simplified(round.slice(far), tolerance, offSegment).slice(1),
+  ];
+}
+
+/**
+ * Québec's outline, for the suggestion form to tell a pin in Québec from
+ * one outside it: the rings of the borders that only one area has, with no
+ * hole, simplified so that no point of the exact outline is farther than
+ * `tolerance` degrees from it, then written to 4 decimals (about 10 m).
+ */
+export function quebecOutlineOf(areas, { tolerance = 0.005 } = {}) {
+  const segments = new Map();
+  for (const { polygons } of areas)
+    for (const ring of polygons.flat())
+      for (let i = 1; i < ring.length; i++) {
+        if (text(ring[i - 1]) === text(ring[i])) continue;
+        const key = segmentKey(ring[i - 1], ring[i]);
+        const seen = segments.get(key);
+        segments.set(key, {
+          ends: [ring[i - 1], ring[i]],
+          count: (seen?.count ?? 0) + 1,
+        });
+      }
+  const outer = [...segments.values()]
+    .filter(({ count }) => count % 2 === 1)
+    .map(({ ends }) => ends);
+
+  const rings = ringsOf(outer).sort((a, b) => ringArea(b) - ringArea(a));
+  // `|| 0`: no -0, so the ring closes on the very point it starts from.
+  const rounded = (value) => Math.round(value * 10000) / 10000 || 0;
+  return rings
+    .filter(
+      (ring, i) =>
+        !rings.slice(0, i).some((larger) => encloses(larger, ring[0])),
+    )
+    .map((ring) =>
+      simplifiedRing(ring, tolerance).map(([x, y]) => [rounded(x), rounded(y)]),
+    );
 }

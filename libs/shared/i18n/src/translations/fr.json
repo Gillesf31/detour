@@ -203,7 +203,8 @@
       },
       "where": {
         "missing": "Zoomez pour placer l’épingle sur le lieu",
-        "offTheGlobe": "Ramenez la carte sur le lieu"
+        "offTheGlobe": "Ramenez la carte sur le lieu",
+        "outsideQuebec": "Détour couvre seulement le Québec : placez l’épingle au Québec"
       },
       "details": {
         "tooLong": "Raccourcissez les détails à 2 000 caractères"
@@ -225,7 +226,7 @@
     },
     "head": {
       "title": "Suggérer un lieu",
-      "description": "Faites-nous découvrir un lieu de Brome-Missisquoi qui vaut le détour : placez l’épingle et dites pourquoi y aller."
+      "description": "Faites-nous découvrir un lieu du Québec qui vaut le détour : placez l’épingle et dites pourquoi y aller."
     },
     "turnstile": {
       "protected": "Protégé par Cloudflare Turnstile",

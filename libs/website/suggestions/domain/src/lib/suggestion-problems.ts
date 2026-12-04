@@ -1,6 +1,7 @@
 import {
   CATEGORIES,
   createCoordinates,
+  type Coordinates,
   type Locale,
 } from '@detour/website/places/domain';
 import type { SuggestionData } from './suggestion';
@@ -28,6 +29,7 @@ export const PROBLEM_KINDS = [
   'missing',
   'tooLong',
   'offTheGlobe',
+  'outsideQuebec',
   'unknown',
 ] as const;
 export type ProblemKind = (typeof PROBLEM_KINDS)[number];
@@ -41,10 +43,15 @@ export interface SuggestionProblem {
 /**
  * What is wrong with a suggestion, field by field, in the order of the form:
  * nothing when it follows the rule. Spaces around a text count for nothing.
+ * Given `inQuebec`, a pin it says is outside Québec is wrong too (rule 8 in
+ * docs/unlocking-areas.md); the page tells, the endpoint does not.
  */
-export function problemsOf(data: SuggestionData): readonly SuggestionProblem[] {
+export function problemsOf(
+  data: SuggestionData,
+  inQuebec?: (pin: Coordinates) => boolean,
+): readonly SuggestionProblem[] {
   return [
-    problemWithTheWhere(data),
+    problemWithTheWhere(data, inQuebec),
     problemWithNeededText('name', data.name, MAX_NAME_LENGTH),
     problemWithNeededText('highlight', data.highlight, MAX_HIGHLIGHT_LENGTH),
     problemWithLength('details', data.details ?? '', MAX_DETAILS_LENGTH),
@@ -56,18 +63,22 @@ export function problemsOf(data: SuggestionData): readonly SuggestionProblem[] {
   ].filter((problem) => problem !== undefined);
 }
 
-function problemWithTheWhere({
-  coordinates,
-}: SuggestionData): SuggestionProblem | undefined {
+function problemWithTheWhere(
+  { coordinates }: SuggestionData,
+  inQuebec?: (pin: Coordinates) => boolean,
+): SuggestionProblem | undefined {
   if (!coordinates) {
     return { field: 'where', kind: 'missing' };
   }
+  let pin: Coordinates;
   try {
-    createCoordinates(coordinates);
-    return undefined;
+    pin = createCoordinates(coordinates);
   } catch {
     return { field: 'where', kind: 'offTheGlobe' };
   }
+  return inQuebec && !inQuebec(pin)
+    ? { field: 'where', kind: 'outsideQuebec' }
+    : undefined;
 }
 
 /** A text of spaces only is missing. */

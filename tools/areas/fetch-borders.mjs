@@ -16,6 +16,7 @@ import {
   touchesModule,
   touchesOf,
 } from './borders.mjs';
+import { outlineFile, writeOutline } from './write-outline.mjs';
 
 const service =
   'https://servicescarto.mern.gouv.qc.ca/pes/rest/services/Territoire/SDA_WMS/MapServer/1/query';
@@ -78,7 +79,8 @@ await writeFile(
 );
 
 await writeFile(lightBordersFile, `${JSON.stringify(lightBorders)}\n`);
+await writeOutline(areas);
 
 console.log(
-  `${areas.length} areas of version ${areas[0].version} written to ${bordersFolder}, which areas touch and where their labels go to ${domainModule}, and their light borders to ${lightBordersFile}.`,
+  `${areas.length} areas of version ${areas[0].version} written to ${bordersFolder}, which areas touch and where their labels go to ${domainModule}, their light borders to ${lightBordersFile}, and Québec's outline to ${outlineFile}.`,
 );

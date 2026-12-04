@@ -80,6 +80,38 @@ describe('problemsOf', () => {
     ]);
   });
 
+  describe('given how to tell a pin in Québec from one outside it', () => {
+    const burlington = { latitude: 44.4759, longitude: -73.2121 };
+    const inQuebecUnlessBurlington = vi.fn(
+      ({ latitude }: { latitude: number }) => latitude !== burlington.latitude,
+    );
+
+    it('says a pin outside Québec is outside Québec', () => {
+      expect(
+        problemsOf(
+          { ...beach, coordinates: burlington },
+          inQuebecUnlessBurlington,
+        ),
+      ).toEqual([{ field: 'where', kind: 'outsideQuebec' }]);
+    });
+
+    it('finds nothing wrong with a pin in Québec', () => {
+      expect(problemsOf(beach, inQuebecUnlessBurlington)).toEqual([]);
+    });
+
+    it('says a pin off the globe is off the globe, without asking where it is', () => {
+      inQuebecUnlessBurlington.mockClear();
+
+      expect(
+        problemsOf(
+          { ...beach, coordinates: { latitude: 91, longitude: 0 } },
+          inQuebecUnlessBurlington,
+        ),
+      ).toEqual([{ field: 'where', kind: 'offTheGlobe' }]);
+      expect(inQuebecUnlessBurlington).not.toHaveBeenCalled();
+    });
+  });
+
   it("says a kind that is not one of the map's categories, or a language the site is not written in, is unknown", () => {
     // The page always sends fr or en; the endpoint gets whatever a request says.
     const castleInGerman = {
