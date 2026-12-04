@@ -414,7 +414,7 @@ The project is built in small steps. Each step delivers something people can use
 
 ### Step 1: MVP
 
-Status: the map is built; the editing tool is being set up. Not online yet.
+Status: online at detour.quebec. On 4 December 2026 it shows 32 places, all in Brome-Missisquoi, and content managers edit them in the hosted editing tool.
 
 The tiniest version that proves the idea: a map of Brome-Missisquoi showing a few cool places.
 
@@ -440,6 +440,8 @@ The tiniest version that proves the idea: a map of Brome-Missisquoi showing a fe
 
 ### Step 2: Share a place and get there
 
+Status: done and online. Still to try on real phones: sharing and showing your position.
+
 Make each place easy to share and easy to reach. Nothing in this step needs an account, so it works with the founders' handful of places, before suggestions open.
 
 - Each place has its own web address, in French and in English, for example detour.quebec/fr/lieux/round-top and detour.quebec/en/places/round-top. Opening it shows the place's own page over the map, on phones and computers. Done.
@@ -452,6 +454,8 @@ Make each place easy to share and easy to reach. Nothing in this step needs an a
 
 ### Step 3: Let people suggest places
 
+Status: online since 23 November 2026, asking for the place only. Next: the optional email and name, then photos.
+
 Anyone can suggest a place, without an account: making one just to suggest a single spot would put most people off, and every suggestion is reviewed anyway. Accounts come later, with the features that need them (see Step 5).
 
 - Suggest a place: drop a pin, add a name, description and photos.
@@ -463,6 +467,8 @@ Anyone can suggest a place, without an account: making one just to suggest a sin
 
 ### Step 4: Make the map easier to explore
 
+Status: mostly done. Categories, filters and search by name are online; searching for towns is next.
+
 Worth it once the map has enough places to need sorting, which suggestions bring.
 
 - Categories, based on "What kind of places we show": done early, so pins differ by family (see "Categories").
@@ -472,6 +478,8 @@ Worth it once the map has enough places to need sorting, which suggestions bring
 - Later: search by category, and small typos in our places' names (see "Searching").
 
 ### Step 5: Social features
+
+Status: not started.
 
 - Create an account and sign in, to find favourites and suggestions on any device.
 - Save favourite places.
