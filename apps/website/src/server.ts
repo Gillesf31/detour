@@ -4,6 +4,8 @@ import type { RenderContext } from '@detour/website/shell/server';
 
 /** Which addresses get a page: tools/site/render.mjs renders each of them. */
 export { pagesOf } from '@detour/website/shell/server';
+/** The unlocked areas every page carries: tools/site/render.mjs adds it. */
+export { unlockedAreasTagOf } from '@detour/website/shell/server';
 
 const engine = new AngularAppEngine({
   allowedHosts: [new URL(siteUrl).hostname],

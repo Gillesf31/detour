@@ -23,11 +23,14 @@ import { showPageHead, SITE_URL } from '@detour/shared/page-head';
 import { Theme } from '@detour/shared/theme';
 import { GetPlace, ListPlaces } from '@detour/website/places/application';
 import {
+  CARRIED_UNLOCKED_AREAS,
   MAP_VIEW_STATE,
   OFFERS_SUGGESTIONS,
 } from '@detour/website/places/data-access';
 import {
-  areaMapForNow,
+  areaMapOf,
+  comingSoonNames,
+  unlockedAreas,
   areasAroundTheRegion,
   directionLinksTo,
   enoughToSearch,
@@ -199,7 +202,8 @@ const BOTTOM_NOTE =
       <dt-places-map
         class="min-h-0 flex-1"
         [pins]="pins()"
-        [areas]="areas"
+        [areas]="areas()"
+        [comingSoonNames]="comingSoonNames()"
         [selectedId]="selectedId()"
         [cardArea]="mapCover()"
         [colorScheme]="colorScheme()"
@@ -260,13 +264,25 @@ export class PlacesMapPage {
     loader: () => this.listPlaces.execute(),
   });
 
+  /**
+   * The unlocked areas as the page arrived with them, from the last
+   * publish; else, on the server or the development server, from the
+   * places (docs/unlocking-areas.md, rules 1 and 7).
+   */
+  private readonly carriedUnlockedAreas = inject(CARRIED_UNLOCKED_AREAS);
+  private readonly areaMap = computed(() =>
+    areaMapOf(this.carriedUnlockedAreas ?? unlockedAreas(this.allPlaces())),
+  );
   /** The areas around the region, labelled by their kind. */
-  protected readonly areas: AreaLabel[] = areasAroundTheRegion.flatMap(
-    (area) => {
-      const kind = kindOfArea(area, areaMapForNow);
+  protected readonly areas = computed<AreaLabel[]>(() =>
+    areasAroundTheRegion.flatMap((area) => {
+      const kind = kindOfArea(area, this.areaMap());
       const { latitude, longitude } = area.labelPoint;
       return kind ? [{ name: area.name, kind, latitude, longitude }] : [];
-    },
+    }),
+  );
+  protected readonly comingSoonNames = computed(() =>
+    comingSoonNames(areasAroundTheRegion, this.areaMap()),
   );
 
   /** The place whose own page the address names. */

@@ -18,3 +18,27 @@ test(
     ).toBeInViewport();
   },
 );
+
+// Rule 7 of docs/unlocking-areas.md: the page arrives with the areas of the
+// last publish, even the app shell at the home address.
+test(
+  'keeps the areas of the last publish when the places cannot be loaded',
+  { tag: '@phone-only' },
+  async ({ page }) => {
+    await recordMapTiles(page);
+    await page.route('**/data/places.json', (route) => route.abort());
+    await page.goto('/');
+    await expect(mapOf(page)).toBeVisible();
+
+    await page
+      .getByRole('button', { name: /^(Zoom out|Zoom arrière)$/ })
+      .click();
+
+    await mapSettled(page);
+    await expect(
+      mapOf(page).getByText(
+        /^La Haute-Yamaska · (Coming soon to Détour|Bientôt sur Détour)$/,
+      ),
+    ).toBeInViewport();
+  },
+);

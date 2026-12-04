@@ -153,9 +153,17 @@ describe('PlacesMap', () => {
       'Les lieux couvrent seulement Brome-Missisquoi. Bientôt sur Détour : La Haute-Yamaska, Memphrémagog, Le Haut-Richelieu, Rouville.',
     ],
   ] as const)(
-    'tells screen readers that places cover Brome-Missisquoi only, and names its four Coming soon neighbours, in the language of the page (%s)',
+    'tells screen readers that places cover Brome-Missisquoi only, and names the Coming soon areas it is given, in the language of the page (%s)',
     async (language, sentence) => {
-      const element = (await render([], language)).nativeElement as HTMLElement;
+      const fixture = await render([], language);
+      fixture.componentRef.setInput('comingSoonNames', [
+        'La Haute-Yamaska',
+        'Memphrémagog',
+        'Le Haut-Richelieu',
+        'Rouville',
+      ]);
+      await fixture.whenStable();
+      const element = fixture.nativeElement as HTMLElement;
 
       const region = element.querySelector('[role="region"]');
       const descriptionId = region?.getAttribute('aria-describedby');

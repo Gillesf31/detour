@@ -12,6 +12,9 @@
 //   ask not to be listed (`noindex`);
 // - index.html, the app shell for the home page and any address without a
 //   page: most static hosts serve it there.
+// Every page and the app shell carry the unlocked areas of these places in
+// their <head> (`unlockedAreasTagOf`), so the map shows them before the
+// places arrive, and when they fail to (docs/unlocking-areas.md, rule 7).
 // It replaces the pages of an earlier render, and its photos when given a
 // photos folder. It stops at the first page the app does not answer with the
 // page itself, and names it.
@@ -34,11 +37,12 @@ import { isListed, pageLinks, sitemapXml } from './sitemap.mjs';
 export async function renderSite(build, placesFile, photos) {
   const site = join(build, 'browser');
   const places = JSON.parse(readFileSync(placesFile, 'utf8'));
-  const { pagesOf, render } = await import(
+  const { pagesOf, render, unlockedAreasTagOf } = await import(
     pathToFileURL(resolve(build, 'server', 'server.mjs')).href
   );
 
   const paths = await pagesOf(places);
+  const carrying = withHeadTag(await unlockedAreasTagOf(places));
   // The pages of an earlier render: a place taken off the website leaves none.
   for (const folder of new Set(paths.map((path) => path.split('/')[1]))) {
     if (folder) rmSync(join(site, folder), { recursive: true, force: true });
@@ -47,7 +51,7 @@ export async function renderSite(build, placesFile, photos) {
   for (const path of paths) {
     const { html, links } = await pageAt(path, () => render(path, places));
     mkdirSync(join(site, path), { recursive: true });
-    writeFileSync(join(site, path, 'index.html'), html);
+    writeFileSync(join(site, path, 'index.html'), carrying(html, path));
     if (isListed(html)) pages.push(links);
   }
   for (const folder of photos && existsSync(photos)
@@ -59,8 +63,19 @@ export async function renderSite(build, placesFile, photos) {
   mkdirSync(join(site, 'data'), { recursive: true });
   copyFileSync(placesFile, join(site, 'data', 'places.json'));
   writeFileSync(join(site, 'sitemap.xml'), sitemapXml(pages));
-  copyFileSync(join(site, 'index.csr.html'), join(site, 'index.html'));
+  writeFileSync(
+    join(site, 'index.html'),
+    carrying(readFileSync(join(site, 'index.csr.html'), 'utf8'), 'app shell'),
+  );
   return paths.length;
+}
+
+/** Puts a tag at the end of a page's <head>; `what` names the page if it has none. */
+function withHeadTag(tag) {
+  return (html, what) => {
+    if (!html.includes('</head>')) throw new Error(`${what}: no </head>`);
+    return html.replace('</head>', `${tag}</head>`);
+  };
 }
 
 /** The page's HTML and the links in its <head>, or an error that names the page. */

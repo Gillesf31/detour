@@ -1,4 +1,11 @@
-import { type AreaMap, comingSoonNames, kindOfArea } from './area-kinds';
+import {
+  type AreaMap,
+  areaMapOf,
+  comingSoonNames,
+  kindOfArea,
+  unlockedAreas,
+} from './area-kinds';
+import { touchesInQuebec } from './areas-of-quebec';
 
 /** Brome-Missisquoi the only area with places, as on the site today. */
 const bromeMissisquoiOnly: AreaMap = {
@@ -117,5 +124,32 @@ describe('comingSoonNames', () => {
       'Sherbrooke',
       'La Haute-Yamaska',
     ]);
+  });
+});
+
+describe('unlockedAreas', () => {
+  it('unlocks each area that has a place, once, in French order', () => {
+    expect(
+      unlockedAreas([
+        { area: 'Memphrémagog' },
+        { area: 'Brome-Missisquoi' },
+        { area: 'Memphrémagog' },
+        { area: 'Le Haut-Richelieu' },
+      ]),
+    ).toEqual(['Brome-Missisquoi', 'Le Haut-Richelieu', 'Memphrémagog']);
+  });
+
+  it('unlocks nothing without places, nor for a place whose area is not known yet', () => {
+    expect(unlockedAreas([])).toEqual([]);
+    expect(unlockedAreas([{}])).toEqual([]);
+  });
+});
+
+describe('areaMapOf', () => {
+  it("puts the unlocked areas on Québec's map of which areas touch", () => {
+    expect(areaMapOf(['Memphrémagog'])).toEqual({
+      unlocked: ['Memphrémagog'],
+      touches: touchesInQuebec,
+    });
   });
 });

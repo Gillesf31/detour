@@ -1,4 +1,4 @@
-import { pagesOf } from './pages';
+import { pagesOf, unlockedAreasTagOf } from './pages';
 import { placesFile } from './testing/places-file';
 
 describe('pagesOf', () => {
@@ -37,5 +37,27 @@ describe('pagesOf', () => {
       '/en/suggest',
     ]);
     expect(await pagesOf([lookout], null)).not.toContain('/en/suggest');
+  });
+});
+
+describe('unlockedAreasTagOf', () => {
+  const [lookout] = placesFile;
+
+  it('names the areas that have a place, once each, for the page to carry', async () => {
+    expect(
+      await unlockedAreasTagOf([
+        { ...lookout, area: 'Memphrémagog' },
+        { ...lookout, id: 'test-beach', area: 'Brome-Missisquoi' },
+        { ...lookout, id: 'test-trail', area: 'Memphrémagog' },
+      ]),
+    ).toBe(
+      '<meta name="detour:unlocked-areas" content="Brome-Missisquoi|Memphrémagog">',
+    );
+  });
+
+  it('carries no area when no place has one', async () => {
+    expect(await unlockedAreasTagOf([])).toBe(
+      '<meta name="detour:unlocked-areas" content="">',
+    );
   });
 });

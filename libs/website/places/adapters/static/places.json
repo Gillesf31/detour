@@ -43,7 +43,8 @@
           "en": "Mont Pinacle seen across the fields from Abbott's Corner Road"
         }
       }
-    ]
+    ],
+    "area": "Brome-Missisquoi"
   },
   {
     "id": "orpailleur-vineyard",
@@ -88,7 +89,8 @@
           "en": "Rows of vines above a wooded valley"
         }
       }
-    ]
+    ],
+    "area": "Brome-Missisquoi"
   },
   {
     "id": "davignon-park",
@@ -134,7 +136,8 @@
           "en": "Dock and pedal boats on Lac Davignon"
         }
       }
-    ]
+    ],
+    "area": "Brome-Missisquoi"
   },
   {
     "id": "douglass-beach",
@@ -183,7 +186,8 @@
           "en": "Sunset over Brome Lake through the pines"
         }
       }
-    ]
+    ],
+    "area": "Brome-Missisquoi"
   },
   {
     "id": "missisquoi-museum",
@@ -233,7 +237,8 @@
           "en": "The red-brick Cornell mill and its wheel, beside a small weir on the river"
         }
       }
-    ]
+    ],
+    "area": "Brome-Missisquoi"
   },
   {
     "id": "freligh-mill",
@@ -279,7 +284,8 @@
           "en": "The stone-and-timber Freligh Mill above the rapids"
         }
       }
-    ]
+    ],
+    "area": "Brome-Missisquoi"
   },
   {
     "id": "freeport-covered-bridge",
@@ -324,7 +330,8 @@
           "en": "The entrance of the red covered bridge, among the trees"
         }
       }
-    ]
+    ],
+    "area": "Brome-Missisquoi"
   },
   {
     "id": "balthazar-covered-bridge",
@@ -365,7 +372,8 @@
           "en": "The red covered bridge above the river and its rocks, in autumn"
         }
       }
-    ]
+    ],
+    "area": "Brome-Missisquoi"
   },
   {
     "id": "round-top",
@@ -429,7 +437,8 @@
           "en": "Round Top seen across Brome Lake"
         }
       }
-    ]
+    ],
+    "area": "Brome-Missisquoi"
   },
   {
     "id": "brome-county-museum",
@@ -474,7 +483,8 @@
           "en": "A First World War Fokker biplane on display in the museum"
         }
       }
-    ]
+    ],
+    "area": "Brome-Missisquoi"
   },
   {
     "id": "lac-bromont-beach",
@@ -519,7 +529,8 @@
           "en": "Lac Bromont from above, ringed by hills in autumn colours"
         }
       }
-    ]
+    ],
+    "area": "Brome-Missisquoi"
   },
   {
     "id": "missisquoi-valley",
@@ -565,6 +576,7 @@
           "en": "Fields and woods below Mont Burnt, seen from the road"
         }
       }
-    ]
+    ],
+    "area": "Brome-Missisquoi"
   }
 ]

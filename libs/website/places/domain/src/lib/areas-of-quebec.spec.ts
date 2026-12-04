@@ -1,4 +1,4 @@
-import { areaMapForNow, comingSoonNames } from './area-kinds';
+import { areaMapOf, comingSoonNames } from './area-kinds';
 import { areasAroundTheRegion } from './areas-around';
 import { areasOfQuebec, touchesInQuebec } from './areas-of-quebec';
 
@@ -25,7 +25,9 @@ describe('areasOfQuebec and touchesInQuebec', () => {
   });
 
   it('make the four neighbours of Brome-Missisquoi the coming soon areas, as before', () => {
-    expect(comingSoonNames(areasAroundTheRegion, areaMapForNow)).toEqual([
+    expect(
+      comingSoonNames(areasAroundTheRegion, areaMapOf(['Brome-Missisquoi'])),
+    ).toEqual([
       'La Haute-Yamaska',
       'Memphrémagog',
       'Le Haut-Richelieu',

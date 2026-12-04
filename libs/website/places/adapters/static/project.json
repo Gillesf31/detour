@@ -4,6 +4,7 @@
   "sourceRoot": "libs/website/places/adapters/static/src",
   "projectType": "library",
   "tags": ["scope:places", "type:adapter"],
+  "implicitDependencies": ["areas-tools"],
   "targets": {
     "test": {
       "executor": "@nx/vitest:test",

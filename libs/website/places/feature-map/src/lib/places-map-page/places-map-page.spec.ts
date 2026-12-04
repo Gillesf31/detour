@@ -11,8 +11,10 @@ import {
 } from '@detour/website/places/adapters/testing';
 import { Theme } from '@detour/shared/theme';
 import {
+  CARRIED_UNLOCKED_AREAS,
   OFFERS_SUGGESTIONS,
   PLACE_REPOSITORY,
+  unlockedAreasTag,
 } from '@detour/website/places/data-access';
 import { createPlace } from '@detour/website/places/domain';
 import { BASE_MAP } from '@detour/website/places/ui-web';
@@ -326,6 +328,127 @@ describe('PlacesMapPage', () => {
         'Vermont · Détour stays in Québec',
       ]),
     );
+  });
+
+  describe('unlocked areas (docs/unlocking-areas.md)', () => {
+    const abbey = createPlace({
+      ...placeFixtures[0],
+      id: 'test-abbey',
+      coordinates: { latitude: 45.13, longitude: -72.26 },
+      area: 'Memphrémagog',
+    });
+
+    function areaLabels(element: HTMLElement) {
+      return [
+        ...element.querySelectorAll(
+          '.leaflet-marker-pane .leaflet-marker-icon',
+        ),
+      ].map((label) => label.textContent?.trim());
+    }
+
+    function screenReaderSentence(element: HTMLElement) {
+      const region = element.querySelector('[role="region"]');
+      const id = region?.getAttribute('aria-describedby');
+      return element.querySelector(`[id="${id}"]`)?.textContent?.trim();
+    }
+
+    it('unlocks an area once it has a place: its label goes, and its neighbours are coming soon', async () => {
+      TestBed.overrideProvider(PLACE_REPOSITORY, {
+        useValue: new InMemoryPlaceRepository([...placeFixtures, abbey]),
+      });
+
+      const element = elementOf(await render());
+
+      const labels = areaLabels(element);
+      expect(labels).toContain('Coaticook · Coming soon to Détour');
+      expect(labels.some((label) => label?.startsWith('Memphrémagog'))).toBe(
+        false,
+      );
+      expect(screenReaderSentence(element)).toContain('Coaticook');
+    });
+
+    it('keeps the areas the page arrived with when the places cannot be read', async () => {
+      const offline = async () => {
+        throw new Error('data/places.json: 503');
+      };
+      TestBed.overrideProvider(PLACE_REPOSITORY, {
+        useValue: { findAll: offline, findById: offline },
+      });
+      TestBed.overrideProvider(CARRIED_UNLOCKED_AREAS, {
+        useValue: ['Brome-Missisquoi', 'Memphrémagog'],
+      });
+
+      const element = elementOf(await render());
+
+      expect(areaLabels(element)).toContain(
+        'Coaticook · Coming soon to Détour',
+      );
+      expect(screenReaderSentence(element)).toContain('Coaticook');
+    });
+
+    describe('read from the tag the page arrived with', () => {
+      afterEach(() =>
+        document.head
+          .querySelectorAll('meta[name="detour:unlocked-areas"]')
+          .forEach((tag) => tag.remove()),
+      );
+
+      function arrivingWith(tag: string) {
+        document.head.insertAdjacentHTML('beforeend', tag);
+        const offline = async () => {
+          throw new Error('data/places.json: 503');
+        };
+        TestBed.overrideProvider(PLACE_REPOSITORY, {
+          useValue: { findAll: offline, findById: offline },
+        });
+      }
+
+      it('reads the names the publish wrote, escaped or not', async () => {
+        arrivingWith(
+          unlockedAreasTag([
+            { ...abbey, id: 'odd', area: 'A & "B"' },
+            abbey,
+            createPlace({ ...placeFixtures[0], area: 'Brome-Missisquoi' }),
+          ]),
+        );
+
+        const element = elementOf(await render());
+
+        expect(TestBed.inject(CARRIED_UNLOCKED_AREAS)).toEqual([
+          'A & "B"',
+          'Brome-Missisquoi',
+          'Memphrémagog',
+        ]);
+        expect(areaLabels(element)).toContain(
+          'Coaticook · Coming soon to Détour',
+        );
+      });
+
+      it('reads an empty tag as no area unlocked', async () => {
+        arrivingWith(unlockedAreasTag([]));
+
+        expect(TestBed.inject(CARRIED_UNLOCKED_AREAS)).toEqual([]);
+      });
+
+      it('reads no tag as none carried, so the places decide', () => {
+        expect(TestBed.inject(CARRIED_UNLOCKED_AREAS)).toBeNull();
+      });
+    });
+
+    it('goes by the areas the page arrived with, not by places loaded after the publish', async () => {
+      TestBed.overrideProvider(PLACE_REPOSITORY, {
+        useValue: new InMemoryPlaceRepository([...placeFixtures, abbey]),
+      });
+      TestBed.overrideProvider(CARRIED_UNLOCKED_AREAS, {
+        useValue: ['Brome-Missisquoi'],
+      });
+
+      const element = elementOf(await render());
+
+      expect(areaLabels(element)).toContain(
+        'Memphrémagog · Coming soon to Détour',
+      );
+    });
   });
 
   it('draws the map in the theme the visitor picks', async () => {

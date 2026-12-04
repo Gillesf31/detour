@@ -4,7 +4,7 @@ Détour started with Brome-Missisquoi, but places elsewhere in Québec are welco
 
 Decided in a workshop on 2 December 2026 ([issue #8](https://github.com/Gillesf31/detour/issues/8)). It changes some of [Areas outside Brome-Missisquoi](locked-areas.md), decided on 1 November: see "What this changes" below.
 
-**Built so far:** the rule that says which areas are Coming soon (rule 4) is written, the borders of every Québec area and which areas touch are in the code (step 2), and each published place gets its area at publish, a place outside Québec being refused (step 3, rules 2 and 3). The map does not read the places' areas yet: it still treats Brome-Missisquoi as the only unlocked area, so it looks as before. Nothing else is built.
+**Built so far:** the rule that says which areas are Coming soon (rule 4) is written, the borders of every Québec area and which areas touch are in the code (step 2), and each published place gets its area at publish, a place outside Québec being refused (step 3, rules 2 and 3). The map's labels, and the Coming soon names in the screen-reader sentence, now follow the unlocked areas, which each page carries from the last publish (step 4, first part, rule 7). The rest of that sentence still says places cover Brome-Missisquoi only, until step 6. The fade and the border line are still drawn around Brome-Missisquoi alone, so the map looks as before. Nothing else is built.
 
 ## Words used on this page
 
@@ -127,9 +127,9 @@ Each question, the answer chosen, and the other options that were turned down. K
 1. **Where the lists are cut short** in the title, the description and the screen-reader sentence, and the French wording ("et 3 autres territoires"?).
 2. **The margin** around the unlocked areas for how far the map can be zoomed out.
 3. ~~**Which official dataset** gives the borders, its licence, and how often it is refreshed.~~ Answered on 2 December 2026: see "Where the borders come from".
-4. **Where each of the ~100 labels sits**, now that the list is no longer picked by hand (question 5 of "Areas outside Brome-Missisquoi").
+4. ~~**Where each of the ~100 labels sits**, now that the list is no longer picked by hand (question 5 of "Areas outside Brome-Missisquoi").~~ Answered on 3 December 2026: at a point the border script computes inside each area; Vermont, New Hampshire, Ontario and New Brunswick keep hand-picked points.
 5. **How the suggestion form knows a pin is in Québec** without refusing a real pin near the border.
-6. **Two unlocked areas that touch**: one outline around both, or the line between them drawn too?
+6. ~~**Two unlocked areas that touch**: one outline around both, or the line between them drawn too?~~ Answered on 3 December 2026: each area keeps its own line.
 7. **Ontario and New Brunswick**: ~~refused like Vermont?~~ Yes, answered on 2 December 2026 (rule 3). Do they still show a label?
 8. ~~**Brome-Missisquoi with no place.** By rule 1 it would lock too. Is that wanted?~~ Answered on 2 December 2026: yes, it locks like any other area (rule 1).
 9. **French wording** of the new sentences. The refusal notice in the editing tool keeps the reason in English, like every other refusal (decided on 2 December 2026).
@@ -152,7 +152,7 @@ Decided on 2 December 2026 (open question 3).
 1. Which areas are Coming soon, from the unlocked areas and which areas touch (rule 4). Written; the site still passes Brome-Missisquoi as the only unlocked area.
 2. The borders of every Québec area, from "Découpages administratifs", and which areas touch. Done: version of November 2026, 104 areas. Brome-Missisquoi's neighbours in the official data are the same four as before.
 3. At publish, each place gets its area, and a place outside Québec is refused (rules 2 and 3). Done: the pull finds the area with the exact borders, which each release now carries. The 32 published places and the 12 development places are all in Brome-Missisquoi. The development file `places.json` has no areas yet: step 4 adds them when the map starts reading them.
-4. The map: fade, borders and labels from the unlocked areas (rules 1 and 7).
+4. The map: fade, borders and labels from the unlocked areas (rules 1 and 7). In three parts: (a) the unlocked areas come from the places' areas and arrive with each page, the app shell included, and the labels and the screen-reader sentence follow them (done); (b) the fade and the border lines of the unlocked areas, each area with its own line (open question 6); (c) a label for every area, at a point computed inside it (open question 4).
 5. The opening view and the zoom-out limit (rule 5).
 6. The texts (rule 6), and the product description in `README.md`, `AGENTS.md` and the functional README ("places across Québec, starting with Brome-Missisquoi"), so the docs and the site change together.
 7. Suggestions (rule 8).

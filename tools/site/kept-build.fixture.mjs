@@ -11,6 +11,10 @@ export const pagesOf = (places) => [
   '/fr',
   ...places.map(({ id }) => '/fr/lieux/' + id),
 ];
+export const unlockedAreasTagOf = async (places) =>
+  '<meta name="detour:unlocked-areas" content="' +
+  [...new Set(places.map(({ area }) => area).filter(Boolean))].join('|') +
+  '">';
 export async function render(path, places) {
   if (path === '/fr') return page(path, places.length + ' places');
   const place = places.find(({ id }) => path.endsWith('/' + id));
@@ -37,7 +41,10 @@ export function keptBuild(places) {
   mkdirSync(join(build, 'server'));
   mkdirSync(join(build, 'browser'));
   writeFileSync(join(build, 'server', 'server.mjs'), serverBundle);
-  writeFileSync(join(build, 'browser', 'index.csr.html'), 'app shell');
+  writeFileSync(
+    join(build, 'browser', 'index.csr.html'),
+    '<html><head></head><body>app shell</body></html>',
+  );
   const placesFile = join(build, 'places.json');
   writeFileSync(placesFile, JSON.stringify(places));
   return { build, placesFile, site: join(build, 'browser') };

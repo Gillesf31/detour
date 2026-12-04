@@ -1,4 +1,5 @@
 import { touchesInQuebec } from './areas-of-quebec';
+import type { Place } from './place';
 
 /** What an area of the map is: a Québec MRC, a province or a US state. */
 export type Division = 'mrc' | 'province' | 'state';
@@ -25,13 +26,20 @@ export interface AreaMap {
 }
 
 /**
- * The map as the site shows it until each place carries its area:
- * Brome-Missisquoi alone is unlocked.
+ * The unlocked areas: each area that has at least one place, once, in
+ * French order (docs/unlocking-areas.md, rule 1).
  */
-export const areaMapForNow: AreaMap = {
-  unlocked: ['Brome-Missisquoi'],
-  touches: touchesInQuebec,
-};
+export function unlockedAreas(
+  places: readonly Pick<Place, 'area'>[],
+): string[] {
+  const areas = new Set(places.flatMap(({ area }) => (area ? [area] : [])));
+  return [...areas].sort((a, b) => a.localeCompare(b, 'fr'));
+}
+
+/** These unlocked areas, with which Québec areas touch which. */
+export function areaMapOf(unlocked: readonly string[]): AreaMap {
+  return { unlocked, touches: touchesInQuebec };
+}
 
 /** Whether an area shares a border with an unlocked area. */
 function bordersAnUnlockedArea(name: string, { unlocked, touches }: AreaMap) {

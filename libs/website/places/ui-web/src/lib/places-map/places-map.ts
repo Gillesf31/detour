@@ -17,9 +17,6 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import type { ColorScheme } from '@detour/shared/theme';
 import {
-  areaMapForNow,
-  areasAroundTheRegion,
-  comingSoonNames,
   groupPins,
   labelsThatFit,
   zoomStepsToSeparate,
@@ -367,7 +364,10 @@ export const MAP_BUTTON =
       class="isolate size-full"
     ></div>
     <p [id]="descriptionId" class="sr-only">
-      {{ 'map.areas.description' | transloco: { names: comingSoonNames } }}
+      {{
+        'map.areas.description'
+          | transloco: { names: comingSoonNames().join(', ') }
+      }}
     </p>
     <div
       class="absolute top-19 right-4 flex flex-col gap-2 md:top-23 md:right-6"
@@ -510,6 +510,8 @@ export class PlacesMap {
   readonly selectedId = input<string | null>(null);
   /** The areas around the region, each labelled at its point. */
   readonly areas = input<readonly AreaLabel[]>([]);
+  /** The Coming soon areas, in order, for the sentence screen readers hear. */
+  readonly comingSoonNames = input<readonly string[]>([]);
   /** Where the selected place's card sits on screen, to frame it and its pin. */
   readonly cardArea = input<ScreenArea | null>(null);
   /** The page's theme: Détour forest by day, Détour night in the dark. */
@@ -573,10 +575,6 @@ export class PlacesMap {
   protected readonly stack = signal<Stack | null>(null);
   protected readonly stackHeadingId = `dt-places-stack-${nextId++}`;
   protected readonly descriptionId = `dt-places-map-description-${nextId++}`;
-  protected readonly comingSoonNames = comingSoonNames(
-    areasAroundTheRegion,
-    areaMapForNow,
-  ).join(', ');
   protected readonly mapButton = MAP_BUTTON;
   /** Until the base map shows its land, roads and names. */
   protected readonly loading = signal(true);

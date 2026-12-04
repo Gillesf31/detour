@@ -71,7 +71,30 @@ test('serves the app shell at the home page and unknown addresses', async () => 
 
   await renderSite(build, placesFile);
 
-  assert.equal(readFileSync(join(site, 'index.html'), 'utf8'), 'app shell');
+  assert.match(readFileSync(join(site, 'index.html'), 'utf8'), /app shell/);
+});
+
+// Rule 7 of docs/unlocking-areas.md: the map shows these areas before the
+// places arrive, and when they fail to.
+test('names the unlocked areas in the head of every page and of the app shell', async () => {
+  const { build, placesFile, site } = keptBuild([
+    { ...roundTop, area: 'Brome-Missisquoi' },
+  ]);
+
+  await renderSite(build, placesFile);
+
+  const tag =
+    '<meta name="detour:unlocked-areas" content="Brome-Missisquoi"></head>';
+  for (const page of [
+    'index.html',
+    join('fr', 'index.html'),
+    join('fr', 'lieux', 'round-top', 'index.html'),
+  ]) {
+    assert.ok(
+      readFileSync(join(site, page), 'utf8').includes(tag),
+      `${page} names the unlocked areas`,
+    );
+  }
 });
 
 test('says how many pages it rendered', async () => {
