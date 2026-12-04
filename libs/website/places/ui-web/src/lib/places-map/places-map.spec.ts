@@ -310,9 +310,7 @@ describe('PlacesMap', () => {
     });
     await fixture.whenStable();
 
-    // Leaflet pans to a point already near the view by whole pixels: within
-    // a pixel, about 0.0014 degrees at this zoom.
-    expect(views.at(-1)?.longitude).toBeCloseTo(-72.5171, 3);
+    expect(views.at(-1)?.longitude).toBeCloseTo(-72.5171, 6);
   });
 
   describe('zoom buttons', () => {
@@ -1764,12 +1762,6 @@ describe('PlacesMap', () => {
       });
     }
 
-    function views(fixture: { componentInstance: PlacesMap }): MapView[] {
-      const seen: MapView[] = [];
-      fixture.componentInstance.viewChange.subscribe((view) => seen.push(view));
-      return seen;
-    }
-
     it('opens on all the unlocked areas together', async () => {
       withBrowser3d();
       const element = (await render([], 'en', [bromeMissisquoi, memphremagog]))
@@ -1782,33 +1774,30 @@ describe('PlacesMap', () => {
       expect(Math.max(...points.map(({ y }) => y))).toBeLessThanOrEqual(600);
     });
 
-    it('stops zooming out about one step past them, half their size beyond each edge', async () => {
+    it('can be zoomed out far past them, as anywhere else', async () => {
       const fixture = await render();
-      const seen = views(fixture);
-      const opening = fixture.componentInstance['leafletMap']()?.getZoom() ?? 0;
+      const leafletMap = fixture.componentInstance['leafletMap']();
+      const opening = leafletMap?.getZoom() ?? 0;
 
       for (let step = 0; step < 6; step++) {
         zoomButton(fixture.nativeElement, 'Zoom out').click();
         await fixture.whenStable();
       }
 
-      const farthest = Math.min(...seen.map(({ zoom }) => zoom));
-      expect(farthest).toBeLessThan(opening);
-      expect(farthest).toBeGreaterThanOrEqual(opening - 1.5);
+      expect(leafletMap?.getZoom()).toBeLessThanOrEqual(opening - 5);
     });
 
-    it('cannot be dragged far from them', async () => {
+    it('can be dragged far from them, as anywhere else', async () => {
       const fixture = await render();
       const leafletMap = fixture.componentInstance['leafletMap']();
 
       leafletMap?.panTo([45.1, -80], { animate: false });
       await fixture.whenStable();
 
-      // The middle of Brome-Missisquoi is still in view.
-      expect(leafletMap?.getBounds().contains([45.15, -72.7])).toBe(true);
+      expect(leafletMap?.getCenter().lng).toBeCloseTo(-80, 1);
     });
 
-    it("goes to the visitor's dot even outside the limit, in Montréal", async () => {
+    it("goes to the visitor's dot far from them, in Montréal", async () => {
       const fixture = await render();
       const element = fixture.nativeElement as HTMLElement;
 
@@ -1824,57 +1813,6 @@ describe('PlacesMap', () => {
       const { x, y } = onScreen(element, dot);
       expect(x).toBeCloseTo(400, 0);
       expect(y).toBeCloseTo(300, 0);
-    });
-
-    async function zoomOutAllTheWay(fixture: {
-      nativeElement: HTMLElement;
-      whenStable: () => Promise<unknown>;
-    }) {
-      for (let step = 0; step < 8; step++) {
-        zoomButton(fixture.nativeElement, 'Zoom out').click();
-        await fixture.whenStable();
-      }
-    }
-
-    it('lets the visitor zoom out further once the limit stretched to their dot', async () => {
-      const fixture = await render();
-      const leafletMap = fixture.componentInstance['leafletMap']();
-      await zoomOutAllTheWay(fixture);
-      const before = leafletMap?.getZoom() ?? 0;
-
-      fixture.componentRef.setInput('position', {
-        latitude: 45.5017,
-        longitude: -73.5673,
-      });
-      await fixture.whenStable();
-      await zoomOutAllTheWay(fixture);
-
-      expect(leafletMap?.getZoom()).toBeLessThan(before);
-    });
-
-    it('lets the visitor zoom out further on a narrower map', async () => {
-      const fixture = await render();
-      const leafletMap = fixture.componentInstance['leafletMap']();
-      await zoomOutAllTheWay(fixture);
-      const before = leafletMap?.getZoom() ?? 0;
-
-      sizeMapTo(300, 600);
-      FakeResizeObserver.resize(
-        fixture.nativeElement.querySelector('[role="region"]') as Element,
-      );
-      await fixture.whenStable();
-      await zoomOutAllTheWay(fixture);
-
-      expect(leafletMap?.getZoom()).toBeLessThan(before);
-    });
-
-    it('sets no limit while the map is too short for its controls', async () => {
-      sizeMapTo(800, 150);
-      const fixture = await render();
-      const leafletMap = fixture.componentInstance['leafletMap']();
-
-      expect(leafletMap?.options.minZoom).toBeUndefined();
-      expect(leafletMap?.options.maxBounds).toBeUndefined();
     });
   });
 

@@ -86,6 +86,8 @@ Examples:
 
 ### 6. The map stays around the region
 
+**Dropped on 4 December 2026:** there is no limit on zooming out or dragging; the map only opens on the unlocked areas ([Unlocking an area](unlocking-areas.md), rule 5).
+
 Today, visitors can zoom out to the whole world. From now on, zooming out stops at about southern Québec and the neighbouring states, and the map can't be dragged far away. Visitors can't get lost, and every area they can reach is one of the three kinds above.
 
 Examples:
@@ -99,7 +101,7 @@ Examples:
 
 ## Open questions
 
-1. **Where exactly the map stops.** Depending on the limit, Ontario, New Brunswick and Maine may never show, and their labels would not be needed.
+1. ~~**Where exactly the map stops.**~~ No longer asked: the map has no limit since 4 December 2026. Depending on the limit, Ontario, New Brunswick and Maine may never show, and their labels would not be needed.
 2. **New Brunswick's name.** The province is officially bilingual: "New Brunswick" or "Nouveau-Brunswick"?
 3. **New York's name.** "New York" may be read as the city: "New York" or "New York State"?
 4. **Cities that act as an MRC.** Are Sherbrooke, Longueuil and the Montréal area one area each?

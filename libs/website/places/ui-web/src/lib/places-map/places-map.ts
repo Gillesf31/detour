@@ -147,23 +147,6 @@ export function frameOf(outlines: readonly AreaOutline[] | null): LatLngBounds {
   return points.length ? latLngBounds(points) : BROME_MISSISQUOI;
 }
 
-/**
- * What the map shows once panned by an offset in pixels, with a pixel more on
- * each side so Leaflet's rounding never nudges it.
- */
-function viewAfterPan(leafletMap: LeafletMap, [x, y]: [number, number]) {
-  const size = leafletMap.getSize();
-  return latLngBounds(
-    leafletMap.containerPointToLatLng([x - 1, y - 1]),
-    leafletMap.containerPointToLatLng([size.x + x + 1, size.y + y + 1]),
-  );
-}
-
-// How far past the unlocked areas the map may be dragged or zoomed out: half
-// their width and height beyond each edge, so their Coming soon neighbours
-// stay in reach (docs/unlocking-areas.md, rule 5).
-const LIMIT_MARGIN = 0.5;
-
 /** What the map needs to label one area around the region: plain data. */
 export interface AreaLabel {
   name: string;
@@ -720,20 +703,6 @@ export class PlacesMap {
   private readonly moves = signal(0);
   /** Where the map opens: all the unlocked areas together. */
   private readonly frame = computed(() => frameOf(this.unlockedBorders()));
-  /**
-   * What the limit stretches to take in: the opening view, so it never pulls
-   * the map off it, the visitor's dot wherever it is, and a place's card.
-   */
-  private readonly reached = signal<readonly (LatLngBounds | LatLngTuple)[]>(
-    [],
-  );
-  /** How far the map may be dragged or zoomed out. */
-  private readonly limit = computed(() =>
-    this.reached().reduce<LatLngBounds>(
-      (limit, extra) => limit.extend(extra),
-      this.frame().pad(LIMIT_MARGIN),
-    ),
-  );
   protected readonly stackHeadingId = `dt-places-stack-${nextId++}`;
   protected readonly descriptionId = `dt-places-map-description-${nextId++}`;
   protected readonly mapButton = MAP_BUTTON;
@@ -825,11 +794,6 @@ export class PlacesMap {
 
     effect(() => this.baseLayer()?.paint(this.colorScheme()));
     effect(() => {
-      const leafletMap = this.leafletMap();
-      this.limit();
-      if (leafletMap) this.keepWithin(leafletMap);
-    });
-    effect(() => {
       this.unlockedLayer.clearLayers();
       for (const layer of unlockedAreaLayers(this.unlockedBorders()))
         this.unlockedLayer.addLayer(layer);
@@ -842,15 +806,11 @@ export class PlacesMap {
       const position = this.position();
       if (!leafletMap || !position) return;
       const { latitude, longitude } = position;
-      const at = leafletMap.wrapLatLng([latitude, longitude]);
       this.dot ??= positionDot();
-      this.dot.setLatLng(at).addTo(leafletMap);
-      // Wherever the dot is, the map goes to it: the limit stretches to take
-      // in the view around it.
-      const dot = leafletMap.latLngToContainerPoint(at);
-      const half = leafletMap.getSize().divideBy(2);
-      this.stretchTo(leafletMap, [dot.x - half.x, dot.y - half.y]);
-      leafletMap.setView(at, leafletMap.getZoom(), { animate: false });
+      this.dot.setLatLng([latitude, longitude]).addTo(leafletMap);
+      leafletMap.setView([latitude, longitude], leafletMap.getZoom(), {
+        animate: false,
+      });
     });
 
     // Places come first: a label that would cover a pin or a group, or a
@@ -937,12 +897,10 @@ export class PlacesMap {
       const mapArea = this.mapArea();
       const free = freeArea(mapArea, sheet);
       const tip = leafletMap.latLngToContainerPoint(pin.getLatLng());
-      const offset: [number, number] = [
+      leafletMap.panBy([
         tip.x - ((free.left + free.right) / 2 - mapArea.left),
         tip.y - ((free.top + free.bottom) / 2 - mapArea.top + PIN_HEIGHT / 2),
-      ];
-      this.stretchTo(leafletMap, offset);
-      leafletMap.panBy(offset);
+      ]);
     });
 
     // Wide screens: pan just enough to show the whole popup and its pin.
@@ -973,9 +931,7 @@ export class PlacesMap {
         },
         MARGIN,
       );
-      if (!x && !y) return;
-      this.stretchTo(leafletMap, [x, y]);
-      leafletMap.panBy([x, y]);
+      if (x || y) leafletMap.panBy([x, y]);
     });
 
     afterNextRender(() => {
@@ -986,8 +942,6 @@ export class PlacesMap {
         attributionControl: false,
         maxZoom: MAX_ZOOM,
         zoomSnap: ZOOM_SNAP,
-        // A drag stops at the limit rather than bouncing back from it.
-        maxBoundsViscosity: 1,
       });
       // A map started without room (hidden tab or pane, or no taller than
       // the header) fits the region at zoom 0, as the header's room would
@@ -998,22 +952,13 @@ export class PlacesMap {
       };
       let waitingForRoom = !hasRoom();
       const frame = untracked(this.frame);
-      const open = () => {
-        leafletMap.fitBounds(frame, REGION_FRAMING);
-        this.reached.update((reached) => [...reached, leafletMap.getBounds()]);
-      };
-      if (waitingForRoom) leafletMap.fitBounds(frame);
-      else open();
+      leafletMap.fitBounds(frame, waitingForRoom ? undefined : REGION_FRAMING);
       this.zoom.set(leafletMap.getZoom());
       leafletMap
         .on('zoomend', () => this.zoom.set(leafletMap.getZoom()))
         .on('zoomstart click', () => this.stack.set(null))
         .on('click', () => this.mapClicked.emit())
         .on('moveend', () => {
-          // Back inside the limit at once, after a zoom out near its edge.
-          const { maxBounds } = leafletMap.options;
-          if (maxBounds)
-            leafletMap.panInsideBounds(maxBounds, { animate: false });
           this.moves.update((count) => count + 1);
           this.viewChange.emit({
             ...centreOnTheGlobe(leafletMap),
@@ -1038,9 +983,8 @@ export class PlacesMap {
         leafletMap.invalidateSize();
         if (waitingForRoom && hasRoom()) {
           waitingForRoom = false;
-          open();
+          leafletMap.fitBounds(frame, REGION_FRAMING);
         }
-        this.keepWithin(leafletMap);
       });
       observer.observe(container);
 
@@ -1051,38 +995,6 @@ export class PlacesMap {
       });
     });
   }
-  /**
-   * Keeps the map within the limit: no zooming out past the zoom that shows
-   * all of it, no dragging away from it. Not before the map has room under
-   * its controls.
-   */
-  private keepWithin(leafletMap: LeafletMap): void {
-    const { x, y } = leafletMap.getSize();
-    if (x <= 0 || y <= TOP_CONTROLS_HEIGHT) return;
-    const limit = untracked(this.limit);
-    // Leaflet never measures a zoom below the map's minimum: clear it first,
-    // so a wider limit or a narrower map can lower it.
-    leafletMap.options.minZoom = undefined;
-    leafletMap.setMinZoom(
-      leafletMap.getBoundsZoom(limit, false, point(0, TOP_CONTROLS_HEIGHT)),
-    );
-    // Set as an option rather than with `setMaxBounds`, whose pull back
-    // eases in: the map's own `moveend` brings it back at once.
-    leafletMap.options.maxBounds = limit;
-    leafletMap.panInsideBounds(limit, { animate: false });
-  }
-
-  /**
-   * Stretches the limit to take in what the map shows once panned by an
-   * offset: a place's card or the visitor's dot always gets the room it needs.
-   */
-  private stretchTo(leafletMap: LeafletMap, offset: [number, number]): void {
-    const view = viewAfterPan(leafletMap, offset);
-    if (untracked(this.limit).contains(view)) return;
-    this.reached.update((reached) => [...reached, view]);
-    this.keepWithin(leafletMap);
-  }
-
   private selectedPin(): Marker | undefined {
     const selectedId = this.selectedId();
     return selectedId ? this.markers().get(selectedId) : undefined;

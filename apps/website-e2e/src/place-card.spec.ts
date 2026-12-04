@@ -102,12 +102,6 @@ test(
     const card = page.getByRole('dialog', { name: 'Round Top' });
     const name = card.getByRole('heading', { level: 2 });
     await mapSettled(page);
-    // Round Top is near the border: zoomed in, the map can be dragged far
-    // enough south for its card to reach the header before the limit.
-    await page.getByRole('button', { name: 'Zoom in' }).click();
-    await mapSettled(page);
-    await page.getByRole('button', { name: 'Zoom in' }).click();
-    await mapSettled(page);
 
     const header = page.getByRole('banner');
     for (const control of [
