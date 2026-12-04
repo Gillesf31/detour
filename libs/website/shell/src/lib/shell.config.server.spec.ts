@@ -1,6 +1,9 @@
 import { REQUEST_CONTEXT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { PLACE_REPOSITORY } from '@detour/website/places/data-access';
+import {
+  CARRIED_UNLOCKED_AREAS,
+  PLACE_REPOSITORY,
+} from '@detour/website/places/data-access';
 import { shellServerConfig } from './shell.config.server';
 import { placesFile } from './testing/places-file';
 
@@ -23,6 +26,21 @@ describe('shellServerConfig', () => {
     expect(places.map(({ id }) => id)).toEqual(['test-lookout']);
     expect(fetch).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+
+  it('works out the unlocked areas from the places it renders with, the one with the most places first', () => {
+    rendering({
+      places: [
+        { ...placesFile[0], id: 'a', area: 'Memphrémagog' },
+        { ...placesFile[0], id: 'b', area: 'Brome-Missisquoi' },
+        { ...placesFile[0], id: 'c', area: 'Memphrémagog' },
+      ],
+    });
+
+    expect(TestBed.inject(CARRIED_UNLOCKED_AREAS)).toEqual([
+      'Memphrémagog',
+      'Brome-Missisquoi',
+    ]);
   });
 
   it('says so when the renderer hands over no places', async () => {

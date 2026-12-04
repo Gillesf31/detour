@@ -366,6 +366,9 @@ describe('PlacesMapPage', () => {
         false,
       );
       expect(screenReaderSentence(element)).toContain('Coaticook');
+      expect(screenReaderSentence(element)).toMatch(
+        /^Places cover Brome-Missisquoi and Memphrémagog\./,
+      );
     });
 
     it('keeps the areas the page arrived with when the places cannot be read', async () => {

@@ -9,7 +9,7 @@ const english = {
 };
 
 const french = {
-  title: 'Lieux à découvrir en Brome-Missisquoi',
+  title: 'Lieux à découvrir : Brome-Missisquoi',
   place: 'Parc Davignon',
   switch: 'English',
 };

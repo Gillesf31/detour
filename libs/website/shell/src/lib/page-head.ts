@@ -9,6 +9,7 @@ import {
 import { PageHead, SITE_URL } from '@detour/shared/page-head';
 import { translateSignal } from '@jsverse/transloco';
 import { injectCurrentUrl } from './current-url';
+import { injectSiteTexts } from './site-texts';
 
 /** The region of each language, for previews of shared links. */
 const locales = { fr: 'fr_CA', en: 'en_CA' } as const;
@@ -27,8 +28,7 @@ export function syncPageHead(): void {
   const siteUrl = inject(SITE_URL);
   const url = injectCurrentUrl();
   const language = injectActiveLanguage();
-  const siteTitle = translateSignal('shell.title');
-  const siteDescription = translateSignal('shell.description');
+  const { title: siteTitle, description: siteDescription } = injectSiteTexts();
   const brand = translateSignal('shell.brand');
   const page = inject(PageHead).page;
   const description = computed(() => page()?.description ?? siteDescription());

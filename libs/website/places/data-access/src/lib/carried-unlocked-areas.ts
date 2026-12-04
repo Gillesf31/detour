@@ -1,5 +1,6 @@
-import { DOCUMENT, InjectionToken, inject } from '@angular/core';
+import { DOCUMENT, InjectionToken, inject, type Provider } from '@angular/core';
 import {
+  areaListWording,
   type AreaBorder,
   type Place,
   unlockedAreas,
@@ -16,7 +17,8 @@ export const UNLOCKED_AREAS_META = 'detour:unlocked-areas';
 
 /**
  * The unlocked areas the page arrived with, or `null` when it carries none:
- * a page rendered on the server, or by the development server.
+ * a page the development server rendered, in the browser. On the server,
+ * `carryUnlockedAreasOf` gives them from the places it renders with.
  */
 export const CARRIED_UNLOCKED_AREAS = new InjectionToken<
   readonly string[] | null
@@ -29,6 +31,23 @@ export const CARRIED_UNLOCKED_AREAS = new InjectionToken<
     return content == null ? null : content.split('|').filter(Boolean);
   },
 });
+
+/**
+ * On the server, which renders each page with the places it is given, the
+ * unlocked areas come from those places: the page's title and the map then
+ * name them from the start.
+ */
+export function carryUnlockedAreasOf(
+  places: () => readonly Pick<Place, 'area'>[],
+): Provider {
+  return {
+    provide: CARRIED_UNLOCKED_AREAS,
+    useFactory: () => unlockedAreas(places()),
+  };
+}
+
+/** How the site's title and description name the unlocked areas, for the shell. */
+export { areaListWording };
 
 /** Text for an HTML attribute's value, in double quotes. */
 const attribute = (text: string) =>

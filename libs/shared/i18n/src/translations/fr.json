@@ -1,13 +1,23 @@
 {
   "shell": {
     "brand": "Détour",
-    "title": "Lieux à découvrir en Brome-Missisquoi",
-    "description": "Une carte de lieux choisis à la main en Brome-Missisquoi, au Québec : belvédères, plages, vignobles et parcs qui valent le détour.",
+    "title": "Lieux à découvrir : {{areas}}",
+    "titleAnywhere": "Lieux à découvrir au Québec",
+    "description": "Une carte de lieux choisis à la main au Québec ({{areas}}) : belvédères, plages, vignobles et parcs qui valent le détour.",
+    "descriptionAnywhere": "Une carte de lieux choisis à la main au Québec : belvédères, plages, vignobles et parcs qui valent le détour.",
     "otherLanguage": "English",
     "darkTheme": "Thème sombre"
   },
+  "areas": {
+    "none": "le Québec",
+    "one": "{{first}}",
+    "two": "{{first}} et {{second}}",
+    "three": "{{first}}, {{second}} et {{third}}",
+    "more": "{{first}}, {{second}} et {{count}} autres territoires"
+  },
   "map": {
-    "label": "Carte de Brome-Missisquoi",
+    "label": "Carte : {{areas}}",
+    "labelAnywhere": "Carte du Québec",
     "hint": "Choisissez une épingle pour découvrir un lieu.",
     "loading": "Chargement des bois, routes et noms…",
     "zoomIn": "Zoom avant",
@@ -27,7 +37,7 @@
       "comingSoon": "Bientôt sur Détour",
       "noPlacesYet": "Pas encore de lieux ici",
       "outsideQuebec": "Détour reste au Québec",
-      "description": "Les lieux couvrent seulement Brome-Missisquoi. Bientôt sur Détour : {{names}}."
+      "description": "Les lieux couvrent {{areas}}. Bientôt sur Détour : {{names}}."
     },
     "count": {
       "one": "{{shown}} lieu sur {{total}}",

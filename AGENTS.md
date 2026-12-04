@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Détour (detour.quebec): a bilingual FR/EN map of hand-picked places in Brome-Missisquoi, Québec, built as a mobile-first, prerendered website.
+Détour (detour.quebec): a bilingual FR/EN map of hand-picked places across Québec, starting with Brome-Missisquoi, built as a mobile-first, prerendered website.
 
 ## Docs
 
@@ -21,6 +21,7 @@ Détour (detour.quebec): a bilingual FR/EN map of hand-picked places in Brome-Mi
 - **New screens go in a feature lib** (`libs/website/<scope>/feature-*`), never in the app or the shell.
 - **Fix a module-boundary error by moving code.** The tags in `eslint.config.mjs` are the architecture: keep them as they are.
 - **Stay in MVP scope**: no visitor accounts, analytics, backend of our own or mobile app until the roadmap step that needs them (technical README, "MVP technical scope").
+- **One translation system.** We should use only one translation system across angular apps: Transloco. Every word, punctuation mark included, comes from the translation files (`libs/shared/i18n/src/translations`), even when a browser API such as `Intl.ListFormat` could produce it (technical README, "Internationalization").
 - **Review before committing.** When code changes are ready to commit, run the `code-reviewer` agent on the diff with only the diff as its brief (not your reasoning), fix its CONFIRMED findings, and re-run it once at most. It has Gemini review the change through the Antigravity CLI (`agy`), so a model that did not write the code reviews it; when it says the Gemini review did not run, tell the user why. Show the user what is still open. Skip it for docs-only changes. A hook enforces it: `.claude/hooks/require-review.sh` blocks an agent's `git commit` of anything but `*.md` files until the `code-reviewer` agent has finished since the last commit (`.claude/hooks/mark-reviewed.sh` notes it). Commits made in your own terminal are not checked. After changing either script, run `.claude/hooks/require-review.test.sh`.
 - **This file wins.** When a skill or agent in `.claude/` disagrees with it, fix the skill or agent.
 

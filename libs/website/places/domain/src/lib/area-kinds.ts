@@ -26,14 +26,37 @@ export interface AreaMap {
 }
 
 /**
- * The unlocked areas: each area that has at least one place, once, in
- * French order (docs/unlocking-areas.md, rule 1).
+ * The unlocked areas: each area that has at least one place, once, the one
+ * with the most places first, then in French order (docs/unlocking-areas.md,
+ * rules 1 and 6).
  */
 export function unlockedAreas(
   places: readonly Pick<Place, 'area'>[],
 ): string[] {
-  const areas = new Set(places.flatMap(({ area }) => (area ? [area] : [])));
-  return [...areas].sort((a, b) => a.localeCompare(b, 'fr'));
+  const counts = new Map<string, number>();
+  for (const { area } of places) {
+    if (area) counts.set(area, (counts.get(area) ?? 0) + 1);
+  }
+  return [...counts.keys()].sort(
+    (a, b) =>
+      (counts.get(b) ?? 0) - (counts.get(a) ?? 0) || a.localeCompare(b, 'fr'),
+  );
+}
+
+/** The most areas a text names before it is cut short. */
+const NAMED_IN_FULL = 3;
+
+/**
+ * The areas a text names, and how many it only counts: up to three are all
+ * named; from four, the first two, then "and N more areas"
+ * (docs/unlocking-areas.md, rule 6).
+ */
+export function namedAreas(areas: readonly string[]): {
+  named: readonly string[];
+  more: number;
+} {
+  if (areas.length <= NAMED_IN_FULL) return { named: areas, more: 0 };
+  return { named: areas.slice(0, 2), more: areas.length - 2 };
 }
 
 /** These unlocked areas, with which Québec areas touch which. */

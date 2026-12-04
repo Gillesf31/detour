@@ -6,6 +6,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { languageRoutes } from '@detour/shared/i18n';
 import { showPageHead, SITE_URL } from '@detour/shared/page-head';
 import { provideI18nTesting } from '@detour/shared/i18n/testing';
+import { CARRIED_UNLOCKED_AREAS } from '@detour/website/places/data-access';
 import { Shell } from './shell';
 
 @Component({ template: 'Routed page' })
@@ -39,10 +40,14 @@ describe('Shell', () => {
     localStorage.clear();
   });
 
-  async function render(url: string) {
+  async function render(
+    url: string,
+    unlocked: readonly string[] | null = ['Brome-Missisquoi'],
+  ) {
     TestBed.configureTestingModule({
       providers: [
         provideI18nTesting('fr'),
+        { provide: CARRIED_UNLOCKED_AREAS, useValue: unlocked },
         { provide: SITE_URL, useValue: 'https://detour.test' },
         provideRouter(
           languageRoutes([
@@ -73,7 +78,55 @@ describe('Shell', () => {
       (await render('/fr')).nativeElement
         .querySelector('h1')
         ?.textContent?.trim(),
-    ).toBe('Lieux à découvrir en Brome-Missisquoi');
+    ).toBe('Lieux à découvrir : Brome-Missisquoi');
+  });
+
+  it('names the unlocked areas in the title, the most places first, cut short from four', async () => {
+    const title = async (unlocked: string[]) => {
+      TestBed.resetTestingModule();
+      return (await render('/en', unlocked)).nativeElement
+        .querySelector('h1')
+        ?.textContent?.trim();
+    };
+
+    expect(await title(['Memphrémagog', 'Brome-Missisquoi'])).toBe(
+      'Discover Places in Memphrémagog and Brome-Missisquoi',
+    );
+    expect(
+      await title(['Memphrémagog', 'Brome-Missisquoi', 'Acton', 'Coaticook']),
+    ).toBe(
+      'Discover Places in Memphrémagog, Brome-Missisquoi and 2 more areas',
+    );
+    expect(TestBed.inject(Title).getTitle()).toBe(
+      'Discover Places in Memphrémagog, Brome-Missisquoi and 2 more areas',
+    );
+  });
+
+  it('names the unlocked areas in French without a preposition, cut short from four', async () => {
+    const element: HTMLElement = (
+      await render('/fr', [
+        'Memphrémagog',
+        'Brome-Missisquoi',
+        'Acton',
+        'Coaticook',
+      ])
+    ).nativeElement;
+
+    expect(element.querySelector('h1')?.textContent?.trim()).toBe(
+      'Lieux à découvrir : Memphrémagog, Brome-Missisquoi et 2 autres territoires',
+    );
+  });
+
+  it('names Québec while no area is unlocked, or the page carries none', async () => {
+    const heading = async (url: string, unlocked: string[] | null) => {
+      TestBed.resetTestingModule();
+      return (await render(url, unlocked)).nativeElement
+        .querySelector('h1')
+        ?.textContent?.trim();
+    };
+
+    expect(await heading('/en', [])).toBe('Discover Places in Québec');
+    expect(await heading('/fr', null)).toBe('Lieux à découvrir au Québec');
   });
 
   it('shows the short name on phones and the whole title from md:', async () => {
@@ -130,7 +183,7 @@ describe('Shell', () => {
     await render('/fr');
 
     expect(TestBed.inject(Title).getTitle()).toBe(
-      'Lieux à découvrir en Brome-Missisquoi',
+      'Lieux à découvrir : Brome-Missisquoi',
     );
   });
 
@@ -173,7 +226,33 @@ describe('Shell', () => {
         head()
           .querySelector('meta[name="description"]')
           ?.getAttribute('content'),
-      ).toMatch(/^Une carte de lieux choisis à la main en Brome-Missisquoi/);
+      ).toMatch(
+        /^Une carte de lieux choisis à la main au Québec \(Brome-Missisquoi\) : /,
+      );
+    });
+
+    it('names the unlocked areas in the description, in each language', async () => {
+      await render('/en', ['Brome-Missisquoi', 'Memphrémagog']);
+
+      expect(
+        head()
+          .querySelector('meta[name="description"]')
+          ?.getAttribute('content'),
+      ).toBe(
+        'A map of hand-picked places in Brome-Missisquoi and Memphrémagog, Québec: lookouts, beaches, vineyards and parks worth the trip.',
+      );
+    });
+
+    it('describes the site as in Québec while no area is unlocked', async () => {
+      await render('/fr', []);
+
+      expect(
+        head()
+          .querySelector('meta[name="description"]')
+          ?.getAttribute('content'),
+      ).toBe(
+        'Une carte de lieux choisis à la main au Québec : belvédères, plages, vignobles et parcs qui valent le détour.',
+      );
     });
 
     it('gives the canonical address of the page', async () => {
@@ -224,7 +303,7 @@ describe('Shell', () => {
       expect(meta('property="og:site_name"')).toBe('Détour');
       expect(meta('property="og:locale"')).toBe('fr_CA');
       expect(meta('property="og:title"')).toBe(
-        'Lieux à découvrir en Brome-Missisquoi',
+        'Lieux à découvrir : Brome-Missisquoi',
       );
       expect(meta('property="og:description"')).toMatch(
         /^Une carte de lieux choisis/,

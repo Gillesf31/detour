@@ -1,6 +1,6 @@
 # Détour
 
-Détour ([detour.quebec](https://detour.quebec)) is a website, made for phones as much as computers, for finding and sharing cool places across the Brome-Missisquoi region of the Eastern Townships, Québec.
+Détour ([detour.quebec](https://detour.quebec)) is a website, made for phones as much as computers, for finding and sharing cool places across Québec, starting with the Brome-Missisquoi region of the Eastern Townships.
 
 ## Functional goal
 
@@ -8,7 +8,7 @@ Give locals and visitors one shared map of the region's best spots, built by the
 
 ## Starting with Brome-Missisquoi
 
-Brome-Missisquoi is the first region we cover. If the map works well there, we will extend it to neighbouring regions of the Eastern Townships and beyond.
+Brome-Missisquoi is the first region we cover. An area of Québec opens on the map as soon as a place is published in it, and its neighbours then show as coming soon (see [Unlocking an area](unlocking-areas.md)).
 
 ## Where people use it
 
@@ -47,9 +47,9 @@ We will consider phone apps later only if people's use shows we need them, for e
 
 ### Explore the map
 
-- Open an interactive map of Brome-Missisquoi (Cowansville, Knowlton, Sutton, Dunham, Bedford, Frelighsburg, Lac-Brome and the surrounding towns). It opens on the whole region, as large as the screen allows, and can't be zoomed out or dragged much further than it: about half its size beyond each edge, so the areas coming soon next to it stay in reach. Once places are published in other areas, it opens on all of them together, with the same margin.
+- Open an interactive map of the areas that have places, today Brome-Missisquoi (Cowansville, Knowlton, Sutton, Dunham, Bedford, Frelighsburg, Lac-Brome and the surrounding towns). The site's title, its description in search results and the map's name say which areas: "Discover Places in Brome-Missisquoi", "Lieux à découvrir : Brome-Missisquoi". With more areas, those with the most places come first, and from four the list is cut short: "Brome-Missisquoi, Memphrémagog and 2 more areas". It opens on the whole region, as large as the screen allows, and can't be zoomed out or dragged much further than it: about half its size beyond each edge, so the areas coming soon next to it stay in reach. Once places are published in other areas, it opens on all of them together, with the same margin.
 - See where the region ends: its border is drawn on the map, and the land around it is faded.
-- See why the land around the region has no places. Short labels on it give each nearby area's name and a message: "Coming soon to Détour" for the four neighbours that come next (La Haute-Yamaska, Le Haut-Richelieu, Memphrémagog and Rouville), "No places here yet" for other areas of Québec, and "Détour stays in Québec" for Vermont and New Hampshire. A label steps aside rather than cover a place, and comes back when zooming in makes room. Labels can't be tapped. Screen readers hear one sentence naming the four neighbours instead of every label. Every other area of Québec has a label, and the map shows those near where the visitor looks.
+- See why the land around the region has no places. Short labels on it give each nearby area's name and a message: "Coming soon to Détour" for the four neighbours that come next (La Haute-Yamaska, Le Haut-Richelieu, Memphrémagog and Rouville), "No places here yet" for other areas of Québec, and "Détour stays in Québec" for Vermont and New Hampshire. A label steps aside rather than cover a place, and comes back when zooming in makes room. Labels can't be tapped. Screen readers hear one sentence instead of every label, naming the areas places cover and the Coming soon ones: "Places cover Brome-Missisquoi. Coming soon to Détour: La Haute-Yamaska, Le Haut-Richelieu, Memphrémagog, Rouville." Every other area of Québec has a label, and the map shows those near where the visitor looks.
 - The map fills the whole screen. The site's name, a light/dark button and the language switch float over its top edge in small rounded labels: on a phone the logo and "Détour", on a computer the logo and the full title.
 - Read the site in light or dark colours. It follows the phone's or computer's own setting. The round button with a moon (or a sun, in dark) switches to the other look, and the site remembers that choice on that device for the next visits. In dark, the map shows the region at night: dark woods and lakes, light names, and pins in lighter shades of their family colours that stand out.
 - At the bottom of the map, a short line tells first-time visitors what to do: pick a pin to see a place worth the trip.
@@ -345,7 +345,7 @@ The texts in this section are still to confirm.
 
 ## What kind of places we show
 
-A place belongs on the map when it is in Brome-Missisquoi, open to the public, safe and legal to visit, and worth the detour.
+A place belongs on the map when it is in Québec, open to the public, safe and legal to visit, and worth the detour.
 
 ### Allowed
 
@@ -387,7 +387,7 @@ A place belongs on the map when it is in Brome-Missisquoi, open to the public, s
 - Places that are dangerous, closed to the public or illegal to reach.
 - Fragile natural areas where more visitors would cause harm.
 - Services with nothing special to discover, such as gas stations, banks or big-box stores.
-- Places outside Brome-Missisquoi, for now.
+- Places outside Québec, such as in Vermont or Ontario: the website update is refused (see [Unlocking an area](unlocking-areas.md)).
 - Chains and franchises found everywhere, such as fast-food chains. To revisit later.
 
 ## Who it is for
@@ -483,7 +483,6 @@ Worth it once the map has enough places to need sorting, which suggestions bring
 
 - Keep the places available without a network connection, once the website is on the phone's home screen (adding it there works already, see "On the home screen").
 - iOS and Android apps, only if people's use calls for them (see "Why a website first, and not an app").
-- Extend the map to other regions once Brome-Missisquoi works well.
 - Ask for changes to an approved place.
 - Photos added by other visitors.
 - Sponsorship from local businesses and producers listed on the map, for example a highlighted pin.

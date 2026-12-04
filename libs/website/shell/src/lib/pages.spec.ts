@@ -56,7 +56,7 @@ describe('unlockedAreasTagOf', () => {
     );
   }
 
-  it('names the areas that have a place, once each, for the page to carry', async () => {
+  it('names the areas that have a place, once each, the one with the most places first, for the page to carry', async () => {
     expect(
       await unlockedAreasTagOf([
         { ...lookout, area: 'Memphrémagog' },
@@ -64,7 +64,7 @@ describe('unlockedAreasTagOf', () => {
         { ...lookout, id: 'test-trail', area: 'Memphrémagog' },
       ]),
     ).toMatch(
-      /^<meta name="detour:unlocked-areas" content="Brome-Missisquoi\|Memphrémagog">/,
+      /^<meta name="detour:unlocked-areas" content="Memphrémagog\|Brome-Missisquoi">/,
     );
   });
 

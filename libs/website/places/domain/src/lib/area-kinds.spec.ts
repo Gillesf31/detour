@@ -3,6 +3,7 @@ import {
   areaMapOf,
   comingSoonNames,
   kindOfArea,
+  namedAreas,
   unlockedAreas,
 } from './area-kinds';
 import { touchesInQuebec } from './areas-of-quebec';
@@ -128,20 +129,47 @@ describe('comingSoonNames', () => {
 });
 
 describe('unlockedAreas', () => {
-  it('unlocks each area that has a place, once, in French order', () => {
+  it('unlocks each area that has a place, once, the one with the most places first, then in French order', () => {
     expect(
       unlockedAreas([
         { area: 'Memphrémagog' },
+        { area: 'Le Haut-Richelieu' },
         { area: 'Brome-Missisquoi' },
         { area: 'Memphrémagog' },
-        { area: 'Le Haut-Richelieu' },
+        { area: 'Acton' },
       ]),
-    ).toEqual(['Brome-Missisquoi', 'Le Haut-Richelieu', 'Memphrémagog']);
+    ).toEqual([
+      'Memphrémagog',
+      'Acton',
+      'Brome-Missisquoi',
+      'Le Haut-Richelieu',
+    ]);
   });
 
   it('unlocks nothing without places, nor for a place whose area is not known yet', () => {
     expect(unlockedAreas([])).toEqual([]);
     expect(unlockedAreas([{}])).toEqual([]);
+  });
+});
+
+describe('namedAreas', () => {
+  it('names up to three areas', () => {
+    expect(namedAreas([])).toEqual({ named: [], more: 0 });
+    expect(namedAreas(['A', 'B', 'C'])).toEqual({
+      named: ['A', 'B', 'C'],
+      more: 0,
+    });
+  });
+
+  it('names the first two of four or more, and counts the others', () => {
+    expect(namedAreas(['A', 'B', 'C', 'D'])).toEqual({
+      named: ['A', 'B'],
+      more: 2,
+    });
+    expect(namedAreas(['A', 'B', 'C', 'D', 'E'])).toEqual({
+      named: ['A', 'B'],
+      more: 3,
+    });
   });
 });
 

@@ -6,7 +6,7 @@ AEO = answer engine optimization: being found, understood and cited by AI assist
 
 ## Goal
 
-When someone asks "where can I eat/stay/visit in Brome-Missisquoi?", or searches a place by name, in French or English, our pages are found, understood, and cited with correct information.
+When someone asks "where can I eat/stay/visit in Brome-Missisquoi?" (or in another area of Québec that has places), or searches a place by name, in French or English, our pages are found, understood, and cited with correct information.
 
 ## Requirements
 

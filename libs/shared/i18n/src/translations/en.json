@@ -1,13 +1,23 @@
 {
   "shell": {
     "brand": "Détour",
-    "title": "Discover Places in Brome-Missisquoi",
-    "description": "A map of hand-picked places in Brome-Missisquoi, Québec: lookouts, beaches, vineyards and parks worth the trip.",
+    "title": "Discover Places in {{areas}}",
+    "titleAnywhere": "Discover Places in Québec",
+    "description": "A map of hand-picked places in {{areas}}, Québec: lookouts, beaches, vineyards and parks worth the trip.",
+    "descriptionAnywhere": "A map of hand-picked places in Québec: lookouts, beaches, vineyards and parks worth the trip.",
     "otherLanguage": "Français",
     "darkTheme": "Dark theme"
   },
+  "areas": {
+    "none": "Québec",
+    "one": "{{first}}",
+    "two": "{{first}} and {{second}}",
+    "three": "{{first}}, {{second}} and {{third}}",
+    "more": "{{first}}, {{second}} and {{count}} more areas"
+  },
   "map": {
-    "label": "Map of Brome-Missisquoi",
+    "label": "Map of {{areas}}",
+    "labelAnywhere": "Map of Québec",
     "hint": "Pick a pin to see a place worth the trip.",
     "loading": "Loading woods, roads and names…",
     "zoomIn": "Zoom in",
@@ -27,7 +37,7 @@
       "comingSoon": "Coming soon to Détour",
       "noPlacesYet": "No places here yet",
       "outsideQuebec": "Détour stays in Québec",
-      "description": "Places cover Brome-Missisquoi only. Coming soon to Détour: {{names}}."
+      "description": "Places cover {{areas}}. Coming soon to Détour: {{names}}."
     },
     "count": {
       "one": "{{shown}} of {{total}} places",

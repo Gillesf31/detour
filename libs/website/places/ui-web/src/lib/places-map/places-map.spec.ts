@@ -151,41 +151,88 @@ describe('PlacesMap', () => {
     ].map((pin) => pin.textContent?.trim() ?? '');
   }
 
-  it('is a region named after Brome-Missisquoi', async () => {
-    const fixture = await render();
-    const element = fixture.nativeElement as HTMLElement;
-
+  function described(element: HTMLElement) {
     const region = element.querySelector('[role="region"]');
-    expect(region?.getAttribute('aria-label')).toBe('Map of Brome-Missisquoi');
-  });
+    const descriptionId = region?.getAttribute('aria-describedby');
+    return element
+      .querySelector(`[id="${descriptionId}"]`)
+      ?.textContent?.trim();
+  }
 
   it.each([
-    [
-      'en',
-      'Places cover Brome-Missisquoi only. Coming soon to Détour: La Haute-Yamaska, Memphrémagog, Le Haut-Richelieu, Rouville.',
-    ],
-    [
-      'fr',
-      'Les lieux couvrent seulement Brome-Missisquoi. Bientôt sur Détour : La Haute-Yamaska, Memphrémagog, Le Haut-Richelieu, Rouville.',
-    ],
+    ['en', 'Map of Brome-Missisquoi and Memphrémagog'],
+    ['fr', 'Carte : Brome-Missisquoi et Memphrémagog'],
   ] as const)(
-    'tells screen readers that places cover Brome-Missisquoi only, and names the Coming soon areas it is given, in the language of the page (%s)',
-    async (language, sentence) => {
+    'is a region named after the unlocked areas, in the language of the page (%s)',
+    async (language, name) => {
       const fixture = await render([], language);
-      fixture.componentRef.setInput('comingSoonNames', [
-        'La Haute-Yamaska',
+      fixture.componentRef.setInput('unlockedNames', [
+        'Brome-Missisquoi',
         'Memphrémagog',
-        'Le Haut-Richelieu',
-        'Rouville',
       ]);
       await fixture.whenStable();
       const element = fixture.nativeElement as HTMLElement;
 
       const region = element.querySelector('[role="region"]');
-      const descriptionId = region?.getAttribute('aria-describedby');
-      expect(
-        element.querySelector(`[id="${descriptionId}"]`)?.textContent?.trim(),
-      ).toBe(sentence);
+      expect(region?.getAttribute('aria-label')).toBe(name);
+    },
+  );
+
+  it.each([
+    ['en', 'Map of Québec', 'Places cover Québec.'],
+    ['fr', 'Carte du Québec', 'Les lieux couvrent le Québec.'],
+  ] as const)(
+    'is named after Québec while no area is unlocked (%s)',
+    async (language, name, sentence) => {
+      const element = (await render([], language)).nativeElement as HTMLElement;
+
+      const region = element.querySelector('[role="region"]');
+      expect(region?.getAttribute('aria-label')).toBe(name);
+      expect(described(element)).toMatch(new RegExp(`^${sentence}`));
+    },
+  );
+
+  it.each([
+    [
+      'en',
+      'Places cover Brome-Missisquoi. Coming soon to Détour: La Haute-Yamaska, Le Haut-Richelieu, Memphrémagog, Rouville.',
+    ],
+    [
+      'fr',
+      'Les lieux couvrent Brome-Missisquoi. Bientôt sur Détour : La Haute-Yamaska, Le Haut-Richelieu, Memphrémagog, Rouville.',
+    ],
+  ] as const)(
+    'tells screen readers which areas places cover, and names the Coming soon areas it is given, in the language of the page (%s)',
+    async (language, sentence) => {
+      const fixture = await render([], language);
+      fixture.componentRef.setInput('unlockedNames', ['Brome-Missisquoi']);
+      fixture.componentRef.setInput('comingSoonNames', [
+        'La Haute-Yamaska',
+        'Le Haut-Richelieu',
+        'Memphrémagog',
+        'Rouville',
+      ]);
+      await fixture.whenStable();
+
+      expect(described(fixture.nativeElement)).toBe(sentence);
+    },
+  );
+
+  it.each([
+    ['en', 'Places cover A, B and 2 more areas. Coming soon to Détour: E.'],
+    [
+      'fr',
+      'Les lieux couvrent A, B et 2 autres territoires. Bientôt sur Détour : E.',
+    ],
+  ] as const)(
+    'cuts the unlocked areas short from four (%s)',
+    async (language, sentence) => {
+      const fixture = await render([], language);
+      fixture.componentRef.setInput('unlockedNames', ['A', 'B', 'C', 'D']);
+      fixture.componentRef.setInput('comingSoonNames', ['E']);
+      await fixture.whenStable();
+
+      expect(described(fixture.nativeElement)).toBe(sentence);
     },
   );
 
@@ -317,7 +364,7 @@ describe('PlacesMap', () => {
 
     expect(
       element.querySelector('[role="region"]')?.getAttribute('aria-label'),
-    ).toBe('Carte de Brome-Missisquoi');
+    ).toBe('Carte du Québec');
     zoomButton(element, 'Zoom avant');
     zoomButton(element, 'Zoom arrière');
     expect(credits(element)?.textContent).toContain(
@@ -335,7 +382,7 @@ describe('PlacesMap', () => {
 
     expect(
       element.querySelector('[role="region"]')?.getAttribute('aria-label'),
-    ).toBe('Carte de Brome-Missisquoi');
+    ).toBe('Carte du Québec');
     zoomButton(element, 'Zoom avant');
     expect(credits(element)?.textContent).toContain(
       'les contributeurs d’OpenStreetMap',

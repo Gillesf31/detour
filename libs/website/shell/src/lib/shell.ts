@@ -9,6 +9,7 @@ import { Theme } from '@detour/shared/theme';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { injectCurrentUrl } from './current-url';
 import { syncPageHead } from './page-head';
+import { injectSiteTexts } from './site-texts';
 
 /** The page frame: site title, theme and language switches, then the routed feature; and <head>. */
 @Component({
@@ -44,7 +45,7 @@ import { syncPageHead } from './page-head';
           'shell.brand' | transloco
         }}</span>
         <h1 class="sr-only text-heading font-bold text-primary md:not-sr-only">
-          {{ 'shell.title' | transloco }}
+          {{ siteTitle() }}
         </h1>
       </div>
       <div class="flex shrink-0 gap-2">
@@ -113,6 +114,7 @@ import { syncPageHead } from './page-head';
 })
 export class Shell {
   protected readonly theme = inject(Theme);
+  protected readonly siteTitle = injectSiteTexts().title;
   private readonly language = injectActiveLanguage();
   private readonly url = injectCurrentUrl();
   protected readonly otherLanguage = computed(

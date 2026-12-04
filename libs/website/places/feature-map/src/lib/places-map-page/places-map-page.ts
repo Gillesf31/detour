@@ -205,6 +205,7 @@ const BOTTOM_NOTE =
         [pins]="pins()"
         [areas]="areas()"
         [comingSoonNames]="comingSoonNames()"
+        [unlockedNames]="areaMap().unlocked"
         [unlockedBorders]="unlockedBorders"
         [selectedId]="selectedId()"
         [cardArea]="mapCover()"
@@ -274,7 +275,7 @@ export class PlacesMapPage {
   private readonly carriedUnlockedAreas = inject(CARRIED_UNLOCKED_AREAS);
   /** The light borders of those areas, for the map to outline. */
   protected readonly unlockedBorders = inject(CARRIED_UNLOCKED_BORDERS);
-  private readonly areaMap = computed(() =>
+  protected readonly areaMap = computed(() =>
     areaMapOf(this.carriedUnlockedAreas ?? unlockedAreas(this.allPlaces())),
   );
   /** The areas around the region, labelled by their kind. */

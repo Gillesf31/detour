@@ -9,7 +9,10 @@ import {
   SnapshotPlaceRepository,
   type PlacesFile,
 } from '@detour/website/places/adapters/static';
-import { PLACE_REPOSITORY } from '@detour/website/places/data-access';
+import {
+  carryUnlockedAreasOf,
+  PLACE_REPOSITORY,
+} from '@detour/website/places/data-access';
 import { shellConfig } from './shell.config';
 import { shellServerRoutes } from './shell.routes.server';
 
@@ -43,6 +46,9 @@ export const shellServerConfig: ApplicationConfig = mergeApplicationConfig(
           });
         },
       },
+      carryUnlockedAreasOf(
+        () => inject<RenderContext | null>(REQUEST_CONTEXT)?.places ?? [],
+      ),
     ],
   },
 );

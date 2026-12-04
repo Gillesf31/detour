@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 // In either language of the site.
-const MAP = /^(Map of|Carte de) Brome-Missisquoi$/;
+const MAP = /^(Map of|Carte :) Brome-Missisquoi$/;
 const ZOOM_OUT = /^(Zoom out|Zoom arrière)$/;
 
 export function mapOf(page: Page): Locator {

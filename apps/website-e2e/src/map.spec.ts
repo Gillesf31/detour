@@ -176,7 +176,7 @@ test.describe('on a narrow phone', { tag: '@phone-only' }, () => {
 
     await page.goto('/fr');
 
-    const map = page.getByRole('region', { name: 'Carte de Brome-Missisquoi' });
+    const map = page.getByRole('region', { name: 'Carte : Brome-Missisquoi' });
     await expect(map).toBeVisible();
     const box = await map.boundingBox();
     expect(box?.height).toBeCloseTo(viewport.height, 0);
