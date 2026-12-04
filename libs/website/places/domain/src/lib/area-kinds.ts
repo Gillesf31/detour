@@ -43,22 +43,6 @@ export function unlockedAreas(
   );
 }
 
-/** The most areas a text names before it is cut short. */
-const NAMED_IN_FULL = 3;
-
-/**
- * The areas a text names, and how many it only counts: up to three are all
- * named; from four, the first two, then "and N more areas"
- * (docs/unlocking-areas.md, rule 6).
- */
-export function namedAreas(areas: readonly string[]): {
-  named: readonly string[];
-  more: number;
-} {
-  if (areas.length <= NAMED_IN_FULL) return { named: areas, more: 0 };
-  return { named: areas.slice(0, 2), more: areas.length - 2 };
-}
-
 /** These unlocked areas, with which Québec areas touch which. */
 export function areaMapOf(unlocked: readonly string[]): AreaMap {
   return { unlocked, touches: touchesInQuebec };

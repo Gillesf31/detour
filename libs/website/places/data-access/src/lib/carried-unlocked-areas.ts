@@ -1,6 +1,5 @@
 import { DOCUMENT, InjectionToken, inject, type Provider } from '@angular/core';
 import {
-  areaListWording,
   type AreaBorder,
   type Place,
   unlockedAreas,
@@ -45,9 +44,6 @@ export function carryUnlockedAreasOf(
     useFactory: () => unlockedAreas(places()),
   };
 }
-
-/** How the site's title and description name the unlocked areas, for the shell. */
-export { areaListWording };
 
 /** Text for an HTML attribute's value, in double quotes. */
 const attribute = (text: string) =>

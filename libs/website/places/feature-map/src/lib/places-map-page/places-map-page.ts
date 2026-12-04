@@ -25,6 +25,7 @@ import { GetPlace, ListPlaces } from '@detour/website/places/application';
 import {
   CARRIED_UNLOCKED_AREAS,
   CARRIED_UNLOCKED_BORDERS,
+  injectUnlockedAreasText,
   MAP_VIEW_STATE,
   OFFERS_SUGGESTIONS,
 } from '@detour/website/places/data-access';
@@ -205,7 +206,7 @@ const BOTTOM_NOTE =
         [pins]="pins()"
         [areas]="areas()"
         [comingSoonNames]="comingSoonNames()"
-        [unlockedNames]="areaMap().unlocked"
+        [unlockedText]="unlockedText()"
         [unlockedBorders]="unlockedBorders"
         [selectedId]="selectedId()"
         [cardArea]="mapCover()"
@@ -275,8 +276,12 @@ export class PlacesMapPage {
   private readonly carriedUnlockedAreas = inject(CARRIED_UNLOCKED_AREAS);
   /** The light borders of those areas, for the map to outline. */
   protected readonly unlockedBorders = inject(CARRIED_UNLOCKED_BORDERS);
-  protected readonly areaMap = computed(() =>
+  private readonly areaMap = computed(() =>
     areaMapOf(this.carriedUnlockedAreas ?? unlockedAreas(this.allPlaces())),
+  );
+  /** The unlocked areas, as the map's name and description give them. */
+  protected readonly unlockedText = injectUnlockedAreasText(
+    () => this.areaMap().unlocked,
   );
   /** The areas around the region, labelled by their kind. */
   protected readonly areas = computed<AreaLabel[]>(() =>

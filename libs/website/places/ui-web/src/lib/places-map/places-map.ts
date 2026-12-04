@@ -17,7 +17,6 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import type { ColorScheme } from '@detour/shared/theme';
 import {
-  areaListWording,
   groupPins,
   labelsThatFit,
   zoomStepsToSeparate,
@@ -486,8 +485,8 @@ export const MAP_BUTTON =
       #container
       role="region"
       [attr.aria-label]="
-        (unlockedNames().length ? 'map.label' : 'map.labelAnywhere')
-          | transloco: { areas: areasText() }
+        (unlockedText() ? 'map.label' : 'map.labelAnywhere')
+          | transloco: { areas: unlockedText() }
       "
       [attr.aria-describedby]="descriptionId"
       class="isolate size-full"
@@ -496,7 +495,10 @@ export const MAP_BUTTON =
       {{
         'map.areas.description'
           | transloco
-            : { areas: areasText(), names: comingSoonNames().join(', ') }
+            : {
+                areas: unlockedText() ?? ('areas.none' | transloco),
+                names: comingSoonNames().join(', '),
+              }
       }}
     </p>
     <div
@@ -642,8 +644,11 @@ export class PlacesMap {
   readonly areas = input<readonly AreaLabel[]>([]);
   /** The Coming soon areas, in order, for the sentence screen readers hear. */
   readonly comingSoonNames = input<readonly string[]>([]);
-  /** The unlocked areas, as the map's name and description give them. */
-  readonly unlockedNames = input<readonly string[]>([]);
+  /**
+   * The unlocked areas, as the map's name and description give them, worded
+   * by the page; `null` while there are none.
+   */
+  readonly unlockedText = input<string | null>(null);
   /**
    * The unlocked areas to outline and cut out of the fade; `null` while
    * they are not known, which draws neither.
@@ -691,12 +696,6 @@ export class PlacesMap {
     const positions = this.positions(leafletMap, zoom);
     const groups = groupPins(positions, PIN_HEIGHT, this.selectedId());
     return { leafletMap, zoom, positions, groups };
-  });
-  /** The unlocked areas as the page's language names them, cut short. */
-  protected readonly areasText = computed(() => {
-    this.translation();
-    const { key, params } = areaListWording(this.unlockedNames());
-    return this.transloco.translate(`areas.${key}`, params);
   });
   /** One label per area around the region, in the language of the page. */
   private readonly areaMarkers = computed(() => {

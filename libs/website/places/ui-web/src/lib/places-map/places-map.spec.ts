@@ -160,16 +160,21 @@ describe('PlacesMap', () => {
   }
 
   it.each([
-    ['en', 'Map of Brome-Missisquoi and Memphrémagog'],
-    ['fr', 'Carte : Brome-Missisquoi et Memphrémagog'],
+    [
+      'en',
+      'Brome-Missisquoi and Memphrémagog',
+      'Map of Brome-Missisquoi and Memphrémagog',
+    ],
+    [
+      'fr',
+      'Brome-Missisquoi et Memphrémagog',
+      'Carte : Brome-Missisquoi et Memphrémagog',
+    ],
   ] as const)(
     'is a region named after the unlocked areas, in the language of the page (%s)',
-    async (language, name) => {
+    async (language, text, name) => {
       const fixture = await render([], language);
-      fixture.componentRef.setInput('unlockedNames', [
-        'Brome-Missisquoi',
-        'Memphrémagog',
-      ]);
+      fixture.componentRef.setInput('unlockedText', text);
       await fixture.whenStable();
       const element = fixture.nativeElement as HTMLElement;
 
@@ -205,31 +210,13 @@ describe('PlacesMap', () => {
     'tells screen readers which areas places cover, and names the Coming soon areas it is given, in the language of the page (%s)',
     async (language, sentence) => {
       const fixture = await render([], language);
-      fixture.componentRef.setInput('unlockedNames', ['Brome-Missisquoi']);
+      fixture.componentRef.setInput('unlockedText', 'Brome-Missisquoi');
       fixture.componentRef.setInput('comingSoonNames', [
         'La Haute-Yamaska',
         'Le Haut-Richelieu',
         'Memphrémagog',
         'Rouville',
       ]);
-      await fixture.whenStable();
-
-      expect(described(fixture.nativeElement)).toBe(sentence);
-    },
-  );
-
-  it.each([
-    ['en', 'Places cover A, B and 2 more areas. Coming soon to Détour: E.'],
-    [
-      'fr',
-      'Les lieux couvrent A, B et 2 autres territoires. Bientôt sur Détour : E.',
-    ],
-  ] as const)(
-    'cuts the unlocked areas short from four (%s)',
-    async (language, sentence) => {
-      const fixture = await render([], language);
-      fixture.componentRef.setInput('unlockedNames', ['A', 'B', 'C', 'D']);
-      fixture.componentRef.setInput('comingSoonNames', ['E']);
       await fixture.whenStable();
 
       expect(described(fixture.nativeElement)).toBe(sentence);
