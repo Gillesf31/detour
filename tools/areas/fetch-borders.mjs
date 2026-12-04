@@ -10,6 +10,7 @@ import {
   areasOf,
   borderFile,
   fileNameOf,
+  lightBordersOf,
   rowsOf,
   touchesModule,
   touchesOf,
@@ -19,6 +20,8 @@ const service =
   'https://servicescarto.mern.gouv.qc.ca/pes/rest/services/Territoire/SDA_WMS/MapServer/1/query';
 const bordersFolder = 'tools/areas/borders';
 const domainModule = 'libs/website/places/domain/src/lib/areas-of-quebec.ts';
+// Read only by the server render, which puts the unlocked ones in each page.
+const lightBordersFile = 'libs/website/shell/src/lib/light-borders.json';
 
 /** The map service's answer to a query on the MRC layer. */
 async function ask(fields) {
@@ -65,6 +68,8 @@ await writeFile(
   await format(touchesModule(areas, touchesOf(areas)), options),
 );
 
+await writeFile(lightBordersFile, `${JSON.stringify(lightBordersOf(areas))}\n`);
+
 console.log(
-  `${areas.length} areas of version ${areas[0].version} written to ${bordersFolder}, and which areas touch to ${domainModule}.`,
+  `${areas.length} areas of version ${areas[0].version} written to ${bordersFolder}, which areas touch to ${domainModule}, and their light borders to ${lightBordersFile}.`,
 );

@@ -1,5 +1,9 @@
 import { DOCUMENT, InjectionToken, inject } from '@angular/core';
-import { type Place, unlockedAreas } from '@detour/website/places/domain';
+import {
+  type AreaBorder,
+  type Place,
+  unlockedAreas,
+} from '@detour/website/places/domain';
 
 /**
  * The name of the `<meta>` that each page and the app shell carry, with
@@ -30,8 +34,46 @@ export const CARRIED_UNLOCKED_AREAS = new InjectionToken<
 const attribute = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
-/** The `<meta>` naming the areas these places unlock, for a page to carry. */
-export function unlockedAreasTag(places: readonly Place[]): string {
-  const names = unlockedAreas(places).map(attribute).join('|');
-  return `<meta name="${UNLOCKED_AREAS_META}" content="${names}">`;
+/**
+ * The id of the JSON block that each page and the app shell carry next to
+ * the `<meta>`: the light border of each unlocked area, for the map to draw
+ * (docs/unlocking-areas.md, rule 7).
+ */
+export const UNLOCKED_BORDERS_ID = 'detour-unlocked-borders';
+
+/**
+ * The light borders of the unlocked areas the page arrived with, or `null`
+ * when it carries none.
+ */
+export const CARRIED_UNLOCKED_BORDERS = new InjectionToken<
+  readonly AreaBorder[] | null
+>('CarriedUnlockedBorders', {
+  providedIn: 'root',
+  factory: () => {
+    const json =
+      inject(DOCUMENT).getElementById(UNLOCKED_BORDERS_ID)?.textContent;
+    return json == null ? null : (JSON.parse(json) as AreaBorder[]);
+  },
+});
+
+/**
+ * What a page carries about the areas these places unlock: the `<meta>`
+ * naming them, then the JSON block with the light border of each, taken
+ * from `lightBorders` (by area name).
+ */
+export function unlockedAreasTag(
+  places: readonly Place[],
+  lightBorders: Readonly<Record<string, AreaBorder['polygons']>> = {},
+): string {
+  const unlocked = unlockedAreas(places);
+  const names = unlocked.map(attribute).join('|');
+  const borders = unlocked.flatMap((name) =>
+    lightBorders[name] ? [{ name, polygons: lightBorders[name] }] : [],
+  );
+  // `<` written as \u003c, so no name can end the block early.
+  const json = JSON.stringify(borders).replace(/</g, '\\u003c');
+  return (
+    `<meta name="${UNLOCKED_AREAS_META}" content="${names}">` +
+    `<script type="application/json" id="${UNLOCKED_BORDERS_ID}">${json}</script>`
+  );
 }

@@ -12,6 +12,7 @@ import {
   type Layer,
 } from 'leaflet';
 import { FakeResizeObserver } from '../../testing/fake-resize-observer';
+import region from './brome-missisquoi.json';
 import {
   BASE_MAP,
   PlacesMap,
@@ -19,6 +20,8 @@ import {
   type BaseMapLayer,
   type MapView,
   type PlacePin,
+  type AreaOutline,
+  fadeRingsOf,
 } from './places-map';
 
 /** A layer standing in for the base map, recording how it is painted. */
@@ -63,6 +66,14 @@ class MapWithDetails {
   readonly selectedId = signal<string | null>(null);
 }
 
+/** Brome-Missisquoi, the only unlocked area today: points [longitude, latitude]. */
+const bromeMissisquoi: AreaOutline = {
+  name: 'Brome-Missisquoi',
+  polygons: [
+    [region.border.map(([latitude, longitude]) => [longitude, latitude])],
+  ],
+};
+
 describe('PlacesMap', () => {
   const lookout: PlacePin = {
     id: 'lookout',
@@ -81,13 +92,18 @@ describe('PlacesMap', () => {
   beforeEach(() => sizeMapTo(800, 600));
   afterEach(() => vi.restoreAllMocks());
 
-  async function render(pins: PlacePin[] = [], language: Language = 'en') {
+  async function render(
+    pins: PlacePin[] = [],
+    language: Language = 'en',
+    unlocked: readonly AreaOutline[] | null = [bromeMissisquoi],
+  ) {
     await TestBed.configureTestingModule({
       imports: [PlacesMap],
       providers: [provideI18nTesting(language), baseMapStandIn],
     }).compileComponents();
     const fixture = TestBed.createComponent(PlacesMap);
     fixture.componentRef.setInput('pins', pins);
+    fixture.componentRef.setInput('unlockedBorders', unlocked);
     await fixture.whenStable();
     return fixture;
   }
@@ -206,7 +222,7 @@ describe('PlacesMap', () => {
     expect(tileZooms(element)).not.toEqual([]);
   });
 
-  it('credits the map data, its tiles and the elevation data', async () => {
+  it('credits the map data, its tiles, the elevation data and the area borders', async () => {
     const element = (await render()).nativeElement as HTMLElement;
 
     const links = [...(credits(element)?.querySelectorAll('a') ?? [])].map(
@@ -219,7 +235,14 @@ describe('PlacesMap', () => {
         'Terrain Tiles',
         'https://github.com/tilezen/joerd/blob/master/docs/attribution.md',
       ],
+      [
+        'Découpages administratifs',
+        'https://www.donneesquebec.ca/recherche/fr/dataset/decoupages-administratifs',
+      ],
     ]);
+    expect(credits(element)?.textContent).toContain(
+      'MRNF, Découpages administratifs (CC-BY 4.0)',
+    );
   });
 
   it('says where the map looks each time it stops moving: its centre and zoom', async () => {
@@ -679,9 +702,148 @@ describe('PlacesMap', () => {
       const outside = shape(element, 'outside-region');
       expect(outside.classList).toContain('fill-surface/60');
       expect(outside.getAttribute('stroke')).toBe('none');
-      // The world with the region cut out: two rings, evenly filled.
+      // The world with the region cut out: two rings, filled by winding.
       expect(outside.getAttribute('d')?.match(/M/g)).toHaveLength(2);
-      expect(outside.getAttribute('fill-rule')).toBe('evenodd');
+      expect(outside.getAttribute('fill-rule')).toBe('nonzero');
+    });
+
+    function shapes(element: HTMLElement, testId: string): SVGPathElement[] {
+      return [
+        ...element.querySelectorAll<SVGPathElement>(
+          `.leaflet-overlay-pane [data-testid="${testId}"]`,
+        ),
+      ];
+    }
+
+    it('draws no fade and no border while it does not know which areas are unlocked', async () => {
+      const element = (await render([], 'en', null)).nativeElement;
+
+      expect(shapes(element, 'outside-region')).toEqual([]);
+      expect(shapes(element, 'region-border')).toEqual([]);
+    });
+
+    it('fades all the land when no area is unlocked', async () => {
+      const element = (await render([], 'en', [])).nativeElement;
+
+      expect(
+        shape(element, 'outside-region').getAttribute('d')?.match(/M/g),
+      ).toHaveLength(1);
+      expect(shapes(element, 'region-border')).toEqual([]);
+    });
+
+    it('draws each unlocked area with its own line, and cuts every part of them out of the fade', async () => {
+      const memphremagog: AreaOutline = {
+        name: 'Memphrémagog',
+        polygons: [
+          [
+            [
+              [-72.4, 45.0],
+              [-72.0, 45.0],
+              [-72.0, 45.3],
+              [-72.4, 45.3],
+              [-72.4, 45.0],
+            ],
+          ],
+          [
+            [
+              [-72.3, 45.1],
+              [-72.25, 45.1],
+              [-72.25, 45.15],
+              [-72.3, 45.1],
+            ],
+          ],
+        ],
+      };
+
+      const element = (await render([], 'en', [bromeMissisquoi, memphremagog]))
+        .nativeElement;
+
+      expect(shapes(element, 'region-border')).toHaveLength(2);
+      // The world, then the three rings of the two areas.
+      expect(
+        shape(element, 'outside-region').getAttribute('d')?.match(/M/g),
+      ).toHaveLength(4);
+    });
+
+    describe('which land the fade covers', () => {
+      /** How many times the fade's rings wind round a point: 0 is clear. */
+      function windingAt(
+        rings: readonly (readonly [number, number])[][],
+        [latitude, longitude]: readonly [number, number],
+      ): number {
+        let winding = 0;
+        for (const ring of rings) {
+          for (let i = 0; i < ring.length; i++) {
+            const [ay, ax] = ring[i];
+            const [by, bx] = ring[(i + 1) % ring.length];
+            const side =
+              (bx - ax) * (latitude - ay) - (longitude - ax) * (by - ay);
+            if (ay <= latitude && by > latitude && side > 0) winding++;
+            if (ay > latitude && by <= latitude && side < 0) winding--;
+          }
+        }
+        return winding;
+      }
+      const square = (west: number, south: number, side: number) => [
+        [west, south],
+        [west + side, south],
+        [west + side, south + side],
+        [west, south + side],
+        [west, south],
+      ];
+      // A host with a hole, as Maria-Chapdelaine around part of
+      // Lac-Saint-Jean-Est; the hole drawn the same way round as the host.
+      const host: AreaOutline = {
+        name: 'Hôte',
+        polygons: [[square(0, 0, 3), square(1, 1, 1)]],
+      };
+      const enclave: AreaOutline = {
+        name: 'Enclave',
+        polygons: [[square(1, 1, 1)]],
+      };
+
+      it('leaves an unlocked area clear, and fades the land around it', () => {
+        const rings = fadeRingsOf([host]);
+
+        expect(windingAt(rings, [0.5, 0.5])).toBe(0);
+        expect(windingAt(rings, [10, 10])).not.toBe(0);
+      });
+
+      it('fades a locked enclave in a hole of an unlocked area', () => {
+        expect(windingAt(fadeRingsOf([host]), [1.5, 1.5])).not.toBe(0);
+      });
+
+      it('leaves an unlocked enclave clear, in a hole of an unlocked area', () => {
+        const rings = fadeRingsOf([host, enclave]);
+
+        expect(windingAt(rings, [1.5, 1.5])).toBe(0);
+        expect(windingAt(rings, [0.5, 0.5])).toBe(0);
+      });
+    });
+
+    it('reads each point as longitude, then latitude', async () => {
+      // Three times taller than wide, on the globe.
+      const tall: AreaOutline = {
+        name: 'Tall',
+        polygons: [
+          [
+            [
+              [-72.6, 45.0],
+              [-72.5, 45.0],
+              [-72.5, 45.3],
+              [-72.6, 45.3],
+              [-72.6, 45.0],
+            ],
+          ],
+        ],
+      };
+
+      const element = (await render([], 'en', [tall])).nativeElement;
+
+      const { left, right, top, bottom } = extent(
+        shape(element, 'region-border'),
+      );
+      expect(bottom - top).toBeGreaterThan(right - left);
     });
 
     it('lets taps through to the map and its pins', async () => {

@@ -4,6 +4,7 @@ import {
   areasOf,
   borderFile,
   fileNameOf,
+  lightBordersOf,
   rowsOf,
   touchesModule,
   touchesOf,
@@ -192,4 +193,101 @@ test('refuses an answer that holds only part of the layer', () => {
     /part/,
   );
   assert.throws(() => rowsOf({ features: rows }, 2), /1 of 2/);
+});
+
+/** Every point of a list of rings, as text to compare exactly. */
+const pointsIn = (polygons) =>
+  new Set(polygons.flat(2).map(([x, y]) => `${x},${y}`));
+
+test('draws a straight border with its corners only', () => {
+  const sides = [
+    [0, 0],
+    [0.5, 0],
+    [1, 0],
+    [1, 0.5],
+    [1, 1],
+    [0, 1],
+    [0, 0],
+  ];
+  const [area] = areasOf([row('Carré', '01', [sides])]);
+
+  assert.deepEqual(lightBordersOf([area]), {
+    Carré: [
+      [
+        [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+          [0, 1],
+          [0, 0],
+        ],
+      ],
+    ],
+  });
+});
+
+test('draws a border two areas share the same way in both, so they meet exactly', () => {
+  // A shared edge from (1, 0) to (1, 1) with small wiggles and one big one,
+  // walked one way by Ouest and the other way by Est.
+  const edge = [
+    [1, 0],
+    [1.00001, 0.2],
+    [1, 0.4],
+    [1.3, 0.5],
+    [1, 0.6],
+    [0.99999, 0.8],
+    [1, 1],
+  ];
+  const ouest = [[0, 0], ...edge, [0, 1], [0, 0]];
+  const est = [[1, 0], [2, 0], [2, 1], ...[...edge].reverse()];
+  const light = lightBordersOf(
+    areasOf([row('Ouest', '01', [ouest]), row('Est', '02', [est])]),
+  );
+
+  const shared = (name) =>
+    [...pointsIn(light[name])].filter((point) =>
+      edge.some(([x, y]) => point === `${x},${y}`),
+    );
+  assert.deepEqual(shared('Ouest').sort(), shared('Est').sort());
+  assert.ok(shared('Ouest').includes('1.3,0.5'), 'the big wiggle stays');
+  assert.ok(!shared('Ouest').includes('1.00001,0.2'), 'the small ones go');
+});
+
+test('keeps a vertex only one side has on the line they share', () => {
+  const ouest = [
+    [0, 0],
+    [1, 0],
+    [1, 0.5],
+    [1, 1],
+    [0, 1],
+    [0, 0],
+  ];
+  const est = [
+    [1, 0],
+    [2, 0],
+    [2, 1],
+    [1, 1],
+    [1, 0],
+  ];
+  const light = lightBordersOf(
+    areasOf([row('Ouest', '01', [ouest]), row('Est', '02', [est])]),
+  );
+
+  for (const [x, y] of light.Ouest.flat(2)) assert.ok(x <= 1, `${x},${y}`);
+  assert.equal(pointsIn(light.Est).has('1,1'), true);
+});
+
+test('draws a big winding border with fewer points, up to a cap', () => {
+  const ring = [];
+  for (let i = 0; i <= 4000; i++) {
+    const angle = (2 * Math.PI * i) / 4000;
+    const radius = 5 + 0.01 * Math.sin(i);
+    ring.push([radius * Math.cos(angle), radius * Math.sin(angle)]);
+  }
+  ring[ring.length - 1] = ring[0];
+  const [area] = areasOf([row('Grand', '01', [ring])]);
+
+  const points = lightBordersOf([area], { maxPoints: 300 }).Grand.flat(2);
+  assert.ok(points.length <= 300, `${points.length} points`);
+  assert.ok(points.length > 20, `${points.length} points`);
 });

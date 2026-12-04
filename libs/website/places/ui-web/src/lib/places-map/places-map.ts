@@ -123,6 +123,16 @@ export function centreOnTheGlobe(leafletMap: LeafletMap): {
   return { latitude: lat, longitude: lng };
 }
 
+/**
+ * An unlocked area, for the map to cut out of the fade and outline: its
+ * parts, each an outer ring and the rings of its holes, every point
+ * `[longitude, latitude]` as GeoJSON writes it. Plain data.
+ */
+export interface AreaOutline {
+  name: string;
+  polygons: readonly (readonly (readonly (readonly number[])[])[])[];
+}
+
 /** What the map needs to label one area around the region: plain data. */
 export interface AreaLabel {
   name: string;
@@ -298,6 +308,90 @@ export function regionLayers(): Layer[] {
         className: 'stroke-primary/60',
       }),
       'region-border',
+    ),
+  ];
+}
+
+/** A ring of `[longitude, latitude]` points, as Leaflet takes it. */
+const latLngsOf = (ring: readonly (readonly number[])[]): LatLngTuple[] =>
+  ring.map(([longitude, latitude]) => [latitude, longitude]);
+
+/** Twice a ring's area, positive when it turns anticlockwise on the globe. */
+function turning(ring: readonly LatLngTuple[]): number {
+  return ring.reduce((sum, [latitude, longitude], i) => {
+    const [nextLatitude, nextLongitude] = ring[(i + 1) % ring.length];
+    return sum + longitude * nextLatitude - nextLongitude * latitude;
+  }, 0);
+}
+
+/** The ring turning one way round, or the other. */
+const turned = (ring: LatLngTuple[], anticlockwise: boolean) =>
+  turning(ring) > 0 === anticlockwise ? ring : [...ring].reverse();
+
+/**
+ * The rings of the fade, filled by winding (`nonzero`): the world one way
+ * round, each unlocked area's outer rings the other way, which clears them,
+ * and their holes the world's way again. A locked enclave stays faded, and
+ * an unlocked area in another's hole stays clear.
+ */
+export function fadeRingsOf(outlines: readonly AreaOutline[]): LatLngTuple[][] {
+  const world = turning(WORLD) > 0;
+  return [
+    WORLD,
+    ...outlines.flatMap(({ polygons }) =>
+      polygons.flatMap((polygon) =>
+        polygon.map((ring, i) =>
+          turned(latLngsOf(ring), i === 0 ? !world : world),
+        ),
+      ),
+    ),
+  ];
+}
+
+/**
+ * The unlocked areas' borders, each with its own line, and a faded mask over
+ * the rest of the world: drawn over the base map and under the pins,
+ * letting taps through. Nothing while the unlocked areas are not known.
+ */
+export function unlockedAreaLayers(
+  outlines: readonly AreaOutline[] | null,
+): Layer[] {
+  if (!outlines) return [];
+  const renderer = svg();
+  const named = <T extends Layer & { getElement(): Element | undefined }>(
+    layer: T,
+    testId: string,
+  ) =>
+    layer.on('add', () =>
+      layer.getElement()?.setAttribute('data-testid', testId),
+    );
+  return [
+    named(
+      polygon(fadeRingsOf(outlines), {
+        renderer,
+        interactive: false,
+        stroke: false,
+        fillOpacity: 1,
+        fillRule: 'nonzero',
+        className: 'fill-surface/60',
+      }),
+      'outside-region',
+    ),
+    ...outlines.map(({ polygons }) =>
+      named(
+        polygon(
+          polygons.map((parts) => parts.map(latLngsOf)),
+          {
+            renderer,
+            interactive: false,
+            fill: false,
+            weight: 2,
+            opacity: 1,
+            className: 'stroke-primary/60',
+          },
+        ),
+        'region-border',
+      ),
     ),
   ];
 }
@@ -512,6 +606,11 @@ export class PlacesMap {
   readonly areas = input<readonly AreaLabel[]>([]);
   /** The Coming soon areas, in order, for the sentence screen readers hear. */
   readonly comingSoonNames = input<readonly string[]>([]);
+  /**
+   * The unlocked areas to outline and cut out of the fade; `null` while
+   * they are not known, which draws neither.
+   */
+  readonly unlockedBorders = input<readonly AreaOutline[] | null>(null);
   /** Where the selected place's card sits on screen, to frame it and its pin. */
   readonly cardArea = input<ScreenArea | null>(null);
   /** The page's theme: Détour forest by day, Détour night in the dark. */
@@ -535,6 +634,7 @@ export class PlacesMap {
     viewChild.required<ElementRef<HTMLElement>>('container');
   private readonly pinLayer = layerGroup();
   private readonly areaLayer = layerGroup();
+  private readonly unlockedLayer = layerGroup();
   /** One marker per place, kept while the places stay the same. */
   private readonly markers = computed(
     () => new Map(this.pins().map((pin) => [pin.id, this.placeMarker(pin)])),
@@ -663,6 +763,11 @@ export class PlacesMap {
     });
 
     effect(() => this.baseLayer()?.paint(this.colorScheme()));
+    effect(() => {
+      this.unlockedLayer.clearLayers();
+      for (const layer of unlockedAreaLayers(this.unlockedBorders()))
+        this.unlockedLayer.addLayer(layer);
+    });
 
     // Centred on the visitor at the zoom they chose, so the pins around the
     // dot are the places close by.
@@ -834,7 +939,7 @@ export class PlacesMap {
         this.baseLayer.set(baseMap);
       });
       leafletMap.createPane(POSITION_PANE).style.zIndex = POSITION_PANE_Z_INDEX;
-      for (const layer of regionLayers()) layer.addTo(leafletMap);
+      this.unlockedLayer.addTo(leafletMap);
       this.areaLayer.addTo(leafletMap);
       this.pinLayer.addTo(leafletMap);
       this.leafletMap.set(leafletMap);

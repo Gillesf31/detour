@@ -24,6 +24,7 @@ import { Theme } from '@detour/shared/theme';
 import { GetPlace, ListPlaces } from '@detour/website/places/application';
 import {
   CARRIED_UNLOCKED_AREAS,
+  CARRIED_UNLOCKED_BORDERS,
   MAP_VIEW_STATE,
   OFFERS_SUGGESTIONS,
 } from '@detour/website/places/data-access';
@@ -204,6 +205,7 @@ const BOTTOM_NOTE =
         [pins]="pins()"
         [areas]="areas()"
         [comingSoonNames]="comingSoonNames()"
+        [unlockedBorders]="unlockedBorders"
         [selectedId]="selectedId()"
         [cardArea]="mapCover()"
         [colorScheme]="colorScheme()"
@@ -270,6 +272,8 @@ export class PlacesMapPage {
    * places (docs/unlocking-areas.md, rules 1 and 7).
    */
   private readonly carriedUnlockedAreas = inject(CARRIED_UNLOCKED_AREAS);
+  /** The light borders of those areas, for the map to outline. */
+  protected readonly unlockedBorders = inject(CARRIED_UNLOCKED_BORDERS);
   private readonly areaMap = computed(() =>
     areaMapOf(this.carriedUnlockedAreas ?? unlockedAreas(this.allPlaces())),
   );

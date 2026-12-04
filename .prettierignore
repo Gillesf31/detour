@@ -11,3 +11,4 @@ pnpm-lock.yaml
 
 # Official borders, written by tools/areas/fetch-borders.mjs one point per line
 /tools/areas/borders
+/libs/website/shell/src/lib/light-borders.json

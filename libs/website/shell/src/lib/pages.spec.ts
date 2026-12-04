@@ -43,6 +43,19 @@ describe('pagesOf', () => {
 describe('unlockedAreasTagOf', () => {
   const [lookout] = placesFile;
 
+  /** The light borders a tag carries, by area, from its JSON block. */
+  function bordersIn(tag: string): Record<string, unknown[]> {
+    const [, json] =
+      /<script type="application\/json" id="detour-unlocked-borders">(.*)<\/script>/.exec(
+        tag,
+      ) ?? [];
+    return Object.fromEntries(
+      (JSON.parse(json) as { name: string; polygons: unknown[] }[]).map(
+        ({ name, polygons }) => [name, polygons],
+      ),
+    );
+  }
+
   it('names the areas that have a place, once each, for the page to carry', async () => {
     expect(
       await unlockedAreasTagOf([
@@ -50,14 +63,27 @@ describe('unlockedAreasTagOf', () => {
         { ...lookout, id: 'test-beach', area: 'Brome-Missisquoi' },
         { ...lookout, id: 'test-trail', area: 'Memphrémagog' },
       ]),
-    ).toBe(
-      '<meta name="detour:unlocked-areas" content="Brome-Missisquoi|Memphrémagog">',
+    ).toMatch(
+      /^<meta name="detour:unlocked-areas" content="Brome-Missisquoi\|Memphrémagog">/,
     );
   });
 
-  it('carries no area when no place has one', async () => {
-    expect(await unlockedAreasTagOf([])).toBe(
-      '<meta name="detour:unlocked-areas" content="">',
+  it('carries the light border of each unlocked area, for the map to draw', async () => {
+    const borders = bordersIn(
+      await unlockedAreasTagOf([
+        { ...lookout, area: 'Memphrémagog' },
+        { ...lookout, id: 'test-beach', area: 'Brome-Missisquoi' },
+      ]),
     );
+
+    expect(Object.keys(borders)).toEqual(['Brome-Missisquoi', 'Memphrémagog']);
+    expect(borders['Brome-Missisquoi'].flat(2).length).toBeGreaterThan(50);
+  });
+
+  it('carries no area and no border when no place has one', async () => {
+    const tag = await unlockedAreasTagOf([]);
+
+    expect(tag).toMatch(/^<meta name="detour:unlocked-areas" content="">/);
+    expect(bordersIn(tag)).toEqual({});
   });
 });

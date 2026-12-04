@@ -17,7 +17,7 @@
       "finding": "Finding your position",
       "unavailable": "Your position isn’t available."
     },
-    "attribution": "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors · <a href=\"https://openfreemap.org\">OpenFreeMap</a> · <a href=\"https://github.com/tilezen/joerd/blob/master/docs/attribution.md\">Terrain Tiles</a>",
+    "attribution": "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors · <a href=\"https://openfreemap.org\">OpenFreeMap</a> · <a href=\"https://github.com/tilezen/joerd/blob/master/docs/attribution.md\">Terrain Tiles</a> · Source: MRNF, <a href=\"https://www.donneesquebec.ca/recherche/fr/dataset/decoupages-administratifs\">Découpages administratifs</a> (CC-BY 4.0)",
     "group": "{{count}} places: {{names}}",
     "stack": {
       "title": "{{count}} places at this spot",

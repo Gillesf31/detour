@@ -167,3 +167,122 @@ export const areasOfQuebec: readonly string[] = [${names}];
 export const touchesInQuebec: readonly Touch[] = [${pairs}];
 `;
 }
+
+/** How far a point may move, in degrees, when a border is drawn lighter. */
+const lightTolerance = 0.0005;
+
+/** The distance from a point to the line through two others, in degrees. */
+function offLine([x, y], [ax, ay], [bx, by]) {
+  const length = Math.hypot(bx - ax, by - ay);
+  if (length === 0) return Math.hypot(x - ax, y - ay);
+  return Math.abs((by - ay) * x - (bx - ax) * y + bx * ay - by * ax) / length;
+}
+
+/** A line with only the points that move it by more than `tolerance`. */
+function simplified(line, tolerance) {
+  const keep = new Uint8Array(line.length);
+  keep[0] = keep[line.length - 1] = 1;
+  const spans = [[0, line.length - 1]];
+  while (spans.length) {
+    const [from, to] = spans.pop();
+    let farthest = -1;
+    let distance = tolerance;
+    for (let i = from + 1; i < to; i++) {
+      const d = offLine(line[i], line[from], line[to]);
+      if (d > distance) [farthest, distance] = [i, d];
+    }
+    if (farthest > 0) {
+      keep[farthest] = 1;
+      spans.push([from, farthest], [farthest, to]);
+    }
+  }
+  return line.filter((_, i) => keep[i]);
+}
+
+const text = ([x, y]) => `${x},${y}`;
+
+/**
+ * The stretches of a closed ring, cut wherever the areas that own its
+ * points change, so a stretch two areas share is the same in both. A ring
+ * that is all one area's is cut at its farthest point from the first.
+ */
+function stretchesOf(ring, ownersOf) {
+  const points = ring.slice(0, -1);
+  const n = points.length;
+  const key = (i) => ownersOf(points[(i + n) % n]);
+  const cuts = points
+    .map((_, i) => i)
+    .filter((i) => key(i) !== key(i - 1) || key(i) !== key(i + 1));
+  if (cuts.length < 2) {
+    const start = cuts[0] ?? 0;
+    const [ox, oy] = points[start];
+    let far = start;
+    let most = -1;
+    points.forEach(([x, y], i) => {
+      const d = Math.hypot(x - ox, y - oy);
+      if (d > most) [far, most] = [i, d];
+    });
+    cuts.splice(0, cuts.length, ...[start, far].sort((a, b) => a - b));
+  }
+  return cuts.map((from, k) => {
+    const to = cuts[(k + 1) % cuts.length];
+    const length = ((to - from + n - 1) % n) + 1;
+    return Array.from({ length: length + 1 }, (_, i) => points[(from + i) % n]);
+  });
+}
+
+/**
+ * Lighter borders of the areas, for the map to draw: each area as
+ * `{ name: polygons }`, its points `[longitude, latitude]`. A stretch two
+ * areas share is simplified once, so two unlocked neighbours meet exactly.
+ * An area that would keep more than `maxPoints` is drawn coarser.
+ */
+export function lightBordersOf(areas, { maxPoints = 1000 } = {}) {
+  const owners = new Map();
+  for (const area of areas)
+    for (const point of pointsOf(area))
+      owners.set(point, [...(owners.get(point) ?? []), area.name]);
+  const ownersOf = (point) => (owners.get(text(point)) ?? []).join('\n');
+
+  const drawn = (area, toleranceOf) =>
+    area.polygons
+      .map((polygon) =>
+        polygon
+          .map((ring) => {
+            const line = stretchesOf(ring, ownersOf).flatMap((stretch, i) => {
+              const forward = text(stretch[0]) <= text(stretch.at(-1));
+              const names = new Set(
+                stretch.flatMap((p) => owners.get(text(p)) ?? []),
+              );
+              const tolerance = Math.max(...[...names].map(toleranceOf));
+              const one = forward ? stretch : [...stretch].reverse();
+              const kept = simplified(one, tolerance);
+              const along = forward ? kept : kept.reverse();
+              return i === 0 ? along : along.slice(1);
+            });
+            return line;
+          })
+          .filter((ring) => ring.length >= 4),
+      )
+      .filter((polygon) => polygon.length > 0);
+
+  const tolerances = new Map();
+  for (const area of areas) {
+    let tolerance = lightTolerance;
+    const alone = (name) => (name === area.name ? tolerance : lightTolerance);
+    // Each cut between stretches stays at any tolerance: stop once coarser
+    // drawing keeps no fewer points.
+    let points = drawn(area, alone).flat(2).length;
+    while (points > maxPoints) {
+      tolerance *= 2;
+      const fewer = drawn(area, alone).flat(2).length;
+      if (fewer >= points) break;
+      points = fewer;
+    }
+    tolerances.set(area.name, tolerance);
+  }
+  const toleranceOf = (name) => tolerances.get(name) ?? lightTolerance;
+  return Object.fromEntries(
+    areas.map((area) => [area.name, drawn(area, toleranceOf)]),
+  );
+}

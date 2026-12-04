@@ -12,6 +12,7 @@ import {
 import { Theme } from '@detour/shared/theme';
 import {
   CARRIED_UNLOCKED_AREAS,
+  CARRIED_UNLOCKED_BORDERS,
   OFFERS_SUGGESTIONS,
   PLACE_REPOSITORY,
   unlockedAreasTag,
@@ -386,10 +387,51 @@ describe('PlacesMapPage', () => {
       expect(screenReaderSentence(element)).toContain('Coaticook');
     });
 
+    it('outlines the unlocked areas the page arrived with, even when the places cannot be read', async () => {
+      const offline = async () => {
+        throw new Error('data/places.json: 503');
+      };
+      TestBed.overrideProvider(PLACE_REPOSITORY, {
+        useValue: { findAll: offline, findById: offline },
+      });
+      TestBed.overrideProvider(CARRIED_UNLOCKED_BORDERS, {
+        useValue: [
+          {
+            name: 'Brome-Missisquoi',
+            polygons: [
+              [
+                [
+                  [-72.9, 45.0],
+                  [-72.4, 45.0],
+                  [-72.4, 45.3],
+                  [-72.9, 45.0],
+                ],
+              ],
+            ],
+          },
+        ],
+      });
+
+      const element = elementOf(await render());
+
+      expect(
+        element.querySelectorAll(
+          '.leaflet-overlay-pane [data-testid="region-border"]',
+        ),
+      ).toHaveLength(1);
+      expect(
+        element.querySelector(
+          '.leaflet-overlay-pane [data-testid="outside-region"]',
+        ),
+      ).not.toBeNull();
+    });
+
     describe('read from the tag the page arrived with', () => {
       afterEach(() =>
         document.head
-          .querySelectorAll('meta[name="detour:unlocked-areas"]')
+          .querySelectorAll(
+            'meta[name="detour:unlocked-areas"], #detour-unlocked-borders',
+          )
           .forEach((tag) => tag.remove()),
       );
 
@@ -430,8 +472,36 @@ describe('PlacesMapPage', () => {
         expect(TestBed.inject(CARRIED_UNLOCKED_AREAS)).toEqual([]);
       });
 
+      it('reads the light borders the publish wrote, a name with < in it too', async () => {
+        const ring = [
+          [-72.9, 45.0],
+          [-72.4, 45.0],
+          [-72.4, 45.3],
+          [-72.9, 45.0],
+        ];
+        arrivingWith(
+          unlockedAreasTag([{ ...abbey, area: 'A <b>' }, abbey], {
+            'A <b>': [[ring]],
+            Memphrémagog: [[ring]],
+          }),
+        );
+
+        const element = elementOf(await render());
+
+        expect(TestBed.inject(CARRIED_UNLOCKED_BORDERS)).toEqual([
+          { name: 'A <b>', polygons: [[ring]] },
+          { name: 'Memphrémagog', polygons: [[ring]] },
+        ]);
+        expect(
+          element.querySelectorAll(
+            '.leaflet-overlay-pane [data-testid="region-border"]',
+          ),
+        ).toHaveLength(2);
+      });
+
       it('reads no tag as none carried, so the places decide', () => {
         expect(TestBed.inject(CARRIED_UNLOCKED_AREAS)).toBeNull();
+        expect(TestBed.inject(CARRIED_UNLOCKED_BORDERS)).toBeNull();
       });
     });
 
