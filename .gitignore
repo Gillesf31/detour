@@ -14,6 +14,8 @@ dist/
 
 # Working notes and plans, kept on this machine
 workspace/
+# Marketing notes, kept out of the public repository
+docs/marketing/
 
 # Playwright
 test-results/
