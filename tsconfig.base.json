@@ -80,6 +80,9 @@
       ],
       "@detour/website/suggestions/ui-web": [
         "./libs/website/suggestions/ui-web/src/index.ts"
+      ],
+      "@detour/shared/feature-flags": [
+        "./libs/shared/feature-flags/src/index.ts"
       ]
     },
     "resolveJsonModule": true

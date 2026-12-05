@@ -1,6 +1,6 @@
 # Feature flags
 
-Technical plan, proposed on 4 December 2026 ([issue #3](https://github.com/Gillesf31/detour/issues/3)). Status: decided; the render writes an empty `data/flags.json` (part of step 3), the rest is not built.
+Technical plan, proposed on 4 December 2026 ([issue #3](https://github.com/Gillesf31/detour/issues/3)). Status: decided; step 1 is built, and the render writes an empty `data/flags.json` (part of step 3). The rest is not built.
 
 ## Why
 
@@ -46,9 +46,9 @@ flowchart LR
 
 ## Steps
 
-1. The flag rule in `libs/shared/feature-flags` (decision 8): a flag's name, kind and fallback, and the value a flags file gives it.
+1. The flag rule in `libs/shared/feature-flags` (decision 8): a flag's name, kind and fallback, and the value a flags file gives it. Done: `releaseFlag(name)` and `killSwitch(name)` declare a flag, and `isOn(flag, flagsFile)` says whether it is on. Only a `true` or `false` under the flag's name counts; anything else, or a file that could not be read (`undefined`), gives the fallback. So the file's shape is `{"<name>": true | false}`, and today's `{}` fits it.
 2. The `feature_flags` collection, its role and the Flow, with `cms/setup.mjs` and the schema snapshot.
-3. The publish job pulls the flags and writes `flags.json`; the render uses them. Started: `tools/site/render.mjs` writes an empty `data/flags.json` (`{}`, a shape step 1 may change) next to `data/places.json`, so `website:build` and every publish serve it. `nx serve` does not serve it yet, and the Deploy step does not check for it yet: a publish a place edit starts runs the render of the last kept build, which may be older than this change.
+3. The publish job pulls the flags and writes `flags.json`; the render uses them. Started: `tools/site/render.mjs` writes an empty `data/flags.json` (`{}`, which fits the shape of step 1) next to `data/places.json`, so `website:build` and every publish serve it. `nx serve` does not serve it yet, and the Deploy step does not check for it yet: a publish a place edit starts runs the render of the last kept build, which may be older than this change.
 4. The shell reads `flags.json` at page load and hands it to the features as it is, without knowing the flags (decision 8); a hidden page answers like an unknown address.
 5. The first flag, on a real feature, with its e2e test on and off.
 6. Docs: the functional README ("Turn a feature on or off"), the technical README, `cms/README.md`.

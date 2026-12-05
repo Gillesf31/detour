@@ -188,6 +188,7 @@ libs/
   shared/i18n/               UI translations, loader, language routes scope:shared  type:i18n
   shared/theme/              light or dark: device setting, visitor's pick scope:shared type:ui
   shared/page-head/          a page's own title, description and image scope:shared type:ui
+  shared/feature-flags/      the flag rule: release flags, kill switches, isOn scope:shared type:domain
 tools/
   site/                      render, serve, sitemap, deploy check     site-tools (no tags)
   docs/                      product-owner pages from the docs        docs-tools (no tags)
@@ -248,7 +249,7 @@ flowchart TD
 
   subgraph core["plain TypeScript: no @angular/*, @ng-native/*, expo-*, leaflet, maplibre"]
     application["type:application<br/>places/application, suggestions/application"]
-    domain["type:domain<br/>places/domain, suggestions/domain"]
+    domain["type:domain<br/>places/domain, suggestions/domain, shared/feature-flags"]
   end
 
   e2e -. "drives in a browser, no imports" .-> app
