@@ -334,6 +334,14 @@ The texts in this section are still to confirm.
 - Which part of a place the visitor's description fills in: "why go", the description, or neither.
 - What happens to the suggestion afterwards: kept and linked to its draft, or deleted once the place is published.
 
+### Turn a feature on or off
+
+Not built yet ([feature-flags-plan.md](feature-flags-plan.md), issue #3).
+
+- A new feature can be on the website but hidden until it is ready. The product owner, the product manager or a developer turns it on in the editing tool, and visitors see it under a minute later, with no new version of the website.
+- A feature is on or off for every visitor at once. A hidden feature is tried on a developer's computer, never on the live website.
+- Some live features keep a switch, so the product owner can turn one off in an emergency, for example suggestions if spam gets through.
+
 ### Share with others
 
 - Send a link to a place to friends, who can open it on their phone or computer.

@@ -1,0 +1,54 @@
+# Feature flags
+
+Technical plan, proposed on 4 December 2026 ([issue #3](https://github.com/Gillesf31/detour/issues/3)). Status: decided, nothing built yet.
+
+## Why
+
+Every push to `main` that affects the website deploys it. Today a feature that is not ready is kept off detour.quebec by a switch of its own: suggestions stayed off because the `release` build had no `DETOUR_SUGGESTION_SETTINGS`, and turning them on was a commit ([suggestions-go-live-plan.md](suggestions-go-live-plan.md)). Feature flags give every feature the same switch, so we keep working trunk-based, and let the product owner (PO) and the product manager (PM) turn a feature on themselves, without a developer or a release.
+
+## Decisions (4 December 2026)
+
+1. **Flags live in Directus.** A `feature_flags` collection with an on/off toggle, edited in the tool the team already uses. Chosen over ConfigCat (hosted, free for 10 flags, but each visitor's browser calls its CDN, a new Law 25 check like Turnstile's), AWS AppConfig (needs a Lambda proxy, a backend of our own, and its console is not made for a PO), and self-hosted GrowthBook, Flagsmith or FeatBit (another server next to the small CMS instance).
+2. **Read live, at page load.** The browser reads `flags.json` from our own CloudFront when a page loads, so a change reaches visitors without a code release. Visitors never call Directus.
+3. **The developer, the PO and the PM can change a flag**, in Directus, with a screen made for people without technical skills.
+4. **Off means off for everyone on detour.quebec.** No preview on the live site, no secret address. A feature that is off is tried locally and in the e2e tests, where its flag is on.
+5. **A whole new page is always prerendered** and hidden while its flag is off: no link leads to it, and its address shows the usual "page not found". Turning the flag on shows it with no rebuild.
+6. **Everyone at once.** A flag is on or off for all visitors: no percentage rollout, no visitor id, nothing stored in the browser, no consent question.
+7. **Two kinds of flags.**
+   - **Release flag**: hides a feature until it is ready. Its fallback is off. It gets a "Remove flag `<name>`" issue when it is created, and once the feature is on for good, the code check and the Directus entry are deleted.
+   - **Kill switch**: lets the PO turn a live feature off in an emergency (for example suggestions, if spam gets through). Its fallback is on, and it stays.
+
+## How it would work
+
+```mermaid
+flowchart LR
+  po["PO, PM or developer<br/>toggles a flag in Directus"] --> flow["Directus Flow<br/>repository_dispatch"]
+  flow --> publish["publish job<br/>pulls places and flags,<br/>renders, deploys"]
+  publish --> file[("flags.json<br/>on CloudFront")]
+  publish --> pages[("prerendered pages<br/>with the same flags")]
+  file --> browser["Browser at page load<br/>applies flags.json"]
+```
+
+- **One switch per feature, declared in the code.** Each flag has a name, a kind and its fallback, in a domain lib (no Angular), so the domain decides what a flag means and the UI only asks whether a feature is on. A flag in Directus that the code does not know is ignored; a flag the code knows that Directus lacks takes its fallback.
+- **Saving a flag starts a publish**, like a place: the publish job pulls the flags with the places, writes `flags.json` next to `places.json`, and renders the pages with them, so a prerendered page and `flags.json` agree. Under a minute, as for places ("Add and edit places" in the functional README).
+- **At page load** the browser reads `flags.json` once (short cache on CloudFront, cleared by the publish) and applies it, so a page opened from an old cache or a CDN copy still follows the latest flags. If it cannot read the file, every flag takes its fallback: release flags off, kill switches on.
+- **Locally and in e2e** a flags file in the repository turns every release flag on. A test can turn one off to check the hidden state.
+- **Settings are not flags.** `DETOUR_SUGGESTION_SETTINGS` holds addresses and keys per build, and stays as it is. A kill switch can turn suggestions off on top of it.
+- **The website only.** The `/suggest` endpoint in Directus reads no flags.
+
+## Still to decide when the work starts
+
+- **Directus seats.** Core allows 3 seats, the admin included, and 5 Flows (technical README, "Directus, where places are edited"). A PO and a PM need seats of their own, so with content managers we may need the free Open Innovation Grant key. Decide who gets a seat, and whether a "Product" role sees only `feature_flags`.
+- **A new Flow or the existing one.** Extend "Rebuild the website" to flags, or add a second Flow (one of the 5).
+- **The flash of a hidden part.** A page cached before a flag changed shows the old state until `flags.json` loads. Decide whether a release flag's part waits for the file before showing.
+- **Where the declared flags live**: a new `shared` domain lib, or one per scope.
+- **A check that flags get removed**: for example a test that fails when a release flag has no removal issue.
+
+## Steps (none built)
+
+1. The flag rule in a domain lib: a flag's name, kind and fallback, and the value a flags file gives it.
+2. The `feature_flags` collection, its role and the Flow, with `cms/setup.mjs` and the schema snapshot.
+3. The publish job pulls the flags and writes `flags.json`; the render uses them.
+4. The shell reads `flags.json` at page load and hands the flags to the features; a hidden page answers like an unknown address.
+5. The first flag, on a real feature, with its e2e test on and off.
+6. Docs: the functional README ("Turn a feature on or off"), the technical README, `cms/README.md`.
