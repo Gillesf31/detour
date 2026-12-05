@@ -43,22 +43,34 @@ expect_before() {
   else echo "FAIL $3 (lines: '$first' then '$second')"; failures=$((failures + 1)); fi
 }
 
-run $'bug\nenhancement\n' idea
+run $'bug\nenhancement\nsize: S\n' idea "size: S"
 expect '^label create idea .*--color c5def5 --description Not decided yet: worth discussing before building$' present "a missing kind label is created with its colour and description"
 expect_before '^label create idea ' '^issue create .*--label idea' "the issue opens after creating the label"
 
-run $'Bug\n' bug
+run $'Bug\nsize: S\n' bug "size: S"
 expect '^label create' absent "a label existing with other capitals is not created again"
 
-run $'bug\nenhancement\n' enhancement accessibility
+run $'bug\nenhancement\nsize: M\n' enhancement accessibility "size: M"
 expect '^label create accessibility ' present "a missing second label is created"
 expect '^label create enhancement' absent "an existing label is left as it is"
 
-run $'idea\nbug\n' idea
+run $'idea\nbug\nsize: S\n' idea "size: S"
 expect '^label create' absent "nothing is created when every label exists"
 
+run $'idea\n' idea "size: XL"
+expect '^label create size: XL .*--color e99695 --description Too big for one piece of work: split it before starting$' present "a missing size label is created with its colour and description"
+
+expect_refused() {
+  if run "$1" "${@:3}"; then echo "FAIL $2 (accepted)"; failures=$((failures + 1))
+  elif [ -s "$GH_LOG" ]; then echo "FAIL $2 (gh was called)"; failures=$((failures + 1))
+  else echo "ok   $2"; fi
+}
+expect_refused $'idea\n' "an issue without a size is refused" idea
+expect_refused $'idea\n' "an issue with two sizes is refused" idea "size: S" "size: M"
+expect_refused $'idea\n' "an unknown size is refused" idea "size: XXL"
+
 : >"$GH_LOG"
-"$scripts/open-issue.sh" --title "T" --label idea --body-file "$root/body.md" >/dev/null 2>&1
+"$scripts/open-issue.sh" --title "T" --label idea --label "size: S" --body-file "$root/body.md" >/dev/null 2>&1
 expect '.' absent "a dry run calls gh for nothing"
 
 [ "$failures" -eq 0 ] && echo "All passed" || { echo "$failures failed"; exit 1; }

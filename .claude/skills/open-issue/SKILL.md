@@ -1,6 +1,6 @@
 ---
 name: open-issue
-description: 'Open a GitHub issue to keep an idea, feature or bug for later. Use when the user says "open an issue", "make a ticket", "add it to the backlog", "note this for later" or "we will refine it later", or says yes to a suggestion to keep something for later. Not for a change the user wants done now: do that work instead. Writes the issue with context links and checkable outcomes, shows the draft and waits for an OK, then opens it on Gillesf31/detour with gh and stops there: the work starts later, when the user asks for it.'
+description: 'Open a GitHub issue to keep an idea, feature or bug for later. Use when the user says "open an issue", "make a ticket", "add it to the backlog", "note this for later" or "we will refine it later", or says yes to a suggestion to keep something for later. Not for a change the user wants done now: do that work instead. Writes the issue with context links, checkable outcomes and a size label, shows the draft and waits for an OK, then opens it on Gillesf31/detour with gh and stops there: the work starts later, when the user asks for it.'
 ---
 
 # Open an issue
@@ -15,9 +15,22 @@ The issues of `Gillesf31/detour` are the to-do list for later: things to build o
 | Feature | Decided: something to build or change                                             | `enhancement` |
 | Bug     | Something works differently from what `docs/functional-readme.md` says, or breaks | `bug`         |
 
-Add `documentation` or `accessibility` as a second label when the issue is mainly about one of them. Done when the issue has one kind label.
+Add `documentation` or `accessibility` as an extra label when the issue is mainly about one of them. Done when the issue has one kind label.
 
-## 2. Look for a duplicate
+## 2. Pick the size
+
+Every issue gets one size label: the effort to finish it, as best you can tell from the draft. For an idea, size what it would take to build the most likely version.
+
+| Label      | Effort                                                  | Example                           |
+| ---------- | ------------------------------------------------------- | --------------------------------- |
+| `size: S`  | An hour or two: one small change                        | A wrong colour on a button        |
+| `size: M`  | About a day: one lib or one page                        | Stop page zoom on the map buttons |
+| `size: L`  | A few days: several libs, or the CMS or infra as well   | An About page edited in Directus  |
+| `size: XL` | Too big for one piece of work: split it before starting | Visitor accounts with Cognito     |
+
+When you hesitate between two sizes, take the larger one. Propose the size with one line of reason in the draft you show; the user may change it. Done when the issue has one size label.
+
+## 3. Look for a duplicate
 
 ```bash
 gh issue list --repo Gillesf31/detour --state all --search "<two or three keywords>"
@@ -25,11 +38,11 @@ gh issue list --repo Gillesf31/detour --state all --search "<two or three keywor
 
 When an open issue already covers it, show it to the user and offer to add a comment there instead (`gh issue comment <n>`). Done when no issue matches, or the user chose what to do with the match.
 
-## 3. Find the context
+## 4. Find the context
 
 Find the heading of `docs/functional-readme.md` that describes the behaviour (`grep -n '^#' docs/functional-readme.md`), and for a feature or bug the lib or page it touches (`libs/website/<scope>/…`). Read only enough to name them. Writing the issue is not designing it: leave the how to the work on the issue. Done when you have one or two links, or know there is none.
 
-## 4. Write the draft
+## 5. Write the draft
 
 - **Title**: in English, a short phrase describing the change or the fault ("Show opening hours on the place card", "Map pins overlap at low zoom").
 - **Body**: in English, in plain words, using the template of its kind in [references/templates.md](references/templates.md). Where the user gave exact wording, keep it verbatim, in the language they wrote it.
@@ -40,23 +53,23 @@ Find the heading of `docs/functional-readme.md` that describes the behaviour (`g
 
 Drop a section the user gave nothing for, rather than inventing its content. Done when every section left in the body comes from what the user said or what you read.
 
-## 5. Show the draft and wait
+## 6. Show the draft and wait
 
 Write the body to `<scratchpad>/issue.md`, then show what will be sent:
 
 ```bash
-.claude/skills/open-issue/scripts/open-issue.sh --title "<title>" --label <label> [--label <label>] --body-file <scratchpad>/issue.md
+.claude/skills/open-issue/scripts/open-issue.sh --title "<title>" --label <kind> --label "size: <S|M|L|XL>" [--label <label>] --body-file <scratchpad>/issue.md
 ```
 
-Show the user the dry run's output and ask for an OK. Apply their changes to the file and show it again. Done when the user says yes.
+Show the user the dry run's output, with the size and its one-line reason, and ask for an OK. Apply their changes to the file and show it again. Done when the user says yes.
 
-## 6. Open it
+## 7. Open it
 
 Run the same command with `--yes` at the end. Done when it prints the issue URL.
 
-## 7. Report and stop
+## 8. Report and stop
 
-Tell the user the issue number, its title, its labels and the link. When they have a screenshot, tell them to drag it into a comment on the issue on GitHub. Work on it starts only when the user asks ("work on #12"), following the "Issues are the to-do list for later" rule in `AGENTS.md`, which first asks whether to run `/bdd-workshop` on it.
+Tell the user the issue number, its title, its labels (size included) and the link. When they have a screenshot, tell them to drag it into a comment on the issue on GitHub. Work on it starts only when the user asks ("work on #12"), following the "Issues are the to-do list for later" rule in `AGENTS.md`, which first asks whether to run `/bdd-workshop` on it.
 
 ## Gotchas
 

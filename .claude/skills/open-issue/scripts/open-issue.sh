@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Open an issue on Gillesf31/detour. Dry run by default: prints the issue.
-# Usage: open-issue.sh --title "<title>" --label <label> [--label <label>] --body-file <file> [--yes]
+# Usage: open-issue.sh --title "<title>" --label <kind> --label "size: <S|M|L|XL>" [--label <label>] --body-file <file> [--yes]
 set -euo pipefail
 
 repo="Gillesf31/detour"
@@ -34,14 +34,17 @@ done
 [[ -s "$body_file" ]] || { echo "Missing or empty --body-file: $body_file" >&2; exit 1; }
 
 kinds=0
+sizes=0
 for label in "${labels[@]}"; do
   case "$label" in
     idea|enhancement|bug) kinds=$((kinds + 1)) ;;
+    "size: S"|"size: M"|"size: L"|"size: XL") sizes=$((sizes + 1)) ;;
     documentation|accessibility) ;;
-    *) echo "Unknown label: $label (idea, enhancement, bug, documentation, accessibility)" >&2; exit 1 ;;
+    *) echo "Unknown label: $label (idea, enhancement, bug, size: S|M|L|XL, documentation, accessibility)" >&2; exit 1 ;;
   esac
 done
 [[ $kinds -eq 1 ]] || { echo "Give exactly one kind label: idea, enhancement or bug" >&2; exit 1; }
+[[ $sizes -eq 1 ]] || { echo "Give exactly one size label: \"size: S\", \"size: M\", \"size: L\" or \"size: XL\"" >&2; exit 1; }
 
 # Every link target must be a full URL or an anchor on the issue page.
 if grep -noE '\]\([^)]*\)' "$body_file" | grep -vE ':\]\((https?://|#)'; then
@@ -73,6 +76,10 @@ label_details() {
     bug) echo "d73a4a|Something isn't working" ;;
     documentation) echo "0075ca|Improvements or additions to documentation" ;;
     accessibility) echo "f143ab|Barrier affecting people with disabilities" ;;
+    "size: S") echo "c2e0c6|An hour or two: one small change" ;;
+    "size: M") echo "fef2c0|About a day: one lib or one page" ;;
+    "size: L") echo "f9d0c4|A few days: several libs, or the CMS or infra as well" ;;
+    "size: XL") echo "e99695|Too big for one piece of work: split it before starting" ;;
   esac
 }
 existing=$(gh label list --repo "$repo" --limit 200 --json name --jq '.[].name')
