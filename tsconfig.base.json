@@ -83,6 +83,9 @@
       ],
       "@detour/shared/feature-flags/domain": [
         "./libs/shared/feature-flags/domain/src/index.ts"
+      ],
+      "@detour/shared/feature-flags/data-access": [
+        "./libs/shared/feature-flags/data-access/src/index.ts"
       ]
     },
     "resolveJsonModule": true

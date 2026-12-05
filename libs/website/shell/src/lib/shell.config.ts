@@ -9,6 +9,7 @@ import {
   withEventReplay,
 } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
+import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
 import { provideI18n } from '@detour/shared/i18n';
 import { SITE_URL } from '@detour/shared/page-head';
 import {
@@ -44,6 +45,22 @@ async function placesOfTheWebsite(): Promise<PlacesFile> {
   const response = await fetch('data/places.json');
   if (!response.ok) throw new Error(`data/places.json: ${response.status}`);
   return response.json();
+}
+
+/**
+ * The feature flags published with the website, next to the places: a flag
+ * turned on or off replaces the file and leaves the app's code as it is.
+ * No file, rather than an error, when it cannot be read: every flag then
+ * takes its fallback (docs/feature-flags-plan.md).
+ */
+async function flagsOfTheWebsite(): Promise<unknown> {
+  try {
+    const response = await fetch('data/flags.json');
+    return response.ok ? await response.json() : undefined;
+  } catch {
+    // Offline, or a page instead of JSON: a static host's app shell.
+    return undefined;
+  }
 }
 
 /**
@@ -92,6 +109,7 @@ export function shellConfigWith(
         provide: PLACE_REPOSITORY,
         useFactory: () => new SnapshotPlaceRepository(placesOfTheWebsite),
       },
+      { provide: FLAGS_FILE, useFactory: flagsOfTheWebsite },
       { provide: SITE_URL, useValue: siteUrl },
       { provide: SUGGESTION_SETTINGS, useValue: settings },
       { provide: OFFERS_SUGGESTIONS, useValue: settings !== null },

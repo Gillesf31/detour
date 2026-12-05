@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
 import {
   OFFERS_SUGGESTIONS,
   PLACE_REPOSITORY,
@@ -37,6 +38,46 @@ describe('shellConfig', () => {
     await expect(TestBed.inject(PLACE_REPOSITORY).findAll()).rejects.toThrow(
       'data/places.json: 404',
     );
+  });
+
+  it('reads the feature flags from the file published with the website, once', async () => {
+    const fetch = vi.fn(async () => Response.json({ 'events-page': true }));
+    vi.stubGlobal('fetch', fetch);
+
+    TestBed.inject(FLAGS_FILE);
+
+    expect(await TestBed.inject(FLAGS_FILE)).toEqual({ 'events-page': true });
+    expect(fetch).toHaveBeenCalledExactlyOnceWith('data/flags.json');
+  });
+
+  it('gives no flags file when the website answers without one', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('Not here', { status: 404 })),
+    );
+
+    expect(await TestBed.inject(FLAGS_FILE)).toBeUndefined();
+  });
+
+  it('gives no flags file when the website cannot be reached', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('Failed to fetch');
+      }),
+    );
+
+    expect(await TestBed.inject(FLAGS_FILE)).toBeUndefined();
+  });
+
+  // A static host answers an address it lacks with the app shell.
+  it('gives no flags file when the website answers with a page instead', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('<!doctype html><html></html>')),
+    );
+
+    expect(await TestBed.inject(FLAGS_FILE)).toBeUndefined();
   });
 
   it('provides the UI translations, in French until a route says otherwise', () => {

@@ -5,6 +5,7 @@ import {
   REQUEST_CONTEXT,
 } from '@angular/core';
 import { provideServerRendering, withRoutes } from '@angular/ssr';
+import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
 import {
   SnapshotPlaceRepository,
   type PlacesFile,
@@ -46,6 +47,9 @@ export const shellServerConfig: ApplicationConfig = mergeApplicationConfig(
           });
         },
       },
+      // No flags yet: every flag renders with its fallback until the publish
+      // hands them over with the places (docs/feature-flags-plan.md, step 3).
+      { provide: FLAGS_FILE, useValue: Promise.resolve(undefined) },
       carryUnlockedAreasOf(
         () => inject<RenderContext | null>(REQUEST_CONTEXT)?.places ?? [],
       ),

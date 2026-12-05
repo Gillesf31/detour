@@ -1,0 +1,17 @@
+{
+  "name": "shared-feature-flags-data-access",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/shared/feature-flags/data-access/src",
+  "prefix": "dt",
+  "projectType": "library",
+  "tags": ["scope:shared", "type:data-access"],
+  "targets": {
+    "test": {
+      "executor": "@nx/vitest:test",
+      "outputs": ["{options.reportsDirectory}"],
+      "options": {
+        "reportsDirectory": "coverage/libs/shared/feature-flags/data-access"
+      }
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import { REQUEST_CONTEXT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
 import {
   CARRIED_UNLOCKED_AREAS,
   PLACE_REPOSITORY,
@@ -8,6 +9,8 @@ import { shellServerConfig } from './shell.config.server';
 import { placesFile } from './testing/places-file';
 
 describe('shellServerConfig', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   const rendering = (context: unknown) =>
     TestBed.configureTestingModule({
       providers: [
@@ -25,7 +28,17 @@ describe('shellServerConfig', () => {
 
     expect(places.map(({ id }) => id)).toEqual(['test-lookout']);
     expect(fetch).not.toHaveBeenCalled();
-    vi.unstubAllGlobals();
+  });
+
+  // Until the publish hands the flags over with the places (step 3 of
+  // docs/feature-flags-plan.md): there is no website to fetch them from.
+  it('renders with no flags file, without fetching one', async () => {
+    rendering({ places: placesFile });
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+
+    expect(await TestBed.inject(FLAGS_FILE)).toBeUndefined();
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it('works out the unlocked areas from the places it renders with, the one with the most places first', () => {
