@@ -161,7 +161,7 @@ const BOTTOM_NOTE =
       }
     }
     @if (!openPlace()) {
-      @if (offersSuggestions) {
+      @if (offersSuggestions()) {
         <!-- Above the hint on phones, beside it from md:, over the credits. -->
         <a
           [routerLink]="suggestPath()"

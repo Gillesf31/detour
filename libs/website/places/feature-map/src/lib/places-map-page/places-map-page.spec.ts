@@ -1,4 +1,9 @@
-import { makeStateKey, TransferState } from '@angular/core';
+import {
+  makeStateKey,
+  signal,
+  type Signal,
+  TransferState,
+} from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -162,8 +167,13 @@ describe('PlacesMapPage', () => {
 
   describe('suggesting a place', () => {
     /** The page, on a site that takes suggestions or not. */
-    async function renderOffering(offered: boolean, url = '/en') {
-      TestBed.overrideProvider(OFFERS_SUGGESTIONS, { useValue: offered });
+    async function renderOffering(
+      offered: boolean | Signal<boolean>,
+      url = '/en',
+    ) {
+      TestBed.overrideProvider(OFFERS_SUGGESTIONS, {
+        useValue: typeof offered === 'boolean' ? signal(offered) : offered,
+      });
       return render(url);
     }
 
@@ -213,6 +223,19 @@ describe('PlacesMapPage', () => {
       );
 
       expect(pill(element)).toBeUndefined();
+    });
+
+    // The shell turns suggestions on once flags.json says so.
+    it('offers to suggest a place as soon as the site starts taking them', async () => {
+      const offered = signal(false);
+      const harness = await renderOffering(offered);
+
+      offered.set(true);
+      harness.detectChanges();
+
+      expect(pill(elementOf(harness))?.textContent?.trim()).toBe(
+        'Suggest a place',
+      );
     });
 
     it('offers no suggestion when the site does not take them', async () => {

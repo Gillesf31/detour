@@ -7,6 +7,8 @@ The place a visitor suggests (`Suggestion`) and its rule. Plain TypeScript: no A
 - **`createSuggestion(data)`** builds the `Suggestion` once `problemsOf` finds nothing, its texts without the spaces around them and no details or kind when there are none. Otherwise it throws, saying the first problem in English (a `RangeError` for a pin off the globe), which `/suggest` sends back as the reason it turned the data down.
 - **The cap on suggestions per visitor** (`hasReachedTheCap`): a visitor who sent `MAX_SUGGESTIONS_PER_DAY` (5) suggestions in the last 24 hours sends no more until one of them is 24 hours old. `countsTowardsTheCap` says whether one send still counts, for a record of sends to forget the others.
 
-It reuses `Coordinates`, `Category` and `Locale` from `@detour/website/places/domain`.
+- **The suggestions switch**, `SUGGESTIONS_SWITCH`: a kill switch named `suggestions`, so the product owner can turn suggestions off in an emergency (docs/feature-flags-plan.md). `suggestionsAreOn(flagsFile)` says whether the content of `flags.json` leaves them on: yes unless it says `"suggestions": false`, and yes with no file.
+
+It reuses `Coordinates`, `Category` and `Locale` from `@detour/website/places/domain`, and `killSwitch` and `isOn` from `@detour/shared/feature-flags/domain`.
 
 Run `pnpm nx test suggestions-domain` to execute the unit tests.

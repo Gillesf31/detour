@@ -3,6 +3,7 @@ import {
   inject,
   mergeApplicationConfig,
   REQUEST_CONTEXT,
+  signal,
 } from '@angular/core';
 import { provideServerRendering, withRoutes } from '@angular/ssr';
 import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
@@ -12,10 +13,13 @@ import {
 } from '@detour/website/places/adapters/static';
 import {
   carryUnlockedAreasOf,
+  OFFERS_SUGGESTIONS,
   PLACE_REPOSITORY,
 } from '@detour/website/places/data-access';
-import { shellConfig } from './shell.config';
-import { shellServerRoutes } from './shell.routes.server';
+import type { SuggestionSettings } from '@detour/website/suggestions/data-access';
+import { suggestionSettingsOfTheBuild } from './build-settings';
+import { shellConfigWith } from './shell.config';
+import { shellServerRoutesWith } from './shell.routes.server';
 
 /**
  * What the renderer hands over with each page it asks for
@@ -26,15 +30,16 @@ export interface RenderContext {
 }
 
 /**
- * shellConfig, plus what rendering a page on the server needs. The server
+ * shellConfigWith(settings), plus what rendering a page on the server needs. The server
  * has no website to fetch the places from: it renders with the ones it is
  * given, so the pages and the places file published with them agree.
  */
-export const shellServerConfig: ApplicationConfig = mergeApplicationConfig(
-  shellConfig,
-  {
+export function shellServerConfigWith(
+  settings: SuggestionSettings | null,
+): ApplicationConfig {
+  return mergeApplicationConfig(shellConfigWith(settings), {
     providers: [
-      provideServerRendering(withRoutes(shellServerRoutes)),
+      provideServerRendering(withRoutes(shellServerRoutesWith(settings))),
       {
         provide: PLACE_REPOSITORY,
         useFactory: () => {
@@ -50,9 +55,17 @@ export const shellServerConfig: ApplicationConfig = mergeApplicationConfig(
       // No flags yet: every flag renders with its fallback until the publish
       // hands them over with the places (docs/feature-flags-plan.md, step 3).
       { provide: FLAGS_FILE, useValue: Promise.resolve(undefined) },
+      // The browser shows the pill once flags.json says suggestions are on
+      // (docs/feature-flags-plan.md, decision 10): a prerendered page has none.
+      { provide: OFFERS_SUGGESTIONS, useValue: signal(false).asReadonly() },
       carryUnlockedAreasOf(
         () => inject<RenderContext | null>(REQUEST_CONTEXT)?.places ?? [],
       ),
     ],
-  },
+  });
+}
+
+/** The server's shell as this build makes it, with its suggestion settings. */
+export const shellServerConfig: ApplicationConfig = shellServerConfigWith(
+  suggestionSettingsOfTheBuild(),
 );

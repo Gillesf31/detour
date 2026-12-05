@@ -336,7 +336,7 @@ The texts in this section are still to confirm.
 
 ### Turn a feature on or off
 
-Not built yet ([feature-flags-plan.md](feature-flags-plan.md), issue #3).
+Not built yet ([feature-flags-plan.md](feature-flags-plan.md), issue #3). The website already has a switch for suggestions: when it is off, the map shows no "Suggest a place" button. The switch is not in the editing tool yet, so for now only a developer can turn it off.
 
 - A new feature can be on the website but hidden until it is ready. The product owner, the product manager or a developer turns it on in the editing tool, and visitors see it under a minute later, with no new version of the website.
 - A feature is on or off for every visitor at once. A hidden feature is tried on a developer's computer, never on the live website.

@@ -1,13 +1,14 @@
-import { InjectionToken } from '@angular/core';
+import { InjectionToken, type Signal, signal } from '@angular/core';
 
 /**
  * Whether the site takes suggestions of places: the shell sets it from the
- * build's settings, so the map offers them without knowing the suggestion
- * page. None unless the shell says so.
+ * build's settings and the suggestions switch of flags.json, so the map
+ * offers them without knowing the suggestion page. It can change while the
+ * page is shown: off until flags.json arrives. Off unless the shell says so.
  */
-export const OFFERS_SUGGESTIONS = new InjectionToken<boolean>(
+export const OFFERS_SUGGESTIONS = new InjectionToken<Signal<boolean>>(
   'OffersSuggestions',
-  { providedIn: 'root', factory: () => false },
+  { providedIn: 'root', factory: () => signal(false).asReadonly() },
 );
 
 /**

@@ -3,6 +3,8 @@ import {
   type ApplicationConfig,
   inject,
   provideBrowserGlobalErrorListeners,
+  type Signal,
+  signal,
 } from '@angular/core';
 import {
   provideClientHydration,
@@ -28,6 +30,7 @@ import {
 import {
   SUGGESTION_BOX,
   SUGGESTION_SETTINGS,
+  suggestionsAreOn,
   type SuggestionSettings,
 } from '@detour/website/suggestions/data-access';
 import { suggestionSettingsOfTheBuild } from './build-settings';
@@ -61,6 +64,17 @@ async function flagsOfTheWebsite(): Promise<unknown> {
     // Offline, or a page instead of JSON: a static host's app shell.
     return undefined;
   }
+}
+
+/**
+ * Whether the map offers suggestions, for a build that takes them: off
+ * until flags.json arrives, then as its suggestions switch says, on when
+ * the file cannot be read (docs/feature-flags-plan.md, decision 10).
+ */
+function offersSuggestionsOnceFlagsSay(): Signal<boolean> {
+  const offered = signal(false);
+  void inject(FLAGS_FILE).then((file) => offered.set(suggestionsAreOn(file)));
+  return offered.asReadonly();
 }
 
 /**
@@ -112,7 +126,13 @@ export function shellConfigWith(
       { provide: FLAGS_FILE, useFactory: flagsOfTheWebsite },
       { provide: SITE_URL, useValue: siteUrl },
       { provide: SUGGESTION_SETTINGS, useValue: settings },
-      { provide: OFFERS_SUGGESTIONS, useValue: settings !== null },
+      {
+        provide: OFFERS_SUGGESTIONS,
+        useFactory: () =>
+          settings
+            ? offersSuggestionsOnceFlagsSay()
+            : signal(false).asReadonly(),
+      },
       { provide: SUGGESTION_BOX, useFactory: suggestionBox },
     ],
   };

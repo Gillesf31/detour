@@ -123,7 +123,7 @@ describe('shellConfigWith', () => {
     (window as unknown as Record<string, () => void>)[onload ?? '']();
   }
 
-  it('sends suggestions to Directus with a Turnstile token, and tells the map to offer them, when suggestions are on', async () => {
+  it('sends suggestions to Directus with a Turnstile token when suggestions are on', async () => {
     TestBed.configureTestingModule({
       providers: shellConfigWith(on).providers,
     });
@@ -150,7 +150,6 @@ describe('shellConfigWith', () => {
         body: JSON.stringify({ suggestion: beach, token: 'token-1' }),
       }),
     );
-    expect(TestBed.inject(OFFERS_SUGGESTIONS)).toBe(true);
     expect(TestBed.inject(SUGGESTION_SETTINGS)).toEqual(on);
   });
 
@@ -159,7 +158,58 @@ describe('shellConfigWith', () => {
       providers: shellConfigWith(null).providers,
     });
 
-    expect(TestBed.inject(OFFERS_SUGGESTIONS)).toBe(false);
+    expect(TestBed.inject(OFFERS_SUGGESTIONS)()).toBe(false);
     expect(TestBed.inject(SUGGESTION_SETTINGS)).toBeNull();
+  });
+
+  describe('the suggestions switch of flags.json', () => {
+    beforeEach(() =>
+      TestBed.configureTestingModule({
+        providers: shellConfigWith(on).providers,
+      }),
+    );
+
+    /** Whether the map offers suggestions once flags.json is read. */
+    async function offeredOnceRead(): Promise<boolean> {
+      const offers = TestBed.inject(OFFERS_SUGGESTIONS);
+      await TestBed.inject(FLAGS_FILE);
+      return offers();
+    }
+
+    it('offers no suggestion while flags.json is on its way', () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() => new Promise<Response>(() => undefined)),
+      );
+
+      expect(TestBed.inject(OFFERS_SUGGESTIONS)()).toBe(false);
+    });
+
+    it('offers suggestions once flags.json leaves them on', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => Response.json({})),
+      );
+
+      expect(await offeredOnceRead()).toBe(true);
+    });
+
+    it('offers none once flags.json turns them off', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => Response.json({ suggestions: false })),
+      );
+
+      expect(await offeredOnceRead()).toBe(false);
+    });
+
+    it('offers suggestions when flags.json cannot be read', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response('Not here', { status: 404 })),
+      );
+
+      expect(await offeredOnceRead()).toBe(true);
+    });
   });
 });

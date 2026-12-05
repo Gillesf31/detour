@@ -46,6 +46,28 @@ const sentInEnglish = {
   token: TURNSTILE_TOKEN,
 };
 
+test('the map offers no suggestion while the product owner turns suggestions off', async ({
+  page,
+}) => {
+  await recordMapTiles(page);
+  await page.route('**/data/flags.json', (route) =>
+    route.fulfill({ json: { suggestions: false } }),
+  );
+  const flagsRead = page.waitForResponse('**/data/flags.json');
+  await page.goto('/en');
+  await mapSettled(page);
+  await flagsRead;
+  // A change the page draws after it read the flags: by then the pill
+  // would be there if the switch were ignored.
+  const darkTheme = page.getByRole('button', { name: 'Dark theme' });
+  await darkTheme.click();
+  await expect(darkTheme).toHaveAttribute('aria-pressed', 'true');
+
+  await expect(
+    page.getByRole('link', { name: 'Suggest a place', exact: true }),
+  ).toHaveCount(0);
+});
+
 test(
   'a visitor suggests a place from the map in two steps on a phone: the pin, then its name and why go, and is thanked',
   { tag: '@phone-only' },

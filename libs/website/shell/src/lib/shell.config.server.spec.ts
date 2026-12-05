@@ -3,9 +3,13 @@ import { TestBed } from '@angular/core/testing';
 import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
 import {
   CARRIED_UNLOCKED_AREAS,
+  OFFERS_SUGGESTIONS,
   PLACE_REPOSITORY,
 } from '@detour/website/places/data-access';
-import { shellServerConfig } from './shell.config.server';
+import {
+  shellServerConfig,
+  shellServerConfigWith,
+} from './shell.config.server';
 import { placesFile } from './testing/places-file';
 
 describe('shellServerConfig', () => {
@@ -39,6 +43,26 @@ describe('shellServerConfig', () => {
 
     expect(await TestBed.inject(FLAGS_FILE)).toBeUndefined();
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  // The browser shows the pill once flags.json says suggestions are on
+  // (docs/feature-flags-plan.md, decision 10): a prerendered page has none.
+  it('renders the map with no suggestion, even in a build that takes them', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        shellServerConfigWith({
+          directusUrl: 'https://cms.test',
+          turnstileSiteKey: 'site-key',
+        }).providers,
+        { provide: REQUEST_CONTEXT, useValue: { places: placesFile } },
+      ],
+    });
+    const offers = TestBed.inject(OFFERS_SUGGESTIONS);
+
+    await TestBed.inject(FLAGS_FILE);
+    await new Promise((settled) => setTimeout(settled));
+
+    expect(offers()).toBe(false);
   });
 
   it('works out the unlocked areas from the places it renders with, the one with the most places first', () => {
