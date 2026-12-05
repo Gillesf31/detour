@@ -17,6 +17,7 @@ Every push to `main` that affects the website deploys it. Today a feature that i
 7. **Two kinds of flags.**
    - **Release flag**: hides a feature until it is ready. Its fallback is off. It gets a "Remove flag `<name>`" issue when it is created, and once the feature is on for good, the code check and the Directus entry are deleted.
    - **Kill switch**: lets the PO turn a live feature off in an emergency (for example suggestions, if spam gets through). Its fallback is on, and it stays.
+8. **The rule is shared, the flags belong to their scope** (decided 4 December 2026, after the first step). The rule (a flag's kind and fallback, the value a flags file gives it, unknown flags ignored) lives in one `shared` domain lib, `libs/shared/feature-flags`, written once and rarely changed. Each flag is declared in the domain lib of the scope that uses it (for example `libs/website/suggestions/domain`). The shell reads `flags.json` and hands it on as it is: it never imports the list of flags. So adding or removing a flag affects only its scope, the shell and the app in `nx affected`, and the other scopes' tests come from the cache. A central list of flags imported by every feature would make each new flag affect every project, a cost that grows with the monorepo. The single `website` app is still built and deployed again on every flag added, until there is more than one app.
 
 ## How it would work
 
@@ -41,14 +42,13 @@ flowchart LR
 - **Directus seats.** Core allows 3 seats, the admin included, and 5 Flows (technical README, "Directus, where places are edited"). A PO and a PM need seats of their own, so with content managers we may need the free Open Innovation Grant key. Decide who gets a seat, and whether a "Product" role sees only `feature_flags`.
 - **A new Flow or the existing one.** Extend "Rebuild the website" to flags, or add a second Flow (one of the 5).
 - **The flash of a hidden part.** A page cached before a flag changed shows the old state until `flags.json` loads. Decide whether a release flag's part waits for the file before showing.
-- **Where the declared flags live**: a new `shared` domain lib, or one per scope.
 - **A check that flags get removed**: for example a test that fails when a release flag has no removal issue.
 
 ## Steps
 
-1. The flag rule in a domain lib: a flag's name, kind and fallback, and the value a flags file gives it.
+1. The flag rule in `libs/shared/feature-flags` (decision 8): a flag's name, kind and fallback, and the value a flags file gives it.
 2. The `feature_flags` collection, its role and the Flow, with `cms/setup.mjs` and the schema snapshot.
 3. The publish job pulls the flags and writes `flags.json`; the render uses them. Started: `tools/site/render.mjs` writes an empty `data/flags.json` (`{}`, a shape step 1 may change) next to `data/places.json`, so `website:build` and every publish serve it. `nx serve` does not serve it yet, and the Deploy step does not check for it yet: a publish a place edit starts runs the render of the last kept build, which may be older than this change.
-4. The shell reads `flags.json` at page load and hands the flags to the features; a hidden page answers like an unknown address.
+4. The shell reads `flags.json` at page load and hands it to the features as it is, without knowing the flags (decision 8); a hidden page answers like an unknown address.
 5. The first flag, on a real feature, with its e2e test on and off.
 6. Docs: the functional README ("Turn a feature on or off"), the technical README, `cms/README.md`.
