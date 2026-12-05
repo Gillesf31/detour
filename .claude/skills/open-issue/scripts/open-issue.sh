@@ -65,5 +65,24 @@ if [[ "$yes" != true ]]; then
   exit 0
 fi
 
+# A recreated repository has only GitHub's default labels: create the missing ones.
+label_details() {
+  case "$1" in
+    idea) echo "c5def5|Not decided yet: worth discussing before building" ;;
+    enhancement) echo "a2eeef|New feature or request" ;;
+    bug) echo "d73a4a|Something isn't working" ;;
+    documentation) echo "0075ca|Improvements or additions to documentation" ;;
+    accessibility) echo "f143ab|Barrier affecting people with disabilities" ;;
+  esac
+}
+existing=$(gh label list --repo "$repo" --limit 200 --json name --jq '.[].name')
+for label in "${labels[@]}"; do
+  if ! grep -qixF "$label" <<<"$existing"; then
+    details=$(label_details "$label")
+    echo "Creating the missing label: $label"
+    gh label create "$label" --repo "$repo" --color "${details%%|*}" --description "${details#*|}"
+  fi
+done
+
 echo "Opening the issue on $repo"
 gh issue create --repo "$repo" --title "$title" --label "$label_list" --body-file "$body_file"

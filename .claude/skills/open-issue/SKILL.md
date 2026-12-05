@@ -61,6 +61,7 @@ Tell the user the issue number, its title, its labels and the link. When they ha
 ## Gotchas
 
 - Relative links do not work in an issue body. Link files as `https://github.com/Gillesf31/detour/blob/main/<path>`, and a README section by its anchor (`…/docs/functional-readme.md#searching`).
+- The script creates a label the repository lacks (a recreated repository has only GitHub's defaults), so a new label needs its colour and description in `label_details`. After changing the script, run `scripts/open-issue.test.sh`.
 - `gh` cannot attach an image to an issue. Never paste a local file path as a screenshot: the user adds it on GitHub.
 - Never run the script with `--yes` before the user approved this exact draft. Approval of an earlier draft does not cover a changed one.
 - A "Done when" line such as "it works well" or "the scrollbar looks nicer" cannot be checked: rewrite it as Given/When/Then with what a person sees.
