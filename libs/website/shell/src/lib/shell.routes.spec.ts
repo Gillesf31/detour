@@ -1,6 +1,7 @@
 import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
 import { provideI18nTesting } from '@detour/shared/i18n/testing';
 import { SITE_URL } from '@detour/shared/page-head';
 import {
@@ -20,8 +21,15 @@ describe('shellRoutesWith', () => {
     turnstileSiteKey: 'site-key',
   };
 
-  /** The page shown at `url`, its map left as a placeholder. */
-  async function open(url: string, settings: SuggestionSettings | null) {
+  /**
+   * The page shown at `url`, its map left as a placeholder, with this
+   * flags.json (none when left out).
+   */
+  async function open(
+    url: string,
+    settings: SuggestionSettings | null,
+    flagsFile?: unknown,
+  ) {
     TestBed.configureTestingModule({
       deferBlockBehavior: DeferBlockBehavior.Manual,
       providers: [
@@ -34,6 +42,7 @@ describe('shellRoutesWith', () => {
           useValue: new SnapshotPlaceRepository(async () => []),
         },
         { provide: SITE_URL, useValue: 'https://detour.test' },
+        { provide: FLAGS_FILE, useValue: Promise.resolve(flagsFile) },
       ],
     });
     const harness = await RouterTestingHarness.create(url);
@@ -58,5 +67,20 @@ describe('shellRoutesWith', () => {
 
     expect(TestBed.inject(Router).url).toBe('/en');
     expect(harness.routeNativeElement?.tagName).not.toBe('DT-SUGGEST-PAGE');
+  });
+
+  it('has no suggestion page while flags.json turns suggestions off: its addresses go where unknown ones do', async () => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-CA']);
+
+    const harness = await open('/en/suggest', on, { suggestions: false });
+
+    expect(TestBed.inject(Router).url).toBe('/en');
+    expect(harness.routeNativeElement?.tagName).not.toBe('DT-SUGGEST-PAGE');
+  });
+
+  it('opens the suggestion page when flags.json leaves suggestions on', async () => {
+    const harness = await open('/en/suggest', on, {});
+
+    expect(harness.routeNativeElement?.tagName).toBe('DT-SUGGEST-PAGE');
   });
 });

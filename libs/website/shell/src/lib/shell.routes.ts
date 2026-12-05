@@ -1,7 +1,20 @@
-import type { Route } from '@angular/router';
+import { inject } from '@angular/core';
+import type { CanMatchFn, Route } from '@angular/router';
+import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
 import { languageRoutes, segments } from '@detour/shared/i18n';
-import type { SuggestionSettings } from '@detour/website/suggestions/data-access';
+import {
+  suggestionsAreOn,
+  type SuggestionSettings,
+} from '@detour/website/suggestions/data-access';
 import { suggestionSettingsOfTheBuild } from './build-settings';
+
+/**
+ * Whether flags.json leaves suggestions on, once it arrives: while it
+ * turns them off, the suggestion page's addresses go where unknown ones
+ * do, without loading its code (docs/feature-flags-plan.md, decision 5).
+ */
+const suggestionsSwitchedOn: CanMatchFn = () =>
+  inject(FLAGS_FILE).then(suggestionsAreOn);
 
 /**
  * Every page lives under /fr and /en: the suggestion page at its word in
@@ -16,6 +29,7 @@ export function shellRoutesWith(settings: SuggestionSettings | null): Route[] {
     ...(settings ? Object.values(segments.suggest) : []).map(
       (word): Route => ({
         path: word,
+        canMatch: [suggestionsSwitchedOn],
         loadChildren: () =>
           import('@detour/website/suggestions/feature-suggest').then(
             (m) => m.suggestRoutes,

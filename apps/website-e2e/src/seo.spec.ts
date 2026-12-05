@@ -173,17 +173,21 @@ test.describe(
   'the suggestion page without JavaScript',
   { tag: '@phone-only' },
   () => {
-    test('is complete HTML in its language, which asks search engines not to list it', async ({
+    test('is HTML in its language, which asks search engines not to list it', async ({
       page,
     }) => {
       await page.goto('/fr/suggerer');
 
       await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
       await expect(page).toHaveTitle('Suggérer un lieu · Détour');
-      // A phone's first step, as prerendered: the browser draws the rest.
+      // No form until the browser knows suggestions are on: flags.json
+      // may turn them off (docs/feature-flags-plan.md, decision 10).
+      await expect(
+        page.getByRole('link', { name: 'Retour à la carte' }),
+      ).toBeVisible();
       await expect(
         page.getByRole('heading', { level: 2, name: /^Où est-ce/ }),
-      ).toBeVisible();
+      ).toHaveCount(0);
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
         'content',
         'noindex',

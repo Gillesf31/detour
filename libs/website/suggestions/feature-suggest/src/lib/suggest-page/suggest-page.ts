@@ -1,5 +1,11 @@
 import { DOCUMENT, Location } from '@angular/common';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  DestroyRef,
+  inject,
+  signal,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { injectActiveLanguage, segments } from '@detour/shared/i18n';
 import { showPageHead } from '@detour/shared/page-head';
@@ -95,7 +101,11 @@ const fieldId = (field: SuggestionField) => `suggest-${field}`;
         </svg>
       </a>
     </div>
-    @if (status() === 'sent') {
+    <!-- Drawn in the browser only, so a prerendered page has no form:
+      flags.json may turn suggestions off (docs/feature-flags-plan.md,
+      decision 10), and the browser opens the page only once it says on. -->
+    @if (!inBrowser()) {
+    } @else if (status() === 'sent') {
       <div
         class="mx-4 mt-4 flex flex-col gap-4 self-center rounded-md bg-surface-raised p-6 shadow-md md:max-w-120"
       >
@@ -295,7 +305,11 @@ export class SuggestPage {
 
   protected readonly idOf = fieldId;
 
+  /** Set once the page is drawn in the browser: never on the server. */
+  protected readonly inBrowser = signal(false);
+
   constructor() {
+    afterNextRender(() => this.inBrowser.set(true));
     // Its own title and description, in the page's language; nothing for
     // search engines to list.
     const title = translateSignal('suggest.head.title');
