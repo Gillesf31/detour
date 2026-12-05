@@ -1,6 +1,6 @@
 # Feature flags
 
-Technical plan, proposed on 4 December 2026 ([issue #3](https://github.com/Gillesf31/detour/issues/3)). Status: decided, nothing built yet.
+Technical plan, proposed on 4 December 2026 ([issue #3](https://github.com/Gillesf31/detour/issues/3)). Status: decided; the render writes an empty `data/flags.json` (part of step 3), the rest is not built.
 
 ## Why
 
@@ -44,11 +44,11 @@ flowchart LR
 - **Where the declared flags live**: a new `shared` domain lib, or one per scope.
 - **A check that flags get removed**: for example a test that fails when a release flag has no removal issue.
 
-## Steps (none built)
+## Steps
 
 1. The flag rule in a domain lib: a flag's name, kind and fallback, and the value a flags file gives it.
 2. The `feature_flags` collection, its role and the Flow, with `cms/setup.mjs` and the schema snapshot.
-3. The publish job pulls the flags and writes `flags.json`; the render uses them.
+3. The publish job pulls the flags and writes `flags.json`; the render uses them. Started: `tools/site/render.mjs` writes an empty `data/flags.json` (`{}`, a shape step 1 may change) next to `data/places.json`, so `website:build` and every publish serve it. `nx serve` does not serve it yet, and the Deploy step does not check for it yet: a publish a place edit starts runs the render of the last kept build, which may be older than this change.
 4. The shell reads `flags.json` at page load and hands the flags to the features; a hidden page answers like an unknown address.
 5. The first flag, on a real feature, with its e2e test on and off.
 6. Docs: the functional README ("Turn a feature on or off"), the technical README, `cms/README.md`.

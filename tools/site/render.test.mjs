@@ -40,6 +40,19 @@ test('publishes the places file the pages were rendered with', async () => {
   );
 });
 
+// docs/feature-flags-plan.md: the browser will read this file at page load.
+// Empty for now: no flag exists yet.
+test('publishes an empty flags file next to the places', async () => {
+  const { build, placesFile, site } = keptBuild([roundTop]);
+
+  await renderSite(build, placesFile);
+
+  assert.deepEqual(
+    JSON.parse(readFileSync(join(site, 'data', 'flags.json'), 'utf8')),
+    {},
+  );
+});
+
 test('lists exactly the pages it rendered in the sitemap', async () => {
   const { build, placesFile, site } = keptBuild([roundTop]);
 

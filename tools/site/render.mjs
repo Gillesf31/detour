@@ -5,6 +5,8 @@
 // `browser/`, the site to publish. Into `browser/` go:
 // - one index.html per page, rendered by the server bundle with these places;
 // - data/places.json, the same places, which the app fetches in the browser;
+// - data/flags.json, the feature flags, empty until the first flag exists
+//   (docs/feature-flags-plan.md);
 // - the places' photos, when given their folder, laid out from the website
 //   root as pull-places writes them (`places/<id>.webp`). With no place,
 //   pull-places makes no such folder, and there is nothing to copy;
@@ -62,6 +64,7 @@ export async function renderSite(build, placesFile, photos) {
   }
   mkdirSync(join(site, 'data'), { recursive: true });
   copyFileSync(placesFile, join(site, 'data', 'places.json'));
+  writeFileSync(join(site, 'data', 'flags.json'), JSON.stringify({}));
   writeFileSync(join(site, 'sitemap.xml'), sitemapXml(pages));
   writeFileSync(
     join(site, 'index.html'),
@@ -102,7 +105,7 @@ if (
   try {
     const count = await renderSite(build, placesFile, photos);
     console.log(
-      `${count} pages, their places, sitemap.xml and index.html in ${build}/browser`,
+      `${count} pages, their places, flags.json, sitemap.xml and index.html in ${build}/browser`,
     );
   } catch (error) {
     // Caught, so Node does not print a line of the compiled bundle first.
