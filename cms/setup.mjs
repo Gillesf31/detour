@@ -1,9 +1,10 @@
 // Prepares Directus once its schema is applied (see README.md): the
 // website's languages, a "Content manager" role, a "Website build" user
 // whose token the build reads with, a "Places editor" user whose token enters
-// places through the API, and the Flow that asks for a publish of the website
-// when published places change. Safe to run again: it only adds what is
-// missing, and makes that Flow again when its steps have changed.
+// places through the API, the Flow that asks for a publish of the website
+// when published places change, and the one that asks for it when a feature
+// flag changes. Safe to run again: it only adds what is missing, and makes a
+// Flow again when its steps have changed.
 //
 //   node --env-file=.env setup.mjs
 import { randomBytes } from 'node:crypto';
@@ -50,6 +51,10 @@ const contentManager = await policy(
     read('suggestions'),
     { collection: 'suggestions', action: 'update', fields: ['*'] },
     { collection: 'suggestions', action: 'delete', fields: ['*'] },
+    // They switch the flags; developers add them, with the code that reads
+    // them, and remove them (docs/feature-flags-plan.md, decision 11).
+    read('feature_flags'),
+    { collection: 'feature_flags', action: 'update', fields: ['*'] },
   ],
 );
 await role('Content manager', 'edit_note', contentManager);
@@ -65,6 +70,8 @@ const build = await policy(
     read('places_photos_translations'),
     read('languages'),
     read('directus_files'),
+    // For flags.json (docs/feature-flags-plan.md, step 3).
+    read('feature_flags'),
     // For the notice a failed publish sends to whoever saved the place
     // (the Directus adapter's report-failure.ts). It cannot read them.
     {
@@ -217,48 +224,110 @@ const flowSteps = [
   },
 ];
 
-// An instance whose Flow has other steps than these gets it made again.
-const {
-  data: [oldFlow],
-} = await call(
-  'GET',
-  `/flows?${new URLSearchParams({
-    filter: JSON.stringify({ name: { _eq: flowName } }),
-    fields: 'id,operations.key,operations.type,operations.options',
-  })}`,
+await flow(
+  flowName,
+  'Asks for a new publish of the website when what is published changes.',
+  'places',
+  flowSteps,
 );
-const upToDate =
-  oldFlow?.operations.length === flowSteps.length &&
-  flowSteps.every(({ key, type, options }) => {
-    const made = oldFlow.operations.find((operation) => operation.key === key);
-    return made?.type === type && sorted(made.options) === sorted(options);
-  });
-if (oldFlow && !upToDate) {
-  await call('DELETE', `/flows/${oldFlow.id}`);
-  console.log(`Replaced the "${flowName}" Flow with its current steps.`);
-}
-if (!upToDate) {
-  const { data: flow } = await call('POST', '/flows', {
-    name: flowName,
-    icon: 'publish',
+
+// Asks for a new publish when a feature flag is added, switched or deleted:
+// every change to one changes flags.json (docs/feature-flags-plan.md,
+// decision 12). `check-flow.mjs` checks it too.
+await flow(
+  'Publish the flags',
+  'Asks for a new publish of the website when a feature flag changes.',
+  'feature_flags',
+  [
+    {
+      key: 'ask_for_publish',
+      name: 'Ask for a publish',
+      type: 'request',
+      options: {
+        method: 'POST',
+        url: '{{$env.PUBLISH_WEBHOOK_URL}}',
+        headers: [
+          {
+            header: 'Authorization',
+            value: 'Bearer {{$env.PUBLISH_WEBHOOK_TOKEN}}',
+          },
+          { header: 'Accept', value: 'application/vnd.github+json' },
+        ],
+        body: JSON.stringify({
+          event_type: 'flags-published',
+          client_payload: { user: '{{$accountability.user}}' },
+        }),
+      },
+    },
+  ],
+);
+
+// The flags the website reads, each declared in the code of its scope
+// (docs/feature-flags-plan.md): added once, then left as content managers
+// set them.
+for (const featureFlag of [
+  {
+    name: 'suggestions',
+    enabled: true,
     description:
-      'Asks for a new publish of the website when what is published changes.',
+      'Visitors can suggest a place from the map. Turn it off in an emergency, for example if spam gets through: the "Suggest a place" button and the suggestion page disappear.',
+  },
+]) {
+  await once('/items/feature_flags', { name: featureFlag.name }, () =>
+    call('POST', '/items/feature_flags', featureFlag),
+  );
+}
+
+console.log('Directus is set up.');
+
+/**
+ * Makes the Flow `name`, run after an item of `collection` is added, changed
+ * or deleted, with these steps in order. An instance whose Flow has other
+ * steps than these gets it made again.
+ */
+async function flow(name, description, collection, steps) {
+  const {
+    data: [oldFlow],
+  } = await call(
+    'GET',
+    `/flows?${new URLSearchParams({
+      filter: JSON.stringify({ name: { _eq: name } }),
+      fields: 'id,operations.key,operations.type,operations.options',
+    })}`,
+  );
+  const upToDate =
+    oldFlow?.operations.length === steps.length &&
+    steps.every(({ key, type, options }) => {
+      const made = oldFlow.operations.find(
+        (operation) => operation.key === key,
+      );
+      return made?.type === type && sorted(made.options) === sorted(options);
+    });
+  if (upToDate) return;
+  if (oldFlow) {
+    await call('DELETE', `/flows/${oldFlow.id}`);
+    console.log(`Replaced the "${name}" Flow with its current steps.`);
+  }
+  const { data: made } = await call('POST', '/flows', {
+    name,
+    icon: 'publish',
+    description,
     status: 'active',
     trigger: 'event',
     accountability: 'all',
     options: {
       type: 'action',
       scope: ['items.create', 'items.update', 'items.delete'],
-      collections: ['places'],
+      collections: [collection],
     },
   });
   // Last step first: each step names the one that follows it.
   let next = null;
-  for (const [index, step] of [...flowSteps.entries()].reverse()) {
+  for (const [index, step] of [...steps.entries()].reverse()) {
     const { goesOnWhenItFails, ...operation } = step;
     const { data } = await call('POST', '/operations', {
       ...operation,
-      flow: flow.id,
+      flow: made.id,
       position_x: 19 + 18 * index,
       position_y: 1,
       resolve: next,
@@ -266,10 +335,8 @@ if (!upToDate) {
     });
     next = data.id;
   }
-  await call('PATCH', `/flows/${flow.id}`, { operation: next });
+  await call('PATCH', `/flows/${made.id}`, { operation: next });
 }
-
-console.log('Directus is set up.');
 
 /** The policy's id, with any of its permissions it was missing. */
 async function policy(name, description, access, permissions) {

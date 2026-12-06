@@ -1,13 +1,15 @@
 // Checks, on a local Directus, when the "Rebuild the website" Flow asks for a
 // publish: for a published place that changes, a place that becomes
 // published or stops being so, and never for a draft that stays a draft.
-// Run it after changing the Flow in setup.mjs, from this folder:
+// And that the "Publish the flags" Flow asks for one whenever a feature flag
+// is added, switched or deleted. Run it after changing either Flow in
+// setup.mjs, from this folder:
 //
 //   node --env-file=.env check-flow.mjs
 //
 // It listens where PUBLISH_WEBHOOK_URL points, adds two places called
-// flow-check and flow-check-2 as the admin, edits them, deletes them, and
-// says which edits asked for a publish. Local only: it refuses a Directus or a webhook address that
+// flow-check and flow-check-2 and a feature flag called flow-check as the
+// admin, edits them, deletes them, and says which edits asked for a publish. Local only: it refuses a Directus or a webhook address that
 // is not on this machine, so it can never start the real Publish workflow.
 import { createServer } from 'node:http';
 
@@ -75,76 +77,105 @@ const both = (data) =>
     data,
   });
 
+const flag = '/items/feature_flags/flow-check';
+
 // Left over from a run that stopped half way.
 await call('DELETE', place).catch(() => undefined);
 await call('DELETE', other).catch(() => undefined);
+await call('DELETE', flag).catch(() => undefined);
 await settled();
 
+/** What each kind of edit asks GitHub for (.github/workflows/publish.yml). */
+const places = 'places-published';
+const flags = 'flags-published';
+
 const edits = [
-  ['a draft is added', false, () => added('flow-check', 'draft')],
-  ["a draft's text changes", false, () => rename('Still a draft')],
+  ['a draft is added', null, () => added('flow-check', 'draft')],
+  ["a draft's text changes", null, () => rename('Still a draft')],
   [
     'a draft moves on the map',
-    false,
+    null,
     () => call('PATCH', place, { latitude: 45.2 }),
   ],
   [
     'a draft is published',
-    true,
+    places,
     () => call('PATCH', place, { status: 'published' }),
   ],
-  ["a published place's text changes", true, () => rename('Now published')],
+  ["a published place's text changes", places, () => rename('Now published')],
   [
     'a published place moves on the map',
-    true,
+    places,
     () => call('PATCH', place, { latitude: 45.1 }),
   ],
   [
     'a published place goes back to draft',
-    true,
+    places,
     () => call('PATCH', place, { status: 'draft' }),
   ],
-  ['that draft changes again', false, () => rename('A draft again')],
+  ['that draft changes again', null, () => rename('A draft again')],
   [
     'a place is added as published',
-    true,
+    places,
     () => added('flow-check-2', 'published'),
   ],
   [
     'a draft and a published place are saved at once',
-    true,
+    places,
     () => both({ longitude: -72.71 }),
   ],
   [
     'the second place goes back to draft',
-    true,
+    places,
     () => call('PATCH', other, { status: 'draft' }),
   ],
-  ['two drafts are saved at once', false, () => both({ longitude: -72.7 })],
+  ['two drafts are saved at once', null, () => both({ longitude: -72.7 })],
   // The Flow runs after the places are gone: it cannot tell they were drafts.
   [
     'places are deleted',
-    true,
+    places,
     () => call('DELETE', '/items/places', ['flow-check', 'flow-check-2']),
   ],
+  // Any change to a flag changes flags.json, and asks only for that.
+  [
+    'a feature flag is added',
+    flags,
+    () =>
+      call('POST', '/items/feature_flags', {
+        name: 'flow-check',
+        enabled: true,
+        description: 'Checks the Flow.',
+      }),
+  ],
+  [
+    'a feature flag is switched off',
+    flags,
+    () => call('PATCH', flag, { enabled: false }),
+  ],
+  [
+    'a feature flag is switched on',
+    flags,
+    () => call('PATCH', flag, { enabled: true }),
+  ],
+  ['a feature flag is deleted', flags, () => call('DELETE', flag)],
 ];
 
 let failures = 0;
 for (const [what, publishes, edit] of edits) {
   asked = [];
   await edit();
-  await settled(publishes);
+  await settled(Boolean(publishes));
   const [request, ...more] = asked;
   const right =
     more.length === 0 &&
     (publishes
-      ? request?.event_type === 'places-published' &&
+      ? request?.event_type === publishes &&
         // Who saved, for the notice a failed publish sends back.
         request.client_payload?.user === me.id
       : request === undefined);
   if (!right) failures++;
   console.log(
-    `${right ? 'ok    ' : 'NOT OK'} ${what}: ${publishes ? 'asks for a publish' : 'asks for nothing'}${right ? '' : `, got ${JSON.stringify(asked)}`}`,
+    `${right ? 'ok    ' : 'NOT OK'} ${what}: ${publishes ? `asks for a publish (${publishes})` : 'asks for nothing'}${right ? '' : `, got ${JSON.stringify(asked)}`}`,
   );
 }
 
@@ -153,7 +184,7 @@ if (failures) {
   console.error(`${failures} of ${edits.length} edits went wrong.`);
   process.exitCode = 1;
 } else {
-  console.log('The Flow asks for a publish when it should, and only then.');
+  console.log('The Flows ask for a publish when they should, and only then.');
 }
 
 /**

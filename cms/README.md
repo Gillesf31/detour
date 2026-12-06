@@ -3,11 +3,11 @@
 Content managers add and edit places in [Directus](https://directus.io) 12, self-hosted: one Docker container, its data in a SQLite file (`database/`) and its photos in `uploads/`. The model and how the website reads it are in "Place data" in the [technical README](../docs/technical-readme.md).
 
 - `compose.yaml`: the Directus container, pinned to one version.
-- `schema/schema.json`: the places model (`languages`, `places`, `places_translations`, `places_photos`, `places_photos_translations`) and the visitors' `suggestions`, a Directus schema snapshot.
+- `schema/schema.json`: the places model (`languages`, `places`, `places_translations`, `places_photos`, `places_photos_translations`) the visitors' `suggestions` and the website's `feature_flags`, a Directus schema snapshot.
 - `extensions/suggest/`: the `/suggest` endpoint the website sends suggestions to (see "Suggestions from visitors"). Its code is in `libs/website/suggestions/adapters/directus`; `index.js` is built, never committed.
 - `move-photos.mjs`: moves an instance made when places had a single photo to the current model (see "Several photos per place").
-- `setup.mjs`: what a snapshot does not hold: the `fr` and `en` languages, the "Content manager" role, the "Website build" user and its token, the "Places editor" user and its token (see "Enter places with Claude"), and the "Rebuild the website" Flow. Safe to run again: it only adds what is missing, and makes the Flow again when its steps have changed.
-- `check-flow.mjs`: checks on a local Directus when the Flow asks for a publish (see "Rebuild the website on publish").
+- `setup.mjs`: what a snapshot does not hold: the `fr` and `en` languages, the "Content manager" role, the "Website build" user and its token, the "Places editor" user and its token (see "Enter places with Claude"), the "Rebuild the website" and "Publish the flags" Flows, and the feature flags the website reads (see "Feature flags"). Safe to run again: it only adds what is missing, and makes a Flow again when its steps have changed.
+- `check-flow.mjs`: checks on a local Directus when the Flows ask for a publish (see "Rebuild the website on publish" and "Feature flags").
 - `check-suggest.mjs`: checks the `/suggest` endpoint on a local Directus (see "Suggestions from visitors").
 - `seed-demo.mjs`: fills a local instance with demo places (see "Demo places").
 - `.env.example`: the settings to copy into `.env`. `.env`, `build.env`, `editor.env`, `editor.local.env`, `drafts/`, `database/`, `uploads/`, `backups/` and the built `extensions/*/index.js` are never committed.
@@ -61,6 +61,12 @@ To check the Flow without GitHub, on a local Directus: set `PUBLISH_WEBHOOK_URL`
 On an instance that already runs, the changed Flow arrives by running `setup.mjs` again (`infra/README.md`, "Set up Directus", step 3, its last command): it replaces the Flow and leaves everything else.
 
 **When a publish fails**, most often because a place breaks a rule, the Publish workflow tells whoever saved the place with a notification in Directus (the bell, top of the sidebar). It names the place, in French and in English, gives the reason as the code words it, in English, and links to the place. The Flow sends who saved; the workflow posts the notice with the "Website build" token, which may add notifications and not read them. Two cases tell no one who can read it: a place saved through the API by the "Places editor" user, which has no app, and a save followed by another within a few seconds, whose publish is cancelled; the later save's publish then reports the same broken place to its own saver. Directus also tries to send it by email and logs that it could not: there is no email service, and the notice in the app does not depend on it.
+
+## Feature flags
+
+`feature_flags` holds the switches that turn a feature of the website on or off for every visitor ([docs/feature-flags-plan.md](../docs/feature-flags-plan.md)): one row per flag, with its `name` (the key the website knows it by), `enabled` (On or off) and a `description` of what it does. Content managers switch them, the product owner and manager included, through a content manager's login; only the admin adds or deletes one, together with the code that reads it. `setup.mjs` adds the flags the website reads, once, and never changes a row it finds: today `suggestions`, on.
+
+The "Publish the flags" Flow asks GitHub for a publish, with `event_type` `flags-published`, whenever a flag is added, switched or deleted, through the same `PUBLISH_WEBHOOK_URL` and `PUBLISH_WEBHOOK_TOKEN` as "Rebuild the website". `check-flow.mjs` checks both Flows: it also adds a flag called `flow-check`, switches it, and deletes it. The Publish workflow does not answer `flags-published` yet (step 3 of the plan).
 
 ## Several photos per place
 
