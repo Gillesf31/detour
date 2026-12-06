@@ -1,8 +1,10 @@
 # The About page
 
-Visitors get an About page that says why Détour exists, links to the GitHub repository and has a contact form. Its text is written in Directus, in French and English. A menu in the top bar leads to it.
+Visitors get an About page that says why Détour exists, links to the GitHub repository and, later, has a contact form. Its text is written in Directus, in French and English. A menu in the top bar leads to it.
 
 Decided in a workshop on 6 December 2026 ([issue #5](https://github.com/Gillesf31/detour/issues/5)). It ships behind the first release flag, `about`, which finishes the [feature flags plan](feature-flags-plan.md) ([issue #3](https://github.com/Gillesf31/detour/issues/3)); see "What this changes in the feature flags plan" below.
+
+Split into three issues on 6 December 2026: the menu ([#6](https://github.com/Gillesf31/detour/issues/6), live with no flag, rules 1 and 2), the About page ([#5](https://github.com/Gillesf31/detour/issues/5), behind `about`, rules 3, 4 and 6) and the contact form ([#7](https://github.com/Gillesf31/detour/issues/7), behind its own release flag `contact`, rule 5). Until #7, the About page's way to reach the team is the GitHub link.
 
 **Built so far:** nothing.
 
@@ -58,11 +60,13 @@ Examples:
 
 ### 5. Contact goes through a form that stores the message in Directus
 
+Built in [#7](https://github.com/Gillesf31/detour/issues/7), after the About page, behind its own release flag `contact`. While `contact` is off, the About page shows only the GitHub link.
+
 The form asks for a message and an email address, both required, with no name field. It says "We keep your email only to answer you." Messages land in a "Messages" collection in Directus, with no alert: content managers check it as they check suggestions, and delete a message by hand once it is answered. Sending follows the suggestion form's rules: Turnstile, "Sending…", what was written kept when sending fails, a missing field flagged under it, and a daily limit of its own, counted apart from suggestions.
 
 Examples:
 
-- `about` is on. Marie sends "Is Round Top open in winter?" with marie@example.com: the form gives way to a thank-you, and the message waits in Directus.
+- `contact` is on. Marie sends "Is Round Top open in winter?" with marie@example.com: the form gives way to a thank-you, and the message waits in Directus.
 - She leaves the email empty and presses Send. A message shows under that field, the cursor goes there, and nothing is sent.
 - The connection drops as she sends. "We couldn't send your message…" shows, and what she wrote is kept.
 - She has reached the form's daily limit (for example 3). She is told she can write again tomorrow, and her text is kept.
@@ -120,16 +124,17 @@ Examples:
 
 ## In what order it gets built
 
-Each part is its own commit on `main`, ending with `Refs #5`; the last one ends with `Closes #5`.
+Each part is its own commit on `main`, ending with `Refs` and its issue number; the last commit of an issue ends with `Closes` and its number.
 
-0. **The menu, live.** A menu button in the top bar with the light/dark switch moved into it (rules 1 and 2, flag off).
-1. **The `about` release flag.** Its declaration, the in-memory flags of `nx serve`, a test that the production config still reads `data/flags.json`, and the e2e flags helper. Opens "Remove flag `about`".
-2. **The page.** The About page and its item in the menu, hidden while the flag is off (rules 1, 3 and 6).
-3. **The About entry in Directus.** The singleton with a title and a body per language, `cms/setup.mjs`, the schema snapshot, and the publish Flow watching it.
-4. **The publish.** It pulls the entry, checks both languages while `about` is on, prerenders the page and lists it in the sitemap only while on (rules 3 and 4).
-5. **The contact form.** The "Messages" collection, its endpoint next to `/suggest`, and the form (rule 5).
+1. **The menu, live** ([#6](https://github.com/Gillesf31/detour/issues/6)). A menu button in the top bar with the light/dark switch moved into it (rules 1 and 2, flag off).
+2. **The `about` release flag** (#5). Its declaration, the in-memory flags of `nx serve`, a test that the production config still reads `data/flags.json`, and the e2e flags helper. Opens "Remove flag `about`".
+3. **The page** (#5). The About page, with its GitHub link, and its item in the menu, hidden while the flag is off (rules 1, 3 and 6).
+4. **The About entry in Directus** (#5). The singleton with a title and a body per language, `cms/setup.mjs`, the schema snapshot, and the publish Flow watching it.
+5. **The publish** (#5). It pulls the entry, checks both languages while `about` is on, prerenders the page and lists it in the sitemap only while on (rules 3 and 4).
 
 Then the PO writes both texts in the hosted Directus and switches `about` on, which finishes #3 and #5.
+
+6. **The contact form** ([#7](https://github.com/Gillesf31/detour/issues/7)). The `contact` release flag, the "Messages" collection, its endpoint next to `/suggest`, and the form on the About page (rule 5).
 
 ## To update once built
 
