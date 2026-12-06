@@ -74,7 +74,7 @@ test(
       .poll(async () => (await place.boundingBox())?.width)
       .toBe(width);
     // The header stays in reach over the page.
-    await expect(page.getByRole('link', { name: 'English' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible();
 
     await place.getByRole('button', { name: 'Fermer' }).click();
 

@@ -44,11 +44,12 @@ for (const [language, text] of Object.entries(pages)) {
         );
       });
 
+      // In the menu, closed but in the HTML: crawlers follow it.
       test('links to the other language with a plain link', async ({
         page,
       }) => {
         await expect(
-          page.getByRole('link', { name: text.switch }),
+          page.getByRole('link', { name: text.switch, includeHidden: true }),
         ).toHaveAttribute('href', `/${text.other}`);
       });
 
@@ -99,10 +100,9 @@ test.describe(
     });
 
     test('links to the same place in the other language', async ({ page }) => {
-      await expect(page.getByRole('link', { name: 'English' })).toHaveAttribute(
-        'href',
-        '/en/places/round-top',
-      );
+      await expect(
+        page.getByRole('link', { name: 'English', includeHidden: true }),
+      ).toHaveAttribute('href', '/en/places/round-top');
     });
 
     test('declares its own address in both languages', async ({ page }) => {
@@ -208,7 +208,7 @@ test.describe(
         head.locator('link[rel="alternate"][hreflang="en"]'),
       ).toHaveAttribute('href', absolute('/en/suggest'));
       await expect(
-        page.getByRole('link', { name: 'Français' }),
+        page.getByRole('link', { name: 'Français', includeHidden: true }),
       ).toHaveAttribute('href', '/fr/suggerer');
     });
 

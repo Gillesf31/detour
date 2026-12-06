@@ -75,7 +75,7 @@ test.describe('on a phone', { tag: '@phone-only' }, () => {
     });
   }
 
-  test('an open card covers the title and language switch', async ({
+  test('an open card covers the title and the menu button', async ({
     page,
   }) => {
     await openPlace(page, 'Davignon Park');
@@ -84,7 +84,7 @@ test.describe('on a phone', { tag: '@phone-only' }, () => {
 
     const header = page.getByRole('banner');
     for (const part of [
-      header.getByRole('link', { name: 'Français' }),
+      header.getByRole('button', { name: 'Menu' }),
       header.getByText('Détour', { exact: true }),
     ]) {
       await expect

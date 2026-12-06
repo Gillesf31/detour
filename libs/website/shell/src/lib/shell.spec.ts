@@ -155,6 +155,11 @@ describe('Shell', () => {
       element.querySelector<HTMLButtonElement>('header button[aria-expanded]');
     const themeSwitch = (element: HTMLElement) =>
       element.querySelector<HTMLButtonElement>('header [role="switch"]');
+    const panel = (element: HTMLElement) =>
+      element.querySelector<HTMLElement>(
+        `[id="${menuButton(element)?.getAttribute('aria-controls')}"]`,
+      );
+    const isOpen = (element: HTMLElement) => panel(element)?.hidden === false;
 
     async function renderOpen(url = '/en') {
       const fixture = await render(url);
@@ -173,36 +178,49 @@ describe('Shell', () => {
 
       expect(button?.getAttribute('aria-label')).toBe('Menu');
       expect(button?.getAttribute('aria-expanded')).toBe('false');
-      expect(themeSwitch(element)).toBeNull();
+      expect(isOpen(element)).toBe(false);
 
       button?.click();
       await fixture.whenStable();
 
       expect(button?.getAttribute('aria-expanded')).toBe('true');
-      expect(
-        element
-          .querySelector(`[id="${button?.getAttribute('aria-controls')}"]`)
-          ?.contains(themeSwitch(element)),
-      ).toBe(true);
+      expect(isOpen(element)).toBe(true);
 
       button?.click();
       await fixture.whenStable();
 
       expect(button?.getAttribute('aria-expanded')).toBe('false');
-      expect(themeSwitch(element)).toBeNull();
+      expect(isOpen(element)).toBe(false);
     });
 
     it.each([
-      ['/en', 'Dark theme'],
-      ['/fr', 'Thème sombre'],
-    ])('holds the theme switch alone, on %s', async (url, name) => {
-      const { element } = await renderOpen(url);
-      const panel = document.getElementById(
-        menuButton(element)?.getAttribute('aria-controls') ?? '',
-      );
+      ['/en', 'Language', 'Dark theme'],
+      ['/fr', 'Langue', 'Thème sombre'],
+    ])(
+      'holds the languages and the theme switch alone, on %s',
+      async (url, language, theme) => {
+        const { element } = await renderOpen(url);
+        const languages = panel(element)?.querySelector('[role="group"]');
 
-      expect(themeSwitch(element)?.textContent?.trim()).toBe(name);
-      expect(panel?.querySelectorAll('a, button')).toHaveLength(1);
+        expect(
+          document
+            .getElementById(languages?.getAttribute('aria-labelledby') ?? '')
+            ?.textContent?.trim(),
+        ).toBe(language);
+        expect(themeSwitch(element)?.textContent?.trim()).toBe(theme);
+        expect(panel(element)?.querySelectorAll('a, button')).toHaveLength(2);
+      },
+    );
+
+    it('closes once the other language is picked, back to its button', async () => {
+      const { fixture, element } = await renderOpen('/fr');
+
+      panel(element)?.querySelector('a')?.click();
+      await fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/en');
+      expect(isOpen(element)).toBe(false);
+      expect(document.activeElement).toBe(menuButton(element));
     });
 
     it('switches between the light and dark themes, and stays open', async () => {
@@ -242,7 +260,7 @@ describe('Shell', () => {
         await fixture.whenStable();
         document.removeEventListener('keydown', closePlace);
 
-        expect(themeSwitch(element)).toBeNull();
+        expect(isOpen(element)).toBe(false);
         expect(document.activeElement).toBe(menuButton(element));
         expect(closePlace).not.toHaveBeenCalled();
       },
@@ -270,11 +288,11 @@ describe('Shell', () => {
         new Event('pointerdown', { bubbles: true }),
       );
       await fixture.whenStable();
-      expect(themeSwitch(element)).not.toBeNull();
+      expect(isOpen(element)).toBe(true);
 
       document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
       await fixture.whenStable();
-      expect(themeSwitch(element)).toBeNull();
+      expect(isOpen(element)).toBe(false);
     });
 
     it('closes when the focus moves on to the page, and leaves it there', async () => {
@@ -282,12 +300,15 @@ describe('Shell', () => {
       themeSwitch(element)?.focus();
       expect(document.activeElement).toBe(themeSwitch(element));
 
-      const link = element.querySelector('a');
-      link?.focus();
+      const elsewhere = document.createElement('button');
+      document.body.append(elsewhere);
+      elsewhere.focus();
       await fixture.whenStable();
+      const focused = document.activeElement;
+      elsewhere.remove();
 
-      expect(themeSwitch(element)).toBeNull();
-      expect(document.activeElement).toBe(link);
+      expect(isOpen(element)).toBe(false);
+      expect(focused).toBe(elsewhere);
     });
 
     // The search bar shares the header's layer and comes after it: the menu
@@ -311,6 +332,7 @@ describe('Shell', () => {
     );
   });
 
+  // Also while the menu is closed: search engines read the link.
   it('links to the same page in the other language', async () => {
     const link = (await render('/en')).nativeElement.querySelector('a');
 
@@ -319,15 +341,6 @@ describe('Shell', () => {
     expect(link?.getAttribute('href')).toBe('/fr');
     expect(link?.getAttribute('lang')).toBe('fr');
     expect(link?.getAttribute('hreflang')).toBe('fr');
-  });
-
-  it('switches language when the link is followed', async () => {
-    const fixture = await render('/fr');
-
-    fixture.nativeElement.querySelector('a')?.click();
-    await fixture.whenStable();
-
-    expect(TestBed.inject(Router).url).toBe('/en');
   });
 
   describe('page head, for search engines', () => {

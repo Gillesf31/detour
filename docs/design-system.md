@@ -71,13 +71,13 @@ On a computer, everything a visitor can press shows the pointing hand: links, bu
 
 ## Header
 
-The header floats over the map, which fills the whole screen. It holds three pills, `space-4` from the edges on phones and `space-6` from `md:`, each `rounded-full`, `surface-raised` with a shadow (`shadow-md`), 44px tall:
+The header floats over the map, which fills the whole screen. It holds two pills, `space-4` from the edges on phones and `space-6` from `md:`, each `rounded-full`, `surface-raised` with a shadow (`shadow-md`), 44px tall:
 
 - **Left**: the logo in `primary` (28px), then "Détour" on phones or the full site title from `md:`, both `text-heading` weight 700 in `primary`. The full title is the page's `<h1>`, kept for screen readers and search engines on phones (`sr-only md:not-sr-only`).
-- **Right**: the language switch, then the menu button in the corner, `space-2` apart.
+- **Right**: the menu button, in the corner.
 - The menu button is round (`size-11`), `primary-soft` on hover and while the menu is open, with a 20px icon of three lines in `primary`. It is named "Menu" for screen readers, which also say whether the menu is open.
-- The menu opens `space-2` under its button, lined up with its right edge: a 240px panel, `rounded-md`, `surface-raised` with a `line` border and `shadow-lg`. Each row is at least 44px tall, in `text-body` `ink` after a 20px icon in `primary`, `primary-soft` on hover. "Dark theme" ends with a 40 × 24px switch: `ink-muted` with its dot on the left while off, `primary` with its dot on the right while on, the dot in `on-primary`.
-- The language switch: "FR" then "EN" in `text-label`, each 36px tall and at least 44px wide. The current language is filled `primary` with `on-primary` text; the other is a link in `primary`, `primary-soft` on hover, named "Français" or "English" for screen readers.
+- The menu opens `space-2` under its button, lined up with its right edge: a 256px panel, `rounded-md`, `surface-raised` with a `line` border and `shadow-lg`. Each row is at least 44px tall, in `text-body` `ink` after a 20px icon in `primary`; a row that can be pressed as a whole, such as the theme's, is `primary-soft` on hover. The language row comes first, then the theme. "Dark theme" ends with a 40 × 24px switch: `ink-muted` with its dot on the left while off, `primary` with its dot on the right while on, the dot in `on-primary`.
+- The language row ends with the language switch: "FR" then "EN" in `text-label`, each 36px tall and at least 44px wide. The current language is filled `primary` with `on-primary` text; the other is a link in `primary`, `primary-soft` on hover, named "Français" or "English" for screen readers.
 
 The header sits at `z-6`: over the map, under a place card, which covers it. While its menu is open it rises to `z-9`, so the menu comes over the search bar, the zoom buttons and a card over its pin. The map keeps its first framing and the place cards clear of the header, the search bar and the filter row under them: 188px from the top. On a window too short for a whole card under the row, the map's own framing may lift a card over the bar and the chips, never over the header. A visitor's drag can take it anywhere: from `md:` the card over its pin sits at `z-7`, so a card dragged up covers the header and the bar (`z-6`), the chips and the map's other pills (`z-5`) and the zoom buttons. The bar rises to `z-9` while it shows suggestions, so they come over the card. On phones the card covers the whole screen (`z-10`).
 

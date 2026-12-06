@@ -136,7 +136,7 @@ test(
   },
 );
 
-test('map fills the whole screen, under the title and language switch', async ({
+test('map fills the whole screen, under the title and menu button', async ({
   page,
 }) => {
   await recordMapTiles(page);
@@ -151,7 +151,7 @@ test('map fills the whole screen, under the title and language switch', async ({
   expect(box?.y).toBe(0);
   expect(box?.width).toBe(viewport?.width);
   expect(box?.height).toBeCloseTo(viewport?.height ?? 0, 0);
-  // The title and switch float over the map's top edge.
+  // The title and menu button float over the map's top edge.
   const header = await page.getByRole('banner').boundingBox();
   expect((header?.y ?? 0) + (header?.height ?? 0)).toBeLessThanOrEqual(80);
   // Nothing sticks out past the screen.

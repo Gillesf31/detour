@@ -183,7 +183,7 @@ export const ZOOM_SNAP = 0.1;
 const WIDE_SCREEN = '(min-width: 48rem)';
 // How far the popup's bottom sits above the pin's tip: -mt-14 below.
 const POPUP_LIFT = 56;
-// The page floats its title and language switch over the map's top edge:
+// The page floats its title and menu button over the map's top edge:
 // 44px pills in a 24px gutter on wide screens.
 const HEADER_HEIGHT = 68;
 // Then the search bar, beside the zoom buttons (top-19 md:top-23), and the

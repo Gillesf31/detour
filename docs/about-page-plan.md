@@ -6,11 +6,11 @@ Decided in a workshop on 6 December 2026 ([issue #5](https://github.com/Gillesf3
 
 Split into three issues on 6 December 2026: the menu ([#6](https://github.com/Gillesf31/detour/issues/6), live with no flag, rules 1 and 2), the About page ([#5](https://github.com/Gillesf31/detour/issues/5), behind `about`, rules 3, 4 and 6) and the contact form ([#7](https://github.com/Gillesf31/detour/issues/7), behind its own release flag `contact`, rule 5). Until #7, the About page's way to reach the team is the GitHub link.
 
-**Built so far:** the menu with the theme switch (part 1, #6).
+**Built so far:** the menu with the language and theme switches (part 1, #6).
 
 ## Words used on this page
 
-- **The menu**: a button in the top bar that opens a short list. It holds the light/dark switch today and About once the `about` flag is on. Other controls may move into it later to free space in the top bar.
+- **The menu**: a button in the top bar that opens a short list. It holds the language switch and the light/dark switch today, and About once the `about` flag is on. Other controls may move into it later to free space in the top bar.
 - **The About entry**: the one item in Directus that holds the About text, a title and a body for each language.
 - **A message**: what a visitor sends with the contact form, kept in a "Messages" collection in Directus.
 
@@ -22,7 +22,7 @@ The menu goes live with the next deploy, with no flag. The light/dark switch mov
 
 Examples:
 
-- `about` is off. A visitor on the map opens the menu: they see "Dark theme" and no About item.
+- `about` is off. A visitor on the map opens the menu: they see "Language" and "Dark theme", and no About item.
 - `about` is on. The menu lists About ("À propos" in French), which opens `/en/about` or `/fr/a-propos`.
 - A page comes from an old cache just after `about` was switched off. The menu opens before `flags.json` arrives: About is not listed. It appears only once the file says on (flags plan, decision 9).
 - `flags.json` cannot be read. About is missing, since a release flag falls back to off, and the theme switch still works.
@@ -111,7 +111,7 @@ Examples:
 
 1. The addresses `/fr/a-propos` and `/en/about`, the menu label "À propos" and all the form's wording were assumed, never confirmed.
 2. The daily limit (3?) and the longest message (2,000 characters?) are example values. The email field's longest value is not set.
-3. Answered on 6 December 2026 (#6): the menu button sits in the top right corner on a phone and on a computer, and FR/EN stays outside the menu, to its left.
+3. Answered on 6 December 2026 (#6): the menu button sits in the top right corner on a phone and on a computer, and FR/EN, first left outside, moved into the menu the same day.
 4. Answered on 6 December 2026 (#6): the menu is in the header of every page, About included. On a phone, a place's page covers the header, as before.
 5. Answered with #6: Escape closes the menu and the focus goes back to its button, whose open or closed state is announced. It also closes when the visitor presses or moves the focus elsewhere.
 6. Whether the contact endpoint accepts messages while `about` is off.

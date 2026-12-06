@@ -1,20 +1,14 @@
-import { Component, computed } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
-import {
-  injectActiveLanguage,
-  languages,
-  pathInLanguage,
-} from '@detour/shared/i18n';
+import { Component } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { injectCurrentUrl } from './current-url';
 import { syncPageHead } from './page-head';
 import { SiteMenu } from './site-menu';
 import { injectSiteTexts } from './site-texts';
 
-/** The page frame: site title, language switch and menu, then the routed feature; and <head>. */
+/** The page frame: site title and menu, then the routed feature; and <head>. */
 @Component({
   selector: 'dt-shell',
-  imports: [RouterOutlet, RouterLink, SiteMenu, TranslocoPipe],
+  imports: [RouterOutlet, SiteMenu, TranslocoPipe],
   host: { class: 'relative flex h-dvh flex-col' },
   // Pills floating over the page, so the map gets the whole screen: the logo
   // with the short name on phones, the whole title from md:. z-6 keeps them
@@ -51,55 +45,12 @@ import { injectSiteTexts } from './site-texts';
           {{ siteTitle() }}
         </h1>
       </div>
-      <div class="flex shrink-0 gap-2">
-        <div
-          class="pointer-events-auto flex gap-1 rounded-full bg-surface-raised p-1 shadow-md"
-        >
-          @for (language of switch(); track language.code) {
-            @if (language.current) {
-              <span
-                aria-current="true"
-                [attr.lang]="language.code"
-                class="flex h-9 min-w-11 items-center justify-center rounded-full bg-primary px-3 text-label text-on-primary"
-                >{{ language.short }}</span
-              >
-            } @else {
-              <a
-                [routerLink]="otherLanguagePath()"
-                [attr.lang]="language.code"
-                [attr.hreflang]="language.code"
-                [attr.aria-label]="'shell.otherLanguage' | transloco"
-                class="flex h-9 min-w-11 items-center justify-center rounded-full px-3 text-label text-primary hover:bg-primary-soft hover:text-primary-strong focus-visible:outline-2 focus-visible:outline-primary"
-                >{{ language.short }}</a
-              >
-            }
-          }
-        </div>
-        <dt-site-menu #menu />
-      </div>
+      <dt-site-menu #menu class="shrink-0" />
     </header>
     <router-outlet />`,
 })
 export class Shell {
   protected readonly siteTitle = injectSiteTexts().title;
-  private readonly language = injectActiveLanguage();
-  private readonly url = injectCurrentUrl();
-  protected readonly otherLanguage = computed(
-    () =>
-      languages.find((language) => language !== this.language()) ??
-      languages[0],
-  );
-  /** Both languages in short, French first, the page's own one marked. */
-  protected readonly switch = computed(() =>
-    languages.map((code) => ({
-      code,
-      short: code.toUpperCase(),
-      current: code === this.language(),
-    })),
-  );
-  protected readonly otherLanguagePath = computed(() =>
-    pathInLanguage(this.url(), this.otherLanguage()),
-  );
 
   constructor() {
     syncPageHead();
