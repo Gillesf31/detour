@@ -1,12 +1,13 @@
 // Writes the website's pages into a build the Angular compiler made, without
 // compiling anything:
-// `node tools/site/render.mjs <build> <places.json> [<photos>]`.
+// `node tools/site/render.mjs <build> <places.json> [<photos>] [<flags.json>]`.
 // <build> holds `server/server.mjs` (apps/website/src/server.ts, compiled) and
 // `browser/`, the site to publish. Into `browser/` go:
 // - one index.html per page, rendered by the server bundle with these places;
 // - data/places.json, the same places, which the app fetches in the browser;
-// - data/flags.json, the feature flags, empty until the first flag exists
-//   (docs/feature-flags-plan.md);
+// - data/flags.json, the feature flags, a copy of the flags file when given
+//   one (pull-flags.mjs writes it from Directus), and none otherwise
+//   (`{}`: every flag takes its fallback, docs/feature-flags-plan.md);
 // - the places' photos, when given their folder, laid out from the website
 //   root as pull-places writes them (`places/<id>.webp`). With no place,
 //   pull-places makes no such folder, and there is nothing to copy;
@@ -36,7 +37,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isListed, pageLinks, sitemapXml } from './sitemap.mjs';
 
 /** Renders every page of `places`; resolves to how many it wrote. */
-export async function renderSite(build, placesFile, photos) {
+export async function renderSite(build, placesFile, photos, flagsFile) {
   const site = join(build, 'browser');
   const places = JSON.parse(readFileSync(placesFile, 'utf8'));
   const { pagesOf, render, unlockedAreasTagOf } = await import(
@@ -64,7 +65,11 @@ export async function renderSite(build, placesFile, photos) {
   }
   mkdirSync(join(site, 'data'), { recursive: true });
   copyFileSync(placesFile, join(site, 'data', 'places.json'));
-  writeFileSync(join(site, 'data', 'flags.json'), JSON.stringify({}));
+  if (flagsFile) {
+    copyFileSync(flagsFile, join(site, 'data', 'flags.json'));
+  } else {
+    writeFileSync(join(site, 'data', 'flags.json'), JSON.stringify({}));
+  }
   writeFileSync(join(site, 'sitemap.xml'), sitemapXml(pages));
   writeFileSync(
     join(site, 'index.html'),
@@ -101,9 +106,9 @@ if (
   process.argv[1] &&
   realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  const [build, placesFile, photos] = process.argv.slice(2);
+  const [build, placesFile, photos, flagsFile] = process.argv.slice(2);
   try {
-    const count = await renderSite(build, placesFile, photos);
+    const count = await renderSite(build, placesFile, photos, flagsFile);
     console.log(
       `${count} pages, their places, flags.json, sitemap.xml and index.html in ${build}/browser`,
     );

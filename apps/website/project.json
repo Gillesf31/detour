@@ -135,7 +135,8 @@
       "options": {
         "commands": [
           "node dist/apps/website/tools/pull-places.mjs dist/places",
-          "node dist/apps/website/tools/render.mjs dist/apps/website dist/places/places.json dist/places/photos"
+          "node dist/apps/website/tools/pull-flags.mjs dist/places/flags.json",
+          "node dist/apps/website/tools/render.mjs dist/apps/website dist/places/places.json dist/places/photos dist/places/flags.json"
         ],
         "parallel": false
       }

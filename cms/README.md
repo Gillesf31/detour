@@ -66,7 +66,7 @@ On an instance that already runs, the changed Flow arrives by running `setup.mjs
 
 `feature_flags` holds the switches that turn a feature of the website on or off for every visitor ([docs/feature-flags-plan.md](../docs/feature-flags-plan.md)): one row per flag, with its `name` (the key the website knows it by), `enabled` (On or off) and a `description` of what it does. Content managers switch them, the product owner and manager included, through a content manager's login; only the admin adds or deletes one, together with the code that reads it. `setup.mjs` adds the flags the website reads, once, and never changes a row it finds: today `suggestions`, on.
 
-The "Publish the flags" Flow asks GitHub for a publish, with `event_type` `flags-published`, whenever a flag is added, switched or deleted, through the same `PUBLISH_WEBHOOK_URL` and `PUBLISH_WEBHOOK_TOKEN` as "Rebuild the website". `check-flow.mjs` checks both Flows: it also adds a flag called `flow-check`, switches it, and deletes it. The Publish workflow does not answer `flags-published` yet (step 3 of the plan).
+The "Publish the flags" Flow asks GitHub for a publish, with `event_type` `flags-published`, whenever a flag is added, switched or deleted, through the same `PUBLISH_WEBHOOK_URL` and `PUBLISH_WEBHOOK_TOKEN` as "Rebuild the website". `check-flow.mjs` checks both Flows: it also adds a flag called `flow-check`, switches it, and deletes it. The Publish workflow answers it as it does a place edit: it pulls the flags with `tools/site/pull-flags.mjs` and publishes them as `data/flags.json`, under a minute later.
 
 ## Several photos per place
 

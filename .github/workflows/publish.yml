@@ -2,10 +2,12 @@
 # - `release` compiles the app once per code change and keeps the build;
 # - `publish` renders the pages with the kept build and the places published
 #   in Directus, and deploys them. It compiles and installs nothing.
-# Started by a repository_dispatch, of one of two types:
+# Started by a repository_dispatch, of one of three types:
 # - `places-published`: Directus's "Rebuild the website" Flow, whenever what
 #   is published changes, never for a draft. Only `publish` runs, with the
 #   last release's code, never main's head.
+# - `flags-published`: Directus's "Publish the flags" Flow, whenever a feature
+#   flag changes (docs/feature-flags-plan.md). The same as a place edit.
 # - `main-checked`: Nx Cloud CI (.nx/pipelines/ci.yaml), once all its checks
 #   pass on a push to main, with the commit they passed on. It releases, then
 #   publishes, if Nx says the commits affect the `website` project.
@@ -21,12 +23,13 @@ name: Publish
 # compares with it (tools/site/last-release.mjs).
 run-name: >-
   ${{ github.event.action == 'main-checked' && format('Release {0}', github.event.client_payload.sha)
+  || github.event.action == 'flags-published' && 'Publish the flags'
   || github.event_name == 'repository_dispatch' && 'Publish the places'
   || 'Release main by hand' }}
 
 on:
   repository_dispatch:
-    types: [places-published, main-checked]
+    types: [places-published, flags-published, main-checked]
   workflow_dispatch:
 
 permissions:
@@ -175,12 +178,12 @@ jobs:
   publish:
     name: Render the pages and deploy
     needs: release
-    # A place edit publishes with no release to wait for, so `release` being
-    # skipped must not skip this job. After Nx Cloud CI or by hand, it
+    # A place or flag edit publishes with no release to wait for, so
+    # `release` being skipped must not skip this job. After Nx Cloud CI or by hand, it
     # publishes only what was just released: a docs-only push deploys nothing.
     if: >-
       !cancelled() &&
-      (github.event.action == 'places-published' || needs.release.result == 'success')
+      (github.event.action == 'places-published' || github.event.action == 'flags-published' || needs.release.result == 'success')
     # Several edits in a row, or an edit during a release's publish, start one
     # publish each: only the last one finishes. Each renders every page with
     # the kept build and the places as they are now, so the last one holds
@@ -215,19 +218,26 @@ jobs:
             exit 1
           fi
           echo "Publishing with the build of commit $(cat kept/release-sha)"
-      # Pulls the published places and their photos, then renders every page
-      # with them. A place that breaks a rule stops here, by name, and the
+      # Pulls the published places and their photos, and the feature flags,
+      # then renders every page with them and publishes the flags as
+      # data/flags.json. Kept builds from before pull-flags.mjs publish no
+      # flags (`{}`: every flag takes its fallback). A place that breaks a rule stops here, by name, and the
       # website stays as it was. The same two commands as website:render-published
       # (apps/website/project.json), with what they print kept for the notice
       # below: pipefail, or `tee` would hide a failure.
-      - name: Pull the places and render the pages
+      - name: Pull the places and flags, and render the pages
         env:
           DIRECTUS_URL: ${{ secrets.DIRECTUS_URL }}
           DIRECTUS_TOKEN: ${{ secrets.DIRECTUS_TOKEN }}
         run: |
           set -o pipefail
           node kept/tools/pull-places.mjs places 2>&1 | tee publish.log
-          node kept/tools/render.mjs kept places/places.json places/photos 2>&1 | tee -a publish.log
+          flags=
+          if [ -f kept/tools/pull-flags.mjs ]; then
+            node kept/tools/pull-flags.mjs flags.json 2>&1 | tee -a publish.log
+            flags=flags.json
+          fi
+          node kept/tools/render.mjs kept places/places.json places/photos $flags 2>&1 | tee -a publish.log
       # Uploads new and changed files first, then deletes the ones the site
       # no longer has, so a site with no page must never get this far: one
       # check a line, since a failed `a && b` does not stop the step. The

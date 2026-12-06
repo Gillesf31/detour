@@ -48,7 +48,8 @@ const roundTop = {
 };
 
 /**
- * A Directus that knows one token, one place and its photo, and keeps the
+ * A Directus that knows one token, one place and its photo, the suggestions
+ * flag switched off, and keeps the
  * notifications it is sent in `notices`.
  */
 async function fakeDirectus(t, notices = [], place = roundTop) {
@@ -64,6 +65,11 @@ async function fakeDirectus(t, notices = [], place = roundTop) {
           notices.push(JSON.parse(body));
           response.writeHead(204).end();
         });
+    } else if (pathname === '/items/feature_flags') {
+      response.setHeader('Content-Type', 'application/json');
+      response.end(
+        JSON.stringify({ data: [{ name: 'suggestions', enabled: false }] }),
+      );
     } else if (pathname === '/items/places') {
       response.setHeader('Content-Type', 'application/json');
       response.end(JSON.stringify({ data: [place] }));
@@ -96,11 +102,17 @@ test('the packed scripts publish from Directus with nothing installed', async (t
   await run('node', ['tools/pull-places.mjs', places], options);
   await run(
     'node',
+    ['tools/pull-flags.mjs', join(build, 'flags.json')],
+    options,
+  );
+  await run(
+    'node',
     [
       'tools/render.mjs',
       build,
       join(places, 'places.json'),
       join(places, 'photos'),
+      join(build, 'flags.json'),
     ],
     options,
   );
@@ -120,6 +132,10 @@ test('the packed scripts publish from Directus with nothing installed', async (t
     true,
   );
   assert.equal(existsSync(join(site, 'sitemap.xml')), true);
+  assert.deepEqual(
+    JSON.parse(readFileSync(join(site, 'data', 'flags.json'), 'utf8')),
+    { suggestions: false },
+  );
 });
 
 test('the packed pull stops when Directus refuses the token', async (t) => {

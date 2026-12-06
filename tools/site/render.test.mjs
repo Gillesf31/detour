@@ -42,7 +42,7 @@ test('publishes the places file the pages were rendered with', async () => {
 
 // docs/feature-flags-plan.md: the browser will read this file at page load.
 // Empty for now: no flag exists yet.
-test('publishes an empty flags file next to the places', async () => {
+test('publishes an empty flags file when it is given none', async () => {
   const { build, placesFile, site } = keptBuild([roundTop]);
 
   await renderSite(build, placesFile);
@@ -50,6 +50,19 @@ test('publishes an empty flags file next to the places', async () => {
   assert.deepEqual(
     JSON.parse(readFileSync(join(site, 'data', 'flags.json'), 'utf8')),
     {},
+  );
+});
+
+test('publishes the flags file it is given', async () => {
+  const { build, placesFile, site } = keptBuild([roundTop]);
+  const flagsFile = join(build, 'flags.json');
+  writeFileSync(flagsFile, JSON.stringify({ suggestions: false }));
+
+  await renderSite(build, placesFile, undefined, flagsFile);
+
+  assert.deepEqual(
+    JSON.parse(readFileSync(join(site, 'data', 'flags.json'), 'utf8')),
+    { suggestions: false },
   );
 });
 

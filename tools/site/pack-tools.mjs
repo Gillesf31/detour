@@ -1,6 +1,7 @@
 // Packs the scripts a publish runs into a kept build, each as one file that
 // needs nothing installed: `node tools/site/pack-tools.mjs <out>`.
 // - pull-places.mjs, from the Directus adapter's pull-places.ts;
+// - pull-flags.mjs, from tools/site/pull-flags.mjs, the feature flags;
 // - render.mjs, from tools/site/render.mjs;
 // - report-failure.mjs, from the adapter's report-failure.ts, for a publish
 //   that failed;
@@ -22,6 +23,7 @@ export async function packTools(out) {
     entryPoints: {
       'pull-places':
         'libs/website/places/adapters/directus/scripts/pull-places.ts',
+      'pull-flags': 'tools/site/pull-flags.mjs',
       render: 'tools/site/render.mjs',
       'report-failure':
         'libs/website/places/adapters/directus/scripts/report-failure.ts',
@@ -47,6 +49,6 @@ if (
   const [out] = process.argv.slice(2);
   await packTools(out);
   console.log(
-    `pull-places.mjs, render.mjs, report-failure.mjs and areas/ in ${out}`,
+    `pull-places.mjs, pull-flags.mjs, render.mjs, report-failure.mjs and areas/ in ${out}`,
   );
 }
