@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   computed,
@@ -19,13 +20,14 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { injectCurrentUrl } from './current-url';
 
 /**
- * The top bar's menu: a button, and the short list it opens under it. It
- * stays open while the visitor changes the theme, and closes once they pick
+ * The top bar's menu: a button, and the short list it opens: a sheet from the
+ * bottom over the dimmed page on phones, a panel under the button on
+ * computers. It stays open while the visitor changes the theme, and closes once they pick
  * the other language, on Escape or when they turn to the page.
  */
 @Component({
   selector: 'dt-site-menu',
-  imports: [RouterLink, TranslocoPipe],
+  imports: [NgTemplateOutlet, RouterLink, TranslocoPipe],
   host: {
     class: 'pointer-events-auto relative',
     '(focusout)': 'focusMoved($event)',
@@ -54,19 +56,51 @@ import { injectCurrentUrl } from './current-url';
         <path d="M4 7h16M4 12h16M4 17h16" />
       </svg>
     </button>
+    <!-- Takes the tap that closes the sheet, so the map under it does not.
+      The close button and Escape do the same for keyboards. -->
+    <button
+      type="button"
+      data-scrim
+      tabindex="-1"
+      aria-hidden="true"
+      [hidden]="!open()"
+      class="fixed inset-0 bg-scrim/45 transition-opacity duration-200 ease-out motion-reduce:transition-none md:hidden starting:opacity-0"
+      (click)="close()"
+    ></button>
     <div
       id="site-menu"
       [hidden]="!open()"
-      class="absolute top-full right-0 mt-2 w-64 rounded-md border border-line bg-surface-raised p-2 shadow-lg"
+      class="fixed inset-x-0 bottom-0 rounded-t-md bg-surface-raised px-4 pt-3 pb-8 shadow-lg transition duration-200 ease-out motion-reduce:transition-none md:absolute md:inset-x-auto md:top-full md:right-0 md:bottom-auto md:mt-2 md:w-64 md:rounded-md md:border md:border-line md:p-2 md:transition-none starting:translate-y-6 starting:opacity-0"
     >
+      <div class="mb-2 flex items-center justify-between md:hidden">
+        <p class="text-heading text-ink">{{ 'shell.menu' | transloco }}</p>
+        <button
+          type="button"
+          [attr.aria-label]="'shell.closeMenu' | transloco"
+          class="-mr-2 flex size-11 items-center justify-center rounded-full text-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+          (click)="close()"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            class="size-6"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
       <div
         role="group"
         aria-labelledby="site-menu-language"
-        class="flex min-h-11 items-center gap-3 px-2 text-body text-ink"
+        class="flex items-center gap-3 text-body text-ink md:min-h-11 md:px-2"
       >
         <svg
           viewBox="0 0 24 24"
-          class="size-5 shrink-0 text-primary"
+          class="hidden size-5 shrink-0 text-primary md:block"
           fill="none"
           stroke="currentColor"
           stroke-width="2"
@@ -76,28 +110,34 @@ import { injectCurrentUrl } from './current-url';
           <circle cx="12" cy="12" r="9" />
           <path d="M3 12h18M12 3c5 5.5 5 12.5 0 18M12 3c-5 5.5-5 12.5 0 18" />
         </svg>
-        <span id="site-menu-language" class="flex-1">{{
+        <span id="site-menu-language" class="hidden flex-1 md:block">{{
           'shell.language' | transloco
         }}</span>
-        <div class="flex shrink-0 gap-1">
+        <div
+          class="flex flex-1 gap-1 rounded-full bg-primary-soft p-1 md:flex-none md:bg-transparent md:p-0"
+        >
           @for (language of switch(); track language.code) {
             @if (language.current) {
               <span
                 aria-current="true"
                 [attr.lang]="language.code"
-                class="flex h-9 min-w-11 items-center justify-center rounded-full bg-primary px-3 text-label text-on-primary"
-                >{{ language.short }}</span
-              >
+                class="flex h-11 flex-1 items-center justify-center rounded-full bg-primary px-3 text-body-sm font-semibold text-on-primary md:h-9 md:min-w-11 md:flex-none md:text-label"
+                ><ng-container
+                  *ngTemplateOutlet="name; context: { $implicit: language }"
+              /></span>
             } @else {
               <a
                 [routerLink]="otherLanguagePath()"
                 [attr.lang]="language.code"
                 [attr.hreflang]="language.code"
-                [attr.aria-label]="'shell.otherLanguage' | transloco"
-                class="flex h-9 min-w-11 items-center justify-center rounded-full px-3 text-label text-primary hover:bg-primary-soft hover:text-primary-strong focus-visible:outline-2 focus-visible:outline-primary"
+                [attr.aria-label]="
+                  'shell.languages.' + language.code | transloco
+                "
+                class="flex h-11 flex-1 items-center justify-center rounded-full px-3 text-body-sm font-semibold text-primary md:h-9 md:min-w-11 md:flex-none md:text-label hover:bg-primary-soft hover:text-primary-strong focus-visible:outline-2 focus-visible:outline-primary"
                 (click)="close()"
-                >{{ language.short }}</a
-              >
+                ><ng-container
+                  *ngTemplateOutlet="name; context: { $implicit: language }"
+              /></a>
             }
           }
         </div>
@@ -106,7 +146,7 @@ import { injectCurrentUrl } from './current-url';
         type="button"
         role="switch"
         [attr.aria-checked]="theme.scheme() === 'dark'"
-        class="flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-body text-ink hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+        class="mt-3 flex min-h-14 w-full items-center gap-3 rounded-md px-1 text-left md:mt-0 md:min-h-11 md:px-2 text-body text-ink hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
         (click)="theme.toggle()"
       >
         <svg
@@ -134,7 +174,13 @@ import { injectCurrentUrl } from './current-url';
           <span class="size-4 rounded-full bg-on-primary"></span>
         </span>
       </button>
-    </div>`,
+    </div>
+    <ng-template #name let-language>
+      <span class="md:hidden">{{
+        'shell.languages.' + language.code | transloco
+      }}</span>
+      <span class="hidden md:inline">{{ language.short }}</span>
+    </ng-template>`,
 })
 export class SiteMenu {
   protected readonly theme = inject(Theme);

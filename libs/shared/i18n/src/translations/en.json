@@ -5,8 +5,12 @@
     "titleAnywhere": "Discover Places in Québec",
     "description": "A map of hand-picked places in {{areas}}, Québec: lookouts, beaches, vineyards and parks worth the trip.",
     "descriptionAnywhere": "A map of hand-picked places in Québec: lookouts, beaches, vineyards and parks worth the trip.",
-    "otherLanguage": "Français",
+    "languages": {
+      "fr": "Français",
+      "en": "English"
+    },
     "menu": "Menu",
+    "closeMenu": "Close",
     "language": "Language",
     "darkTheme": "Dark theme"
   },

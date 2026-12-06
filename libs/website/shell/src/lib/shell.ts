@@ -14,11 +14,11 @@ import { injectSiteTexts } from './site-texts';
   // with the short name on phones, the whole title from md:. z-6 keeps them
   // over the map, and under a place card: over its pin on computers (z-7),
   // which a drag may move up over them, and the whole screen on phones (z-10).
-  // While the menu is open they rise to z-9, or it would open under the search
-  // bar, which comes after them at z-6.
+  // While the menu is open they rise to z-11, or it would open under the
+  // filters' list (z-10), which leaves the menu button in reach.
   template: `<header
       class="pointer-events-none absolute inset-x-0 top-0 z-6 flex items-start justify-between gap-2 px-4 pt-4 md:px-6 md:pt-6"
-      [class.z-9]="menu.open()"
+      [class.z-11]="menu.open()"
     >
       <div
         class="pointer-events-auto flex min-h-11 items-center gap-2 rounded-full bg-surface-raised py-1 pr-4 pl-3 text-primary shadow-md"

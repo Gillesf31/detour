@@ -18,6 +18,9 @@
   --color-line: #dcd8cd;
   /* A light edge that stands out on the map, like the position dot's ring. */
   --color-on-map: #ffffff;
+  /* Over the page while a sheet asks for attention, see-through. Dark in both
+     themes. */
+  --color-scrim: #101814;
   /* A place's pin and category, by family. */
   --color-pin-nature: #1f4d36;
   --color-pin-food-and-drink: #8a2c4f;
@@ -68,6 +71,7 @@
     --color-ink-muted: #a3ada6;
     --color-line: #39413c;
     --color-on-map: #e8ebe6;
+    --color-scrim: #101814;
     --color-pin-nature: #7fc39a;
     --color-pin-food-and-drink: #e8a0bb;
     --color-pin-culture: #9fbde8;
@@ -88,6 +92,7 @@
       --color-ink-muted: #a3ada6;
       --color-line: #39413c;
       --color-on-map: #e8ebe6;
+      --color-scrim: #101814;
       --color-pin-nature: #7fc39a;
       --color-pin-food-and-drink: #e8a0bb;
       --color-pin-culture: #9fbde8;

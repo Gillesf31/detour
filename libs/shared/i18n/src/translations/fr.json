@@ -5,8 +5,12 @@
     "titleAnywhere": "Lieux à découvrir au Québec",
     "description": "Une carte de lieux choisis à la main au Québec ({{areas}}) : belvédères, plages, vignobles et parcs qui valent le détour.",
     "descriptionAnywhere": "Une carte de lieux choisis à la main au Québec : belvédères, plages, vignobles et parcs qui valent le détour.",
-    "otherLanguage": "English",
+    "languages": {
+      "fr": "Français",
+      "en": "English"
+    },
     "menu": "Menu",
+    "closeMenu": "Fermer",
     "language": "Langue",
     "darkTheme": "Thème sombre"
   },

@@ -142,12 +142,12 @@ describe('Shell', () => {
     expect(brand?.getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('marks the language of the page in short', async () => {
+  it('marks the language of the page', async () => {
     const current = (await render('/fr')).nativeElement.querySelector(
       'header [aria-current]',
     );
 
-    expect(current?.textContent?.trim()).toBe('FR');
+    expect(current?.getAttribute('lang')).toBe('fr');
   });
 
   describe('menu', () => {
@@ -194,11 +194,11 @@ describe('Shell', () => {
     });
 
     it.each([
-      ['/en', 'Language', 'Dark theme'],
-      ['/fr', 'Langue', 'Thème sombre'],
+      ['/en', 'Close', 'Language', 'Français', 'Dark theme'],
+      ['/fr', 'Fermer', 'Langue', 'English', 'Thème sombre'],
     ])(
       'holds the languages and the theme switch alone, on %s',
-      async (url, language, theme) => {
+      async (url, close, language, other, theme) => {
         const { element } = await renderOpen(url);
         const languages = panel(element)?.querySelector('[role="group"]');
 
@@ -208,9 +208,38 @@ describe('Shell', () => {
             ?.textContent?.trim(),
         ).toBe(language);
         expect(themeSwitch(element)?.textContent?.trim()).toBe(theme);
-        expect(panel(element)?.querySelectorAll('a, button')).toHaveLength(2);
+        expect(
+          [...(panel(element)?.querySelectorAll('a, button') ?? [])].map(
+            (control) =>
+              control.getAttribute('aria-label') ?? control.textContent?.trim(),
+          ),
+        ).toEqual([close, other, theme]);
       },
     );
+
+    it.each([
+      ['its close button', '[aria-label="Close"]'],
+      ['the dimmed page around it', '[data-scrim]'],
+    ])('closes on %s, back to the menu button', async (_, pressed) => {
+      const { fixture, element } = await renderOpen();
+
+      element.querySelector<HTMLElement>(`header ${pressed}`)?.click();
+      await fixture.whenStable();
+
+      expect(isOpen(element)).toBe(false);
+      expect(document.activeElement).toBe(menuButton(element));
+    });
+
+    it('names the languages in full on phones and in short from md:', async () => {
+      const { element } = await renderOpen('/fr');
+      const names = (shown: string) =>
+        [...(panel(element)?.querySelectorAll(`[lang] > .${shown}`) ?? [])].map(
+          (name) => name.textContent?.trim(),
+        );
+
+      expect(names('md\\:hidden')).toEqual(['Français', 'English']);
+      expect(names('md\\:inline')).toEqual(['FR', 'EN']);
+    });
 
     it('closes once the other language is picked, back to its button', async () => {
       const { fixture, element } = await renderOpen('/fr');
@@ -311,16 +340,16 @@ describe('Shell', () => {
       expect(focused).toBe(elsewhere);
     });
 
-    // The search bar shares the header's layer and comes after it: the menu
-    // would open under it.
-    it('comes over the search bar only while it is open', async () => {
+    // The filters' list is at z-10 and leaves the menu button in reach: the
+    // menu would open under it.
+    it('comes over the search bar and the filters only while it is open', async () => {
       const { fixture, element } = await renderOpen();
       const header = element.querySelector('header');
-      expect(header?.classList).toContain('z-9');
+      expect(header?.classList).toContain('z-11');
 
       menuButton(element)?.click();
       await fixture.whenStable();
-      expect(header?.classList).not.toContain('z-9');
+      expect(header?.classList).not.toContain('z-11');
     });
   });
 
@@ -336,7 +365,6 @@ describe('Shell', () => {
   it('links to the same page in the other language', async () => {
     const link = (await render('/en')).nativeElement.querySelector('a');
 
-    expect(link?.textContent?.trim()).toBe('FR');
     expect(link?.getAttribute('aria-label')).toBe('Français');
     expect(link?.getAttribute('href')).toBe('/fr');
     expect(link?.getAttribute('lang')).toBe('fr');
