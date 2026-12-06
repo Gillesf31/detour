@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   computed,
@@ -22,12 +21,12 @@ import { injectCurrentUrl } from './current-url';
 /**
  * The top bar's menu: a button, and the short list it opens: a sheet from the
  * bottom over the dimmed page on phones, a panel under the button on
- * computers. It stays open while the visitor changes the theme, and closes once they pick
- * the other language, on Escape or when they turn to the page.
+ * computers. It stays open while the visitor changes the language or the
+ * theme, and closes on Escape or when they turn to the page.
  */
 @Component({
   selector: 'dt-site-menu',
-  imports: [NgTemplateOutlet, RouterLink, TranslocoPipe],
+  imports: [RouterLink, TranslocoPipe],
   host: {
     class: 'pointer-events-auto relative',
     '(focusout)': 'focusMoved($event)',
@@ -116,29 +115,26 @@ import { injectCurrentUrl } from './current-url';
         <div
           class="flex flex-1 gap-1 rounded-full bg-primary-soft p-1 md:flex-none md:bg-transparent md:p-0"
         >
+          <!-- Both are links, so the one pressed stays and keeps the focus. -->
           @for (language of switch(); track language.code) {
-            @if (language.current) {
-              <span
-                aria-current="true"
-                [attr.lang]="language.code"
-                class="flex h-11 flex-1 items-center justify-center rounded-full bg-primary px-3 text-body-sm font-semibold text-on-primary md:h-9 md:min-w-11 md:flex-none md:text-label"
-                ><ng-container
-                  *ngTemplateOutlet="name; context: { $implicit: language }"
-              /></span>
-            } @else {
-              <a
-                [routerLink]="otherLanguagePath()"
-                [attr.lang]="language.code"
-                [attr.hreflang]="language.code"
-                [attr.aria-label]="
-                  'shell.languages.' + language.code | transloco
-                "
-                class="flex h-11 flex-1 items-center justify-center rounded-full px-3 text-body-sm font-semibold text-primary md:h-9 md:min-w-11 md:flex-none md:text-label hover:bg-primary-soft hover:text-primary-strong focus-visible:outline-2 focus-visible:outline-primary"
-                (click)="close()"
-                ><ng-container
-                  *ngTemplateOutlet="name; context: { $implicit: language }"
-              /></a>
-            }
+            <a
+              [routerLink]="language.path"
+              [attr.lang]="language.code"
+              [attr.hreflang]="language.code"
+              [attr.aria-current]="language.current ? 'true' : null"
+              [attr.aria-label]="'shell.languages.' + language.code | transloco"
+              class="flex h-11 flex-1 items-center justify-center rounded-full px-3 text-body-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:h-9 md:min-w-11 md:flex-none md:text-label"
+              [class]="
+                language.current
+                  ? 'bg-primary text-on-primary'
+                  : 'text-primary hover:bg-primary-soft hover:text-primary-strong'
+              "
+            >
+              <span class="md:hidden">{{
+                'shell.languages.' + language.code | transloco
+              }}</span>
+              <span class="hidden md:inline">{{ language.short }}</span>
+            </a>
           }
         </div>
       </div>
@@ -174,13 +170,7 @@ import { injectCurrentUrl } from './current-url';
           <span class="size-4 rounded-full bg-on-primary"></span>
         </span>
       </button>
-    </div>
-    <ng-template #name let-language>
-      <span class="md:hidden">{{
-        'shell.languages.' + language.code | transloco
-      }}</span>
-      <span class="hidden md:inline">{{ language.short }}</span>
-    </ng-template>`,
+    </div>`,
 })
 export class SiteMenu {
   protected readonly theme = inject(Theme);
@@ -189,20 +179,14 @@ export class SiteMenu {
 
   private readonly language = injectActiveLanguage();
   private readonly url = injectCurrentUrl();
-  /** Both languages in short, French first, the page's own one marked. */
+  /** This page in both languages, French first, its own one marked. */
   protected readonly switch = computed(() =>
     languages.map((code) => ({
       code,
       short: code.toUpperCase(),
       current: code === this.language(),
+      path: pathInLanguage(this.url(), code),
     })),
-  );
-  protected readonly otherLanguagePath = computed(() =>
-    pathInLanguage(
-      this.url(),
-      languages.find((language) => language !== this.language()) ??
-        languages[0],
-    ),
   );
 
   private readonly document = inject(DOCUMENT);

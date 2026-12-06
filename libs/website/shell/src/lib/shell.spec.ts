@@ -194,11 +194,11 @@ describe('Shell', () => {
     });
 
     it.each([
-      ['/en', 'Close', 'Language', 'Français', 'Dark theme'],
-      ['/fr', 'Fermer', 'Langue', 'English', 'Thème sombre'],
+      ['/en', 'Close', 'Language', 'Dark theme'],
+      ['/fr', 'Fermer', 'Langue', 'Thème sombre'],
     ])(
       'holds the languages and the theme switch alone, on %s',
-      async (url, close, language, other, theme) => {
+      async (url, close, language, theme) => {
         const { element } = await renderOpen(url);
         const languages = panel(element)?.querySelector('[role="group"]');
 
@@ -213,7 +213,7 @@ describe('Shell', () => {
             (control) =>
               control.getAttribute('aria-label') ?? control.textContent?.trim(),
           ),
-        ).toEqual([close, other, theme]);
+        ).toEqual([close, 'Français', 'English', theme]);
       },
     );
 
@@ -241,15 +241,20 @@ describe('Shell', () => {
       expect(names('md\\:inline')).toEqual(['FR', 'EN']);
     });
 
-    it('closes once the other language is picked, back to its button', async () => {
+    it('stays open when the other language is picked, with the focus on it', async () => {
       const { fixture, element } = await renderOpen('/fr');
+      const english =
+        panel(element)?.querySelector<HTMLAnchorElement>('a[lang="en"]');
 
-      panel(element)?.querySelector('a')?.click();
+      english?.focus();
+      english?.click();
       await fixture.whenStable();
 
       expect(TestBed.inject(Router).url).toBe('/en');
-      expect(isOpen(element)).toBe(false);
-      expect(document.activeElement).toBe(menuButton(element));
+      expect(isOpen(element)).toBe(true);
+      expect(themeSwitch(element)?.textContent?.trim()).toBe('Dark theme');
+      expect(document.activeElement).toBe(english);
+      expect(english?.getAttribute('aria-current')).toBe('true');
     });
 
     it('switches between the light and dark themes, and stays open', async () => {
@@ -361,14 +366,32 @@ describe('Shell', () => {
     );
   });
 
-  // Also while the menu is closed: search engines read the link.
-  it('links to the same page in the other language', async () => {
-    const link = (await render('/en')).nativeElement.querySelector('a');
+  // Also while the menu is closed: search engines read the links.
+  it('links to the same page in each language', async () => {
+    const element: HTMLElement = (await render('/en/places/beach'))
+      .nativeElement;
 
-    expect(link?.getAttribute('aria-label')).toBe('Français');
-    expect(link?.getAttribute('href')).toBe('/fr');
-    expect(link?.getAttribute('lang')).toBe('fr');
-    expect(link?.getAttribute('hreflang')).toBe('fr');
+    expect(
+      [...element.querySelectorAll('header a')].map((link) => ({
+        name: link.getAttribute('aria-label'),
+        href: link.getAttribute('href'),
+        lang: link.getAttribute('lang'),
+        hreflang: link.getAttribute('hreflang'),
+      })),
+    ).toEqual([
+      {
+        name: 'Français',
+        href: '/fr/lieux/beach',
+        lang: 'fr',
+        hreflang: 'fr',
+      },
+      {
+        name: 'English',
+        href: '/en/places/beach',
+        lang: 'en',
+        hreflang: 'en',
+      },
+    ]);
   });
 
   describe('page head, for search engines', () => {

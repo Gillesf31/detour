@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import { recordMapTiles } from './support/map-tiles';
 import { openPlace } from './support/places';
 
@@ -14,12 +14,6 @@ const french = {
   switch: 'English',
 };
 
-/** Picks the other language, named in full, from the top bar's menu. */
-async function switchTo(page: Page, language: string) {
-  await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('link', { name: language }).click();
-}
-
 test.beforeEach(async ({ page }) => {
   await recordMapTiles(page);
 });
@@ -32,7 +26,8 @@ test(
     await page.goto('/en');
     await openPlace(page, english.place);
 
-    await switchTo(page, english.switch);
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await page.getByRole('link', { name: english.switch }).click();
 
     await expect(page).toHaveURL('/fr');
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
@@ -43,7 +38,8 @@ test(
       page.getByRole('dialog', { name: french.place }),
     ).toBeVisible();
 
-    await switchTo(page, french.switch);
+    // The menu stays open, so the visitor can go straight back.
+    await page.getByRole('link', { name: french.switch }).click();
 
     await expect(page).toHaveURL('/en');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
@@ -58,7 +54,8 @@ test(
   async ({ page }) => {
     await page.goto('/en/places/davignon-park');
 
-    await switchTo(page, english.switch);
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await page.getByRole('link', { name: english.switch }).click();
 
     await expect(page).toHaveURL('/fr/lieux/davignon-park');
     await expect(
