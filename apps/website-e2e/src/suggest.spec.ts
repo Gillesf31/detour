@@ -70,6 +70,30 @@ test(
   },
 );
 
+// The pill waits for flags.json (docs/feature-flags-plan.md, decision 10):
+// the page asks for it before the app's code runs, and the app reuses that
+// request rather than sending its own.
+test(
+  'the page reads the flags once, asked for before its code runs',
+  { tag: '@phone-only' },
+  async ({ page }) => {
+    await recordMapTiles(page);
+    await page.goto('/en');
+    await mapSettled(page);
+    await expect(
+      page.getByRole('link', { name: 'Suggest a place', exact: true }),
+    ).toBeVisible();
+
+    const requests = await page.evaluate(() =>
+      performance
+        .getEntriesByType('resource')
+        .filter(({ name }) => name.endsWith('/data/flags.json'))
+        .map((entry) => (entry as PerformanceResourceTiming).initiatorType),
+    );
+    expect(requests).toEqual(['link']);
+  },
+);
+
 test(
   'the suggestion page answers like an unknown address while the product owner turns suggestions off',
   { tag: '@phone-only' },

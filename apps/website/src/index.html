@@ -34,6 +34,9 @@
     <!-- Every page shows places: ask for them before the app's code runs.
       crossorigin, or the app's own request would not reuse this one. -->
     <link rel="preload" href="data/places.json" as="fetch" crossorigin />
+    <!-- Parts a feature flag guards wait for the flags
+      (docs/feature-flags-plan.md, decisions 9 and 10): ask for them early too. -->
+    <link rel="preload" href="data/flags.json" as="fetch" crossorigin />
     <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
     <link rel="preconnect" href="https://s3.amazonaws.com" crossorigin />
   </head>
