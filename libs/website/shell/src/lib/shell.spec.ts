@@ -150,33 +150,157 @@ describe('Shell', () => {
     expect(current?.textContent?.trim()).toBe('FR');
   });
 
-  it('switches between the light and dark themes from the header', async () => {
-    const fixture = await render('/fr');
-    const button: HTMLButtonElement =
-      fixture.nativeElement.querySelector('header button');
+  describe('menu', () => {
+    const menuButton = (element: HTMLElement) =>
+      element.querySelector<HTMLButtonElement>('header button[aria-expanded]');
+    const themeSwitch = (element: HTMLElement) =>
+      element.querySelector<HTMLButtonElement>('header [role="switch"]');
 
-    expect(button.getAttribute('aria-label')).toBe('Thème sombre');
-    expect(button.getAttribute('aria-pressed')).toBe('false');
+    async function renderOpen(url = '/en') {
+      const fixture = await render(url);
+      const element: HTMLElement = fixture.nativeElement;
+      // Focus needs the page to be in the document.
+      document.body.append(element);
+      menuButton(element)?.click();
+      await fixture.whenStable();
+      return { fixture, element };
+    }
 
-    button.click();
-    await fixture.whenStable();
+    it('is closed until its button is pressed, and says so', async () => {
+      const fixture = await render('/en');
+      const element: HTMLElement = fixture.nativeElement;
+      const button = menuButton(element);
 
-    expect(button.getAttribute('aria-pressed')).toBe('true');
-    expect(document.documentElement.dataset['theme']).toBe('dark');
+      expect(button?.getAttribute('aria-label')).toBe('Menu');
+      expect(button?.getAttribute('aria-expanded')).toBe('false');
+      expect(themeSwitch(element)).toBeNull();
 
-    button.click();
-    await fixture.whenStable();
+      button?.click();
+      await fixture.whenStable();
 
-    expect(button.getAttribute('aria-pressed')).toBe('false');
-    expect(document.documentElement.dataset['theme']).toBe('light');
-  });
+      expect(button?.getAttribute('aria-expanded')).toBe('true');
+      expect(
+        element
+          .querySelector(`[id="${button?.getAttribute('aria-controls')}"]`)
+          ?.contains(themeSwitch(element)),
+      ).toBe(true);
 
-  it('names the theme switch in the language of the page', async () => {
-    const button = (await render('/en')).nativeElement.querySelector(
-      'header button',
+      button?.click();
+      await fixture.whenStable();
+
+      expect(button?.getAttribute('aria-expanded')).toBe('false');
+      expect(themeSwitch(element)).toBeNull();
+    });
+
+    it.each([
+      ['/en', 'Dark theme'],
+      ['/fr', 'Thème sombre'],
+    ])('holds the theme switch alone, on %s', async (url, name) => {
+      const { element } = await renderOpen(url);
+      const panel = document.getElementById(
+        menuButton(element)?.getAttribute('aria-controls') ?? '',
+      );
+
+      expect(themeSwitch(element)?.textContent?.trim()).toBe(name);
+      expect(panel?.querySelectorAll('a, button')).toHaveLength(1);
+    });
+
+    it('switches between the light and dark themes, and stays open', async () => {
+      const { fixture, element } = await renderOpen();
+
+      expect(themeSwitch(element)?.getAttribute('aria-checked')).toBe('false');
+
+      themeSwitch(element)?.click();
+      await fixture.whenStable();
+
+      expect(themeSwitch(element)?.getAttribute('aria-checked')).toBe('true');
+      expect(document.documentElement.dataset['theme']).toBe('dark');
+
+      themeSwitch(element)?.click();
+      await fixture.whenStable();
+
+      expect(themeSwitch(element)?.getAttribute('aria-checked')).toBe('false');
+      expect(document.documentElement.dataset['theme']).toBe('light');
+    });
+
+    // Safari leaves the focus on the page when a button is clicked, so the
+    // key may come from there as well as from the menu.
+    it.each([
+      ['the switch', (element: HTMLElement) => themeSwitch(element)],
+      ['the page', () => document.body],
+    ])(
+      'closes on Escape pressed on %s, back to its button, and keeps the key from closing a place',
+      async (_, target) => {
+        const { fixture, element } = await renderOpen();
+        themeSwitch(element)?.focus();
+        const closePlace = vi.fn();
+        document.addEventListener('keydown', closePlace);
+
+        target(element)?.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+        );
+        await fixture.whenStable();
+        document.removeEventListener('keydown', closePlace);
+
+        expect(themeSwitch(element)).toBeNull();
+        expect(document.activeElement).toBe(menuButton(element));
+        expect(closePlace).not.toHaveBeenCalled();
+      },
     );
 
-    expect(button?.getAttribute('aria-label')).toBe('Dark theme');
+    it('leaves Escape to the page while it is closed', async () => {
+      const { fixture, element } = await renderOpen();
+      menuButton(element)?.click();
+      await fixture.whenStable();
+      const closePlace = vi.fn();
+      document.addEventListener('keydown', closePlace);
+
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+      document.removeEventListener('keydown', closePlace);
+
+      expect(closePlace).toHaveBeenCalledOnce();
+    });
+
+    it('closes when the visitor presses elsewhere, not inside it', async () => {
+      const { fixture, element } = await renderOpen();
+
+      themeSwitch(element)?.dispatchEvent(
+        new Event('pointerdown', { bubbles: true }),
+      );
+      await fixture.whenStable();
+      expect(themeSwitch(element)).not.toBeNull();
+
+      document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      await fixture.whenStable();
+      expect(themeSwitch(element)).toBeNull();
+    });
+
+    it('closes when the focus moves on to the page, and leaves it there', async () => {
+      const { fixture, element } = await renderOpen();
+      themeSwitch(element)?.focus();
+      expect(document.activeElement).toBe(themeSwitch(element));
+
+      const link = element.querySelector('a');
+      link?.focus();
+      await fixture.whenStable();
+
+      expect(themeSwitch(element)).toBeNull();
+      expect(document.activeElement).toBe(link);
+    });
+
+    // The search bar shares the header's layer and comes after it: the menu
+    // would open under it.
+    it('comes over the search bar only while it is open', async () => {
+      const { fixture, element } = await renderOpen();
+      const header = element.querySelector('header');
+      expect(header?.classList).toContain('z-9');
+
+      menuButton(element)?.click();
+      await fixture.whenStable();
+      expect(header?.classList).not.toContain('z-9');
+    });
   });
 
   it('names the browser tab after the site, in the language of the page', async () => {

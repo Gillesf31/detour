@@ -6,6 +6,7 @@
     "description": "Une carte de lieux choisis à la main au Québec ({{areas}}) : belvédères, plages, vignobles et parcs qui valent le détour.",
     "descriptionAnywhere": "Une carte de lieux choisis à la main au Québec : belvédères, plages, vignobles et parcs qui valent le détour.",
     "otherLanguage": "English",
+    "menu": "Menu",
     "darkTheme": "Thème sombre"
   },
   "areas": {

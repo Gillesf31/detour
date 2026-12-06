@@ -44,9 +44,9 @@ Every text pair meets WCAG AA (4.5:1) in both themes: `ink` and `ink-muted` on `
 
 Every colour token has a dark value (table above): a forest at night, not pure black. Templates use the same classes in both themes (`bg-surface-raised`, `text-primary`…); only the token values change, so never add a `dark:` class to pick a colour.
 
-- The site follows the device's light or dark setting. The theme button in the header overrides it, and the choice is remembered on that device.
+- The site follows the device's light or dark setting. The "Dark theme" switch in the header's menu overrides it, and the choice is remembered on that device.
 - `primary` turns a light sage green in dark, so pins and links stay the strongest thing on screen; `on-primary` turns deep green. `primary-strong` gets lighter on hover, not darker.
-- The `dark:` variant exists only for what a token cannot do, such as swapping the moon and sun icons of the theme button.
+- The `dark:` variant exists only for what a token cannot do, such as swapping one icon for another. Nothing uses it today.
 - The base map switches to "Détour night" (see Map).
 
 ## Typography
@@ -74,11 +74,12 @@ On a computer, everything a visitor can press shows the pointing hand: links, bu
 The header floats over the map, which fills the whole screen. It holds three pills, `space-4` from the edges on phones and `space-6` from `md:`, each `rounded-full`, `surface-raised` with a shadow (`shadow-md`), 44px tall:
 
 - **Left**: the logo in `primary` (28px), then "Détour" on phones or the full site title from `md:`, both `text-heading` weight 700 in `primary`. The full title is the page's `<h1>`, kept for screen readers and search engines on phones (`sr-only md:not-sr-only`).
-- **Right**: the theme button, then the language switch, `space-2` apart.
-- The theme button is round (`size-11`), `primary-soft` on hover, with a 20px moon in light and a sun in dark, in `primary`. It is named "Dark theme" for screen readers and pressed while dark is on.
+- **Right**: the language switch, then the menu button in the corner, `space-2` apart.
+- The menu button is round (`size-11`), `primary-soft` on hover and while the menu is open, with a 20px icon of three lines in `primary`. It is named "Menu" for screen readers, which also say whether the menu is open.
+- The menu opens `space-2` under its button, lined up with its right edge: a 240px panel, `rounded-md`, `surface-raised` with a `line` border and `shadow-lg`. Each row is at least 44px tall, in `text-body` `ink` after a 20px icon in `primary`, `primary-soft` on hover. "Dark theme" ends with a 40 × 24px switch: `ink-muted` with its dot on the left while off, `primary` with its dot on the right while on, the dot in `on-primary`.
 - The language switch: "FR" then "EN" in `text-label`, each 36px tall and at least 44px wide. The current language is filled `primary` with `on-primary` text; the other is a link in `primary`, `primary-soft` on hover, named "Français" or "English" for screen readers.
 
-The header sits at `z-6`: over the map, under a place card, which covers it. The map keeps its first framing and the place cards clear of the header, the search bar and the filter row under them: 188px from the top. On a window too short for a whole card under the row, the map's own framing may lift a card over the bar and the chips, never over the header. A visitor's drag can take it anywhere: from `md:` the card over its pin sits at `z-7`, so a card dragged up covers the header and the bar (`z-6`), the chips and the map's other pills (`z-5`) and the zoom buttons. The bar rises to `z-9` while it shows suggestions, so they come over the card. On phones the card covers the whole screen (`z-10`).
+The header sits at `z-6`: over the map, under a place card, which covers it. While its menu is open it rises to `z-9`, so the menu comes over the search bar, the zoom buttons and a card over its pin. The map keeps its first framing and the place cards clear of the header, the search bar and the filter row under them: 188px from the top. On a window too short for a whole card under the row, the map's own framing may lift a card over the bar and the chips, never over the header. A visitor's drag can take it anywhere: from `md:` the card over its pin sits at `z-7`, so a card dragged up covers the header and the bar (`z-6`), the chips and the map's other pills (`z-5`) and the zoom buttons. The bar rises to `z-9` while it shows suggestions, so they come over the card. On phones the card covers the whole screen (`z-10`).
 
 The map page's hint ("Pick a pin…") floats at the bottom centre, 40px up so the credits stay readable: a `rounded-full` pill in `surface-raised` with a shadow, `text-body-sm` `ink-muted`. When the places could not be loaded, a notice takes its place: the same pill, at least 44px tall, with the message and a "Try again" button inside it, 36px tall, `rounded-full`, `text-label` in `on-primary` on `primary`, `primary-strong` on hover, its focus ring 2px off the button so it shows against the same colour.
 
@@ -200,7 +201,7 @@ On the map:
 - **Region border**: a 2px line in `primary` at 60% (`stroke-primary/60`). Outside the region the map is faded under `surface` at 60% (`fill-surface/60`), so the region reads as the place to look.
 - **Area labels** name each area around the region and what Détour says about it ("Rouville · Coming soon to Détour"), centred on the area: one line in `text-caption` `ink-muted`, on a `rounded-full` pill of `surface-raised` at 80% opacity, like the credits, with no shadow so they stay quieter than the pins. Night colours are still an open question (see [locked-areas.md](locked-areas.md), Q8).
 - **The visitor's position** is a 16px `rounded-full` dot in `primary` with a shadow and a 2px `on-map` ring, light in both themes: night `surface-raised` is almost the night `land`, so a ring in it would vanish.
-- **Zoom buttons** sit on the right, under the language switch (`top-19`, `md:top-23`): 44px round buttons (`size-11 rounded-full`), `surface-raised` with a shadow, `primary-soft` on hover.
+- **Zoom buttons** sit on the right, under the menu button (`top-19`, `md:top-23`): 44px round buttons (`size-11 rounded-full`), `surface-raised` with a shadow, `primary-soft` on hover.
 - **Loading message** sits top centre, `space-2` under the filter row (`top-45`, `md:top-49`), while the base map loads: a `rounded-full` pill in `surface-raised` with a shadow, `text-body-sm` `ink-muted`.
 - **Credits** sit bottom right in `text-caption` `ink-muted`, on `surface-raised` at 80% opacity, with underlined links.
 

@@ -60,9 +60,9 @@ test(
     await flagsRead;
     // A change the page draws after it read the flags: by then the pill
     // would be there if the switch were ignored.
-    const darkTheme = page.getByRole('button', { name: 'Dark theme' });
-    await darkTheme.click();
-    await expect(darkTheme).toHaveAttribute('aria-pressed', 'true');
+    const menu = page.getByRole('button', { name: 'Menu' });
+    await menu.click();
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
 
     await expect(
       page.getByRole('link', { name: 'Suggest a place', exact: true }),

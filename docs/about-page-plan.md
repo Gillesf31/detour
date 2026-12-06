@@ -6,7 +6,7 @@ Decided in a workshop on 6 December 2026 ([issue #5](https://github.com/Gillesf3
 
 Split into three issues on 6 December 2026: the menu ([#6](https://github.com/Gillesf31/detour/issues/6), live with no flag, rules 1 and 2), the About page ([#5](https://github.com/Gillesf31/detour/issues/5), behind `about`, rules 3, 4 and 6) and the contact form ([#7](https://github.com/Gillesf31/detour/issues/7), behind its own release flag `contact`, rule 5). Until #7, the About page's way to reach the team is the GitHub link.
 
-**Built so far:** nothing.
+**Built so far:** the menu with the theme switch (part 1, #6).
 
 ## Words used on this page
 
@@ -111,9 +111,9 @@ Examples:
 
 1. The addresses `/fr/a-propos` and `/en/about`, the menu label "À propos" and all the form's wording were assumed, never confirmed.
 2. The daily limit (3?) and the longest message (2,000 characters?) are example values. The email field's longest value is not set.
-3. Where the menu sits on a phone and on a computer, and whether FR/EN stays outside it.
-4. Whether the menu shows on a place's page, the suggestion page and About itself (the theme button is on all of them today).
-5. How the menu works with the keyboard and screen readers: Escape closes it, focus goes back to the button, its state is announced.
+3. Answered on 6 December 2026 (#6): the menu button sits in the top right corner on a phone and on a computer, and FR/EN stays outside the menu, to its left.
+4. Answered on 6 December 2026 (#6): the menu is in the header of every page, About included. On a phone, a place's page covers the header, as before.
+5. Answered with #6: Escape closes the menu and the focus goes back to its button, whose open or closed state is announced. It also closes when the visitor presses or moves the focus elsewhere.
 6. Whether the contact endpoint accepts messages while `about` is off.
 7. What counts as an invalid email address (`marie@`, spaces, no domain).
 8. Whether a body that is empty or only a blank paragraph counts as missing for rule 4, which formatting tags are kept from Directus, and how its links show.
@@ -126,7 +126,7 @@ Examples:
 
 Each part is its own commit on `main`, ending with `Refs` and its issue number; the last commit of an issue ends with `Closes` and its number.
 
-1. **The menu, live** ([#6](https://github.com/Gillesf31/detour/issues/6)). A menu button in the top bar with the light/dark switch moved into it (rules 1 and 2, flag off).
+1. **The menu, live** (built, [#6](https://github.com/Gillesf31/detour/issues/6)). A menu button in the top bar with the light/dark switch moved into it (rules 1 and 2, flag off).
 2. **The `about` release flag** (#5). Its declaration, the in-memory flags of `nx serve`, a test that the production config still reads `data/flags.json`, and the e2e flags helper. Opens "Remove flag `about`".
 3. **The page** (#5). The About page, with its GitHub link, and its item in the menu, hidden while the flag is off (rules 1, 3 and 6).
 4. **The About entry in Directus** (#5). The singleton with a title and a body per language, `cms/setup.mjs`, the schema snapshot, and the publish Flow watching it.
@@ -138,7 +138,7 @@ Then the PO writes both texts in the hosted Directus and switches `about` on, wh
 
 ## To update once built
 
-- `functional-readme.md`: a section on the About page and contact; "Explore the map" (the theme switch moves into the menu); "Add and edit places" (the About publish rule); "Turn a feature on or off" (the `about` flag).
+- `functional-readme.md`: a section on the About page and contact; "Explore the map" (About in the menu); "Add and edit places" (the About publish rule); "Turn a feature on or off" (the `about` flag).
 - `feature-flags-plan.md`: decision 5 and step 3 (render while on), step 4 finished.
 - `seo-aeo.md`: the sitemap follows the flag.
 - `cms/README.md`: the About entry and the Messages collection.

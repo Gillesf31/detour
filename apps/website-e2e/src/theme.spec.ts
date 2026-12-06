@@ -25,6 +25,15 @@ async function expectTheme(page: Page, colours: typeof light) {
   );
 }
 
+/** The theme switch, in the menu the visitor opens from the top bar. */
+async function openThemeSwitch(
+  page: Page,
+  name: 'Dark theme' | 'Thème sombre' = 'Dark theme',
+) {
+  await page.getByRole('button', { name: 'Menu' }).click();
+  return page.getByRole('switch', { name });
+}
+
 test.beforeEach(async ({ page }) => {
   await recordMapTiles(page);
 });
@@ -39,20 +48,17 @@ test.describe(
       await page.goto('/en');
 
       await expectTheme(page, dark);
-      await expect(
-        page.getByRole('button', { name: 'Dark theme' }),
-      ).toHaveAttribute('aria-pressed', 'true');
+      await expect(await openThemeSwitch(page)).toBeChecked();
     });
 
     test('can switch to the light theme', async ({ page }) => {
       await page.goto('/en');
 
-      await page.getByRole('button', { name: 'Dark theme' }).click();
+      const darkTheme = await openThemeSwitch(page);
+      await darkTheme.click();
 
       await expectTheme(page, light);
-      await expect(
-        page.getByRole('button', { name: 'Dark theme' }),
-      ).toHaveAttribute('aria-pressed', 'false');
+      await expect(darkTheme).not.toBeChecked();
     });
   },
 );
@@ -68,12 +74,13 @@ test.describe(
     }) => {
       await page.goto('/en');
 
-      await page.getByRole('button', { name: 'Dark theme' }).click();
+      const darkTheme = await openThemeSwitch(page);
+      await darkTheme.click();
 
+      // The page turns dark behind the menu, which stays open.
       await expectTheme(page, dark);
-      await expect(
-        page.getByRole('button', { name: 'Dark theme' }),
-      ).toHaveAttribute('aria-pressed', 'true');
+      await expect(darkTheme).toBeVisible();
+      await expect(darkTheme).toBeChecked();
 
       // Dark from the first paint of the prerendered page: only the script in
       // <head> sets the theme before the app starts, so no flash of light.
@@ -84,9 +91,7 @@ test.describe(
           background: getComputedStyle(document.body).backgroundColor,
         })),
       ).toEqual({ theme: 'dark', background: dark.surface });
-      await expect(
-        page.getByRole('button', { name: 'Thème sombre' }),
-      ).toHaveAttribute('aria-pressed', 'true');
+      await expect(await openThemeSwitch(page, 'Thème sombre')).toBeChecked();
     });
   },
 );

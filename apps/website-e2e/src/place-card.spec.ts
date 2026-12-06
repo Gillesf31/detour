@@ -106,7 +106,7 @@ test(
     const header = page.getByRole('banner');
     for (const control of [
       header.getByRole('heading', { level: 1 }),
-      header.getByRole('button', { name: 'Dark theme' }),
+      header.getByRole('button', { name: 'Menu' }),
       page.getByRole('button', { name: 'Filters' }),
       page.getByRole('button', { name: 'Culture' }),
       page.getByRole('combobox', { name: 'Search a place' }),

@@ -6,6 +6,7 @@
     "description": "A map of hand-picked places in {{areas}}, Québec: lookouts, beaches, vineyards and parks worth the trip.",
     "descriptionAnywhere": "A map of hand-picked places in Québec: lookouts, beaches, vineyards and parks worth the trip.",
     "otherLanguage": "Français",
+    "menu": "Menu",
     "darkTheme": "Dark theme"
   },
   "areas": {
