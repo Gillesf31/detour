@@ -1,6 +1,6 @@
 # Feature flags
 
-Technical plan, proposed on 4 December 2026 ([issue #3](https://github.com/Gillesf31/detour/issues/3)). Status: decided; steps 1, 2, 3, 5 and 6 are built, and the `suggestions` kill switch was switched off and on again in the hosted Directus on 5 December 2026, which hid and showed the suggestions on detour.quebec. Step 4 is started: the rest of it, the in-memory flags for `nx serve` and an e2e helper (decision 13), comes with the first release flag.
+Technical plan, proposed on 4 December 2026 ([issue #3](https://github.com/Gillesf31/detour/issues/3)). Status: decided; steps 1, 2, 3, 5 and 6 are built, and the `suggestions` kill switch was switched off and on again in the hosted Directus on 5 December 2026, which hid and showed the suggestions on detour.quebec. Step 4 is started: the rest of it, the in-memory flags for `nx serve` and an e2e helper (decision 13), comes with the first release flag. The first release flag will hide the About page ([issue #5](https://github.com/Gillesf31/detour/issues/5)) until it is ready, which finishes this plan.
 
 ## Why
 
