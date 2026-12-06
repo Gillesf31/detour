@@ -20,6 +20,8 @@ Every push to `main` that affects the website deploys it. Today a feature that i
 8. **The rule is shared, the flags belong to their scope** (decided 4 December 2026, after the first step). The rule (a flag's kind and fallback, the value a flags file gives it, unknown flags ignored) lives in one `shared` domain lib, `libs/shared/feature-flags/domain`, written once and rarely changed. Each flag is declared in the domain lib of the scope that uses it (for example `libs/website/suggestions/domain`). The shell reads `flags.json` and hands it on as it is: it never imports the list of flags. It may wire one scope's switch to another scope, as it does any port (the suggestions switch to the map's pill), through a function the scope's data-access lib exposes. So adding or removing a flag affects only its scope, the shell and the app in `nx affected`, and the other scopes' tests come from the cache. A central list of flags imported by every feature would make each new flag affect every project, a cost that grows with the monorepo. The single `website` app is still built and deployed again on every flag added, until there is more than one app.
 9. **A release flag's part waits for `flags.json`** (decided 5 December 2026). It shows only once the file says the flag is on, so a page from an old cache shows no flash of a hidden feature. The wait is one small file from our own CloudFront.
 10. **A kill switch's part waits too** (decided 5 December 2026). It stays hidden until `flags.json` arrives, so turning a switch off never shows its part even for a moment. The cost, accepted: the part is missing from the prerendered page and shows a moment after the page, on every visit. When the file cannot be read, the part shows (its fallback is on). The same holds for a whole page a kill switch guards: the prerendered suggestion page carries its header and its back arrow, not its form, and the browser opens the page only once `flags.json` leaves suggestions on.
+11. **Content managers switch the flags** (decided 5 December 2026). The existing "Content manager" role also edits `feature_flags`: no new role and no new seat. The PO and PM switch flags through a content manager's login or the admin's. A "Product" role of its own waits until they need their own logins, which may then pass the 3 seats of Directus Core.
+12. **A Flow of its own for flags** (decided 5 December 2026). "Publish the flags", made by `cms/setup.mjs` next to "Rebuild the website", asks for a publish when a flag is saved: 2 of the 5 Flows of Directus Core.
 
 ## How it would work
 
@@ -41,8 +43,6 @@ flowchart LR
 
 ## Still to decide when the work starts
 
-- **Directus seats.** Core allows 3 seats, the admin included, and 5 Flows (technical README, "Directus, where places are edited"). A PO and a PM need seats of their own, so with content managers we may need the free Open Innovation Grant key. Decide who gets a seat, and whether a "Product" role sees only `feature_flags`.
-- **A new Flow or the existing one.** Extend "Rebuild the website" to flags, or add a second Flow (one of the 5).
 - **A check that flags get removed**: for example a test that fails when a release flag has no removal issue.
 
 ## Steps
