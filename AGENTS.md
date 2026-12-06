@@ -14,6 +14,7 @@ Détour (detour.quebec): a bilingual FR/EN map of hand-picked places across Qué
 - [docs/unlocking-areas.md](docs/unlocking-areas.md): read before changing what the map shows around the areas with places (Coming soon, the fade, borders, the opening view) or where places may be published. Decided in the 2 December 2026 workshop on issue #8; it replaces parts of `docs/locked-areas.md` and says which steps are built.
 - [docs/suggestions-go-live-plan.md](docs/suggestions-go-live-plan.md): read before turning suggestions on for the published site, or changing how the `/suggest` endpoint reaches the hosted Directus. A plan under way: it says which steps are done.
 - [docs/feature-flags-plan.md](docs/feature-flags-plan.md): read before hiding a feature behind a flag or building the flags themselves (Directus, `flags.json`, kill switches). Decided on 4 December 2026 for issue #3; it says which steps are built.
+- [docs/about-page-plan.md](docs/about-page-plan.md): read before building the About page, its contact form or the top-bar menu. Decided on 6 December 2026 for issue #5; it says which parts are built.
 - [cms/README.md](cms/README.md): read before changing the Directus model or its setup.
 
 ## Working rules
