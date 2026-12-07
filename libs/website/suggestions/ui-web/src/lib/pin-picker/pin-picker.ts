@@ -23,6 +23,7 @@ import {
   PIN_HEAD,
   regionLayers,
   ZOOM_SNAP,
+  zoomStepsOf,
   type AreaOutline,
   type BaseMapLayer,
   type MapView,
@@ -63,7 +64,7 @@ export interface PinPlacement extends MapView {
     role="region"
     [attr.aria-label]="'suggest.map.label' | transloco"
     [attr.data-zoom]="zoom()"
-    class="absolute inset-0 overflow-hidden rounded-md"
+    class="no-page-zoom absolute inset-0 overflow-hidden rounded-md"
   >
     <div #container class="absolute inset-0 isolate"></div>
     <!-- Its tip on the middle of the map, letting drags through: the
@@ -82,7 +83,7 @@ export interface PinPlacement extends MapView {
         type="button"
         [class]="mapButton"
         [attr.aria-label]="'map.zoomIn' | transloco"
-        (click)="leafletMap()?.zoomIn()"
+        (click)="zoomBy?.(1)"
       >
         <svg viewBox="0 0 24 24" class="size-5" aria-hidden="true">
           <path
@@ -97,7 +98,7 @@ export interface PinPlacement extends MapView {
         type="button"
         [class]="mapButton"
         [attr.aria-label]="'map.zoomOut' | transloco"
-        (click)="leafletMap()?.zoomOut()"
+        (click)="zoomBy?.(-1)"
       >
         <svg viewBox="0 0 24 24" class="size-5" aria-hidden="true">
           <path
@@ -173,12 +174,14 @@ export class PinPicker {
 
   private readonly container =
     viewChild.required<ElementRef<HTMLElement>>('container');
-  protected readonly leafletMap = signal<LeafletMap | undefined>(undefined);
+  private readonly leafletMap = signal<LeafletMap | undefined>(undefined);
   /** Where the pin was last said to be. */
   private placed?: PinPlacement;
   /** The map's zoom once it stops, on the region for the e2e tests. */
   protected readonly zoom = signal<number | undefined>(undefined);
   protected readonly mapButton = MAP_BUTTON;
+  /** Set with the map: the zoom buttons do nothing before. */
+  protected zoomBy?: (steps: number) => void;
   private readonly baseMap = inject(BASE_MAP);
   private readonly baseLayer = signal<BaseMapLayer | undefined>(undefined);
   private readonly pendingTasks = inject(PendingTasks);
@@ -227,6 +230,7 @@ export class PinPicker {
         this.baseLayer.set(baseMap);
       });
       for (const layer of regionLayers()) layer.addTo(leafletMap);
+      this.zoomBy = zoomStepsOf(leafletMap);
       this.leafletMap.set(leafletMap);
 
       // Leaflet keeps the size it started with: told of a new one, it keeps

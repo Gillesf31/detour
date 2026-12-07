@@ -133,6 +133,16 @@
   scrollbar-width: none;
 }
 
+/* For what floats over a map: fingers on it slide what scrolls, but never zoom
+   the page. Unless the page is zoomed already: they can then bring it back
+   (markPageZoom in libs/website/shell). It holds for everything inside, so
+   never around a place's details, which visitors may enlarge to read. */
+@utility no-page-zoom {
+  :root:not([data-page-zoomed]) & {
+    touch-action: pan-x pan-y;
+  }
+}
+
 /* A thin bar in the site's colours, for a box that scrolls inside a card. */
 @utility thin-scrollbar {
   scrollbar-width: thin;

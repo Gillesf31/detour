@@ -111,7 +111,7 @@ const BOTTOM_NOTE =
       @if (placesUnavailable()) {
         <div
           role="status"
-          class="absolute inset-x-4 bottom-10 z-5 mx-auto flex min-h-11 w-fit items-center gap-2 rounded-full bg-surface-raised py-1 pr-1 pl-4 text-body-sm text-ink-muted shadow-md"
+          class="no-page-zoom absolute inset-x-4 bottom-10 z-5 mx-auto flex min-h-11 w-fit items-center gap-2 rounded-full bg-surface-raised py-1 pr-1 pl-4 text-body-sm text-ink-muted shadow-md"
         >
           <p>{{ 'map.placesUnavailable' | transloco }}</p>
           <button
@@ -125,7 +125,7 @@ const BOTTOM_NOTE =
       } @else if (shownCount() !== totalCount()) {
         <div
           role="status"
-          class="absolute inset-x-4 bottom-10 z-5 mx-auto flex h-11 w-fit items-center gap-2 rounded-full bg-surface-raised pr-1 pl-4 text-body-sm text-ink-muted shadow-md"
+          class="no-page-zoom absolute inset-x-4 bottom-10 z-5 mx-auto flex h-11 w-fit items-center gap-2 rounded-full bg-surface-raised pr-1 pl-4 text-body-sm text-ink-muted shadow-md"
         >
           <p>
             @if (shownCount(); as shown) {
@@ -166,7 +166,7 @@ const BOTTOM_NOTE =
         <a
           [routerLink]="suggestPath()"
           [state]="suggestState()"
-          class="absolute right-4 bottom-22 z-5 flex h-11 items-center gap-2 rounded-full bg-primary pr-4 pl-3 text-label text-on-primary shadow-md hover:bg-primary-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:right-6 md:bottom-10"
+          class="no-page-zoom absolute right-4 bottom-22 z-5 flex h-11 items-center gap-2 rounded-full bg-primary pr-4 pl-3 text-label text-on-primary shadow-md hover:bg-primary-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:right-6 md:bottom-10"
         >
           <svg
             viewBox="0 0 24 24"

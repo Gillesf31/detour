@@ -31,12 +31,14 @@ const SWIPE = 40;
     [attr.aria-label]="'placeCard.photos.label' | transloco"
     class="relative overflow-hidden"
   >
-    <!-- Vertical moves still scroll the card; sideways ones are a swipe. -->
+    <!-- Vertical moves still scroll the card and two fingers enlarge it;
+      sideways moves are a swipe. Once the page is enlarged, every move is the
+      browser's, to look around the photo: Safari would swipe otherwise. -->
     <div
       aria-live="polite"
       [attr.data-dragging]="dragging() || null"
       [style.transform]="transform()"
-      class="flex touch-pan-y transition-transform duration-300 ease-out select-none motion-reduce:transition-none data-dragging:transition-none"
+      class="flex touch-pan-y touch-pinch-zoom in-data-page-zoomed:touch-auto transition-transform duration-300 ease-out select-none motion-reduce:transition-none data-dragging:transition-none"
       (pointerdown)="press($event)"
       (pointermove)="drag($event)"
       (pointerup)="release($event)"
@@ -137,6 +139,8 @@ export class PhotoCarousel {
   }
 
   protected press(event: PointerEvent): void {
+    // A second finger: a pinch, not a swipe.
+    if (this.dragging()) return this.cancel();
     this.start.set({ x: event.clientX, y: event.clientY });
     // Keeps the swipe going when the finger leaves the photo.
     (event.currentTarget as Element).setPointerCapture?.(event.pointerId);

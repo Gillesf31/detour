@@ -49,7 +49,7 @@ const PRESSED: Record<FamilyShown, string> = {
   template: `<div
       role="group"
       [attr.aria-label]="'filters.label' | transloco"
-      class="no-scrollbar absolute top-31 right-17 left-0 z-5 flex gap-2 overflow-x-auto px-4 pt-1 pb-2 md:top-35 md:right-auto md:overflow-visible md:px-6"
+      class="no-page-zoom no-scrollbar absolute top-31 right-17 left-0 z-5 flex gap-2 overflow-x-auto px-4 pt-1 pb-2 md:top-35 md:right-auto md:overflow-visible md:px-6"
     >
       <button
         #filtersButton
@@ -154,7 +154,7 @@ const PRESSED: Record<FamilyShown, string> = {
         [id]="listId"
         [attr.aria-labelledby]="titleId"
         (keydown.escape)="close()"
-        class="absolute inset-x-0 top-63 bottom-0 z-10 flex flex-col rounded-t-md border-t border-line bg-surface-raised shadow-lg md:inset-x-auto md:top-49 md:bottom-auto md:left-6 md:max-h-150 md:w-90 md:rounded-md md:border"
+        class="no-page-zoom absolute inset-x-0 top-63 bottom-0 z-10 flex flex-col rounded-t-md border-t border-line bg-surface-raised shadow-lg md:inset-x-auto md:top-49 md:bottom-auto md:left-6 md:max-h-150 md:w-90 md:rounded-md md:border"
       >
         <div class="flex items-center justify-between pt-3 pr-2 pl-4">
           <h2 [id]="titleId" class="text-heading text-ink">

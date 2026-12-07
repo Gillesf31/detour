@@ -50,6 +50,24 @@ describe('PhotoCarousel', () => {
     );
   }
 
+  it('stays on the photo when a second finger lands, to pinch it', async () => {
+    const { fixture, element } = await render();
+    const track = element.querySelector('[aria-live]') as HTMLElement;
+    const finger = (type: string, pointerId: number, clientX: number) =>
+      track.dispatchEvent(
+        new PointerEvent(type, { pointerId, clientX, clientY: 100 }),
+      );
+
+    finger('pointerdown', 1, 180);
+    finger('pointerdown', 2, 220);
+    finger('pointermove', 1, 60);
+    finger('pointerup', 1, 60);
+    finger('pointerup', 2, 340);
+    await fixture.whenStable();
+
+    expect(shown(element)).toEqual(['The summit']);
+  });
+
   it('is a carousel named "Photos"', async () => {
     const { element } = await render();
 

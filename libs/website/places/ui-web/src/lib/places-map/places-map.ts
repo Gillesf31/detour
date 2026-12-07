@@ -28,6 +28,7 @@ import {
 } from '@detour/website/places/domain';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { FAMILY_COLOUR } from '../family-colour';
+import { zoomStepsOf } from './zoom-steps';
 import {
   divIcon,
   latLngBounds,
@@ -485,13 +486,13 @@ export const MAP_BUTTON =
       }}
     </p>
     <div
-      class="absolute top-19 right-4 flex flex-col gap-2 md:top-23 md:right-6"
+      class="no-page-zoom absolute top-19 right-4 flex flex-col gap-2 md:top-23 md:right-6"
     >
       <button
         type="button"
         [class]="mapButton"
         [attr.aria-label]="'map.zoomIn' | transloco"
-        (click)="leafletMap()?.zoomIn()"
+        (click)="zoomBy?.(1)"
       >
         <svg viewBox="0 0 24 24" class="size-5" aria-hidden="true">
           <path
@@ -506,7 +507,7 @@ export const MAP_BUTTON =
         type="button"
         [class]="mapButton"
         [attr.aria-label]="'map.zoomOut' | transloco"
-        (click)="leafletMap()?.zoomOut()"
+        (click)="zoomBy?.(-1)"
       >
         <svg viewBox="0 0 24 24" class="size-5" aria-hidden="true">
           <path
@@ -556,14 +557,14 @@ export const MAP_BUTTON =
     @if (loading()) {
       <p
         role="status"
-        class="absolute inset-x-0 top-45 mx-auto w-fit rounded-full md:top-49 bg-surface-raised px-4 py-2 text-body-sm text-ink-muted shadow-md"
+        class="no-page-zoom absolute inset-x-0 top-45 mx-auto w-fit rounded-full md:top-49 bg-surface-raised px-4 py-2 text-body-sm text-ink-muted shadow-md"
       >
         {{ 'map.loading' | transloco }}
       </p>
     }
     <p
       data-testid="map-credits"
-      class="absolute right-0 bottom-0 rounded-tl-md bg-surface-raised/80 px-2 text-caption text-ink-muted *:underline"
+      class="no-page-zoom absolute right-0 bottom-0 rounded-tl-md bg-surface-raised/80 px-2 text-caption text-ink-muted *:underline"
       [innerHTML]="'map.attribution' | transloco"
     ></p>
     <!-- Details of the selected place: over the page on phones, a popup
@@ -578,7 +579,7 @@ export const MAP_BUTTON =
         <div
           role="dialog"
           [attr.aria-labelledby]="stackHeadingId"
-          class="fixed inset-x-0 bottom-0 z-10 rounded-t-md bg-surface-raised p-4 font-sans shadow-lg md:relative md:inset-auto md:w-72 md:rounded-md"
+          class="no-page-zoom fixed inset-x-0 bottom-0 z-10 rounded-t-md bg-surface-raised p-4 font-sans shadow-lg md:relative md:inset-auto md:w-72 md:rounded-md"
         >
           <div class="flex items-center gap-2">
             <h2 [id]="stackHeadingId" class="flex-1 text-heading text-ink">
@@ -666,7 +667,7 @@ export class PlacesMap {
     () => new Map(this.pins().map((pin) => [pin.id, this.placeMarker(pin)])),
   );
   private groupMarkers: Marker[] = [];
-  protected readonly leafletMap = signal<LeafletMap | undefined>(undefined);
+  private readonly leafletMap = signal<LeafletMap | undefined>(undefined);
   private readonly zoom = signal<number | undefined>(undefined);
   /**
    * Where each place's pin is at this zoom, and the markers they make: a
@@ -706,6 +707,8 @@ export class PlacesMap {
   protected readonly stackHeadingId = `dt-places-stack-${nextId++}`;
   protected readonly descriptionId = `dt-places-map-description-${nextId++}`;
   protected readonly mapButton = MAP_BUTTON;
+  /** Set with the map: the zoom buttons do nothing before. */
+  protected zoomBy?: (steps: number) => void;
   /** Until the base map shows its land, roads and names. */
   protected readonly loading = signal(true);
   private readonly baseMap = inject(BASE_MAP);
@@ -977,6 +980,7 @@ export class PlacesMap {
       this.unlockedLayer.addTo(leafletMap);
       this.areaLayer.addTo(leafletMap);
       this.pinLayer.addTo(leafletMap);
+      this.zoomBy = zoomStepsOf(leafletMap);
       this.leafletMap.set(leafletMap);
 
       const observer = new ResizeObserver(() => {

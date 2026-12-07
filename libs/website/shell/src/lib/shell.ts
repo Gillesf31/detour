@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { syncPageHead } from './page-head';
+import { markPageZoom } from './page-zoom';
 import { SiteMenu } from './site-menu';
 import { injectSiteTexts } from './site-texts';
 
@@ -17,7 +18,7 @@ import { injectSiteTexts } from './site-texts';
   // While the menu is open they rise to z-11, or it would open under the
   // filters' list (z-10), which leaves the menu button in reach.
   template: `<header
-      class="pointer-events-none absolute inset-x-0 top-0 z-6 flex items-start justify-between gap-2 px-4 pt-4 md:px-6 md:pt-6"
+      class="no-page-zoom pointer-events-none absolute inset-x-0 top-0 z-6 flex items-start justify-between gap-2 px-4 pt-4 md:px-6 md:pt-6"
       [class.z-11]="menu.open()"
     >
       <div
@@ -54,5 +55,6 @@ export class Shell {
 
   constructor() {
     syncPageHead();
+    markPageZoom();
   }
 }

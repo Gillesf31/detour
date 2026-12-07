@@ -57,7 +57,8 @@ We will consider phone apps later only if people's use shows we need them, for e
 - If the places cannot be loaded, most often because the connection dropped, that line says so and gives a "Try again" button. The map itself stays, and a place's own page still shows its place.
 - The region's border and the places show straight away. The map's woods, roads and names can take a few seconds to appear on a slow connection; until then, a short message says the map is loading.
 - See the region's woods, lakes, roads and the shape of its hills, drawn in the site's own calm colours so the places stand out.
-- Zoom in and out with the round buttons on the right, under the menu button, or by pinching or scrolling.
+- Zoom in and out with the round buttons on the right, under the menu button, or by pinching or scrolling. Quick taps on a button all count: two taps zoom twice.
+- On a phone, only the map zooms, never the whole page, even when a pinch or a double tap lands on a button or a panel over the map. An open place is the exception: visitors can pinch it to enlarge its text and photos, and pinch the page back to its normal size anywhere but on the map itself, even after closing the place.
 - See every approved place as a pin, and tap or click a pin to open its details.
 - Tell at a glance what kind of place a pin is: its colour and the small icon in it show its family (see "Categories").
 - See places that are close together as one group, so no pin hides behind another (see "When pins are close together").
