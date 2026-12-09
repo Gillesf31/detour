@@ -162,6 +162,19 @@ describe('shellConfigWith', () => {
     expect(TestBed.inject(SUGGESTION_SETTINGS)).toBeNull();
   });
 
+  // nx serve turns the release flags on in memory, without a flags file
+  // (docs/feature-flags-plan.md, decision 13).
+  it('gives the flags the build fixed, without reading flags.json', async () => {
+    TestBed.configureTestingModule({
+      providers: shellConfigWith(on, { about: true }).providers,
+    });
+    const fetch = vi.fn(async () => Response.json({ about: false }));
+    vi.stubGlobal('fetch', fetch);
+
+    expect(await TestBed.inject(FLAGS_FILE)).toEqual({ about: true });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   describe('the suggestions switch of flags.json', () => {
     beforeEach(() =>
       TestBed.configureTestingModule({

@@ -23,6 +23,7 @@ export default [
                 'scope:website',
                 'scope:places',
                 'scope:suggestions',
+                'scope:about',
                 'scope:shared',
               ],
             },
@@ -39,6 +40,10 @@ export default [
                 'scope:places',
                 'scope:shared',
               ],
+            },
+            {
+              sourceTag: 'scope:about',
+              onlyDependOnLibsWithTags: ['scope:about', 'scope:shared'],
             },
             {
               sourceTag: 'scope:shared',

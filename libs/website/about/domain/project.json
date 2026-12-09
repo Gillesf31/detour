@@ -1,0 +1,16 @@
+{
+  "name": "about-domain",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/website/about/domain/src",
+  "projectType": "library",
+  "tags": ["scope:about", "type:domain"],
+  "targets": {
+    "test": {
+      "executor": "@nx/vitest:test",
+      "outputs": ["{options.reportsDirectory}"],
+      "options": {
+        "reportsDirectory": "coverage/libs/website/about/domain"
+      }
+    }
+  }
+}

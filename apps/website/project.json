@@ -98,7 +98,8 @@
           "extractLicenses": false,
           "sourceMap": true,
           "define": {
-            "DETOUR_SUGGESTION_SETTINGS": "{\"directusUrl\": \"http://localhost:8055\", \"turnstileSiteKey\": \"1x00000000000000000000BB\"}"
+            "DETOUR_SUGGESTION_SETTINGS": "{\"directusUrl\": \"http://localhost:8055\", \"turnstileSiteKey\": \"1x00000000000000000000BB\"}",
+            "DETOUR_FLAGS": "{\"about\": true}"
           }
         }
       }

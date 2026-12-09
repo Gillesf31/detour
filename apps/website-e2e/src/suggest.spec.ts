@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { givenFlags } from './support/flags';
 import { recordMapTiles } from './support/map-tiles';
 import { mapSettled } from './support/places';
 import {
@@ -51,9 +52,7 @@ test(
   { tag: '@phone-only' },
   async ({ page }) => {
     await recordMapTiles(page);
-    await page.route('**/data/flags.json', (route) =>
-      route.fulfill({ json: { suggestions: false } }),
-    );
+    await givenFlags(page, { suggestions: false });
     const flagsRead = page.waitForResponse('**/data/flags.json');
     await page.goto('/en');
     await mapSettled(page);
@@ -99,9 +98,7 @@ test(
   { tag: '@phone-only' },
   async ({ page }) => {
     await recordMapTiles(page);
-    await page.route('**/data/flags.json', (route) =>
-      route.fulfill({ json: { suggestions: false } }),
-    );
+    await givenFlags(page, { suggestions: false });
 
     await page.goto('/en/suggest');
 

@@ -19,3 +19,21 @@ export function suggestionSettingsOfTheBuild(): SuggestionSettings | null {
     ? null
     : DETOUR_SUGGESTION_SETTINGS;
 }
+
+/**
+ * Set by the build, through Angular's `define` option in
+ * apps/website/project.json: the development build alone fixes the flags,
+ * so `nx serve` shows the features still behind a release flag. Undefined
+ * everywhere else, where the browser reads the published flags.json
+ * (docs/feature-flags-plan.md, decision 13).
+ */
+declare const DETOUR_FLAGS: object | undefined;
+
+/**
+ * The flags this build fixes in place of flags.json, or `null` when the
+ * browser reads the published file. Read only here: the shell hands them on
+ * as they are, without knowing which flags they name.
+ */
+export function flagsOfTheBuild(): object | null {
+  return typeof DETOUR_FLAGS === 'undefined' ? null : DETOUR_FLAGS;
+}

@@ -33,7 +33,10 @@ import {
   suggestionsAreOn,
   type SuggestionSettings,
 } from '@detour/website/suggestions/data-access';
-import { suggestionSettingsOfTheBuild } from './build-settings';
+import {
+  flagsOfTheBuild,
+  suggestionSettingsOfTheBuild,
+} from './build-settings';
 import { shellRoutesWith } from './shell.routes';
 
 /** Where the website is published: canonical, hreflang and sitemap use it. */
@@ -108,9 +111,12 @@ function suggestionBox(): DirectusSuggestionBox {
  * Everything the shell needs to run, for a build's suggestion settings:
  * router, translations, and each port bound to its adapter. With `null`,
  * for a build that takes no suggestion, there is no route and no pill.
+ * `fixedFlags`, for `nx serve` only, stands in for flags.json, which is then
+ * never read; with `null` the browser reads the published file.
  */
 export function shellConfigWith(
   settings: SuggestionSettings | null,
+  fixedFlags: object | null = null,
 ): ApplicationConfig {
   return {
     providers: [
@@ -123,7 +129,9 @@ export function shellConfigWith(
         provide: PLACE_REPOSITORY,
         useFactory: () => new SnapshotPlaceRepository(placesOfTheWebsite),
       },
-      { provide: FLAGS_FILE, useFactory: flagsOfTheWebsite },
+      fixedFlags
+        ? { provide: FLAGS_FILE, useValue: Promise.resolve(fixedFlags) }
+        : { provide: FLAGS_FILE, useFactory: flagsOfTheWebsite },
       { provide: SITE_URL, useValue: siteUrl },
       { provide: SUGGESTION_SETTINGS, useValue: settings },
       {
@@ -138,7 +146,8 @@ export function shellConfigWith(
   };
 }
 
-/** The shell as this build makes it, with its suggestion settings. */
+/** The shell as this build makes it, with its suggestion settings and flags. */
 export const shellConfig: ApplicationConfig = shellConfigWith(
   suggestionSettingsOfTheBuild(),
+  flagsOfTheBuild(),
 );

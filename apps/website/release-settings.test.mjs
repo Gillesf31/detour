@@ -19,3 +19,21 @@ test("the published site checks visitors with Détour's own Turnstile widget, no
   // Cloudflare's test site keys are 1x…, 2x… and 3x…; real ones are 0x….
   assert.match(releaseSettings?.turnstileSiteKey ?? '', /^0x[\w-]+$/);
 });
+
+// nx serve fixes the flags in memory (docs/feature-flags-plan.md, decision
+// 13). The release build is what publish.yml deploys and the production
+// build is what the e2e tests serve: both must read the published flags.json.
+const configurations = project.targets['build-angular'].configurations;
+
+for (const name of ['release', 'production']) {
+  test(`the ${name} build reads the published flags.json rather than fixed flags`, () => {
+    assert.equal(configurations[name].define?.DETOUR_FLAGS, undefined);
+  });
+}
+
+test('nx serve shows the features still behind a release flag', () => {
+  assert.deepEqual(
+    JSON.parse(configurations.development.define?.DETOUR_FLAGS ?? 'null'),
+    { about: true },
+  );
+});
