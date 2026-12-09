@@ -12,7 +12,8 @@
     "menu": "Menu",
     "closeMenu": "Fermer",
     "language": "Langue",
-    "darkTheme": "Thème sombre"
+    "darkTheme": "Thème sombre",
+    "about": "À propos"
   },
   "areas": {
     "none": "le Québec",
@@ -236,6 +237,15 @@
     "turnstile": {
       "protected": "Protégé par Cloudflare Turnstile",
       "policy": "Politique de confidentialité de Cloudflare"
+    }
+  },
+  "about": {
+    "title": "À propos de Détour",
+    "code": "Voir le code de Détour sur GitHub",
+    "backToTheMap": "Retour à la carte",
+    "head": {
+      "title": "À propos de Détour",
+      "description": "Pourquoi Détour existe, qui le fait et où trouver son code."
     }
   }
 }

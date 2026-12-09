@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import type { CanMatchFn, Route } from '@angular/router';
 import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
 import { languageRoutes, segments } from '@detour/shared/i18n';
+import { aboutIsOn } from '@detour/website/about/data-access';
 import {
   suggestionsAreOn,
   type SuggestionSettings,
@@ -17,10 +18,18 @@ const suggestionsSwitchedOn: CanMatchFn = () =>
   inject(FLAGS_FILE).then(suggestionsAreOn);
 
 /**
+ * Whether flags.json turns the About page on, once it arrives: until then,
+ * and while it does not, the page's addresses go where unknown ones do,
+ * without loading its code (the `about` release flag).
+ */
+const aboutSwitchedOn: CanMatchFn = () => inject(FLAGS_FILE).then(aboutIsOn);
+
+/**
  * Every page lives under /fr and /en: the suggestion page at its word in
- * each language, when the build's settings turn suggestions on, then the
- * map and each place's page. The suggestion page
- * comes first, so its addresses never load the map's code.
+ * each language, when the build's settings turn suggestions on, the About
+ * page at its word once flags.json turns it on, then the map and each
+ * place's page. Those pages come first, so their addresses never load the
+ * map's code.
  */
 export function shellRoutesWith(settings: SuggestionSettings | null): Route[] {
   return languageRoutes([
@@ -33,6 +42,16 @@ export function shellRoutesWith(settings: SuggestionSettings | null): Route[] {
         loadChildren: () =>
           import('@detour/website/suggestions/feature-suggest').then(
             (m) => m.suggestRoutes,
+          ),
+      }),
+    ),
+    ...Object.values(segments.about).map(
+      (word): Route => ({
+        path: word,
+        canMatch: [aboutSwitchedOn],
+        loadChildren: () =>
+          import('@detour/website/about/feature-about').then(
+            (m) => m.aboutRoutes,
           ),
       }),
     ),

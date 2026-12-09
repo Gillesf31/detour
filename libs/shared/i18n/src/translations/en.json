@@ -12,7 +12,8 @@
     "menu": "Menu",
     "closeMenu": "Close",
     "language": "Language",
-    "darkTheme": "Dark theme"
+    "darkTheme": "Dark theme",
+    "about": "About"
   },
   "areas": {
     "none": "Québec",
@@ -236,6 +237,15 @@
     "turnstile": {
       "protected": "Protected by Cloudflare Turnstile",
       "policy": "Cloudflare’s privacy policy"
+    }
+  },
+  "about": {
+    "title": "About Détour",
+    "code": "See Détour’s code on GitHub",
+    "backToTheMap": "Back to the map",
+    "head": {
+      "title": "About Détour",
+      "description": "Why Détour exists, who makes it and where to find its code."
     }
   }
 }

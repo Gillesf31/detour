@@ -23,6 +23,7 @@ export function pickLanguage(browserLanguages: readonly string[]): Language {
 export const segments = {
   places: { fr: 'lieux', en: 'places' },
   suggest: { fr: 'suggerer', en: 'suggest' },
+  about: { fr: 'a-propos', en: 'about' },
 } as const satisfies Record<string, Record<Language, string>>;
 
 /** The same page in `language`: `/en/places/x` → `/fr/lieux/x`. */

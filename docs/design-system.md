@@ -80,6 +80,7 @@ The header floats over the map, which fills the whole screen. It holds two pills
 - **The menu on phones** is a sheet from the bottom, over the page dimmed by `scrim` at 45%, header included: full width, `rounded-t-md`, `surface-raised` with `shadow-lg`. Its first line is "Menu" in `text-heading` and a 44px round close button with a 24px cross in `primary`. Then the languages, "Français" and "English" in full, share the width in a `primary-soft` `rounded-full` track: each 44px tall, in `text-body-sm` weight 600. Then the theme row, 56px tall. The sheet fades in while rising 24px over 200ms (`ease-out`), with no movement for visitors who ask for less. It closes at once.
 - **The menu from `md:`** opens `space-2` under its button, lined up with its right edge: a 256px panel, `rounded-md`, `surface-raised` with a `line` border and `shadow-lg`, with no dimming, title or close button. Its rows are 44px tall. The language row comes first: a 20px globe in `primary`, "Language", then "FR" and "EN" in `text-label`, each 36px tall and at least 44px wide.
 - In both, the current language is filled `primary` with `on-primary` text; the other is in `primary`, `primary-soft` on hover. Both are links, named "Français" and "English" for screen readers, with the focus ring 2px off so it shows around the filled one. The theme row is a 20px moon in `primary`, "Dark theme" in `text-body` `ink`, `primary-soft` on hover, then a 40 × 24px switch: `ink-muted` with its dot on the left while off, `primary` with its dot on the right while on, the dot in `on-primary`.
+- **About**, last, once its flag is on: a row like the theme's, a 20px "i" in a circle in `primary` and "About" in `text-body` `ink`, `primary-soft` on hover. Pressing it closes the menu.
 
 The header sits at `z-6`: over the map, under a place card, which covers it. While its menu is open it rises to `z-11`, so the menu comes over everything on the page, the filters' list (`z-10`) included. The map keeps its first framing and the place cards clear of the header, the search bar and the filter row under them: 188px from the top. On a window too short for a whole card under the row, the map's own framing may lift a card over the bar and the chips, never over the header. A visitor's drag can take it anywhere: from `md:` the card over its pin sits at `z-7`, so a card dragged up covers the header and the bar (`z-6`), the chips and the map's other pills (`z-5`) and the zoom buttons. The bar rises to `z-9` while it shows suggestions, so they come over the card. On phones the card covers the whole screen (`z-10`).
 
@@ -126,6 +127,16 @@ Visitors find a place by its name from a bar under the header (functional README
 - **The clear button** sits inside the pill on the right once the bar holds text: 36px round (`size-9`), a 20px cross in `primary`, `primary-soft` on hover.
 - **The suggestions** open `space-2` under the bar: `rounded-md`, `surface-raised` with a `line` border and `shadow-lg`, like the filters' panel. Each one is at least 56px tall (`min-h-14`) and starts with the disc of its pin, 28px (`size-7`): its family's colour with its mark in `on-primary`, as on the filter chips, or plain `primary` with no mark for a place nobody has categorised yet. `space-3` to its right come two lines: the name in `text-body` `ink`, and under it the category in `text-body-sm` in its family's colour, as on the place's card. The letters of the name that match what was typed are bold (`font-bold`) in the same `ink`, with no background. Screen readers hear one line, "name · category". `primary-soft` on hover and for the one the arrow keys reached.
 - **"Nothing matches"** takes the list's place in the same box, one line in `text-body-sm` `ink-muted`.
+
+No new token.
+
+## About page
+
+The page about Détour (functional README, "About Détour"). No approved mockup yet: it reuses the suggestion page's back arrow and the place card's look.
+
+- **The back arrow** sits first, at the top left under the header's pills, as on the suggestion page.
+- **The text** is a card `space-4` under it: `rounded-md`, `surface-raised` with a shadow (`shadow-md`), `space-6` padding, `space-4` from the edges on phones and `space-6` from `md:`, at most 640px wide (`md:max-w-160`) and centred on a computer. Its title is `text-heading` `ink`, its content `space-4` apart.
+- **The GitHub link** is in `text-body` `primary`, underlined, `primary-strong` on hover.
 
 No new token.
 

@@ -1,0 +1,17 @@
+{
+  "name": "about-feature-about",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/website/about/feature-about/src",
+  "prefix": "dt",
+  "projectType": "library",
+  "tags": ["scope:about", "type:feature"],
+  "targets": {
+    "test": {
+      "executor": "@nx/vitest:test",
+      "outputs": ["{options.reportsDirectory}"],
+      "options": {
+        "reportsDirectory": "coverage/libs/website/about/feature-about"
+      }
+    }
+  }
+}

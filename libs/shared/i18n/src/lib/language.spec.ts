@@ -31,7 +31,7 @@ describe('pickLanguage', () => {
 describe('pathInLanguage', () => {
   it('gives the same page in another language', () => {
     expect(pathInLanguage('/fr', 'en')).toBe('/en');
-    expect(pathInLanguage('/en/about', 'fr')).toBe('/fr/about');
+    expect(pathInLanguage('/en/help', 'fr')).toBe('/fr/help');
   });
 
   it("translates the words of the address, not the place's id", () => {
@@ -44,6 +44,12 @@ describe('pathInLanguage', () => {
     expect(pathInLanguage('/en/suggest', 'fr')).toBe('/fr/suggerer');
     expect(pathInLanguage('/fr/suggerer', 'en')).toBe('/en/suggest');
     expect(segments.suggest).toEqual({ fr: 'suggerer', en: 'suggest' });
+  });
+
+  it('gives the About page in the other language, its word translated', () => {
+    expect(pathInLanguage('/en/about', 'fr')).toBe('/fr/a-propos');
+    expect(pathInLanguage('/fr/a-propos', 'en')).toBe('/en/about');
+    expect(segments.about).toEqual({ fr: 'a-propos', en: 'about' });
   });
 
   it('fixes a word written in the other language', () => {
@@ -60,7 +66,7 @@ describe('pathInLanguage', () => {
 
   it('puts an address without a language under the given one', () => {
     expect(pathInLanguage('/', 'en')).toBe('/en');
-    expect(pathInLanguage('/about', 'fr')).toBe('/fr/about');
+    expect(pathInLanguage('/help', 'fr')).toBe('/fr/help');
     expect(pathInLanguage('/places/beach', 'fr')).toBe('/fr/lieux/beach');
   });
 });

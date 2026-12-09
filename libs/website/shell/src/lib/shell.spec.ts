@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
 import { languageRoutes } from '@detour/shared/i18n';
 import { showPageHead, SITE_URL } from '@detour/shared/page-head';
 import { provideI18nTesting } from '@detour/shared/i18n/testing';
@@ -40,13 +41,16 @@ describe('Shell', () => {
     localStorage.clear();
   });
 
+  /** The shell at `url`, with this flags.json (none unless given). */
   async function render(
     url: string,
     unlocked: readonly string[] | null = ['Brome-Missisquoi'],
+    flagsFile: Promise<unknown> = Promise.resolve(undefined),
   ) {
     TestBed.configureTestingModule({
       providers: [
         provideI18nTesting('fr'),
+        { provide: FLAGS_FILE, useValue: flagsFile },
         { provide: CARRIED_UNLOCKED_AREAS, useValue: unlocked },
         { provide: SITE_URL, useValue: 'https://detour.test' },
         provideRouter(
@@ -161,8 +165,11 @@ describe('Shell', () => {
       );
     const isOpen = (element: HTMLElement) => panel(element)?.hidden === false;
 
-    async function renderOpen(url = '/en') {
-      const fixture = await render(url);
+    async function renderOpen(
+      url = '/en',
+      flagsFile: Promise<unknown> = Promise.resolve(undefined),
+    ) {
+      const fixture = await render(url, undefined, flagsFile);
       const element: HTMLElement = fixture.nativeElement;
       // Focus needs the page to be in the document.
       document.body.append(element);
@@ -216,6 +223,56 @@ describe('Shell', () => {
         ).toEqual([close, 'Français', 'English', theme]);
       },
     );
+
+    /** What the open menu lists, each control by its name. */
+    const controls = (element: HTMLElement) =>
+      [...(panel(element)?.querySelectorAll('a, button') ?? [])].map(
+        (control) =>
+          control.getAttribute('aria-label') ?? control.textContent?.trim(),
+      );
+
+    it.each([
+      ['/en', 'About', '/en/about'],
+      ['/fr', 'À propos', '/fr/a-propos'],
+    ])(
+      'lists About last once flags.json turns it on, on %s',
+      async (url, about, address) => {
+        const { element } = await renderOpen(
+          url,
+          Promise.resolve({ about: true }),
+        );
+
+        expect(controls(element).at(-1)).toBe(about);
+        expect(
+          [...(panel(element)?.querySelectorAll('a') ?? [])]
+            .find((link) => link.textContent?.trim() === about)
+            ?.getAttribute('href'),
+        ).toBe(address);
+      },
+    );
+
+    it('closes when About is pressed', async () => {
+      const { fixture, element } = await renderOpen(
+        '/en',
+        Promise.resolve({ about: true }),
+      );
+
+      [...(panel(element)?.querySelectorAll('a') ?? [])]
+        .find((link) => link.textContent?.trim() === 'About')
+        ?.click();
+      await fixture.whenStable();
+
+      expect(isOpen(element)).toBe(false);
+    });
+
+    it.each([
+      ['while flags.json is on its way', new Promise<unknown>(() => undefined)],
+      ['while flags.json says nothing of it', Promise.resolve({})],
+    ])('lists no About %s', async (_, flagsFile) => {
+      const { element } = await renderOpen('/en', flagsFile);
+
+      expect(controls(element)).not.toContain('About');
+    });
 
     it.each([
       ['its close button', '[aria-label="Close"]'],

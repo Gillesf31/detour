@@ -1,0 +1,9 @@
+{
+  "name": "about-data-access",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/website/about/data-access/src",
+  "prefix": "dt",
+  "projectType": "library",
+  "tags": ["scope:about", "type:data-access"],
+  "targets": {}
+}

@@ -187,6 +187,8 @@ libs/
       ui-web/                the pin picker map (Leaflet)             scope:suggestions type:ui
     about/
       domain/                the `about` release flag (aboutIsOn)     scope:about   type:domain
+      data-access/           aboutIsOn, for the shell                 scope:about   type:data-access
+      feature-about/         the About page                           scope:about   type:feature
   shared/i18n/               UI translations, loader, language routes scope:shared  type:i18n
   shared/theme/              light or dark: device setting, visitor's pick scope:shared type:ui
   shared/page-head/          a page's own title, description and image scope:shared type:ui
@@ -249,8 +251,8 @@ flowchart TD
   e2e["type:e2e<br/>apps/website-e2e"]
   app["type:app<br/>apps/website"]
   shell["type:shell<br/>web/shell"]
-  feature["type:feature<br/>places/feature-map, suggestions/feature-suggest"]
-  dataAccess["type:data-access<br/>places/data-access, suggestions/data-access, shared/feature-flags/data-access"]
+  feature["type:feature<br/>places/feature-map, suggestions/feature-suggest, about/feature-about"]
+  dataAccess["type:data-access<br/>places/data-access, suggestions/data-access, about/data-access, shared/feature-flags/data-access"]
   ui["type:ui<br/>places/ui-web, suggestions/ui-web"]
   adapter["type:adapter<br/>places/adapters/static, adapters/directus"]
   testing["type:testing<br/>places/adapters/testing, suggestions/adapters/testing"]

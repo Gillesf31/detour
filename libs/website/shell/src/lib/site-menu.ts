@@ -9,11 +9,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
 import {
   injectActiveLanguage,
   languages,
   pathInLanguage,
+  segments,
 } from '@detour/shared/i18n';
+import { aboutIsOn } from '@detour/website/about/data-access';
 import { Theme } from '@detour/shared/theme';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { injectCurrentUrl } from './current-url';
@@ -170,6 +173,29 @@ import { injectCurrentUrl } from './current-url';
           <span class="size-4 rounded-full bg-on-primary"></span>
         </span>
       </button>
+      <!-- Only once flags.json turns the About page on: not in a
+        prerendered page, so crawlers find no link to it while it is off. -->
+      @if (aboutOn()) {
+        <a
+          [routerLink]="['/', language(), aboutWord()]"
+          class="flex min-h-14 w-full items-center gap-3 rounded-md px-1 text-body text-ink hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary md:min-h-11 md:px-2"
+          (click)="open.set(false)"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            class="size-5 shrink-0 text-primary"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 11v6M12 7.5v.01" />
+          </svg>
+          <span class="flex-1">{{ 'shell.about' | transloco }}</span>
+        </a>
+      }
     </div>`,
 })
 export class SiteMenu {
@@ -177,8 +203,13 @@ export class SiteMenu {
   /** Read by the header, which comes over the page while the menu is open. */
   readonly open = signal(false);
 
-  private readonly language = injectActiveLanguage();
+  protected readonly language = injectActiveLanguage();
   private readonly url = injectCurrentUrl();
+  protected readonly aboutWord = computed(
+    () => segments.about[this.language()],
+  );
+  /** Off until flags.json arrives, then as its `about` flag says. */
+  protected readonly aboutOn = signal(false);
   /** This page in both languages, French first, its own one marked. */
   protected readonly switch = computed(() =>
     languages.map((code) => ({
@@ -195,6 +226,7 @@ export class SiteMenu {
     viewChild.required<ElementRef<HTMLButtonElement>>('menuButton');
 
   constructor() {
+    void inject(FLAGS_FILE).then((file) => this.aboutOn.set(aboutIsOn(file)));
     effect((onCleanup) => {
       if (!this.open()) return;
       // On the way down to the page (capture), before a place under the menu

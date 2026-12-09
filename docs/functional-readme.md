@@ -344,6 +344,10 @@ Started ([feature-flags-plan.md](feature-flags-plan.md), issue #3). In the editi
 - A feature is on or off for every visitor at once. A hidden feature is tried on a developer's computer, never on the live website.
 - Some live features keep a switch, so the product owner can turn one off in an emergency, for example suggestions if spam gets through.
 
+### About Détour
+
+Being built ([about-page-plan.md](about-page-plan.md), issue #5), hidden from visitors until its `about` switch is turned on (see "Turn a feature on or off"). Once on, the menu lists "About" ("À propos" in French) last, which opens the About page at `/en/about` or `/fr/a-propos`: for now it has its title and a link to Détour's code on GitHub, the way to reach the team; the text on why Détour exists comes later, written in the editing tool. A back arrow at the top left returns to the map. While the switch is off, the menu shows no About and the page's address leads to the map.
+
 ### Share with others
 
 - Send a link to a place to friends, who can open it on their phone or computer.

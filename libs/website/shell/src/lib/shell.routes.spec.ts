@@ -83,4 +83,29 @@ describe('shellRoutesWith', () => {
 
     expect(harness.routeNativeElement?.tagName).toBe('DT-SUGGEST-PAGE');
   });
+
+  it.each(['/en/about', '/fr/a-propos'])(
+    'opens the About page at its word in each language once flags.json turns it on (%s)',
+    async (url) => {
+      const harness = await open(url, on, { about: true });
+
+      expect(TestBed.inject(Router).url).toBe(url);
+      expect(harness.routeNativeElement?.tagName).toBe('DT-ABOUT-PAGE');
+    },
+  );
+
+  it.each([
+    ['says nothing of it', {}],
+    ['cannot be read', undefined],
+  ])(
+    'has no About page while flags.json %s: its addresses go where unknown ones do',
+    async (_, flagsFile) => {
+      vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-CA']);
+
+      const harness = await open('/en/about', on, flagsFile);
+
+      expect(TestBed.inject(Router).url).toBe('/en');
+      expect(harness.routeNativeElement?.tagName).not.toBe('DT-ABOUT-PAGE');
+    },
+  );
 });

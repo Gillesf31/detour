@@ -6,7 +6,7 @@ Decided in a workshop on 6 December 2026 ([issue #5](https://github.com/Gillesf3
 
 Split into three issues on 6 December 2026: the menu ([#6](https://github.com/Gillesf31/detour/issues/6), live with no flag, rules 1 and 2), the About page ([#5](https://github.com/Gillesf31/detour/issues/5), behind `about`, rules 3, 4 and 6) and the contact form ([#7](https://github.com/Gillesf31/detour/issues/7), behind its own release flag `contact`, rule 5). Until #7, the About page's way to reach the team is the GitHub link.
 
-**Built so far:** the menu with the language and theme switches (part 1, #6), and the `about` release flag (part 2): `aboutIsOn` in `libs/website/about/domain`, the scope that will hold the page, turned on by `nx serve` only.
+**Built so far:** the menu with the language and theme switches (part 1, #6), the `about` release flag (part 2): `aboutIsOn` in `libs/website/about/domain`, turned on by `nx serve` only; and the page (part 3), at `/en/about` and `/fr/a-propos`, with its title and GitHub link from the translation files, listed last in the menu once `flags.json` says `about` is on. It is not prerendered and not in the sitemap yet: a visitor's browser draws it, and part 5 renders it while the flag is on. Its title comes from Directus with part 5.
 
 ## Words used on this page
 
@@ -109,7 +109,7 @@ Examples:
 
 ## Open questions
 
-1. The addresses `/fr/a-propos` and `/en/about`, the menu label "À propos" and all the form's wording were assumed, never confirmed.
+1. The addresses `/fr/a-propos` and `/en/about` and the menu label "À propos" were built as assumed (part 3, 8 December 2026); they can still change while `about` is off. The form's wording was assumed, never confirmed.
 2. The daily limit (3?) and the longest message (2,000 characters?) are example values. The email field's longest value is not set.
 3. Answered on 6 December 2026 (#6): the menu button sits in the top right corner on a phone and on a computer, and FR/EN, first left outside, moved into the menu the same day.
 4. Answered on 6 December 2026 (#6): the menu is in the header of every page, About included. On a phone, a place's page covers the header, as before.
@@ -128,8 +128,8 @@ Each part is its own commit on `main`, ending with `Refs` and its issue number; 
 
 1. **The menu, live** (built, [#6](https://github.com/Gillesf31/detour/issues/6)). A menu button in the top bar with the light/dark switch moved into it (rules 1 and 2, flag off).
 2. **The `about` release flag** (built, #5). Its declaration, the in-memory flags of `nx serve`, a test that the production config still reads `data/flags.json`, and the e2e flags helper. Opens "Remove flag `about`".
-3. **The page** (#5). The About page, with its GitHub link, and its item in the menu, hidden while the flag is off (rules 1, 3 and 6).
-4. **The About entry in Directus** (#5). The singleton with a title and a body per language, `cms/setup.mjs`, the schema snapshot, and the publish Flow watching it.
+3. **The page** (built, #5). The About page, with its GitHub link, and its item in the menu, hidden while the flag is off (rules 1, 3 and 6).
+4. **The About entry in Directus** (#5). The singleton with a title and a body per language, `cms/setup.mjs`, the schema snapshot, and the publish Flow watching it. `setup.mjs` also adds the `about` row to `feature_flags`, off, since content managers switch flags but cannot add them.
 5. **The publish** (#5). It pulls the entry, checks both languages while `about` is on, prerenders the page and lists it in the sitemap only while on (rules 3 and 4).
 
 Then the PO writes both texts in the hosted Directus and switches `about` on, which finishes #3 and #5.

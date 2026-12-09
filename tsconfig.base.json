@@ -84,6 +84,12 @@
       "@detour/website/about/domain": [
         "./libs/website/about/domain/src/index.ts"
       ],
+      "@detour/website/about/data-access": [
+        "./libs/website/about/data-access/src/index.ts"
+      ],
+      "@detour/website/about/feature-about": [
+        "./libs/website/about/feature-about/src/index.ts"
+      ],
       "@detour/shared/feature-flags/domain": [
         "./libs/shared/feature-flags/domain/src/index.ts"
       ],
