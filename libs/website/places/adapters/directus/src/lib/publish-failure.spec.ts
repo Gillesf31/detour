@@ -60,6 +60,23 @@ describe('noticeFor', () => {
     expect(notice).not.toHaveProperty('item');
   });
 
+  // docs/about-page-plan.md, rule 4: printed by the About pull
+  // (about-adapters-directus), whoever saved the entry or the flag.
+  it('says the About text stops the publish, which language is missing and where to write it', () => {
+    const notice = noticeFor(
+      'Error: About page: the English text is missing\n    at aboutTextOf (file:///work/kept/tools/pull-about.mjs:40:11)\n',
+      run,
+    );
+
+    expect(notice.message).toMatch(
+      /La page À propos .*the English text is missing.*« About »/,
+    );
+    expect(notice.message).toMatch(
+      /The About page .*the English text is missing.*“About”/,
+    );
+    expect(notice).not.toHaveProperty('item');
+  });
+
   it('does not clear the place of blame when it cannot tell', () => {
     const notice = noticeFor('Error: /fr/lieux/round-top: 302\n', run);
 

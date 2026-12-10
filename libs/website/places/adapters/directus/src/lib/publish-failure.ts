@@ -12,11 +12,24 @@ export interface PublishFailureNotice {
  * from what the pull and the render printed. Every rule a place breaks and
  * every photo that cannot be read is reported as `Place <id>: <why>`
  * (DirectusPlaceRepository, takePlaceSnapshot): the notice then names the
- * place. The reason stays as the code gives it, in English.
+ * place. The About pull (about-adapters-directus) reports a missing
+ * language as `About page: <why>` (docs/about-page-plan.md, rule 4): the
+ * notice then says where to write it. The reason stays as the code gives it,
+ * in English.
  */
 export function noticeFor(log: string, runUrl: string): PublishFailureNotice {
   const subject =
     'Le site n’a pas été mis à jour · The website was not updated';
+  const [, aboutReason] = /^Error: About page: (.+)$/m.exec(log) ?? [];
+  if (aboutReason) {
+    return {
+      subject,
+      message: [
+        `La page À propos empêche la mise à jour du site. La raison, en anglais : ${aboutReason}. Complétez-la dans « About », puis enregistrez : le site se mettra à jour.`,
+        `The About page is stopping the website from updating: ${aboutReason}. Complete it in “About”, then save it: the website will update.`,
+      ].join('\n\n'),
+    };
+  }
   const [, place, reason] = /^Error: Place (.+?): (.+)$/m.exec(log) ?? [];
   if (!place) {
     return {

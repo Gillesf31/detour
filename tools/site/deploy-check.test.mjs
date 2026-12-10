@@ -35,6 +35,15 @@ test('a change to the script that pulls the published places deploys', () => {
   );
 });
 
+test('a change to the script that pulls the About text deploys', () => {
+  assert.equal(
+    websiteIsAffected(
+      changing('libs/website/about/adapters/directus/scripts/pull-about.ts'),
+    ),
+    true,
+  );
+});
+
 // The release packs the exact borders, which decide each place's area.
 test('a change to the borders of the areas deploys', () => {
   assert.equal(

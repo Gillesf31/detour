@@ -1,0 +1,21 @@
+{
+  "name": "about-adapters-directus",
+  "$schema": "../../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/website/about/adapters/directus/src",
+  "projectType": "library",
+  "tags": ["scope:about", "type:adapter"],
+  "targets": {
+    "test": {
+      "executor": "@nx/vitest:test",
+      "outputs": ["{options.reportsDirectory}"],
+      "options": {
+        "reportsDirectory": "coverage/libs/website/about/adapters/directus"
+      },
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/cms/schema/schema.json"
+      ]
+    }
+  }
+}

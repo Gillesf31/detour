@@ -221,11 +221,14 @@ jobs:
             exit 1
           fi
           echo "Publishing with the build of commit $(cat kept/release-sha)"
-      # Pulls the published places and their photos, and the feature flags,
-      # then renders every page with them and publishes the flags as
-      # data/flags.json. Kept builds from before pull-flags.mjs publish no
-      # flags (`{}`: every flag takes its fallback). A place that breaks a rule stops here, by name, and the
-      # website stays as it was. The same two commands as website:render-published
+      # Pulls the published places and their photos, the feature flags and,
+      # while the `about` flag is on, the About text, then renders every page
+      # with them and publishes the flags as data/flags.json. Kept builds
+      # from before pull-flags.mjs publish no flags (`{}`: every flag takes
+      # its fallback), and those from before pull-about.mjs no About text. A
+      # missing About language stops here too (docs/about-page-plan.md,
+      # rule 4). A place that breaks a rule stops here, by name, and the
+      # website stays as it was. The same commands as website:render-published
       # (apps/website/project.json), with what they print kept for the notice
       # below: pipefail, or `tee` would hide a failure.
       - name: Pull the places and flags, and render the pages
@@ -239,6 +242,9 @@ jobs:
           if [ -f kept/tools/pull-flags.mjs ]; then
             node kept/tools/pull-flags.mjs flags.json 2>&1 | tee -a publish.log
             flags=flags.json
+          fi
+          if [ -f kept/tools/pull-about.mjs ]; then
+            node kept/tools/pull-about.mjs flags.json about.json 2>&1 | tee -a publish.log
           fi
           node kept/tools/render.mjs kept places/places.json places/photos $flags 2>&1 | tee -a publish.log
       # Uploads new and changed files first, then deletes the ones the site

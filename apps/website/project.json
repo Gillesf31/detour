@@ -8,6 +8,7 @@
   "implicitDependencies": [
     "site-tools",
     "places-adapters-directus",
+    "about-adapters-directus",
     "areas-tools"
   ],
   "targets": {
@@ -137,6 +138,7 @@
         "commands": [
           "node dist/apps/website/tools/pull-places.mjs dist/places",
           "node dist/apps/website/tools/pull-flags.mjs dist/places/flags.json",
+          "node dist/apps/website/tools/pull-about.mjs dist/places/flags.json dist/places/about.json",
           "node dist/apps/website/tools/render.mjs dist/apps/website dist/places/places.json dist/places/photos dist/places/flags.json"
         ],
         "parallel": false

@@ -2,6 +2,8 @@
 // needs nothing installed: `node tools/site/pack-tools.mjs <out>`.
 // - pull-places.mjs, from the Directus adapter's pull-places.ts;
 // - pull-flags.mjs, from tools/site/pull-flags.mjs, the feature flags;
+// - pull-about.mjs, from the About adapter's pull-about.ts, the About page's
+//   text while its flag is on;
 // - render.mjs, from tools/site/render.mjs;
 // - report-failure.mjs, from the adapter's report-failure.ts, for a publish
 //   that failed;
@@ -24,6 +26,8 @@ export async function packTools(out) {
       'pull-places':
         'libs/website/places/adapters/directus/scripts/pull-places.ts',
       'pull-flags': 'tools/site/pull-flags.mjs',
+      'pull-about':
+        'libs/website/about/adapters/directus/scripts/pull-about.ts',
       render: 'tools/site/render.mjs',
       'report-failure':
         'libs/website/places/adapters/directus/scripts/report-failure.ts',
@@ -49,6 +53,6 @@ if (
   const [out] = process.argv.slice(2);
   await packTools(out);
   console.log(
-    `pull-places.mjs, pull-flags.mjs, render.mjs, report-failure.mjs and areas/ in ${out}`,
+    `pull-places.mjs, pull-flags.mjs, pull-about.mjs, render.mjs, report-failure.mjs and areas/ in ${out}`,
   );
 }
