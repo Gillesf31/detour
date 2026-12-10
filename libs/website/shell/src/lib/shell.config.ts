@@ -12,6 +12,7 @@ import {
 } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
+import { ABOUT_TEXT, type AboutText } from '@detour/website/about/data-access';
 import { provideI18n } from '@detour/shared/i18n';
 import { SITE_URL } from '@detour/shared/page-head';
 import {
@@ -37,7 +38,7 @@ import {
   flagsOfTheBuild,
   suggestionSettingsOfTheBuild,
 } from './build-settings';
-import { shellRoutesWith } from './shell.routes';
+import { aboutShownByTheFlags, shellRoutesWith } from './shell.routes';
 
 /** Where the website is published: canonical, hreflang and sitemap use it. */
 export const siteUrl = 'https://detour.quebec';
@@ -66,6 +67,21 @@ async function flagsOfTheWebsite(): Promise<unknown> {
   } catch {
     // Offline, or a page instead of JSON: a static host's app shell.
     return undefined;
+  }
+}
+
+/**
+ * The About text published with the website, which the publish writes only
+ * while the `about` flag is on. No text, rather than an error, when it
+ * cannot be read: the page then shows its title from the translations.
+ */
+async function aboutTextOfTheWebsite(): Promise<AboutText | null> {
+  try {
+    const response = await fetch('data/about.json');
+    return response.ok ? await response.json() : null;
+  } catch {
+    // Offline, or a page instead of JSON: a static host's app shell.
+    return null;
   }
 }
 
@@ -132,6 +148,8 @@ export function shellConfigWith(
       fixedFlags
         ? { provide: FLAGS_FILE, useValue: Promise.resolve(fixedFlags) }
         : { provide: FLAGS_FILE, useFactory: flagsOfTheWebsite },
+      aboutShownByTheFlags,
+      { provide: ABOUT_TEXT, useFactory: aboutTextOfTheWebsite },
       { provide: SITE_URL, useValue: siteUrl },
       { provide: SUGGESTION_SETTINGS, useValue: settings },
       {

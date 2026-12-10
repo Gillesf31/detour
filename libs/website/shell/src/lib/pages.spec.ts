@@ -1,6 +1,11 @@
 import { pagesOf, unlockedAreasTagOf } from './pages';
 import { placesFile } from './testing/places-file';
 
+const aboutText = {
+  fr: { title: 'Pourquoi Détour', body: '<p>Des lieux choisis.</p>' },
+  en: { title: 'Why Détour', body: '<p>Places picked by hand.</p>' },
+};
+
 describe('pagesOf', () => {
   const [lookout] = placesFile;
 
@@ -28,7 +33,7 @@ describe('pagesOf', () => {
   it('lists the suggestion page in each language after the others, when suggestions are on', async () => {
     const on = { directusUrl: 'https://cms.test', turnstileSiteKey: 'key' };
 
-    expect(await pagesOf([lookout], on)).toEqual([
+    expect(await pagesOf([lookout], null, on)).toEqual([
       '/fr',
       '/en',
       '/fr/lieux/test-lookout',
@@ -36,7 +41,24 @@ describe('pagesOf', () => {
       '/fr/suggerer',
       '/en/suggest',
     ]);
-    expect(await pagesOf([lookout], null)).not.toContain('/en/suggest');
+    expect(await pagesOf([lookout], null, null)).not.toContain('/en/suggest');
+  });
+
+  // docs/about-page-plan.md, rule 3: the publish hands the text over only
+  // while the about flag is on.
+  it('lists the About page in each language last, when the publish has its text', async () => {
+    expect(await pagesOf([lookout], aboutText, null)).toEqual([
+      '/fr',
+      '/en',
+      '/fr/lieux/test-lookout',
+      '/en/places/test-lookout',
+      '/fr/a-propos',
+      '/en/about',
+    ]);
+  });
+
+  it('lists no About page when the publish has no text for it', async () => {
+    expect(await pagesOf([lookout], null, null)).not.toContain('/en/about');
   });
 });
 

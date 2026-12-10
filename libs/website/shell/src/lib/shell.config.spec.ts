@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
+import { ABOUT_SHOWN, ABOUT_TEXT } from '@detour/website/about/data-access';
 import {
   OFFERS_SUGGESTIONS,
   PLACE_REPOSITORY,
@@ -79,6 +80,52 @@ describe('shellConfig', () => {
 
     expect(await TestBed.inject(FLAGS_FILE)).toBeUndefined();
   });
+
+  it('reads the About text from the file published with the website', async () => {
+    const text = {
+      fr: { title: 'Pourquoi Détour', body: '<p>Des lieux choisis.</p>' },
+      en: { title: 'Why Détour', body: '<p>Places picked by hand.</p>' },
+    };
+    const fetch = vi.fn(async () => Response.json(text));
+    vi.stubGlobal('fetch', fetch);
+
+    expect(await TestBed.inject(ABOUT_TEXT)).toEqual(text);
+    expect(fetch).toHaveBeenCalledExactlyOnceWith('data/about.json');
+  });
+
+  // Published only while the about flag is on (docs/about-page-plan.md).
+  it.each([
+    ['answers without one', async () => new Response('', { status: 404 })],
+    [
+      'cannot be reached',
+      async () => {
+        throw new TypeError('Failed to fetch');
+      },
+    ],
+    [
+      'answers with a page instead',
+      async () => new Response('<!doctype html>', { status: 200 }),
+    ],
+  ])('gives no About text when the website %s', async (_, answer) => {
+    vi.stubGlobal('fetch', vi.fn(answer));
+
+    expect(await TestBed.inject(ABOUT_TEXT)).toBeNull();
+  });
+
+  it.each([
+    [{ about: true }, true],
+    [{}, false],
+    [undefined, false],
+  ])(
+    'shows the About page as flags.json says (%j)',
+    async (flagsFile, shown) => {
+      TestBed.overrideProvider(FLAGS_FILE, {
+        useValue: Promise.resolve(flagsFile),
+      });
+
+      expect(await TestBed.inject(ABOUT_SHOWN)).toBe(shown);
+    },
+  );
 
   it('provides the UI translations, in French until a route says otherwise', () => {
     expect(TestBed.inject(TranslocoService).getActiveLang()).toBe('fr');

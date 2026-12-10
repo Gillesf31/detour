@@ -135,7 +135,7 @@ No new token.
 The page about Détour (functional README, "About Détour"). No approved mockup yet: it reuses the suggestion page's back arrow and the place card's look.
 
 - **The back arrow** sits first, at the top left under the header's pills, as on the suggestion page.
-- **The text** is a card `space-4` under it: `rounded-md`, `surface-raised` with a shadow (`shadow-md`), `space-6` padding, `space-4` from the edges on phones and `space-6` from `md:`, at most 640px wide (`md:max-w-160`) and centred on a computer. Its title is `text-heading` `ink`, its content `space-4` apart.
+- **The text** is a card `space-4` under it: `rounded-md`, `surface-raised` with a shadow (`shadow-md`), `space-6` padding, `space-4` from the edges on phones and `space-6` from `md:`, at most 640px wide (`md:max-w-160`) and centred on a computer. Its title is `text-heading` `ink`, its content `space-4` apart. The text written in Directus is `text-body` `ink`, its paragraphs `space-4` apart, bold in `font-semibold`, its links like the GitHub link below.
 - **The GitHub link** is in `text-body` `primary`, underlined, `primary-strong` on hover.
 
 No new token.

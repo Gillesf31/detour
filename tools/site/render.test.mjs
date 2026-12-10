@@ -216,3 +216,54 @@ test('renders a site with no place, whose photos folder was never made', async (
   assert.equal(await renderSite(build, placesFile, neverMade), 1);
   assert.equal(readFileSync(join(site, 'data', 'places.json'), 'utf8'), '[]');
 });
+
+// docs/about-page-plan.md, rule 3: the pull writes the About text only while
+// the about flag is on.
+const aboutText = {
+  fr: { title: 'Pourquoi Détour', body: '<p>Des lieux choisis.</p>' },
+  en: { title: 'Why Détour', body: '<p>Places picked by hand.</p>' },
+};
+
+test('renders the About page with the text it is given, publishes it and lists it', async () => {
+  const { build, placesFile, site } = keptBuild([roundTop]);
+  const aboutFile = join(build, 'about.json');
+  writeFileSync(aboutFile, JSON.stringify(aboutText));
+
+  await renderSite(build, placesFile, undefined, undefined, aboutFile);
+
+  assert.match(
+    readFileSync(join(site, 'fr', 'a-propos', 'index.html'), 'utf8'),
+    /<body>Pourquoi Détour</,
+  );
+  assert.deepEqual(
+    JSON.parse(readFileSync(join(site, 'data', 'about.json'), 'utf8')),
+    aboutText,
+  );
+  assert.match(
+    readFileSync(join(site, 'sitemap.xml'), 'utf8'),
+    /<loc>https:\/\/detour.test\/fr\/a-propos<\/loc>/,
+  );
+});
+
+test('renders no About page and publishes no About text when the pull wrote none', async () => {
+  const { build, placesFile, site } = keptBuild([roundTop]);
+  const aboutFile = join(build, 'about.json');
+  writeFileSync(aboutFile, JSON.stringify(aboutText));
+  await renderSite(build, placesFile, undefined, undefined, aboutFile);
+
+  // The flag was switched off: the pull removed the file.
+  await renderSite(
+    build,
+    placesFile,
+    undefined,
+    undefined,
+    join(build, 'no-such.json'),
+  );
+
+  assert.equal(existsSync(join(site, 'fr', 'a-propos')), false);
+  assert.equal(existsSync(join(site, 'data', 'about.json')), false);
+  assert.doesNotMatch(
+    readFileSync(join(site, 'sitemap.xml'), 'utf8'),
+    /a-propos/,
+  );
+});

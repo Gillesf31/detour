@@ -346,7 +346,11 @@ Started ([feature-flags-plan.md](feature-flags-plan.md), issue #3). In the editi
 
 ### About Détour
 
-Being built ([about-page-plan.md](about-page-plan.md), issue #5), hidden from visitors until its `about` switch is turned on (see "Turn a feature on or off"). Once on, the menu lists "About" ("À propos" in French) last, which opens the About page at `/en/about` or `/fr/a-propos`: for now it has its title and a link to Détour's code on GitHub, the way to reach the team; the text on why Détour exists comes later, written in the editing tool. A back arrow at the top left returns to the map. While the switch is off, the menu shows no About and the page's address leads to the map.
+Built ([about-page-plan.md](about-page-plan.md), issue #5), hidden from visitors until its `about` switch is turned on (see "Turn a feature on or off"). Once on, the menu lists "About" ("À propos" in French) last, which opens the About page at `/en/about` or `/fr/a-propos`: its title and text, written in French and English in the editing tool under "About", then a link to Détour's code on GitHub, the way to reach the team. The text can have paragraphs, bold, italics and links. A back arrow at the top left returns to the map. Search engines find the page in both languages while the switch is on. While the switch is off, the menu shows no About, the page's address leads to the map, and its text is nowhere on the website.
+
+- **Write both languages before turning it on.** While the switch is on, the website is not updated when a language has no title or no text (a blank paragraph counts as none). Whoever saved gets a notice in the editing tool, for example "About page: the English text is missing". This holds for any save while the switch is on, a place included: fill in the missing language, save it, and the website updates.
+- **While the switch is off**, the About text never holds up an update: places and other changes publish as usual, whatever the About text says.
+- **Editing the text** while the switch is on updates the page under a minute after saving.
 
 ### Share with others
 

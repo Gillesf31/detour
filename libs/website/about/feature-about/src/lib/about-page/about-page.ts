@@ -1,16 +1,21 @@
-import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import type { AboutText } from '@detour/website/about/data-access';
 import { injectActiveLanguage } from '@detour/shared/i18n';
 import { showPageHead } from '@detour/shared/page-head';
 import { TranslocoPipe, translateSignal } from '@jsverse/transloco';
+import { map } from 'rxjs';
 
 /** Where Détour's code lives: the way to reach the team until #7. */
 const CODE_URL = 'https://github.com/Gillesf31/detour';
 
 /**
- * The About page: why Détour exists, and where its code is. Its text comes
- * from Directus once the About entry is built (docs/about-page-plan.md);
- * until then, its title and the GitHub link only.
+ * The About page: why Détour exists, and where its code is. Its title and
+ * text come from Directus, through the publish (docs/about-page-plan.md);
+ * without them, as in `nx serve`, its title from the translation files and
+ * the GitHub link only. The text keeps what the editor offers (paragraphs,
+ * bold, italics, links); Angular's sanitizer drops anything that could run.
  */
 @Component({
   selector: 'dt-about-page',
@@ -41,7 +46,13 @@ const CODE_URL = 'https://github.com/Gillesf31/detour';
     <article
       class="mx-4 mt-4 mb-6 flex flex-col gap-4 rounded-md bg-surface-raised p-6 shadow-md md:mx-6 md:max-w-160 md:self-center"
     >
-      <h2 class="text-heading text-ink">{{ 'about.title' | transloco }}</h2>
+      <h2 class="text-heading text-ink">{{ title() }}</h2>
+      @if (body(); as body) {
+        <div
+          class="flex flex-col gap-4 text-body text-ink [&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary-strong [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-2 [&_a:focus-visible]:outline-primary [&_strong]:font-semibold"
+          [innerHTML]="body"
+        ></div>
+      }
       <a
         [href]="codeUrl"
         class="self-start text-body text-primary underline hover:text-primary-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
@@ -53,9 +64,28 @@ export class AboutPage {
   protected readonly language = injectActiveLanguage();
   protected readonly codeUrl = CODE_URL;
 
+  /** What the route read before the page showed: `null` for no text. */
+  private readonly text = toSignal(
+    inject(ActivatedRoute).data.pipe(
+      map((data) => (data['text'] as AboutText | null | undefined) ?? null),
+    ),
+    { initialValue: null },
+  );
+  private readonly written = computed(
+    () => this.text()?.[this.language()] ?? null,
+  );
+  private readonly fallbackTitle = translateSignal('about.title');
+  protected readonly title = computed(
+    () => this.written()?.title ?? this.fallbackTitle(),
+  );
+  protected readonly body = computed(() => this.written()?.body ?? null);
+
   constructor() {
-    const title = translateSignal('about.head.title');
+    const headTitle = translateSignal('about.head.title');
     const description = translateSignal('about.head.description');
-    showPageHead(() => ({ title: title(), description: description() }));
+    showPageHead(() => ({
+      title: this.written()?.title ?? headTitle(),
+      description: description(),
+    }));
   }
 }

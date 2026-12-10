@@ -3,6 +3,7 @@ import {
   SnapshotPlaceRepository,
   type PlacesFile,
 } from '@detour/website/places/adapters/static';
+import type { AboutText } from '@detour/website/about/data-access';
 import { unlockedAreasTag } from '@detour/website/places/data-access';
 import type { SuggestionSettings } from '@detour/website/suggestions/data-access';
 import { suggestionSettingsOfTheBuild } from './build-settings';
@@ -12,12 +13,15 @@ import lightBorders from './light-borders.json';
 /**
  * The address of every page written ahead of time for a places file: the
  * map and each place's own page, in each language, then the suggestion
- * page when the build's settings turn suggestions on. Every other address gets
+ * page when the build's settings turn suggestions on, then the About page
+ * when the publish has its text, which it has only while the `about` flag
+ * is on (docs/about-page-plan.md, rule 3). Every other address gets
  * the app shell. It checks every place first, so a place that breaks a rule
  * stops the render, by name, before any page is written.
  */
 export async function pagesOf(
   file: PlacesFile,
+  about: AboutText | null = null,
   settings: SuggestionSettings | null = suggestionSettingsOfTheBuild(),
 ): Promise<string[]> {
   const places = await new SnapshotPlaceRepository(async () => file).findAll();
@@ -31,6 +35,9 @@ export async function pagesOf(
     // Only in a build that takes suggestions.
     ...(settings ? languages : []).map(
       (language) => `/${language}/${segments.suggest[language]}`,
+    ),
+    ...(about ? languages : []).map(
+      (language) => `/${language}/${segments.about[language]}`,
     ),
   ];
 }

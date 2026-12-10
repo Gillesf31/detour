@@ -52,6 +52,7 @@ Every page returns its full meaning (name, description, address, hours, links) i
 ### R7. Discovery and crawl control
 
 - Sitemap listing all indexable URLs in both languages, with last-modified dates, updated when data changes.
+- A page behind a release flag is in the sitemap only while its flag is on: the publish renders the About page, and so lists it, only then ([about-page-plan.md](about-page-plan.md), rule 3).
 - Pages with nothing to find, such as the form to suggest a place, are left out of the sitemap and marked `noindex`; they keep their `hreflang` pair, so each language opens the other.
 - `robots` rules that allow search and AI crawlers deliberately. Decide the policy on AI crawlers explicitly (allow citation, decide on training use) rather than by default.
 - Optional: an `llms.txt` style summary of the site for AI tools. Low cost, unproven impact.

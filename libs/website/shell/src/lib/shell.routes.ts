@@ -1,8 +1,8 @@
-import { inject } from '@angular/core';
+import { inject, type Provider } from '@angular/core';
 import type { CanMatchFn, Route } from '@angular/router';
 import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
 import { languageRoutes, segments } from '@detour/shared/i18n';
-import { aboutIsOn } from '@detour/website/about/data-access';
+import { ABOUT_SHOWN, aboutIsOn } from '@detour/website/about/data-access';
 import {
   suggestionsAreOn,
   type SuggestionSettings,
@@ -18,11 +18,21 @@ const suggestionsSwitchedOn: CanMatchFn = () =>
   inject(FLAGS_FILE).then(suggestionsAreOn);
 
 /**
- * Whether flags.json turns the About page on, once it arrives: until then,
- * and while it does not, the page's addresses go where unknown ones do,
- * without loading its code (the `about` release flag).
+ * Whether the About page shows: until then, and while it does not, its
+ * addresses go where unknown ones do, without loading its code. The shell
+ * binds ABOUT_SHOWN: to flags.json in the browser, to the text the
+ * renderer has on the server.
  */
-const aboutSwitchedOn: CanMatchFn = () => inject(FLAGS_FILE).then(aboutIsOn);
+const aboutSwitchedOn: CanMatchFn = () => inject(ABOUT_SHOWN);
+
+/**
+ * In the browser, the About page shows once flags.json turns it on (the
+ * `about` release flag): not while the file is on its way.
+ */
+export const aboutShownByTheFlags: Provider = {
+  provide: ABOUT_SHOWN,
+  useFactory: () => inject(FLAGS_FILE).then(aboutIsOn),
+};
 
 /**
  * Every page lives under /fr and /en: the suggestion page at its word in

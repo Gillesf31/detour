@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { givenAboutText } from './support/about';
 import { givenFlags } from './support/flags';
 import { recordMapTiles } from './support/map-tiles';
 import { mapSettled } from './support/places';
@@ -30,6 +31,36 @@ test(
     await page.getByRole('link', { name: 'Back to the map' }).click();
     await expect(page).toHaveURL('/en');
     await mapSettled(page);
+  },
+);
+
+test(
+  'once the about flag is on, a visitor reads the About text written in Directus, with its links',
+  { tag: '@phone-only' },
+  async ({ page }) => {
+    await givenFlags(page, { about: true });
+    await givenAboutText(page, {
+      fr: {
+        title: 'Pourquoi Détour',
+        body: '<p>Des lieux choisis à la main.</p>',
+      },
+      en: {
+        title: 'Why Détour',
+        body: '<p>Places picked <strong>by hand</strong>, near you.</p><p>Say hello on <a href="https://github.com/Gillesf31/detour/issues">GitHub</a>.</p>',
+      },
+    });
+    await page.goto('/en/about');
+
+    await expect(page).toHaveTitle(/Why Détour/);
+    await expect(
+      page.getByRole('heading', { name: 'Why Détour' }),
+    ).toBeVisible();
+    await expect(
+      page.getByText('Places picked by hand, near you.'),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'GitHub', exact: true }),
+    ).toHaveAttribute('href', 'https://github.com/Gillesf31/detour/issues');
   },
 );
 

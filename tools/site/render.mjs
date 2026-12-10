@@ -1,13 +1,18 @@
 // Writes the website's pages into a build the Angular compiler made, without
 // compiling anything:
-// `node tools/site/render.mjs <build> <places.json> [<photos>] [<flags.json>]`.
+// `node tools/site/render.mjs <build> <places.json> [<photos>] [<flags.json>]
+// [<about.json>]`.
 // <build> holds `server/server.mjs` (apps/website/src/server.ts, compiled) and
 // `browser/`, the site to publish. Into `browser/` go:
-// - one index.html per page, rendered by the server bundle with these places;
+// - one index.html per page, rendered by the server bundle with these places
+//   and the About text, the About page included when there is one;
 // - data/places.json, the same places, which the app fetches in the browser;
 // - data/flags.json, the feature flags, a copy of the flags file when given
 //   one (pull-flags.mjs writes it from Directus), and none otherwise
 //   (`{}`: every flag takes its fallback, docs/feature-flags-plan.md);
+// - data/about.json, the About text, a copy of the About file when it
+//   exists, which pull-about.mjs writes only while the `about` flag is on,
+//   and none otherwise (docs/about-page-plan.md, rule 3);
 // - the places' photos, when given their folder, laid out from the website
 //   root as pull-places writes them (`places/<id>.webp`). With no place,
 //   pull-places makes no such folder, and there is nothing to copy;
@@ -37,14 +42,24 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isListed, pageLinks, sitemapXml } from './sitemap.mjs';
 
 /** Renders every page of `places`; resolves to how many it wrote. */
-export async function renderSite(build, placesFile, photos, flagsFile) {
+export async function renderSite(
+  build,
+  placesFile,
+  photos,
+  flagsFile,
+  aboutFile,
+) {
   const site = join(build, 'browser');
   const places = JSON.parse(readFileSync(placesFile, 'utf8'));
+  const about =
+    aboutFile && existsSync(aboutFile)
+      ? JSON.parse(readFileSync(aboutFile, 'utf8'))
+      : null;
   const { pagesOf, render, unlockedAreasTagOf } = await import(
     pathToFileURL(resolve(build, 'server', 'server.mjs')).href
   );
 
-  const paths = await pagesOf(places);
+  const paths = await pagesOf(places, about);
   const carrying = withHeadTag(await unlockedAreasTagOf(places));
   // The pages of an earlier render: a place taken off the website leaves none.
   for (const folder of new Set(paths.map((path) => path.split('/')[1]))) {
@@ -52,7 +67,9 @@ export async function renderSite(build, placesFile, photos, flagsFile) {
   }
   const pages = [];
   for (const path of paths) {
-    const { html, links } = await pageAt(path, () => render(path, places));
+    const { html, links } = await pageAt(path, () =>
+      render(path, places, about),
+    );
     mkdirSync(join(site, path), { recursive: true });
     writeFileSync(join(site, path, 'index.html'), carrying(html, path));
     if (isListed(html)) pages.push(links);
@@ -69,6 +86,11 @@ export async function renderSite(build, placesFile, photos, flagsFile) {
     copyFileSync(flagsFile, join(site, 'data', 'flags.json'));
   } else {
     writeFileSync(join(site, 'data', 'flags.json'), JSON.stringify({}));
+  }
+  if (about) {
+    copyFileSync(aboutFile, join(site, 'data', 'about.json'));
+  } else {
+    rmSync(join(site, 'data', 'about.json'), { force: true });
   }
   writeFileSync(join(site, 'sitemap.xml'), sitemapXml(pages));
   writeFileSync(
@@ -106,9 +128,16 @@ if (
   process.argv[1] &&
   realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  const [build, placesFile, photos, flagsFile] = process.argv.slice(2);
+  const [build, placesFile, photos, flagsFile, aboutFile] =
+    process.argv.slice(2);
   try {
-    const count = await renderSite(build, placesFile, photos, flagsFile);
+    const count = await renderSite(
+      build,
+      placesFile,
+      photos,
+      flagsFile,
+      aboutFile,
+    );
     console.log(
       `${count} pages, their places, flags.json, sitemap.xml and index.html in ${build}/browser`,
     );

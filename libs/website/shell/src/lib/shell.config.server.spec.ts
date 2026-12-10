@@ -1,6 +1,7 @@
 import { REQUEST_CONTEXT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
+import { ABOUT_SHOWN, ABOUT_TEXT } from '@detour/website/about/data-access';
 import {
   CARRIED_UNLOCKED_AREAS,
   OFFERS_SUGGESTIONS,
@@ -12,6 +13,11 @@ import {
 } from './shell.config.server';
 import { placesFile } from './testing/places-file';
 
+const aboutText = {
+  fr: { title: 'Pourquoi Détour', body: '<p>Des lieux choisis.</p>' },
+  en: { title: 'Why Détour', body: '<p>Places picked by hand.</p>' },
+};
+
 describe('shellServerConfig', () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -22,6 +28,22 @@ describe('shellServerConfig', () => {
         { provide: REQUEST_CONTEXT, useValue: context },
       ],
     });
+
+  // docs/about-page-plan.md, rule 3: the publish hands the text over only
+  // while the about flag is on, which is what the server goes by.
+  it('shows the About page with the text the renderer hands over', async () => {
+    rendering({ places: placesFile, about: aboutText });
+
+    expect(await TestBed.inject(ABOUT_SHOWN)).toBe(true);
+    expect(await TestBed.inject(ABOUT_TEXT)).toEqual(aboutText);
+  });
+
+  it('shows no About page when the renderer hands over no text', async () => {
+    rendering({ places: placesFile });
+
+    expect(await TestBed.inject(ABOUT_SHOWN)).toBe(false);
+    expect(await TestBed.inject(ABOUT_TEXT)).toBeNull();
+  });
 
   it('reads the places the renderer hands over with the request', async () => {
     rendering({ places: placesFile });

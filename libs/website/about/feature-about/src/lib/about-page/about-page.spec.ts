@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { languageRoutes } from '@detour/shared/i18n';
+import { ABOUT_TEXT, type AboutText } from '@detour/website/about/data-access';
 import { provideI18nTesting } from '@detour/shared/i18n/testing';
 import { PageHead } from '@detour/shared/page-head';
 import { aboutRoutes } from '../about.routes';
@@ -14,9 +15,17 @@ describe('AboutPage', () => {
     { path: 'a-propos', children: aboutRoutes },
   ]);
 
-  async function render(url: string): Promise<HTMLElement> {
+  /** The page at `url`, with the About text the publish wrote, if any. */
+  async function render(
+    url: string,
+    text: AboutText | null = null,
+  ): Promise<HTMLElement> {
     TestBed.configureTestingModule({
-      providers: [provideI18nTesting('en'), provideRouter(routes)],
+      providers: [
+        provideI18nTesting('en'),
+        provideRouter(routes),
+        { provide: ABOUT_TEXT, useValue: Promise.resolve(text) },
+      ],
     });
     const harness = await RouterTestingHarness.create(url);
     await harness.fixture.whenStable();
@@ -91,4 +100,80 @@ describe('AboutPage', () => {
       expect(TestBed.inject(PageHead).page()).toEqual(head);
     },
   );
+
+  describe('with the text written in Directus', () => {
+    const written: AboutText = {
+      fr: {
+        title: 'Pourquoi Détour',
+        body: '<p>Des lieux <strong>choisis</strong> à la main.</p><p>Écrivez-nous sur <a href="https://github.com/Gillesf31/detour">GitHub</a>.</p>',
+      },
+      en: {
+        title: 'Why Détour',
+        body: '<p>Places <em>picked</em> by hand.</p>',
+      },
+    };
+
+    it.each([
+      ['/en/about', 'Why Détour', 'Places picked by hand.'],
+      ['/fr/a-propos', 'Pourquoi Détour', 'Des lieux choisis à la main.'],
+    ])(
+      'shows the title and text of the page’s language (%s)',
+      async (url, title, text) => {
+        const element = await render(url, written);
+
+        expect([...element.querySelectorAll('h2')].map(textOf)).toEqual([
+          title,
+        ]);
+        expect(textOf(element.querySelector('article p'))).toBe(text);
+      },
+    );
+
+    it('keeps the bold and the links the editor wrote', async () => {
+      const element = await render('/fr/a-propos', written);
+
+      expect(textOf(element.querySelector('article strong'))).toBe('choisis');
+      const link = [...element.querySelectorAll('article a')].find(
+        (a) => textOf(a) === 'GitHub',
+      );
+      expect(link?.getAttribute('href')).toBe(
+        'https://github.com/Gillesf31/detour',
+      );
+    });
+
+    it('keeps the italics the editor wrote', async () => {
+      const element = await render('/en/about', written);
+
+      expect(textOf(element.querySelector('article em'))).toBe('picked');
+    });
+
+    it('runs nothing the text carries', async () => {
+      const element = await render('/en/about', {
+        ...written,
+        en: {
+          title: 'Why Détour',
+          body: '<p>Hello</p><script>alert(1)</script><p onclick="alert(1)">there</p>',
+        },
+      });
+
+      expect(element.querySelector('article script')).toBeNull();
+      expect(element.querySelector('article [onclick]')).toBeNull();
+    });
+
+    it('still links to the code on GitHub under the text', async () => {
+      const element = await render('/en/about', written);
+
+      const links = [...element.querySelectorAll('article > a')];
+      expect(links.map(textOf)).toEqual(['See Détour’s code on GitHub']);
+    });
+
+    it('names the browser tab after the title written in Directus, and keeps the description', async () => {
+      await render('/en/about', written);
+
+      expect(TestBed.inject(PageHead).page()).toEqual({
+        title: 'Why Détour',
+        description:
+          'Why Détour exists, who makes it and where to find its code.',
+      });
+    });
+  });
 });

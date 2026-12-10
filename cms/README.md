@@ -74,7 +74,7 @@ The "Publish the flags" Flow asks GitHub for a publish, with `event_type` `flags
 
 The "Publish the About page" Flow asks GitHub for a publish, with `event_type` `about-published`, whenever the entry is saved, whether or not the `about` flag is on, through the same `PUBLISH_WEBHOOK_URL` and `PUBLISH_WEBHOOK_TOKEN` as "Rebuild the website". `check-flow.mjs` checks it too: it saves the entry twice, then puts back what it held. It is the third of the 5 Flows of Directus Core.
 
-While `about` is on, every publish reads the entry with the build token (`pull-about`, from `libs/website/about/adapters/directus`) and stops when a language has no title or no text to read: an empty body, or one of empty paragraphs, line breaks or non-breaking spaces. Whoever saved then gets the notice "About page: the English text is missing" (or French, or both), with where to write it. While `about` is off, the publish reads nothing from it, so place edits never wait for the About text. The page does not show this text yet: it is rendered in part 5 of the plan.
+While `about` is on, every publish reads the entry with the build token (`pull-about`, from `libs/website/about/adapters/directus`) and stops when a language has no title or no text to read: an empty body, or one of empty paragraphs, line breaks or non-breaking spaces. Whoever saved then gets the notice "About page: the English text is missing" (or French, or both), with where to write it. While `about` is off, the publish reads nothing from it, so place edits never wait for the About text. It then publishes the text as `data/about.json` and renders the About page with it, in both languages and in the sitemap.
 
 ## Several photos per place
 

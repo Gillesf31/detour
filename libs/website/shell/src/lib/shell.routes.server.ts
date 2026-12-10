@@ -7,7 +7,8 @@ import { suggestionSettingsOfTheBuild } from './build-settings';
  * How each address is rendered: see shellRoutesWith for what it shows. The
  * server renders complete HTML, for crawlers that run no script; pagesOf
  * says which addresses get a page, and tools/site/render.mjs writes them.
- * The suggestion page only when the build's settings turn suggestions on.
+ * The suggestion page only when the build's settings turn suggestions on,
+ * and the About page.
  */
 export function shellServerRoutesWith(
   settings: SuggestionSettings | null,
@@ -24,6 +25,13 @@ export function shellServerRoutesWith(
     ...(settings ? languages : []).map(
       (lang): ServerRoute => ({
         path: `:lang/${segments.suggest[lang]}`,
+        renderMode: RenderMode.Server,
+      }),
+    ),
+    // pagesOf lists it only when the publish has its text.
+    ...languages.map(
+      (lang): ServerRoute => ({
+        path: `:lang/${segments.about[lang]}`,
         renderMode: RenderMode.Server,
       }),
     ),

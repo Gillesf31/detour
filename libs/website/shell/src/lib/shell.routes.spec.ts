@@ -10,7 +10,7 @@ import {
 } from '@detour/website/suggestions/data-access';
 import { SnapshotPlaceRepository } from '@detour/website/places/adapters/static';
 import { PLACE_REPOSITORY } from '@detour/website/places/data-access';
-import { shellRoutesWith } from './shell.routes';
+import { aboutShownByTheFlags, shellRoutesWith } from './shell.routes';
 
 describe('shellRoutesWith', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -43,6 +43,7 @@ describe('shellRoutesWith', () => {
         },
         { provide: SITE_URL, useValue: 'https://detour.test' },
         { provide: FLAGS_FILE, useValue: Promise.resolve(flagsFile) },
+        aboutShownByTheFlags,
       ],
     });
     const harness = await RouterTestingHarness.create(url);
