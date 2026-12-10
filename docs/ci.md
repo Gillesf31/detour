@@ -121,13 +121,13 @@ pnpm exec playwright show-report /tmp/e2e-report/outputs/dist/.playwright/apps/w
 
 CI never deploys. When every check passes on a push to `main`, the pipeline's `publish` job asks GitHub to start Publish, with the commit it checked. Publish stays on GitHub Actions because of what it relies on:
 
-| What Publish relies on                                                                                                                               | GitHub Actions | Nx Cloud CI (beta)        |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ------------------------- |
-| Signing in to AWS with an OIDC token instead of stored keys (the deploy role in `infra/deploy.tf` trusts only this repository's `main`)              | Yes            | No OIDC token             |
-| Being started by Directus when a place is published or a feature flag changes (`places-published`, `flags-published`, sent to GitHub's dispatch API) | Yes            | Would need another way in |
-| `concurrency` with cancel-in-progress, so only the last publish finishes                                                                             | Yes            | No `concurrency`          |
-| Job outputs (`check` tells `release` whether to deploy)                                                                                              | Yes            | No job outputs            |
-| Official actions (`aws-actions/configure-aws-credentials`, `actions/setup-node`)                                                                     | Yes            | No Marketplace actions    |
+| What Publish relies on                                                                                                                                                                          | GitHub Actions | Nx Cloud CI (beta)        |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ------------------------- |
+| Signing in to AWS with an OIDC token instead of stored keys (the deploy role in `infra/deploy.tf` trusts only this repository's `main`)                                                         | Yes            | No OIDC token             |
+| Being started by Directus when a place is published, a feature flag changes or the About text changes (`places-published`, `flags-published`, `about-published`, sent to GitHub's dispatch API) | Yes            | Would need another way in |
+| `concurrency` with cancel-in-progress, so only the last publish finishes                                                                                                                        | Yes            | No `concurrency`          |
+| Job outputs (`check` tells `release` whether to deploy)                                                                                                                                         | Yes            | No job outputs            |
+| Official actions (`aws-actions/configure-aws-credentials`, `actions/setup-node`)                                                                                                                | Yes            | No Marketplace actions    |
 
 Moving the deploy to Nx Cloud would mean storing long-lived AWS keys in its settings, which this setup avoids.
 

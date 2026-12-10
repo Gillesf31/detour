@@ -2,8 +2,9 @@
 // website's languages, a "Content manager" role, a "Website build" user
 // whose token the build reads with, a "Places editor" user whose token enters
 // places through the API, the Flow that asks for a publish of the website
-// when published places change, and the one that asks for it when a feature
-// flag changes. Safe to run again: it only adds what is missing, and makes a
+// when published places change, the one that asks for it when a feature
+// flag changes, the one that asks for it when the About entry is saved, and
+// the feature flags. Safe to run again: it only adds what is missing, and makes a
 // Flow again when its steps have changed.
 //
 //   node --env-file=.env setup.mjs
@@ -55,6 +56,11 @@ const contentManager = await policy(
     // them, and remove them (docs/feature-flags-plan.md, decision 11).
     read('feature_flags'),
     { collection: 'feature_flags', action: 'update', fields: ['*'] },
+    // The About page's text (docs/about-page-plan.md, rule 4). A singleton:
+    // its first save makes the entry, and nobody deletes it.
+    read('about'),
+    { collection: 'about', action: 'create', fields: ['*'] },
+    { collection: 'about', action: 'update', fields: ['*'] },
   ],
 );
 await role('Content manager', 'edit_note', contentManager);
@@ -72,6 +78,8 @@ const build = await policy(
     read('directus_files'),
     // For flags.json (docs/feature-flags-plan.md, step 3).
     read('feature_flags'),
+    // For the About page (docs/about-page-plan.md, part 5).
+    read('about'),
     // For the notice a failed publish sends to whoever saved the place
     // (the Directus adapter's report-failure.ts). It cannot read them.
     {
@@ -202,26 +210,7 @@ const flowSteps = [
     type: 'condition',
     options: { filter: { decide: { publish: { _eq: true } } } },
   },
-  {
-    key: 'ask_for_publish',
-    name: 'Ask for a publish',
-    type: 'request',
-    options: {
-      method: 'POST',
-      url: '{{$env.PUBLISH_WEBHOOK_URL}}',
-      headers: [
-        {
-          header: 'Authorization',
-          value: 'Bearer {{$env.PUBLISH_WEBHOOK_TOKEN}}',
-        },
-        { header: 'Accept', value: 'application/vnd.github+json' },
-      ],
-      body: JSON.stringify({
-        event_type: 'places-published',
-        client_payload: { user: '{{$accountability.user}}' },
-      }),
-    },
-  },
+  askForPublish('places-published'),
 ];
 
 await flow(
@@ -238,28 +227,17 @@ await flow(
   'Publish the flags',
   'Asks for a new publish of the website when a feature flag changes.',
   'feature_flags',
-  [
-    {
-      key: 'ask_for_publish',
-      name: 'Ask for a publish',
-      type: 'request',
-      options: {
-        method: 'POST',
-        url: '{{$env.PUBLISH_WEBHOOK_URL}}',
-        headers: [
-          {
-            header: 'Authorization',
-            value: 'Bearer {{$env.PUBLISH_WEBHOOK_TOKEN}}',
-          },
-          { header: 'Accept', value: 'application/vnd.github+json' },
-        ],
-        body: JSON.stringify({
-          event_type: 'flags-published',
-          client_payload: { user: '{{$accountability.user}}' },
-        }),
-      },
-    },
-  ],
+  [askForPublish('flags-published')],
+);
+
+// Asks for a new publish whenever the About entry is saved, whether or not
+// the `about` flag is on: the publish decides what to render
+// (docs/about-page-plan.md, rules 3 and 4). `check-flow.mjs` checks it too.
+await flow(
+  'Publish the About page',
+  'Asks for a new publish of the website when the About text changes.',
+  'about',
+  [askForPublish('about-published')],
 );
 
 // The flags the website reads, each declared in the code of its scope
@@ -272,6 +250,12 @@ for (const featureFlag of [
     description:
       'Visitors can suggest a place from the map. Turn it off in an emergency, for example if spam gets through: the "Suggest a place" button and the suggestion page disappear.',
   },
+  {
+    name: 'about',
+    enabled: false,
+    description:
+      'The About page, listed in the menu. Write its title and text in French and English in "About" first: while this is on, a publish with a missing language is refused.',
+  },
 ]) {
   await once('/items/feature_flags', { name: featureFlag.name }, () =>
     call('POST', '/items/feature_flags', featureFlag),
@@ -279,6 +263,30 @@ for (const featureFlag of [
 }
 
 console.log('Directus is set up.');
+
+/** The step that asks GitHub for a publish of this type, with who saved. */
+function askForPublish(eventType) {
+  return {
+    key: 'ask_for_publish',
+    name: 'Ask for a publish',
+    type: 'request',
+    options: {
+      method: 'POST',
+      url: '{{$env.PUBLISH_WEBHOOK_URL}}',
+      headers: [
+        {
+          header: 'Authorization',
+          value: 'Bearer {{$env.PUBLISH_WEBHOOK_TOKEN}}',
+        },
+        { header: 'Accept', value: 'application/vnd.github+json' },
+      ],
+      body: JSON.stringify({
+        event_type: eventType,
+        client_payload: { user: '{{$accountability.user}}' },
+      }),
+    },
+  };
+}
 
 /**
  * Makes the Flow `name`, run after an item of `collection` is added, changed

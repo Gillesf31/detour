@@ -1,16 +1,19 @@
 // Checks, on a local Directus, when the "Rebuild the website" Flow asks for a
 // publish: for a published place that changes, a place that becomes
 // published or stops being so, and never for a draft that stays a draft.
-// And that the "Publish the flags" Flow asks for one whenever a feature flag
-// is added, switched or deleted. Run it after changing either Flow in
-// setup.mjs, from this folder:
+// That the "Publish the flags" Flow asks for one whenever a feature flag is
+// added, switched or deleted, and the "Publish the About page" Flow whenever
+// the About entry is saved. Run it after changing a Flow in setup.mjs, from
+// this folder:
 //
 //   node --env-file=.env check-flow.mjs
 //
 // It listens where PUBLISH_WEBHOOK_URL points, adds two places called
 // flow-check and flow-check-2 and a feature flag called flow-check as the
-// admin, edits them, deletes them, and says which edits asked for a publish. Local only: it refuses a Directus or a webhook address that
-// is not on this machine, so it can never start the real Publish workflow.
+// admin, edits them, deletes them, edits the About entry and puts it back as
+// it was, and says which edits asked for a publish. Local only: it refuses a
+// Directus or a webhook address that is not on this machine, so it can never
+// start the real Publish workflow.
 import { createServer } from 'node:http';
 
 const url = process.env.DIRECTUS_URL ?? 'http://localhost:8055';
@@ -79,6 +82,14 @@ const both = (data) =>
 
 const flag = '/items/feature_flags/flow-check';
 
+// The About entry is a singleton: there is no throwaway one, so the check
+// keeps what it holds and puts it back at the end.
+const about = '/items/about';
+const { data: aboutBefore } = await call(
+  'GET',
+  `${about}?fields=title_fr,body_fr,title_en,body_en`,
+);
+
 // Left over from a run that stopped half way.
 await call('DELETE', place).catch(() => undefined);
 await call('DELETE', other).catch(() => undefined);
@@ -88,6 +99,7 @@ await settled();
 /** What each kind of edit asks GitHub for (.github/workflows/publish.yml). */
 const places = 'places-published';
 const flags = 'flags-published';
+const aboutPage = 'about-published';
 
 const edits = [
   ['a draft is added', null, () => added('flow-check', 'draft')],
@@ -158,33 +170,59 @@ const edits = [
     () => call('PATCH', flag, { enabled: true }),
   ],
   ['a feature flag is deleted', flags, () => call('DELETE', flag)],
+  // Any save of the About entry, whether or not the `about` flag is on.
+  [
+    'the About entry is saved in both languages',
+    aboutPage,
+    () =>
+      call('PATCH', about, {
+        title_fr: 'À propos (vérification)',
+        body_fr: '<p>Vérifie le Flow.</p>',
+        title_en: 'About (check)',
+        body_en: '<p>Checks the Flow.</p>',
+      }),
+  ],
+  [
+    "the About entry's English text changes",
+    aboutPage,
+    () => call('PATCH', about, { body_en: '<p>Checks the Flow again.</p>' }),
+  ],
 ];
 
 let failures = 0;
-for (const [what, publishes, edit] of edits) {
-  asked = [];
-  await edit();
-  await settled(Boolean(publishes));
-  const [request, ...more] = asked;
-  const right =
-    more.length === 0 &&
-    (publishes
-      ? request?.event_type === publishes &&
-        // Who saved, for the notice a failed publish sends back.
-        request.client_payload?.user === me.id
-      : request === undefined);
-  if (!right) failures++;
-  console.log(
-    `${right ? 'ok    ' : 'NOT OK'} ${what}: ${publishes ? `asks for a publish (${publishes})` : 'asks for nothing'}${right ? '' : `, got ${JSON.stringify(asked)}`}`,
-  );
+try {
+  for (const [what, publishes, edit] of edits) {
+    asked = [];
+    await edit();
+    await settled(Boolean(publishes));
+    const [request, ...more] = asked;
+    const right =
+      more.length === 0 &&
+      (publishes
+        ? request?.event_type === publishes &&
+          // Who saved, for the notice a failed publish sends back.
+          request.client_payload?.user === me.id
+        : request === undefined);
+    if (!right) failures++;
+    console.log(
+      `${right ? 'ok    ' : 'NOT OK'} ${what}: ${publishes ? `asks for a publish (${publishes})` : 'asks for nothing'}${right ? '' : `, got ${JSON.stringify(asked)}`}`,
+    );
+  }
+} finally {
+  // Even when a run stops half way, so the next one keeps the real text.
+  await call('PATCH', about, aboutBefore ?? emptyAbout());
+  await settled();
+  listener.close();
 }
-
-listener.close();
 if (failures) {
   console.error(`${failures} of ${edits.length} edits went wrong.`);
   process.exitCode = 1;
 } else {
   console.log('The Flows ask for a publish when they should, and only then.');
+}
+
+function emptyAbout() {
+  return { title_fr: null, body_fr: null, title_en: null, body_en: null };
 }
 
 /**

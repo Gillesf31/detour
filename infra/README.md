@@ -79,9 +79,9 @@ The instance installs Docker and starts Directus and Caddy on its own, a few min
    node setup.mjs
    ```
 
-   `setup.mjs` prints the "Website build" token once: set it as the repository's `DIRECTUS_TOKEN` secret, and `cms_url` as its `DIRECTUS_URL` secret (see `cms/README.md`). It also writes the "Places editor" token to `cms/editor.env`, for the `add-place` skill (`cms/README.md`, "Enter places with Claude"). On an instance set up before, running it again adds what the instance lacks and nothing else: that user, a right a role has gained, a feature flag the website reads, or a Flow ("Rebuild the website", "Publish the flags") that is missing or whose steps have changed.
+   `setup.mjs` prints the "Website build" token once: set it as the repository's `DIRECTUS_TOKEN` secret, and `cms_url` as its `DIRECTUS_URL` secret (see `cms/README.md`). It also writes the "Places editor" token to `cms/editor.env`, for the `add-place` skill (`cms/README.md`, "Enter places with Claude"). On an instance set up before, running it again adds what the instance lacks and nothing else: that user, a right a role has gained, a feature flag the website reads, or a Flow ("Rebuild the website", "Publish the flags", "Publish the About page") that is missing or whose steps have changed.
 
-4. Give the "Rebuild the website" and "Publish the flags" Flows their GitHub token (see `cms/README.md`), typed rather than pasted into the command line, then restart Directus so it reads it:
+4. Give the "Rebuild the website", "Publish the flags" and "Publish the About page" Flows their GitHub token (see `cms/README.md`), typed rather than pasted into the command line, then restart Directus so it reads it:
 
    ```bash
    read -rs TOKEN && aws ssm put-parameter --name /detour/directus/publish-webhook-token --type SecureString --overwrite --value "$TOKEN"
