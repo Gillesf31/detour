@@ -26,39 +26,10 @@ const written = {
 };
 
 describe('aboutToPublish', () => {
-  it('publishes nothing while the about flag is off, without asking Directus', async () => {
+  it('reads the entry with the build token and gives both languages', async () => {
     const { fetch, asked } = directus(written);
 
     const about = await aboutToPublish({
-      flags: { about: false },
-      url: cms,
-      token: 'build',
-      fetch,
-    });
-
-    expect(about).toBeNull();
-    expect(asked).toEqual([]);
-  });
-
-  it('publishes nothing when there is no flags file', async () => {
-    const { fetch, asked } = directus(written);
-
-    expect(
-      await aboutToPublish({
-        flags: undefined,
-        url: cms,
-        token: 'build',
-        fetch,
-      }),
-    ).toBeNull();
-    expect(asked).toEqual([]);
-  });
-
-  it('reads the entry with the build token and gives both languages while the flag is on', async () => {
-    const { fetch, asked } = directus(written);
-
-    const about = await aboutToPublish({
-      flags: { about: true },
       url: `${cms}/`,
       token: 'build',
       fetch,
@@ -79,20 +50,20 @@ describe('aboutToPublish', () => {
     ]);
   });
 
-  it('refuses the publish when a language is missing while the flag is on', async () => {
+  it('refuses the publish when a language is missing', async () => {
     const { fetch } = directus({ ...written, body_en: '<p></p>' });
 
     await expect(
-      aboutToPublish({ flags: { about: true }, url: cms, token: 'b', fetch }),
+      aboutToPublish({ url: cms, token: 'b', fetch }),
     ).rejects.toThrow('About page: the English text is missing');
   });
 
-  it('refuses the publish when the entry was never saved and the flag is on', async () => {
+  it('refuses the publish when the entry was never saved', async () => {
     // What Directus answers for a singleton nobody has saved.
     const { fetch } = directus({ id: null });
 
     await expect(
-      aboutToPublish({ flags: { about: true }, url: cms, token: 'b', fetch }),
+      aboutToPublish({ url: cms, token: 'b', fetch }),
     ).rejects.toThrow('About page: the French and English texts are missing');
   });
 
@@ -100,7 +71,7 @@ describe('aboutToPublish', () => {
     const { fetch } = directus(null, 403);
 
     await expect(
-      aboutToPublish({ flags: { about: true }, url: cms, token: 'b', fetch }),
+      aboutToPublish({ url: cms, token: 'b', fetch }),
     ).rejects.toThrow('Directus answered 403 when reading the About entry');
   });
 });

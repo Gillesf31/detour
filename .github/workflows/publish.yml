@@ -221,10 +221,9 @@ jobs:
             exit 1
           fi
           echo "Publishing with the build of commit $(cat kept/release-sha)"
-      # Pulls the published places and their photos, the feature flags and,
-      # while the `about` flag is on, the About text, then renders every page
-      # with them and publishes the flags as data/flags.json and the About
-      # text as data/about.json, with its page and sitemap entry. Kept builds
+      # Pulls the published places and their photos, the feature flags and
+      # the About text, then renders every page with them and publishes the
+      # flags as data/flags.json and the About text as data/about.json. Kept builds
       # from before pull-flags.mjs publish no flags (`{}`: every flag takes
       # its fallback), and those from before pull-about.mjs no About text. A
       # missing About language stops here too (docs/about-page-plan.md,
@@ -246,9 +245,11 @@ jobs:
           fi
           # A kept build with pull-about.mjs has pull-flags.mjs too, so
           # `$flags` is set whenever `$about` is: the arguments never shift.
+          # Kept builds from while the `about` flag existed take the flags
+          # file first, and stop here: a new release replaces them.
           about=
           if [ -f kept/tools/pull-about.mjs ]; then
-            node kept/tools/pull-about.mjs flags.json about.json 2>&1 | tee -a publish.log
+            node kept/tools/pull-about.mjs about.json 2>&1 | tee -a publish.log
             about=about.json
           fi
           node kept/tools/render.mjs kept places/places.json places/photos $flags $about 2>&1 | tee -a publish.log

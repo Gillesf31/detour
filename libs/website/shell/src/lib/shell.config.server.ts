@@ -7,11 +7,7 @@ import {
 } from '@angular/core';
 import { provideServerRendering, withRoutes } from '@angular/ssr';
 import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
-import {
-  ABOUT_SHOWN,
-  ABOUT_TEXT,
-  type AboutText,
-} from '@detour/website/about/data-access';
+import { ABOUT_TEXT, type AboutText } from '@detour/website/about/data-access';
 import {
   SnapshotPlaceRepository,
   type PlacesFile,
@@ -29,7 +25,7 @@ import { shellServerRoutesWith } from './shell.routes.server';
 /**
  * What the renderer hands over with each page it asks for
  * (apps/website/src/server.ts): the places to render the page with, and the
- * About text, which the publish has only while the `about` flag is on.
+ * About text the publish pulled, none in a build from a places file alone.
  */
 export interface RenderContext {
   readonly places: PlacesFile;
@@ -67,16 +63,11 @@ export function shellServerConfigWith(
       // No flags yet: every flag renders with its fallback until the publish
       // hands them over with the places (docs/feature-flags-plan.md, step 3).
       { provide: FLAGS_FILE, useValue: Promise.resolve(undefined) },
-      // The server has no flags: the About page shows when the publish
-      // handed its text over, which it does only while `about` is on
-      // (docs/about-page-plan.md, rule 3).
+      // The About text the publish handed over; with none, the page shows
+      // its title from the translations.
       {
         provide: ABOUT_TEXT,
         useFactory: () => Promise.resolve(aboutTextOfTheRender()),
-      },
-      {
-        provide: ABOUT_SHOWN,
-        useFactory: () => Promise.resolve(aboutTextOfTheRender() !== null),
       },
       // The browser shows the pill once flags.json says suggestions are on
       // (docs/feature-flags-plan.md, decision 10): a prerendered page has none.

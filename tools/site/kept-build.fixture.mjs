@@ -7,10 +7,10 @@ import { join } from 'node:path';
 // A tiny stand-in for the server bundle the Angular build keeps: the same
 // two exports as apps/website/src/server.ts.
 const serverBundle = `
-export const pagesOf = (places, about) => [
+export const pagesOf = (places) => [
   '/fr',
   ...places.map(({ id }) => '/fr/lieux/' + id),
-  ...(about ? ['/fr/a-propos'] : []),
+  '/fr/a-propos',
 ];
 export const unlockedAreasTagOf = async (places) =>
   '<meta name="detour:unlocked-areas" content="' +
@@ -18,7 +18,7 @@ export const unlockedAreasTagOf = async (places) =>
   '">';
 export async function render(path, places, about) {
   if (path === '/fr') return page(path, places.length + ' places');
-  if (path === '/fr/a-propos') return page(path, about.fr.title);
+  if (path === '/fr/a-propos') return page(path, about?.fr.title ?? 'À propos');
   const place = places.find(({ id }) => path.endsWith('/' + id));
   if (place.id === 'no-route') return null;
   if (place.id === 'no-head') return new Response('<html>app shell</html>');

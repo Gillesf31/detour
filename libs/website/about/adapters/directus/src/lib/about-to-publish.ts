@@ -1,8 +1,4 @@
-import {
-  aboutIsOn,
-  aboutTextOf,
-  type AboutText,
-} from '@detour/website/about/domain';
+import { aboutTextOf, type AboutText } from '@detour/website/about/domain';
 
 /** The fields of the `about` singleton (cms/README.md, "The About page"). */
 export const ABOUT_FIELDS = [
@@ -17,8 +13,6 @@ type AboutRow = Partial<
 > | null;
 
 export interface AboutPull {
-  /** The flags this publish ships (pull-flags.mjs), `undefined` for none. */
-  readonly flags: unknown;
   /** Address of the Directus instance. */
   readonly url: string;
   /** The "Website build" user's token, which may read the entry. */
@@ -27,18 +21,14 @@ export interface AboutPull {
 }
 
 /**
- * The About page this publish ships: none while the `about` flag is off, so
- * its text stays out of the website and place edits never wait for it
- * (docs/about-page-plan.md, rules 3 and 4). While it is on, the entry in
- * Directus, refused when a language is missing (`aboutTextOf`).
+ * The About page this publish ships: the entry in Directus, refused when a
+ * language is missing (`aboutTextOf`, docs/about-page-plan.md, rule 4).
  */
 export async function aboutToPublish({
-  flags,
   url,
   token,
   fetch = globalThis.fetch,
-}: AboutPull): Promise<AboutText | null> {
-  if (!aboutIsOn(flags)) return null;
+}: AboutPull): Promise<AboutText> {
   const response = await fetch(
     `${url.replace(/\/+$/, '')}/items/about?fields=${ABOUT_FIELDS.join(',')}`,
     { headers: { authorization: `Bearer ${token}` } },

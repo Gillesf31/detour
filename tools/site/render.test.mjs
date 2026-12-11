@@ -74,7 +74,11 @@ test('lists exactly the pages it rendered in the sitemap', async () => {
   const sitemap = readFileSync(join(site, 'sitemap.xml'), 'utf8');
   assert.deepEqual(
     [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => loc),
-    ['https://detour.test/fr', 'https://detour.test/fr/lieux/round-top'],
+    [
+      'https://detour.test/fr',
+      'https://detour.test/fr/a-propos',
+      'https://detour.test/fr/lieux/round-top',
+    ],
   );
 });
 
@@ -88,7 +92,11 @@ test('writes a page that asks not to be listed, and leaves it out of the sitemap
   const sitemap = readFileSync(join(site, 'sitemap.xml'), 'utf8');
   assert.deepEqual(
     [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => loc),
-    ['https://detour.test/fr', 'https://detour.test/fr/lieux/round-top'],
+    [
+      'https://detour.test/fr',
+      'https://detour.test/fr/a-propos',
+      'https://detour.test/fr/lieux/round-top',
+    ],
   );
 });
 
@@ -126,7 +134,7 @@ test('names the unlocked areas in the head of every page and of the app shell', 
 test('says how many pages it rendered', async () => {
   const { build, placesFile } = keptBuild([roundTop]);
 
-  assert.equal(await renderSite(build, placesFile), 2);
+  assert.equal(await renderSite(build, placesFile), 3);
 });
 
 test('stops at a page the app redirects, and names it', async () => {
@@ -213,12 +221,10 @@ test('renders a site with no place, whose photos folder was never made', async (
   const { build, placesFile, site } = keptBuild([]);
   const neverMade = join(build, 'no-photos');
 
-  assert.equal(await renderSite(build, placesFile, neverMade), 1);
+  assert.equal(await renderSite(build, placesFile, neverMade), 2);
   assert.equal(readFileSync(join(site, 'data', 'places.json'), 'utf8'), '[]');
 });
 
-// docs/about-page-plan.md, rule 3: the pull writes the About text only while
-// the about flag is on.
 const aboutText = {
   fr: { title: 'Pourquoi Détour', body: '<p>Des lieux choisis.</p>' },
   en: { title: 'Why Détour', body: '<p>Places picked by hand.</p>' },
@@ -245,25 +251,18 @@ test('renders the About page with the text it is given, publishes it and lists i
   );
 });
 
-test('renders no About page and publishes no About text when the pull wrote none', async () => {
+test('renders the About page with its translated title and publishes no About text when given none', async () => {
   const { build, placesFile, site } = keptBuild([roundTop]);
   const aboutFile = join(build, 'about.json');
   writeFileSync(aboutFile, JSON.stringify(aboutText));
   await renderSite(build, placesFile, undefined, undefined, aboutFile);
 
-  // The flag was switched off: the pull removed the file.
-  await renderSite(
-    build,
-    placesFile,
-    undefined,
-    undefined,
-    join(build, 'no-such.json'),
-  );
+  // A build from a places file alone has no About text.
+  await renderSite(build, placesFile);
 
-  assert.equal(existsSync(join(site, 'fr', 'a-propos')), false);
-  assert.equal(existsSync(join(site, 'data', 'about.json')), false);
-  assert.doesNotMatch(
-    readFileSync(join(site, 'sitemap.xml'), 'utf8'),
-    /a-propos/,
+  assert.match(
+    readFileSync(join(site, 'fr', 'a-propos', 'index.html'), 'utf8'),
+    /<body>À propos</,
   );
+  assert.equal(existsSync(join(site, 'data', 'about.json')), false);
 });

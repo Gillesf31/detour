@@ -8,6 +8,8 @@ Split into three issues on 6 December 2026: the menu ([#6](https://github.com/Gi
 
 **Built so far:** the menu with the language and theme switches (part 1, #6), the `about` release flag (part 2): `aboutIsOn` in `libs/website/about/domain`, turned on by `nx serve` only; and the page (part 3), at `/en/about` and `/fr/a-propos`, with its title and GitHub link from the translation files, listed last in the menu once `flags.json` says `about` is on. And the About entry in Directus (part 4): the `about` singleton with `title_fr`, `body_fr`, `title_en` and `body_en`, the "Publish the About page" Flow (`about-published`, which `publish.yml` answers like a place edit), and the `about` row in `feature_flags`, off (`cms/README.md`, "The About page"). And the publish (part 5): while `about` is on, it pulls the entry and refuses a missing language (`aboutTextOf` in `about/domain`, `pull-about` in `about/adapters/directus`), with a notice to whoever saved; it publishes the text as `data/about.json`, prerenders `/en/about` and `/fr/a-propos` with it and lists them in the sitemap. While `about` is off it reads nothing, and the published site has no About page, file or sitemap entry. The page's title and text come from Directus (the browser reads `data/about.json` before the page shows); without them, as in `nx serve`, it shows its title from the translation files. What is left: the PO writes both texts in the hosted Directus and switches `about` on.
 
+**Live, flag removed** (10 December 2026, [#8](https://github.com/Gillesf31/detour/issues/8)): the PO wrote both texts and switched `about` on, then the flag went. About is always in the menu, the page is always routed, prerendered and in the sitemap, and every publish reads the entry and refuses a missing language. What rules 1, 3 and 4 say about `about` being off, and open question 9, no longer apply; they stay below as the record of the decision. The admin deletes the `about` row from the hosted `feature_flags` once this is live.
+
 ## Words used on this page
 
 - **The menu**: a button in the top bar that opens a short list. It holds the language switch and the light/dark switch today, and About once the `about` flag is on. Other controls may move into it later to free space in the top bar.
@@ -132,13 +134,13 @@ Each part is its own commit on `main`, ending with `Refs` and its issue number; 
 4. **The About entry in Directus** (built, #5). The singleton with a title and a body per language, `cms/setup.mjs`, the schema snapshot, and the publish Flow watching it. `setup.mjs` also adds the `about` row to `feature_flags`, off, since content managers switch flags but cannot add them.
 5. **The publish** (built, #5). It pulls the entry, checks both languages while `about` is on, prerenders the page and lists it in the sitemap only while on (rules 3 and 4).
 
-Then the PO writes both texts in the hosted Directus and switches `about` on, which finishes #3 and #5.
+Then the PO writes both texts in the hosted Directus and switches `about` on, which finishes #3 and #5 (done on 10 December 2026). Then the flag is removed (built, [#8](https://github.com/Gillesf31/detour/issues/8)): the menu item, the route and the publish no longer check it, `nx serve` fixes no flag, and `setup.mjs` no longer adds the row; the admin deletes the hosted row.
 
 6. **The contact form** ([#7](https://github.com/Gillesf31/detour/issues/7)). The `contact` release flag, the "Messages" collection, its endpoint next to `/suggest`, and the form on the About page (rule 5).
 
 ## To update once built
 
-- `functional-readme.md`: a section on the About page and contact; "Explore the map" (About in the menu); "Add and edit places" (the About publish rule); "Turn a feature on or off" (the `about` flag).
+- `functional-readme.md`: a section on the About page and contact; "Explore the map" (About in the menu); "Add and edit places" (the About publish rule); "Turn a feature on or off" (the `about` flag, gone since #8).
 - `feature-flags-plan.md`: decision 5 and step 3 (render while on), step 4 finished.
 - `seo-aeo.md`: the sitemap follows the flag.
 - `cms/README.md`: the About entry and the Messages collection.

@@ -28,7 +28,8 @@ export function shellServerRoutesWith(
         renderMode: RenderMode.Server,
       }),
     ),
-    // pagesOf lists it only when the publish has its text.
+    // pagesOf always lists it: with no text, it shows its title from the
+    // translations.
     ...languages.map(
       (lang): ServerRoute => ({
         path: `:lang/${segments.about[lang]}`,

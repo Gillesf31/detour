@@ -11,8 +11,9 @@
 //   one (pull-flags.mjs writes it from Directus), and none otherwise
 //   (`{}`: every flag takes its fallback, docs/feature-flags-plan.md);
 // - data/about.json, the About text, a copy of the About file when it
-//   exists, which pull-about.mjs writes only while the `about` flag is on,
-//   and none otherwise (docs/about-page-plan.md, rule 3);
+//   exists, which pull-about.mjs writes from Directus, and none otherwise
+//   (a build from a places file alone: the page then shows its title from
+//   the translations);
 // - the places' photos, when given their folder, laid out from the website
 //   root as pull-places writes them (`places/<id>.webp`). With no place,
 //   pull-places makes no such folder, and there is nothing to copy;
@@ -59,7 +60,7 @@ export async function renderSite(
     pathToFileURL(resolve(build, 'server', 'server.mjs')).href
   );
 
-  const paths = await pagesOf(places, about);
+  const paths = await pagesOf(places);
   const carrying = withHeadTag(await unlockedAreasTagOf(places));
   // The pages of an earlier render: a place taken off the website leaves none.
   for (const folder of new Set(paths.map((path) => path.split('/')[1]))) {

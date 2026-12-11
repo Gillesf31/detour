@@ -25,7 +25,7 @@ Stop Directus with `docker compose stop` from `cms/`. After a place is edited in
 2. `pnpm nx build-extension suggestions-adapters-directus` (the `/suggest` endpoint's bundle), then `docker compose up -d`, then waits for `/server/ping` to answer `pong` (2 minutes at most).
 3. On a new database only: `schema apply` of `cms/schema/schema.json`.
 4. `node --env-file=.env setup.mjs`, and writes the "Website build" token it prints to `cms/build.env`; `setup.mjs` itself writes the "Places editor" token to `cms/editor.local.env` (for the `add-place` skill with `--env local`).
-5. `node --env-file=.env seed-demo.mjs`: adds the `places.json` places Directus lacks, published, with their photos from `apps/website/public/places/`.
+5. `node --env-file=.env seed-demo.mjs`: adds the `places.json` places Directus lacks, published, with their photos from `apps/website/public/places/`, and a demo About text while the entry is empty (every publish needs both languages).
 6. Counts the published places with the build token; stops at 0.
 
 ## Gotchas

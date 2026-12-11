@@ -1,7 +1,7 @@
 import { REQUEST_CONTEXT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
-import { ABOUT_SHOWN, ABOUT_TEXT } from '@detour/website/about/data-access';
+import { ABOUT_TEXT } from '@detour/website/about/data-access';
 import {
   CARRIED_UNLOCKED_AREAS,
   OFFERS_SUGGESTIONS,
@@ -29,19 +29,15 @@ describe('shellServerConfig', () => {
       ],
     });
 
-  // docs/about-page-plan.md, rule 3: the publish hands the text over only
-  // while the about flag is on, which is what the server goes by.
-  it('shows the About page with the text the renderer hands over', async () => {
+  it('gives the About text the renderer hands over', async () => {
     rendering({ places: placesFile, about: aboutText });
 
-    expect(await TestBed.inject(ABOUT_SHOWN)).toBe(true);
     expect(await TestBed.inject(ABOUT_TEXT)).toEqual(aboutText);
   });
 
-  it('shows no About page when the renderer hands over no text', async () => {
+  it('gives no About text when the renderer hands over none', async () => {
     rendering({ places: placesFile });
 
-    expect(await TestBed.inject(ABOUT_SHOWN)).toBe(false);
     expect(await TestBed.inject(ABOUT_TEXT)).toBeNull();
   });
 

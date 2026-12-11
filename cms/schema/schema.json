@@ -302,7 +302,7 @@
         "group": null,
         "hidden": false,
         "interface": "input",
-        "note": "The page's title in French. Required before the about flag is switched on.",
+        "note": "The page's title in French. Required: a publish without it is refused.",
         "options": null,
         "readonly": false,
         "required": false,
@@ -346,7 +346,7 @@
         "group": null,
         "hidden": false,
         "interface": "input-rich-text-html",
-        "note": "The page's text in French: paragraphs, bold, italics and links. Required before the about flag is switched on.",
+        "note": "The page's text in French: paragraphs, bold, italics and links. Required: a publish without it is refused.",
         "options": {
           "toolbar": ["bold", "italic", "customLink", "removeformat"]
         },
@@ -392,7 +392,7 @@
         "group": null,
         "hidden": false,
         "interface": "input",
-        "note": "The page's title in English. Required before the about flag is switched on.",
+        "note": "The page's title in English. Required: a publish without it is refused.",
         "options": null,
         "readonly": false,
         "required": false,
@@ -436,7 +436,7 @@
         "group": null,
         "hidden": false,
         "interface": "input-rich-text-html",
-        "note": "The page's text in English: paragraphs, bold, italics and links. Required before the about flag is switched on.",
+        "note": "The page's text in English: paragraphs, bold, italics and links. Required: a publish without it is refused.",
         "options": {
           "toolbar": ["bold", "italic", "customLink", "removeformat"]
         },

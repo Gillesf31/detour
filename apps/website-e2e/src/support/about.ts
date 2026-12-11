@@ -8,8 +8,8 @@ interface AboutPageText {
 
 /**
  * Answers the page's read of data/about.json with `text`, as the publish
- * writes it from Directus while the `about` flag is on
- * (docs/about-page-plan.md). Call it before the page loads.
+ * writes it from Directus (docs/about-page-plan.md). Call it before the page
+ * loads.
  */
 export async function givenAboutText(
   page: Page,

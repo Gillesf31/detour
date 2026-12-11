@@ -13,7 +13,7 @@ const engine = new AngularAppEngine({
 
 /**
  * The page at `path`, as complete HTML, showing these places and the About
- * text, which the publish has only while the `about` flag is on.
+ * text, when the publish pulled one.
  */
 export function render(
   path: string,

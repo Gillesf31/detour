@@ -230,9 +230,8 @@ await flow(
   [askForPublish('flags-published')],
 );
 
-// Asks for a new publish whenever the About entry is saved, whether or not
-// the `about` flag is on: the publish decides what to render
-// (docs/about-page-plan.md, rules 3 and 4). `check-flow.mjs` checks it too.
+// Asks for a new publish whenever the About entry is saved
+// (docs/about-page-plan.md, rule 4). `check-flow.mjs` checks it too.
 await flow(
   'Publish the About page',
   'Asks for a new publish of the website when the About text changes.',
@@ -249,12 +248,6 @@ for (const featureFlag of [
     enabled: true,
     description:
       'Visitors can suggest a place from the map. Turn it off in an emergency, for example if spam gets through: the "Suggest a place" button and the suggestion page disappear.',
-  },
-  {
-    name: 'about',
-    enabled: false,
-    description:
-      'The About page, listed in the menu. Write its title and text in French and English in "About" first: while this is on, a publish with a missing language is refused.',
   },
 ]) {
   await once('/items/feature_flags', { name: featureFlag.name }, () =>

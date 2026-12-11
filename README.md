@@ -174,7 +174,7 @@ libs/
     shell/          page frame, routes, ports bound to adapters
     places/         the map: domain, use cases, adapters, UI, feature
     suggestions/    suggesting a place, in the browser and in Directus
-    about/          the About page's release flag (the page is next)
+    about/          the About page, its text written in Directus
   shared/           translations, theme, page head, feature flags
 tools/              prerendering, sitemap, deploy check, Québec's area borders
 cms/                Directus: Docker setup, schema, roles and Flows

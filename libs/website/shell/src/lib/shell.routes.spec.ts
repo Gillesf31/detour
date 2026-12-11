@@ -10,7 +10,7 @@ import {
 } from '@detour/website/suggestions/data-access';
 import { SnapshotPlaceRepository } from '@detour/website/places/adapters/static';
 import { PLACE_REPOSITORY } from '@detour/website/places/data-access';
-import { aboutShownByTheFlags, shellRoutesWith } from './shell.routes';
+import { shellRoutesWith } from './shell.routes';
 
 describe('shellRoutesWith', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -43,7 +43,6 @@ describe('shellRoutesWith', () => {
         },
         { provide: SITE_URL, useValue: 'https://detour.test' },
         { provide: FLAGS_FILE, useValue: Promise.resolve(flagsFile) },
-        aboutShownByTheFlags,
       ],
     });
     const harness = await RouterTestingHarness.create(url);
@@ -86,27 +85,12 @@ describe('shellRoutesWith', () => {
   });
 
   it.each(['/en/about', '/fr/a-propos'])(
-    'opens the About page at its word in each language once flags.json turns it on (%s)',
+    'opens the About page at its word in each language, whatever flags.json says (%s)',
     async (url) => {
-      const harness = await open(url, on, { about: true });
+      const harness = await open(url, on, undefined);
 
       expect(TestBed.inject(Router).url).toBe(url);
       expect(harness.routeNativeElement?.tagName).toBe('DT-ABOUT-PAGE');
-    },
-  );
-
-  it.each([
-    ['says nothing of it', {}],
-    ['cannot be read', undefined],
-  ])(
-    'has no About page while flags.json %s: its addresses go where unknown ones do',
-    async (_, flagsFile) => {
-      vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-CA']);
-
-      const harness = await open('/en/about', on, flagsFile);
-
-      expect(TestBed.inject(Router).url).toBe('/en');
-      expect(harness.routeNativeElement?.tagName).not.toBe('DT-ABOUT-PAGE');
     },
   );
 });

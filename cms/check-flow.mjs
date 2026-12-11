@@ -170,7 +170,7 @@ const edits = [
     () => call('PATCH', flag, { enabled: true }),
   ],
   ['a feature flag is deleted', flags, () => call('DELETE', flag)],
-  // Any save of the About entry, whether or not the `about` flag is on.
+  // Any save of the About entry.
   [
     'the About entry is saved in both languages',
     aboutPage,

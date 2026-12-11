@@ -24,7 +24,7 @@ From this folder, with Docker running:
 
 ## Demo places
 
-On a local instance, after step 4, `node --env-file=.env seed-demo.mjs` adds every place of `places.json` (`libs/website/places/adapters/static/`), published, with its stand-in photos from `apps/website/public/places/`. Safe to run again: it only adds the places Directus does not have, and never changes one it has. Never run it against the hosted instance: these are not real places.
+On a local instance, after step 4, `node --env-file=.env seed-demo.mjs` adds every place of `places.json` (`libs/website/places/adapters/static/`), published, with its stand-in photos from `apps/website/public/places/`, and a demo About text in both languages, which every publish needs. Safe to run again: it only adds the places Directus does not have, never changes one it has, and writes the About text only while the entry has no title. Never run it against the hosted instance: these are not real places.
 
 For a local instance, point `PUBLISH_WEBHOOK_URL` at an address nothing listens on, such as `http://host.docker.internal:9/dispatches`, so editing a place does not deploy the website. The agents' `run-detour` skill (`.claude/skills/run-detour/`) does all of this from zero and keeps the build token in `build.env`.
 
@@ -64,7 +64,7 @@ On an instance that already runs, the changed Flow arrives by running `setup.mjs
 
 ## Feature flags
 
-`feature_flags` holds the switches that turn a feature of the website on or off for every visitor ([docs/feature-flags-plan.md](../docs/feature-flags-plan.md)): one row per flag, with its `name` (the key the website knows it by), `enabled` (On or off) and a `description` of what it does. Content managers switch them, the product owner and manager included, through a content manager's login; only the admin adds or deletes one, together with the code that reads it. `setup.mjs` adds the flags the website reads, once, and never changes a row it finds: today `suggestions`, on, and `about`, off (see "The About page").
+`feature_flags` holds the switches that turn a feature of the website on or off for every visitor ([docs/feature-flags-plan.md](../docs/feature-flags-plan.md)): one row per flag, with its `name` (the key the website knows it by), `enabled` (On or off) and a `description` of what it does. Content managers switch them, the product owner and manager included, through a content manager's login; only the admin adds or deletes one, together with the code that reads it. `setup.mjs` adds the flags the website reads, once, and never changes a row it finds: today `suggestions`, on.
 
 The "Publish the flags" Flow asks GitHub for a publish, with `event_type` `flags-published`, whenever a flag is added, switched or deleted, through the same `PUBLISH_WEBHOOK_URL` and `PUBLISH_WEBHOOK_TOKEN` as "Rebuild the website". `check-flow.mjs` checks both Flows: it also adds a flag called `flow-check`, switches it, and deletes it. The Publish workflow answers it as it does a place edit: it pulls the flags with `tools/site/pull-flags.mjs` and publishes them as `data/flags.json`, under a minute later.
 
@@ -72,9 +72,9 @@ The "Publish the flags" Flow asks GitHub for a publish, with `event_type` `flags
 
 `about` is a singleton: one entry, with the About page's title and text in French (`title_fr`, `body_fr`) and English (`title_en`, `body_en`). The text is rich text limited to paragraphs, bold, italics and links ([docs/about-page-plan.md](../docs/about-page-plan.md), rule 4). Content managers write and change it, and nobody deletes it; the "Website build" user reads it. The entry starts empty, and its first save makes it.
 
-The "Publish the About page" Flow asks GitHub for a publish, with `event_type` `about-published`, whenever the entry is saved, whether or not the `about` flag is on, through the same `PUBLISH_WEBHOOK_URL` and `PUBLISH_WEBHOOK_TOKEN` as "Rebuild the website". `check-flow.mjs` checks it too: it saves the entry twice, then puts back what it held. It is the third of the 5 Flows of Directus Core.
+The "Publish the About page" Flow asks GitHub for a publish, with `event_type` `about-published`, whenever the entry is saved, through the same `PUBLISH_WEBHOOK_URL` and `PUBLISH_WEBHOOK_TOKEN` as "Rebuild the website". `check-flow.mjs` checks it too: it saves the entry twice, then puts back what it held. It is the third of the 5 Flows of Directus Core.
 
-While `about` is on, every publish reads the entry with the build token (`pull-about`, from `libs/website/about/adapters/directus`) and stops when a language has no title or no text to read: an empty body, or one of empty paragraphs, line breaks or non-breaking spaces. Whoever saved then gets the notice "About page: the English text is missing" (or French, or both), with where to write it. While `about` is off, the publish reads nothing from it, so place edits never wait for the About text. It then publishes the text as `data/about.json` and renders the About page with it, in both languages and in the sitemap.
+Every publish reads the entry with the build token (`pull-about`, from `libs/website/about/adapters/directus`) and stops when a language has no title or no text to read: an empty body, or one of empty paragraphs, line breaks or non-breaking spaces. Whoever saved then gets the notice "About page: the English text is missing" (or French, or both), with where to write it. It then publishes the text as `data/about.json` and renders the About page with it, in both languages and in the sitemap.
 
 ## Several photos per place
 

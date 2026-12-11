@@ -1,7 +1,9 @@
 // Fills a local Directus with demo places (see README.md): every place of
-// places.json, published, with its stand-in photos from apps/website/public/.
-// Run it once `setup.mjs` has run. Safe to run again: it only adds the
-// places Directus does not have yet, and never changes one it has.
+// places.json, published, with its stand-in photos from apps/website/public/,
+// and a demo About text in both languages, which every publish needs. Run it
+// once `setup.mjs` has run. Safe to run again: it only adds the places
+// Directus does not have yet, never changes one it has, and writes the About
+// text only while the entry has no title.
 //
 //   node --env-file=.env seed-demo.mjs
 import { readFile } from 'node:fs/promises';
@@ -69,6 +71,21 @@ for (const place of places) {
 console.log(
   `${added} demo places added, ${places.length - added} already there.`,
 );
+
+// Every publish refuses an About entry with a missing language
+// (docs/about-page-plan.md, rule 4).
+const { data: about } = await call('GET', '/items/about?fields=title_fr');
+if (about?.title_fr) {
+  console.log('The About text is already there.');
+} else {
+  await call('PATCH', '/items/about', {
+    title_fr: 'À propos de Détour',
+    body_fr: '<p>Un texte de démonstration, à écrire dans Directus.</p>',
+    title_en: 'About Détour',
+    body_en: '<p>A demo text, to write in Directus.</p>',
+  });
+  console.log('Added a demo About text.');
+}
 
 /** One translation row per language, from what `fields` gives for it. */
 function bilingual(fields) {
