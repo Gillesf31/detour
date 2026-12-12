@@ -8,7 +8,7 @@ description: >
   "review the diff", "review this change", "second opinion on the code" or
   "code review before commit". Reviews the uncommitted diff (or a commit range
   it is given) against AGENTS.md and the docs: bugs, tests that do not prove
-  the behaviour, module-boundary and hexagon leaks, MVP scope, design system,
+  the behaviour, module-boundary and hexagon leaks, roadmap scope, design system,
   i18n. If Gemini cannot run, it reviews the change itself and says so. It
   NEVER edits, writes or commits: it reports ranked findings with file:line
   and the smallest fix.
@@ -128,7 +128,7 @@ Check, most important first:
    no change to the tags in `eslint.config.mjs`. For a deep hexagon audit,
    recommend the `hexagon-audit` agent rather than repeating it.
 4. **Scope**: nothing from a later roadmap step (visitor accounts, analytics,
-   a backend of our own, a mobile app).
+   a mobile app).
 5. **Conventions**: design-system tokens instead of raw values, UI strings in
    both languages through Transloco, naming that says what the code does,
    duplication, dead code.
