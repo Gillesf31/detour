@@ -148,6 +148,10 @@ export default [
       '**/*.mjs',
     ],
     // Override or add rules here
-    rules: {},
+    rules: {
+      // Added to @eslint/js recommended in v10, not chosen by us: off until
+      // the rethrown errors carry their cause.
+      'preserve-caught-error': 'off',
+    },
   },
 ];

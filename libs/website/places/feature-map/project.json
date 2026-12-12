@@ -7,10 +7,12 @@
   "tags": ["scope:places", "type:feature"],
   "targets": {
     "test": {
-      "executor": "@nx/vitest:test",
-      "outputs": ["{options.reportsDirectory}"],
+      "outputs": [
+        "{projectRoot}/{options.coverage.reportsDirectory}",
+        "{workspaceRoot}/coverage/libs/website/places/feature-map"
+      ],
       "options": {
-        "reportsDirectory": "coverage/libs/website/places/feature-map"
+        "coverage.reportsDirectory": "../../../../coverage/libs/website/places/feature-map"
       }
     }
   }

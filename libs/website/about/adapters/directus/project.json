@@ -6,16 +6,21 @@
   "tags": ["scope:about", "type:adapter"],
   "targets": {
     "test": {
-      "executor": "@nx/vitest:test",
-      "outputs": ["{options.reportsDirectory}"],
-      "options": {
-        "reportsDirectory": "coverage/libs/website/about/adapters/directus"
-      },
       "inputs": [
         "default",
         "^default",
-        "{workspaceRoot}/cms/schema/schema.json"
-      ]
+        "{workspaceRoot}/cms/schema/schema.json",
+        {
+          "externalDependencies": ["vitest"]
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/{options.coverage.reportsDirectory}",
+        "{workspaceRoot}/coverage/libs/website/about/adapters/directus"
+      ],
+      "options": {
+        "coverage.reportsDirectory": "../../../../../coverage/libs/website/about/adapters/directus"
+      }
     }
   }
 }

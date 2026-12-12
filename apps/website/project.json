@@ -21,7 +21,9 @@
         "browser": "apps/website/src/main.ts",
         "server": "apps/website/src/main.server.ts",
         "outputMode": "server",
-        "ssr": { "entry": "apps/website/src/server.ts" },
+        "ssr": {
+          "entry": "apps/website/src/server.ts"
+        },
         "tsConfig": "apps/website/tsconfig.app.json",
         "assets": [
           {
@@ -158,6 +160,9 @@
         "development": {
           "buildTarget": "website:build-angular:development"
         }
+      },
+      "readyWhen": {
+        "signal": true
       }
     },
     "serve-static": {

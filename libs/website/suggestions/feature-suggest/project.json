@@ -7,10 +7,12 @@
   "tags": ["scope:suggestions", "type:feature"],
   "targets": {
     "test": {
-      "executor": "@nx/vitest:test",
-      "outputs": ["{options.reportsDirectory}"],
+      "outputs": [
+        "{projectRoot}/{options.coverage.reportsDirectory}",
+        "{workspaceRoot}/coverage/libs/website/suggestions/feature-suggest"
+      ],
       "options": {
-        "reportsDirectory": "coverage/libs/website/suggestions/feature-suggest"
+        "coverage.reportsDirectory": "../../../../coverage/libs/website/suggestions/feature-suggest"
       }
     }
   }

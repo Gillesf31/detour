@@ -6,10 +6,12 @@
   "tags": ["scope:suggestions", "type:application"],
   "targets": {
     "test": {
-      "executor": "@nx/vitest:test",
-      "outputs": ["{options.reportsDirectory}"],
+      "outputs": [
+        "{projectRoot}/{options.coverage.reportsDirectory}",
+        "{workspaceRoot}/coverage/libs/website/suggestions/application"
+      ],
       "options": {
-        "reportsDirectory": "coverage/libs/website/suggestions/application"
+        "coverage.reportsDirectory": "../../../../coverage/libs/website/suggestions/application"
       }
     }
   }

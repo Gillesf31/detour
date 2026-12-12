@@ -7,10 +7,12 @@
   "tags": ["scope:suggestions", "type:ui"],
   "targets": {
     "test": {
-      "executor": "@nx/vitest:test",
-      "outputs": ["{options.reportsDirectory}"],
+      "outputs": [
+        "{projectRoot}/{options.coverage.reportsDirectory}",
+        "{workspaceRoot}/coverage/libs/website/suggestions/ui-web"
+      ],
       "options": {
-        "reportsDirectory": "coverage/libs/website/suggestions/ui-web"
+        "coverage.reportsDirectory": "../../../../coverage/libs/website/suggestions/ui-web"
       }
     },
     "storybook": {
@@ -31,6 +33,10 @@
         "ci": {
           "quiet": true
         }
+      },
+      "readyWhen": {
+        "port": "{env.SBCONFIG_PORT ?? options.port ?? 9009}",
+        "host": "{env.SBCONFIG_HOSTNAME ?? options.host ?? localhost}"
       }
     },
     "build-storybook": {

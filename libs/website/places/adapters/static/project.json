@@ -7,10 +7,12 @@
   "implicitDependencies": ["areas-tools"],
   "targets": {
     "test": {
-      "executor": "@nx/vitest:test",
-      "outputs": ["{options.reportsDirectory}"],
+      "outputs": [
+        "{projectRoot}/{options.coverage.reportsDirectory}",
+        "{workspaceRoot}/coverage/libs/website/places/adapters/static"
+      ],
       "options": {
-        "reportsDirectory": "coverage/libs/website/places/adapters/static"
+        "coverage.reportsDirectory": "../../../../../coverage/libs/website/places/adapters/static"
       }
     }
   }

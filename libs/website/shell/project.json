@@ -7,10 +7,12 @@
   "tags": ["scope:website", "type:shell"],
   "targets": {
     "test": {
-      "executor": "@nx/vitest:test",
-      "outputs": ["{options.reportsDirectory}"],
+      "outputs": [
+        "{projectRoot}/{options.coverage.reportsDirectory}",
+        "{workspaceRoot}/coverage/libs/website/shell"
+      ],
       "options": {
-        "reportsDirectory": "coverage/libs/website/shell"
+        "coverage.reportsDirectory": "../../../coverage/libs/website/shell"
       }
     }
   }

@@ -6,10 +6,12 @@
   "tags": ["scope:about", "type:domain"],
   "targets": {
     "test": {
-      "executor": "@nx/vitest:test",
-      "outputs": ["{options.reportsDirectory}"],
+      "outputs": [
+        "{projectRoot}/{options.coverage.reportsDirectory}",
+        "{workspaceRoot}/coverage/libs/website/about/domain"
+      ],
       "options": {
-        "reportsDirectory": "coverage/libs/website/about/domain"
+        "coverage.reportsDirectory": "../../../../coverage/libs/website/about/domain"
       }
     }
   }
