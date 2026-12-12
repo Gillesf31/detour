@@ -4,6 +4,8 @@ A visitor describes the day they want (for example "a half day near Sutton with 
 
 Decided on 12 December 2026 ([issue #12](https://github.com/Gillesf31/detour/issues/12)), answering the issue's open questions. Status: decided, nothing built. Premium, the paid access the issue names, is left out of this plan: it waits for visitor accounts (roadmap Step 5) and gets an issue of its own (decision 11).
 
+Split into 3 issues on 12 December 2026: the chat page and the `/chat` endpoint ([#13](https://github.com/Gillesf31/detour/issues/13), decisions 1 to 5, 8 to 10), invited testers with a code ([#14](https://github.com/Gillesf31/detour/issues/14), decision 6) and the limits ([#15](https://github.com/Gillesf31/detour/issues/15), decision 7), whose commit closes #12.
+
 ## Decisions (12 December 2026)
 
 1. **Map places only.** The chat picks only from published places, the same data as `places.json`, and says so when none fits. It never suggests a place that is not on Détour.
