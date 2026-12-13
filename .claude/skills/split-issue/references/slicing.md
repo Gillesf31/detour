@@ -4,7 +4,7 @@ Read in step 3 of `SKILL.md`.
 
 ## Find the seams
 
-Slice first, workshop later: each slice gets its own `/bdd-workshop` when its work starts. Try these in order and take the first that gives 2 to 5 slices:
+Slice first, workshop later: each slice gets its own `/bdd-spec` when its work starts. Try these in order and take the first that gives 2 to 5 slices:
 
 1. **Workshop rules, only when a workshop already ran.** Group the rules a visitor or the PO meets together. #5 split along rules 1-2 (the menu), 3-4-6 (the page) and 5 (the contact form).
 2. **The journeys or screens.** One slice per thing a visitor, the PO or a content manager does: a page, a panel, an editor screen.
@@ -45,7 +45,7 @@ It frees space in the top bar and gives About a place to live.
 
 ## Context
 
-- Run `/bdd-workshop` on this slice before building it.
+- Run `/bdd-spec` on this slice before building it.
 - Part of #5, slice 1 of 3. Rules 1 and 2 of [the About page plan](https://github.com/Gillesf31/detour/blob/main/docs/about-page-plan.md#rules).
 ```
 

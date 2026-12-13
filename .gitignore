@@ -11,6 +11,9 @@ dist/
 .claude/worktrees
 .claude/settings.local.json
 .claude/agent-memory/
+# BDD workshop agent and /bdd-spec command, kept on this machine
+.claude/agents/bdd-workshop.md
+.claude/commands/bdd-spec.md
 
 # Working notes and plans, kept on this machine
 workspace/
