@@ -98,6 +98,15 @@
       ],
       "@detour/website/about/adapters/directus": [
         "./libs/website/about/adapters/directus/src/index.ts"
+      ],
+      "@detour/website/chat/domain": [
+        "./libs/website/chat/domain/src/index.ts"
+      ],
+      "@detour/website/chat/application": [
+        "./libs/website/chat/application/src/index.ts"
+      ],
+      "@detour/website/chat/adapters/directus": [
+        "./libs/website/chat/adapters/directus/src/index.ts"
       ]
     },
     "resolveJsonModule": true

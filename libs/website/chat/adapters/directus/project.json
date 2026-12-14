@@ -1,0 +1,25 @@
+{
+  "name": "chat-adapters-directus",
+  "$schema": "../../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/website/chat/adapters/directus/src",
+  "projectType": "library",
+  "tags": ["scope:chat", "type:adapter"],
+  "targets": {
+    "build-extension": {
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/cms/extensions/chat/index.js"],
+      "options": {
+        "command": "esbuild libs/website/chat/adapters/directus/src/extension.ts --bundle --platform=node --format=esm --target=node22 --tsconfig=tsconfig.base.json --outfile=cms/extensions/chat/index.js"
+      }
+    },
+    "test": {
+      "outputs": [
+        "{projectRoot}/{options.coverage.reportsDirectory}",
+        "{workspaceRoot}/coverage/libs/website/chat/adapters/directus"
+      ],
+      "options": {
+        "coverage.reportsDirectory": "../../../../../coverage/libs/website/chat/adapters/directus"
+      }
+    }
+  }
+}

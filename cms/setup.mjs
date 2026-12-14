@@ -249,6 +249,12 @@ for (const featureFlag of [
     description:
       'Visitors can suggest a place from the map. Turn it off in an emergency, for example if spam gets through: the "Suggest a place" button and the suggestion page disappear.',
   },
+  {
+    name: 'chat',
+    enabled: false,
+    description:
+      "The AI chat that plans a day from the map's places. Not ready for visitors: keep it off on the published site. While it is off, the chat refuses every message without asking the AI.",
+  },
 ]) {
   await once('/items/feature_flags', { name: featureFlag.name }, () =>
     call('POST', '/items/feature_flags', featureFlag),

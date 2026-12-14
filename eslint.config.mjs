@@ -24,6 +24,7 @@ export default [
                 'scope:places',
                 'scope:suggestions',
                 'scope:about',
+                'scope:chat',
                 'scope:shared',
               ],
             },
@@ -37,6 +38,16 @@ export default [
               sourceTag: 'scope:suggestions',
               onlyDependOnLibsWithTags: [
                 'scope:suggestions',
+                'scope:places',
+                'scope:shared',
+              ],
+            },
+            {
+              // Deliberate: the chat suggests only published places, so it
+              // reuses places' domain (docs/ai-chat-plan.md, decision 1).
+              sourceTag: 'scope:chat',
+              onlyDependOnLibsWithTags: [
+                'scope:chat',
                 'scope:places',
                 'scope:shared',
               ],

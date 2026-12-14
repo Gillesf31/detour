@@ -99,6 +99,7 @@ So the website stays a normal Angular app, and ng-native would only ever be used
 - **Driven ports** `PlaceRepository`: `findAll(): Promise<Place[]>`, `findById(id): Promise<Place | undefined>`. `SuggestionBox`: `send(suggestion): Promise<void>`. On the server: `HumanCheck` (`accepts(token, visitor)`), `SuggestionStore` (`save(suggestion)`) and `SuggestionLog` (`reserve(visitor, sentAt)`, which counts a send and gives back the earlier ones in one step, so sends made at the same time see each other, and `release(visitor, sentAt)`, for one turned away).
 - **Driven adapters**: `DirectusPlaceRepository` reads the published places from Directus, `SnapshotPlaceRepository` reads a places file, the copy the website ships (see "Place data"), `InMemoryPlaceRepository` for tests. In `suggestions/adapters/directus`: `DirectusSuggestionBox` posts a suggestion from the browser to `/suggest`, with a fresh Turnstile token each time, from `turnstileTokens` (Cloudflare's invisible check, its script loaded by `turnstileScript` at the first send, so only on the suggestion page; any failure or 15 s without a token rejects, and the page says it could not send); behind it, `TurnstileHumanCheck` asks Cloudflare, `DirectusSuggestionStore` saves to the `suggestions` collection as pending, and `InMemorySuggestionLog` remembers, in memory only, when each visitor sent. In `about/adapters/directus`: `aboutToPublish` reads the About entry at every publish and checks it with `aboutTextOf` (`about/domain`); its script `pull-about.ts` is packed into the kept build like `pull-places.ts`.
 - **The `/suggest` endpoint**, `suggestEndpoint` in the same lib, is a driving adapter on the server: a Directus endpoint extension that reads the request (`readSuggestionRequest`, the same shape `toSuggestionRequest` builds in the browser), calls `ReceiveSuggestion` and answers 201, 400, 403, 429 or 503 (a port failed, or `TURNSTILE_SECRET_KEY` is missing).
+- **The `/chat` endpoint**, `chatEndpoint` in `chat/adapters/directus`, is a second Directus endpoint extension ([ai-chat-plan.md](ai-chat-plan.md)), built the same way (`nx build-extension chat-adapters-directus` writes `cms/extensions/chat/index.js`). It reads the request (`readChatRequest`: the page's language and the whole conversation) and calls `AnswerChat` (`chat/application`), which reads the flags through the `ChatFlags` port (`DirectusChatFlags`, the `feature_flags` rows as `{name: enabled}`, read with the endpoint's own access at each request) and refuses while `chatIsOn` (`chat/domain`, the `chat` release flag) says no, or when the flags cannot be read, without asking the AI provider (the `AiProvider` port). It answers 200, 400 (not a chat request), 403 (refused) or 503 (no AI provider set up yet, or it failed). It saves nothing. Not shipped to the hosted Directus yet.
 - **Driving adapters**: the Angular web UI (and an ng-native UI if mobile apps are ever added). They call use cases and never touch adapters directly. The suggestion page (`suggestions/feature-suggest`) calls `SuggestPlace`, checks the form with `problemsOf` rather than Angular validators, and keeps what the visitor wrote and where its map is in `SuggestionDraft`, a root service, so it outlives the page. Its map, `PinPicker` (`suggestions/ui-web`), says where its fixed pin is and whether it is close enough (`isCloseEnough`, zoom 14, in `suggestions/domain`). `PinPicker` opens on the unlocked areas the page carries (`unlockedBorders`, `frameOf`), unless the visitor's map view comes with the navigation. The page also refuses a pin outside Québec (rule 8 in [unlocking-areas.md](unlocking-areas.md)): it hands `problemsOf` a check, `isInQuebec` (`suggestions/domain`), against `quebec-outline.json` in `suggestions/feature-suggest`, the outer edge of every area's border simplified so no point moves more than 0.005° (about 550 m), with a margin of 1 km (`QUEBEC_MARGIN_METRES`) measured in metres. The JSON comes with the lazy suggestion route only (about 23 KB compressed). `tools/areas/write-outline.mjs` (`nx run areas-tools:write-outline`) writes it from `tools/areas/borders`, and `fetch-borders.mjs` writes it with each new dataset; `tools/areas/outline.test.mjs` checks that every point of the exact outline is within the margin of it. The `/suggest` endpoint does not check it: `createSuggestion` calls `problemsOf` without it, and publishing refuses a place outside Québec anyway.
 - **Wiring**: the shell binds ports to adapters in its `shell.config.ts`, with the Angular `InjectionToken`s of the scope's `data-access` lib (`PLACE_REPOSITORY` → `SnapshotPlaceRepository`, loading `data/places.json` in the browser and the renderer's places on the server; `SUGGESTION_BOX`, from `suggestions/data-access`, → `DirectusSuggestionBox` with the build's Directus address and Turnstile site key). It binds `ABOUT_TEXT` (`about/data-access`) to `data/about.json` in the browser (no text when it cannot be read) and to the renderer's About text on the server; the About page itself is always routed and prerendered, showing its title from the translations when there is no text. It also binds `FLAGS_FILE` (`shared/feature-flags/data-access`), the content of `data/flags.json` read once in the browser (`index.html` preloads it, like `places.json`), and no file on the server ([feature-flags-plan.md](feature-flags-plan.md)). `nx serve` reads no flags file: the `development` config's `define` sets `DETOUR_FLAGS` (`{}` today: it turns on the release flags, and none is waiting), which only the shell reads (`flagsOfTheBuild()`) and binds to `FLAGS_FILE` as it is, without knowing the flags it names. The `production` build (the e2e tests) and the `release` build read `data/flags.json`, which `apps/website/release-settings.test.mjs` checks; an e2e test gives the flags it needs with `givenFlags` (`apps/website-e2e/src/support/flags.ts`). A feature's routes provide the use cases its pages and resolvers call, built from those tokens.
 - **Suggestion settings, per build**: Angular's `define` option in `apps/website/project.json` sets `DETOUR_SUGGESTION_SETTINGS` in both the server bundle and the browser's: `{ directusUrl, turnstileSiteKey }` in `production` and `development` (local builds, the dev server and the e2e tests: `http://localhost:8055` and Cloudflare's always-passing invisible test key), and in `release`, what `publish.yml` deploys, the hosted Directus (`https://cms.detour.quebec`) and Détour's own invisible Turnstile widget (`apps/website/release-settings.test.mjs`, the `website:site:test` target, checks both). Only the shell reads it (`suggestionSettingsOfTheBuild()`); it builds its routes, server routes, `pagesOf` and providers from it and hands it on through `SUGGESTION_SETTINGS` (`suggestions/data-access`) and `OFFERS_SUGGESTIONS` (`places/data-access`, so the map shows its "Suggest a place" pill without importing suggestions). With `null` (a build that should take no suggestion) the site has no suggestion page, route, prerendered page or pill, and `/fr/suggerer` gets what an unknown address gets; the suggestion code still ships, unreachable. Never decided from `window.location`, so a prerendered page and the browser agree. Visitors never read places from Directus: the build reads them (see "Place data"); the only way their browser reaches Directus is the `/suggest` endpoint, and only in builds whose settings turn suggestions on.
@@ -190,6 +191,10 @@ libs/
       data-access/           ABOUT_TEXT                               scope:about   type:data-access
       feature-about/         the About page                           scope:about   type:feature
       adapters/directus/     the About text a publish pulls (pull-about) scope:about type:adapter
+    chat/
+      domain/                the chat flag (CHAT_FLAG, chatIsOn)      scope:chat    type:domain
+      application/           AnswerChat + ports (ChatFlags, AiProvider) scope:chat  type:application
+      adapters/directus/     the /chat request, endpoint and its flags read scope:chat type:adapter
   shared/i18n/               UI translations, loader, language routes scope:shared  type:i18n
   shared/theme/              light or dark: device setting, visitor's pick scope:shared type:ui
   shared/page-head/          a page's own title, description and image scope:shared type:ui
@@ -218,32 +223,38 @@ flowchart LR
   places["scope:places<br/>libs/website/places/*"]
   suggestions["scope:suggestions<br/>libs/website/suggestions/*"]
   about["scope:about<br/>libs/website/about/*"]
+  chat["scope:chat<br/>libs/website/chat/*"]
   shared["scope:shared<br/>libs/shared/*"]
 
   website --> places
   website --> suggestions
   website --> about
+  website --> chat
   website --> shared
   places --> shared
   suggestions --> places
   suggestions --> shared
   about --> shared
+  chat --> places
+  chat --> shared
   website --> website
   places --> places
   suggestions --> suggestions
   about --> about
+  chat --> chat
   shared --> shared
 ```
 
-| Scope               | May depend on                                                                       |
-| ------------------- | ----------------------------------------------------------------------------------- |
-| `scope:website`     | `scope:website`, `scope:places`, `scope:suggestions`, `scope:about`, `scope:shared` |
-| `scope:places`      | `scope:places`, `scope:shared`                                                      |
-| `scope:suggestions` | `scope:suggestions`, `scope:places`, `scope:shared`                                 |
-| `scope:about`       | `scope:about`, `scope:shared`                                                       |
-| `scope:shared`      | `scope:shared`                                                                      |
+| Scope               | May depend on                                                                                     |
+| ------------------- | ------------------------------------------------------------------------------------------------- |
+| `scope:website`     | `scope:website`, `scope:places`, `scope:suggestions`, `scope:about`, `scope:chat`, `scope:shared` |
+| `scope:places`      | `scope:places`, `scope:shared`                                                                    |
+| `scope:suggestions` | `scope:suggestions`, `scope:places`, `scope:shared`                                               |
+| `scope:about`       | `scope:about`, `scope:shared`                                                                     |
+| `scope:chat`        | `scope:chat`, `scope:places`, `scope:shared`                                                      |
+| `scope:shared`      | `scope:shared`                                                                                    |
 
-`scope:suggestions` depends on `scope:places` on purpose: a suggestion reuses a place's kind, coordinates and locale, and its page may reuse the places' map to drop a pin on. Places never depend on suggestions.
+`scope:suggestions` depends on `scope:places` on purpose: a suggestion reuses a place's kind, coordinates and locale, and its page may reuse the places' map to drop a pin on. Places never depend on suggestions. `scope:chat` depends on `scope:places` for the same reason: the chat suggests only published places ([ai-chat-plan.md](ai-chat-plan.md), decision 1).
 
 Types keep the hexagon honest:
 
@@ -529,6 +540,7 @@ Included:
 - Pages prerendered at build time, with canonical, `hreflang` and a sitemap.
 
 - Directus, self-hosted with SQLite, where content managers edit places; the build reads it.
+- One exception to "no backend of our own": Directus endpoint extensions, `/suggest` and the AI chat's `/chat`, which keeps the AI provider's credentials off the browser ([ai-chat-plan.md](ai-chat-plan.md), decision 3).
 
 Not included: visitor accounts, analytics, a service worker or offline use, mobile apps. The site is installable on a home screen (a manifest and icons only). Hosting for the website and for Directus is not chosen yet.
 
