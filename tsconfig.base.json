@@ -107,6 +107,9 @@
       ],
       "@detour/website/chat/adapters/directus": [
         "./libs/website/chat/adapters/directus/src/index.ts"
+      ],
+      "@detour/website/chat/feature-chat": [
+        "./libs/website/chat/feature-chat/src/index.ts"
       ]
     },
     "resolveJsonModule": true

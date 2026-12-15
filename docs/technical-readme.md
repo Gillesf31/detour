@@ -195,7 +195,8 @@ libs/
       domain/                the chat flag (chatIsOn), the stops rule (stopsOnTheMap) scope:chat type:domain
       application/           AnswerChat + ports (ChatFlags, PublishedPlaces, AiProvider) scope:chat type:application
       adapters/directus/     the /chat request, endpoint and its flags read scope:chat type:adapter
-  shared/i18n/               UI translations, loader, language routes scope:shared  type:i18n
+      feature-chat/          the chat's answer: sentence and numbered cards (ChatAnswer) scope:chat type:feature
+  shared/i18n/               UI translations, loader, language routes, placePath scope:shared  type:i18n
   shared/theme/              light or dark: device setting, visitor's pick scope:shared type:ui
   shared/page-head/          a page's own title, description and image scope:shared type:ui
   shared/feature-flags/

@@ -18,7 +18,7 @@ import {
   Router,
   RouterLink,
 } from '@angular/router';
-import { injectActiveLanguage, segments } from '@detour/shared/i18n';
+import { injectActiveLanguage, placePath, segments } from '@detour/shared/i18n';
 import { showPageHead, SITE_URL } from '@detour/shared/page-head';
 import { Theme } from '@detour/shared/theme';
 import { GetPlace, ListPlaces } from '@detour/website/places/application';
@@ -70,7 +70,7 @@ import { injectVisitorPosition } from '@detour/website/places/ui-web/position';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { filter, map } from 'rxjs';
 import { deviceSystemOf } from './device-system';
-import { placeLinkTo, placePath } from './place-link';
+import { placeLinkTo } from './place-link';
 // Types only: a value import would load Leaflet on the server.
 import type {
   AreaLabel,

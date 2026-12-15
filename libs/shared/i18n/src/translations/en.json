@@ -247,5 +247,8 @@
       "title": "About Détour",
       "description": "Why Détour exists, who makes it and where to find its code."
     }
+  },
+  "chat": {
+    "noneFits": "No place on Détour fits that yet. Try asking another way."
   }
 }

@@ -1,0 +1,19 @@
+{
+  "name": "chat-feature-chat",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/website/chat/feature-chat/src",
+  "prefix": "dt",
+  "projectType": "library",
+  "tags": ["scope:chat", "type:feature"],
+  "targets": {
+    "test": {
+      "outputs": [
+        "{projectRoot}/{options.coverage.reportsDirectory}",
+        "{workspaceRoot}/coverage/libs/website/chat/feature-chat"
+      ],
+      "options": {
+        "coverage.reportsDirectory": "../../../../coverage/libs/website/chat/feature-chat"
+      }
+    }
+  }
+}

@@ -158,6 +158,18 @@ Visitors suggest a place on a page of its own (functional README, "The suggestio
 
 No new token.
 
+## Chat answer
+
+The AI chat's answer (docs/ai-chat-plan.md). No approved mockup yet: it reuses the card and pill shapes.
+
+- **The sentence** comes first, in `text-body` `ink`, then the cards, `space-4` below.
+- **Each card** is a link: a `rounded-md` `surface-raised` box with a shadow (`shadow-md`), `space-4` padding, `primary-soft` on hover and a 2px `primary` focus ring 2px off it. Cards are `space-2` apart.
+- **Its number** sits first, `space-4` from the text: a 32px round badge (`size-8 rounded-full`) in `primary` with the number in `text-label` `on-primary`. The browser's own list numbers are hidden.
+- **Its text**: the place's name in `text-heading` `ink`, its why go under it in `text-body-sm` `ink-muted`.
+- **None fits**: the fixed sentence alone, in `text-body` `ink`.
+
+No new token.
+
 ## Spacing
 
 The design system's four steps match Tailwind's default spacing scale, so no token is needed:

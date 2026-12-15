@@ -247,5 +247,8 @@
       "title": "À propos de Détour",
       "description": "Pourquoi Détour existe, qui le fait et où trouver son code."
     }
+  },
+  "chat": {
+    "noneFits": "Aucun lieu de Détour ne correspond encore. Essayez de demander autrement."
   }
 }
