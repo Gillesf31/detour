@@ -27,6 +27,12 @@ describe('shellServerRoutes', () => {
     });
   });
 
+  it('leaves the chat page to the browser, which shows it only while flags.json turns the chat on', () => {
+    expect(
+      shellServerRoutes.filter(({ path }) => /itineraire|itinerary/.test(path)),
+    ).toEqual([]);
+  });
+
   it('renders the suggestion page on the server when suggestions are on, and leaves its addresses to the browser when off', () => {
     const on = shellServerRoutesWith({
       directusUrl: 'https://cms.test',

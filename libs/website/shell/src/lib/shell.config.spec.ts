@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
 import { ABOUT_TEXT } from '@detour/website/about/data-access';
+import { CHAT_BOX } from '@detour/website/chat/data-access';
 import {
   OFFERS_SUGGESTIONS,
   PLACE_REPOSITORY,
@@ -183,6 +184,39 @@ describe('shellConfigWith', () => {
       }),
     );
     expect(TestBed.inject(SUGGESTION_SETTINGS)).toEqual(on);
+  });
+
+  it("sends the chat's conversations to the build's Directus", async () => {
+    TestBed.configureTestingModule({
+      providers: shellConfigWith(on).providers,
+    });
+    const fetch = vi.fn(async () => Response.json({ stops: ['round-top'] }));
+    vi.stubGlobal('fetch', fetch);
+    const aWalk = {
+      locale: 'en' as const,
+      conversation: [{ from: 'visitor' as const, text: 'a walk' }],
+    };
+
+    expect(await TestBed.inject(CHAT_BOX).ask(aWalk)).toEqual({
+      stops: ['round-top'],
+    });
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(
+      'https://cms.test/chat',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify(aWalk) }),
+    );
+  });
+
+  it('gives the chat no answer in a build without Directus', async () => {
+    TestBed.configureTestingModule({
+      providers: shellConfigWith(null).providers,
+    });
+
+    await expect(
+      TestBed.inject(CHAT_BOX).ask({
+        locale: 'en',
+        conversation: [{ from: 'visitor', text: 'a walk' }],
+      }),
+    ).rejects.toThrow();
   });
 
   it('offers no suggestion when the build turns them off', () => {

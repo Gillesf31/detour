@@ -249,6 +249,13 @@
     }
   },
   "chat": {
-    "noneFits": "Aucun lieu de Détour ne correspond encore. Essayez de demander autrement."
+    "noneFits": "Aucun lieu de Détour ne correspond encore. Essayez de demander autrement.",
+    "title": "Planifiez votre journée",
+    "label": "Décrivez la journée que vous voulez",
+    "send": "Envoyer",
+    "head": {
+      "title": "Planifiez votre journée",
+      "description": "Décrivez la journée que vous voulez et recevez des lieux de la carte, dans l’ordre de visite."
+    }
   }
 }

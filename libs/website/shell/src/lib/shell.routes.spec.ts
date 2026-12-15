@@ -4,6 +4,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
 import { provideI18nTesting } from '@detour/shared/i18n/testing';
 import { SITE_URL } from '@detour/shared/page-head';
+import { CHAT_BOX } from '@detour/website/chat/data-access';
 import {
   SUGGESTION_BOX,
   type SuggestionSettings,
@@ -36,6 +37,7 @@ describe('shellRoutesWith', () => {
         provideI18nTesting('en'),
         provideRouter(shellRoutesWith(settings)),
         { provide: SUGGESTION_BOX, useValue: { send: async () => undefined } },
+        { provide: CHAT_BOX, useValue: { ask: async () => ({ stops: [] }) } },
         // The map, where an unknown address ends up.
         {
           provide: PLACE_REPOSITORY,
@@ -91,6 +93,32 @@ describe('shellRoutesWith', () => {
 
       expect(TestBed.inject(Router).url).toBe(url);
       expect(harness.routeNativeElement?.tagName).toBe('DT-ABOUT-PAGE');
+    },
+  );
+
+  it.each(['/en/itinerary', '/fr/itineraire'])(
+    'opens the chat page at its word in each language once flags.json turns the chat on (%s)',
+    async (url) => {
+      const harness = await open(url, on, { chat: true });
+
+      expect(TestBed.inject(Router).url).toBe(url);
+      expect(harness.routeNativeElement?.tagName).toBe('DT-CHAT-PAGE');
+    },
+  );
+
+  it.each([
+    ['turns it off', { chat: false }],
+    ['says nothing of it', {}],
+    ['cannot be read', undefined],
+  ])(
+    'has no chat page while flags.json %s: its addresses go where unknown ones do',
+    async (_, flagsFile) => {
+      vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-CA']);
+
+      const harness = await open('/en/itinerary', on, flagsFile);
+
+      expect(TestBed.inject(Router).url).toBe('/en');
+      expect(harness.routeNativeElement?.tagName).not.toBe('DT-CHAT-PAGE');
     },
   );
 });

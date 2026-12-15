@@ -110,6 +110,9 @@
       ],
       "@detour/website/chat/feature-chat": [
         "./libs/website/chat/feature-chat/src/index.ts"
+      ],
+      "@detour/website/chat/data-access": [
+        "./libs/website/chat/data-access/src/index.ts"
       ]
     },
     "resolveJsonModule": true

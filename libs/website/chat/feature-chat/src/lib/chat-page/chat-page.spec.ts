@@ -1,0 +1,294 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import type { Language } from '@detour/shared/i18n';
+import { provideI18nTesting } from '@detour/shared/i18n/testing';
+import { PageHead, SITE_URL } from '@detour/shared/page-head';
+import {
+  AskTheChat,
+  type ChatReply,
+  type ChatRequest,
+} from '@detour/website/chat/application';
+import {
+  InMemoryPlaceRepository,
+  placeFixtures,
+} from '@detour/website/places/adapters/testing';
+import {
+  ListPlaces,
+  type PlaceRepository,
+} from '@detour/website/places/application';
+import { ChatPage } from './chat-page';
+
+const lookout: ChatReply = {
+  sentence: 'Climb for the view.',
+  stops: ['test-lookout'],
+};
+const beach: ChatReply = { sentence: 'Then cool off.', stops: ['test-beach'] };
+
+/** /chat as the page reaches it: it answers `replies` in turn, or fails. */
+class FakeChat {
+  readonly asked: ChatRequest[] = [];
+  private readonly waiting: {
+    answer: (reply: ChatReply) => void;
+    fail: (error: Error) => void;
+  }[] = [];
+
+  constructor(private readonly replies: ChatReply[] = []) {}
+
+  ask = (request: ChatRequest): Promise<ChatReply> => {
+    this.asked.push(request);
+    const reply = this.replies.shift();
+    if (reply) return Promise.resolve(reply);
+    return new Promise((answer, fail) => this.waiting.push({ answer, fail }));
+  };
+
+  /** Answers the message still waiting. */
+  answer(reply: ChatReply): void {
+    this.waiting.shift()?.answer(reply);
+  }
+
+  /** Lets the message still waiting get no answer. */
+  fail(): void {
+    this.waiting.shift()?.fail(new Error('/chat is out of reach'));
+  }
+}
+
+async function setUp(
+  chat: FakeChat,
+  {
+    language = 'en' as Language,
+    places = new InMemoryPlaceRepository(placeFixtures) as PlaceRepository,
+  } = {},
+) {
+  await TestBed.configureTestingModule({
+    imports: [ChatPage],
+    providers: [
+      provideI18nTesting(language),
+      provideRouter([]),
+      { provide: SITE_URL, useValue: 'https://detour.test' },
+      { provide: AskTheChat, useValue: new AskTheChat(chat) },
+      { provide: ListPlaces, useValue: new ListPlaces(places) },
+    ],
+  }).compileComponents();
+  return open();
+}
+
+/** The chat page, drawn once more in the same visit. */
+async function open() {
+  const fixture = TestBed.createComponent(ChatPage);
+  await fixture.whenStable();
+  const element = fixture.nativeElement as HTMLElement;
+  const field = () =>
+    element.querySelector<HTMLInputElement>(
+      'input[type="text"]',
+    ) as HTMLInputElement;
+  const send = () =>
+    element.querySelector<HTMLButtonElement>(
+      'button[type="submit"]',
+    ) as HTMLButtonElement;
+  return {
+    fixture,
+    element,
+    field,
+    send,
+    /** Types `text` and sends it, as the visitor would. */
+    async ask(text: string) {
+      field().value = text;
+      field().dispatchEvent(new Event('input'));
+      // A browser draws the page between a key and Enter.
+      await fixture.whenStable();
+      element.querySelector('form')?.dispatchEvent(new Event('submit'));
+      await settle(fixture);
+    },
+  };
+}
+
+/** Once every answer that has come is on the page. */
+async function settle(fixture: { whenStable(): Promise<unknown> }) {
+  await new Promise((resolve) => setTimeout(resolve));
+  await fixture.whenStable();
+}
+
+/** The texts of `element`, one space apart, in the order the page shows them. */
+function textsOf(element: Element): string {
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  const texts: string[] = [];
+  while (walker.nextNode()) {
+    texts.push(
+      walker.currentNode.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+    );
+  }
+  return texts.filter(Boolean).join(' ');
+}
+
+/** Each exchange as the page shows it, oldest first. */
+function exchanges(element: HTMLElement): string[] {
+  return [...element.querySelectorAll('article')].map(textsOf);
+}
+
+describe('ChatPage', () => {
+  afterEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  it.each([
+    ['en', 'Plan your day', 'Describe the day you want', 'Send'],
+    [
+      'fr',
+      'Planifiez votre journée',
+      'Décrivez la journée que vous voulez',
+      'Envoyer',
+    ],
+  ] as const)(
+    'shows its fixed words in %s',
+    async (language, title, label, send) => {
+      const page = await setUp(new FakeChat(), { language });
+
+      expect(page.element.querySelector('h1')?.textContent?.trim()).toBe(title);
+      const labelOfField = page.element.querySelector(
+        `label[for="${page.field().id}"]`,
+      );
+      expect(labelOfField?.textContent?.trim()).toBe(label);
+      expect(page.send().textContent?.trim()).toBe(send);
+    },
+  );
+
+  it.each([
+    [
+      'en',
+      {
+        title: 'Plan your day',
+        description:
+          'Describe the day you want and get places of the map, in the order to visit them.',
+        noindex: true,
+      },
+    ],
+    [
+      'fr',
+      {
+        title: 'Planifiez votre journée',
+        description:
+          'Décrivez la journée que vous voulez et recevez des lieux de la carte, dans l’ordre de visite.',
+        noindex: true,
+      },
+    ],
+  ] as const)(
+    'names the page in its language for the browser tab, and asks search engines not to list it (%s)',
+    async (language, head) => {
+      await setUp(new FakeChat(), { language });
+
+      expect(TestBed.inject(PageHead).page()).toEqual(head);
+    },
+  );
+
+  it('sends what the visitor typed, in the page language, and shows the answer under it', async () => {
+    const chat = new FakeChat([lookout]);
+    const page = await setUp(chat, { language: 'fr' });
+
+    await page.ask('a walk');
+
+    expect(chat.asked).toEqual([
+      { locale: 'fr', conversation: [{ from: 'visitor', text: 'a walk' }] },
+    ]);
+    expect(exchanges(page.element)).toEqual([
+      'a walk Climb for the view. 1 Belvédère test Une vue à tester.',
+    ]);
+    expect(page.field().value).toBe('');
+  });
+
+  it('sends a follow-up with the whole conversation, and shows its answer below the first', async () => {
+    const chat = new FakeChat([lookout, beach]);
+    const page = await setUp(chat);
+
+    await page.ask('a walk');
+    await page.ask('and a swim');
+
+    expect(chat.asked[1]?.conversation).toEqual([
+      { from: 'visitor', text: 'a walk' },
+      {
+        from: 'chat',
+        sentence: 'Climb for the view.',
+        stops: ['test-lookout'],
+      },
+      { from: 'visitor', text: 'and a swim' },
+    ]);
+    expect(exchanges(page.element)).toEqual([
+      'a walk Climb for the view. 1 Test lookout A view to test.',
+      'and a swim Then cool off. 1 Test beach Sand for testing.',
+    ]);
+  });
+
+  it('keeps the conversation when the visitor comes back to the page, and keeps it nowhere else', async () => {
+    const page = await setUp(new FakeChat([lookout]));
+    await page.ask('a walk');
+    page.fixture.destroy();
+
+    const again = await open();
+
+    expect(exchanges(again.element)).toEqual([
+      'a walk Climb for the view. 1 Test lookout A view to test.',
+    ]);
+    expect(localStorage.length + sessionStorage.length).toBe(0);
+  });
+
+  it('sends nothing for an empty message', async () => {
+    const chat = new FakeChat([lookout]);
+    const page = await setUp(chat);
+
+    await page.ask('   ');
+
+    expect(chat.asked).toEqual([]);
+  });
+
+  it('takes no second message while one is waiting for its answer', async () => {
+    const chat = new FakeChat();
+    const page = await setUp(chat);
+
+    await page.ask('a walk');
+    expect(page.send().disabled).toBe(true);
+    await page.ask('and a swim');
+    chat.answer(lookout);
+    await settle(page.fixture);
+
+    expect(chat.asked).toHaveLength(1);
+    expect(page.send().disabled).toBe(false);
+  });
+
+  it('keeps the message in the field and the conversation as it was when no answer comes', async () => {
+    const chat = new FakeChat([lookout]);
+    const page = await setUp(chat);
+    await page.ask('a walk');
+
+    await page.ask('and a swim');
+    chat.fail();
+    await settle(page.fixture);
+
+    expect(page.field().value).toBe('and a swim');
+    expect(exchanges(page.element)).toEqual([
+      'a walk Climb for the view. 1 Test lookout A view to test.',
+    ]);
+  });
+
+  it('shows an answer only once the places of the map have arrived', async () => {
+    let arrive: () => void = () => undefined;
+    const late = new InMemoryPlaceRepository(placeFixtures);
+    const places: PlaceRepository = {
+      findAll: () =>
+        new Promise((resolve) => {
+          arrive = () => void late.findAll().then(resolve);
+        }),
+      findById: (id) => late.findById(id),
+    };
+    const page = await setUp(new FakeChat([lookout]), { places });
+
+    await page.ask('a walk');
+    expect(page.element.textContent).not.toContain('No place on Détour');
+    expect(exchanges(page.element)).toEqual([]);
+
+    arrive();
+    await settle(page.fixture);
+    expect(exchanges(page.element)).toEqual([
+      'a walk Climb for the view. 1 Test lookout A view to test.',
+    ]);
+  });
+});

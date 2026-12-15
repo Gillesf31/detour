@@ -54,6 +54,7 @@ Every page returns its full meaning (name, description, address, hours, links) i
 - Sitemap listing all indexable URLs in both languages, with last-modified dates, updated when data changes.
 - The About page is in the sitemap in both languages, rendered with its text from Directus ([about-page-plan.md](about-page-plan.md)).
 - Pages with nothing to find, such as the form to suggest a place, are left out of the sitemap and marked `noindex`; they keep their `hreflang` pair, so each language opens the other.
+- A page behind a release flag, such as the chat page, is not prerendered, so the sitemap never lists it whatever the flag says; it is also marked `noindex`.
 - `robots` rules that allow search and AI crawlers deliberately. Decide the policy on AI crawlers explicitly (allow citation, decide on training use) rather than by default.
 - Optional: an `llms.txt` style summary of the site for AI tools. Low cost, unproven impact.
 - Internal links between related places (same town, same category) so every page is reachable in a few clicks without the map.

@@ -13,6 +13,8 @@ import {
 import { provideRouter } from '@angular/router';
 import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
 import { ABOUT_TEXT, type AboutText } from '@detour/website/about/data-access';
+import { DirectusChatBox } from '@detour/website/chat/adapters/directus';
+import { CHAT_BOX } from '@detour/website/chat/data-access';
 import { provideI18n } from '@detour/shared/i18n';
 import { SITE_URL } from '@detour/shared/page-head';
 import {
@@ -123,6 +125,19 @@ function suggestionBox(): DirectusSuggestionBox {
 }
 
 /**
+ * Sends the chat's conversations to Directus's /chat, at the address the
+ * build's suggestion settings give: a build without them has no Directus,
+ * and the chat then gets no answer.
+ */
+function chatBox(): DirectusChatBox {
+  return new DirectusChatBox({
+    url: inject(SUGGESTION_SETTINGS)?.directusUrl,
+    // Called on its own: a browser's fetch refuses to be anything's method.
+    fetch: (input, init) => fetch(input, init),
+  });
+}
+
+/**
  * Everything the shell needs to run, for a build's suggestion settings:
  * router, translations, and each port bound to its adapter. With `null`,
  * for a build that takes no suggestion, there is no route and no pill.
@@ -158,6 +173,7 @@ export function shellConfigWith(
             : signal(false).asReadonly(),
       },
       { provide: SUGGESTION_BOX, useFactory: suggestionBox },
+      { provide: CHAT_BOX, useFactory: chatBox },
     ],
   };
 }

@@ -52,6 +52,11 @@ describe('pathInLanguage', () => {
     expect(segments.about).toEqual({ fr: 'a-propos', en: 'about' });
   });
 
+  it('gives the chat page in the other language, its word translated', () => {
+    expect(pathInLanguage('/en/itinerary', 'fr')).toBe('/fr/itineraire');
+    expect(pathInLanguage('/fr/itineraire', 'en')).toBe('/en/itinerary');
+  });
+
   it('fixes a word written in the other language', () => {
     expect(pathInLanguage('/en/lieux/beach', 'en')).toBe('/en/places/beach');
   });

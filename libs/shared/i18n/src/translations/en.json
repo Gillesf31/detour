@@ -249,6 +249,13 @@
     }
   },
   "chat": {
-    "noneFits": "No place on Détour fits that yet. Try asking another way."
+    "noneFits": "No place on Détour fits that yet. Try asking another way.",
+    "title": "Plan your day",
+    "label": "Describe the day you want",
+    "send": "Send",
+    "head": {
+      "title": "Plan your day",
+      "description": "Describe the day you want and get places of the map, in the order to visit them."
+    }
   }
 }

@@ -1,0 +1,9 @@
+{
+  "name": "chat-data-access",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/website/chat/data-access/src",
+  "prefix": "dt",
+  "projectType": "library",
+  "tags": ["scope:chat", "type:data-access"],
+  "targets": {}
+}

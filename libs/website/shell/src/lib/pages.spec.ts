@@ -13,6 +13,16 @@ describe('pagesOf', () => {
     ]);
   });
 
+  // The sitemap lists the pages written here: a page behind a release flag
+  // has none, whatever the flag says (docs/seo-aeo.md, R7).
+  it('writes no chat page, so the sitemap never lists it', async () => {
+    const on = { directusUrl: 'https://cms.test', turnstileSiteKey: 'key' };
+
+    expect(await pagesOf([lookout], on)).not.toEqual(
+      expect.arrayContaining([expect.stringMatching(/itineraire|itinerary/)]),
+    );
+  });
+
   it("adds each place's page, at its address in each language", async () => {
     expect(await pagesOf([lookout, { ...lookout, id: 'test-beach' }])).toEqual([
       '/fr',
