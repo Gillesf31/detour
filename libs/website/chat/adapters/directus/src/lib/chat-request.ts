@@ -4,8 +4,6 @@ import type {
 } from '@detour/website/chat/application';
 import { chatLocaleOf } from '@detour/website/chat/domain';
 
-const SENDERS: readonly ChatMessage['from'][] = ['visitor', 'chat'];
-
 /**
  * Reads what a chat page posts to /chat: the page's language and the whole
  * conversation so far. `undefined` when the body is not that shape, or its
@@ -17,25 +15,37 @@ export function readChatRequest(body: unknown): ChatRequest | undefined {
   }
   const locale = chatLocaleOf(body['locale']);
   const conversation = body['conversation'];
+  if (!locale || !Array.isArray(conversation) || !conversation.length) {
+    return undefined;
+  }
+  const messages = conversation.map(messageOf);
+  return messages.every((message) => message !== undefined)
+    ? { locale, conversation: messages }
+    : undefined;
+}
+
+/** One message, with only the fields of its kind; `undefined` if it is none. */
+function messageOf(value: unknown): ChatMessage | undefined {
+  if (!isObject(value)) {
+    return undefined;
+  }
+  const { from, text, sentence, stops } = value;
+  if (from === 'visitor') {
+    return typeof text === 'string' ? { from, text } : undefined;
+  }
   if (
-    !locale ||
-    !Array.isArray(conversation) ||
-    !conversation.length ||
-    !conversation.every(isMessage)
+    from !== 'chat' ||
+    !isListOfText(stops) ||
+    (sentence !== undefined && typeof sentence !== 'string')
   ) {
     return undefined;
   }
-  return {
-    locale,
-    conversation: conversation.map(({ from, text }) => ({ from, text })),
-  };
+  return sentence === undefined ? { from, stops } : { from, sentence, stops };
 }
 
-function isMessage(value: unknown): value is ChatMessage {
+function isListOfText(value: unknown): value is string[] {
   return (
-    isObject(value) &&
-    SENDERS.includes(value['from'] as ChatMessage['from']) &&
-    typeof value['text'] === 'string'
+    Array.isArray(value) && value.every((item) => typeof item === 'string')
   );
 }
 

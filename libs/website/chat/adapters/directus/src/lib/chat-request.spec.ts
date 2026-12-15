@@ -1,3 +1,4 @@
+import { AskTheChat, type ChatRequest } from '@detour/website/chat/application';
 import { readChatRequest } from './chat-request';
 
 const aWalk = {
@@ -10,13 +11,30 @@ describe('readChatRequest', () => {
     expect(readChatRequest(aWalk)).toEqual(aWalk);
   });
 
-  it('reads a follow-up, with the earlier answer of the chat', () => {
+  it("reads a follow-up, with the chat's earlier answer: its sentence and its places", () => {
     const followUp = {
       locale: 'en',
       conversation: [
         { from: 'visitor', text: 'a walk' },
-        { from: 'chat', text: 'Start with Round Top.' },
+        {
+          from: 'chat',
+          sentence: 'Start with Round Top.',
+          stops: ['round-top'],
+        },
         { from: 'visitor', text: 'and a coffee' },
+      ],
+    };
+
+    expect(readChatRequest(followUp)).toEqual(followUp);
+  });
+
+  it('reads a follow-up after an answer where no place fit', () => {
+    const followUp = {
+      locale: 'en',
+      conversation: [
+        { from: 'visitor', text: 'a museum' },
+        { from: 'chat', stops: [] },
+        { from: 'visitor', text: 'a walk then' },
       ],
     };
 
@@ -44,7 +62,52 @@ describe('readChatRequest', () => {
       'a message without text',
       { locale: 'en', conversation: [{ from: 'visitor' }] },
     ],
+    [
+      "an answer of the chat's without its places",
+      {
+        locale: 'en',
+        conversation: [{ from: 'chat', sentence: 'Climb Round Top.' }],
+      },
+    ],
+    [
+      "an answer of the chat's whose places are not ids",
+      { locale: 'en', conversation: [{ from: 'chat', stops: [42] }] },
+    ],
+    [
+      "an answer of the chat's whose sentence is not text",
+      {
+        locale: 'en',
+        conversation: [{ from: 'chat', sentence: 42, stops: [] }],
+      },
+    ],
   ])('reads nothing from %s', (_, body) => {
     expect(readChatRequest(body)).toBeUndefined();
+  });
+
+  it('reads back unchanged what a chat page sends, as JSON', async () => {
+    const sent: ChatRequest[] = [];
+    const askTheChat = new AskTheChat({
+      ask: async (request) => {
+        sent.push(request);
+        return { stops: [] };
+      },
+    });
+
+    await askTheChat.execute(
+      [
+        { question: 'a museum', reply: { stops: [] } },
+        {
+          question: 'a walk then',
+          reply: { sentence: 'Climb Round Top.', stops: ['round-top'] },
+        },
+      ],
+      'fr',
+      'et un café',
+    );
+
+    const [request] = sent;
+    expect(readChatRequest(JSON.parse(JSON.stringify(request)))).toEqual(
+      request,
+    );
   });
 });

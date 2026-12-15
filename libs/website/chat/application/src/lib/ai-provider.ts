@@ -1,20 +1,4 @@
-import type { Locale } from '@detour/website/places/domain';
-
-/** What a visitor asks the chat: the whole conversation so far, from one page. */
-export interface ChatRequest {
-  /**
-   * The page's language: the AI answers in it, whatever language the visitor
-   * types in (docs/ai-chat-plan.md, decision 8).
-   */
-  readonly locale: Locale;
-  readonly conversation: readonly ChatMessage[];
-}
-
-/** One message of a conversation, the visitor's or the chat's. */
-export interface ChatMessage {
-  readonly from: 'visitor' | 'chat';
-  readonly text: string;
-}
+import type { ChatRequest } from './chat-request';
 
 /**
  * Driven port, on the server: the AI model that plans the day. Which provider

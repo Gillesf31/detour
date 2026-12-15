@@ -1,5 +1,6 @@
 import { chatIsOn, stopsOnTheMap } from '@detour/website/chat/domain';
-import type { AiProvider, ChatRequest } from './ai-provider';
+import type { AiProvider } from './ai-provider';
+import type { ChatRequest } from './chat-request';
 import type { ChatFlags } from './chat-flags';
 import type { PublishedPlaces } from './published-places';
 

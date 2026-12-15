@@ -162,6 +162,7 @@ No new token.
 
 The AI chat's answer (docs/ai-chat-plan.md). No approved mockup yet: it reuses the card and pill shapes.
 
+- **The thread**: each message the visitor sent, then its answer, `space-4` below; exchanges are `space-6` apart, the newest last. The visitor's message sits on the right, at most 4/5 of the width, in a `rounded-md` `primary-soft` box with `space-4` side and `space-2` top and bottom padding, in `text-body` `ink`.
 - **The sentence** comes first, in `text-body` `ink`, then the cards, `space-4` below.
 - **Each card** is a link: a `rounded-md` `surface-raised` box with a shadow (`shadow-md`), `space-4` padding, `primary-soft` on hover and a 2px `primary` focus ring 2px off it. Cards are `space-2` apart.
 - **Its number** sits first, `space-4` from the text: a 32px round badge (`size-8 rounded-full`) in `primary` with the number in `text-label` `on-primary`. The browser's own list numbers are hidden.

@@ -1,4 +1,5 @@
-import type { AiProvider, AiReply, ChatRequest } from './ai-provider';
+import type { AiProvider, AiReply } from './ai-provider';
+import type { ChatRequest } from './chat-request';
 import { AnswerChat } from './answer-chat';
 import type { ChatFlags } from './chat-flags';
 import type { PublishedPlaces } from './published-places';
