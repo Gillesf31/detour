@@ -32,10 +32,10 @@ for (const name of ['release', 'production']) {
 }
 
 // A new release flag is turned on here, so nx serve shows its feature; none
-// waits behind one today.
-test('nx serve fixes its flags in memory, none of them a release flag today', () => {
+// waits behind one today but the chat (issue #13).
+test('nx serve fixes its flags in memory: the chat, the release flag waiting today', () => {
   assert.deepEqual(
     JSON.parse(configurations.development.define?.DETOUR_FLAGS ?? 'null'),
-    {},
+    { chat: true },
   );
 });
