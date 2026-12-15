@@ -256,6 +256,7 @@
     "head": {
       "title": "Planifiez votre journée",
       "description": "Décrivez la journée que vous voulez et recevez des lieux de la carte, dans l’ordre de visite."
-    }
+    },
+    "noAnswer": "Pas de réponse pour l’instant. Réessayez dans un moment."
   }
 }

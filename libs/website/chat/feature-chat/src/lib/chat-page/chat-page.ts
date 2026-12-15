@@ -5,13 +5,12 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { injectActiveLanguage } from '@detour/shared/i18n';
 import { showPageHead } from '@detour/shared/page-head';
 import { AskTheChat } from '@detour/website/chat/application';
 import { ListPlaces } from '@detour/website/places/application';
+import type { Place } from '@detour/website/places/domain';
 import { translateSignal, TranslocoPipe } from '@jsverse/transloco';
-import { from } from 'rxjs';
 import { ChatConversation } from '../chat-conversation';
 import { ChatThread } from '../chat-thread/chat-thread';
 
@@ -53,11 +52,20 @@ const SEND =
             [value]="conversation.question()"
             (input)="conversation.question.set(field.value)"
           />
-          <button type="submit" [class]="sendClass" [disabled]="waiting()">
+          <button
+            type="submit"
+            [class]="sendClass"
+            [disabled]="waiting() || placesFailed()"
+          >
             {{ 'chat.send' | transloco }}
           </button>
         </div>
       </form>
+      @if (cannotAnswer()) {
+        <p role="alert" class="text-body-sm font-semibold text-ink">
+          {{ 'chat.noAnswer' | transloco }}
+        </p>
+      }
     </main>
   `,
 })
@@ -67,7 +75,15 @@ export class ChatPage {
   private readonly language = injectActiveLanguage();
 
   /** The map's places, once they have arrived: until then, no answer shows. */
-  protected readonly places = toSignal(from(inject(ListPlaces).execute()));
+  protected readonly places = signal<readonly Place[] | undefined>(undefined);
+  /** No answer could show: the page sends nothing. */
+  protected readonly placesFailed = signal(false);
+  /** The last message got no answer. */
+  private readonly noAnswer = signal(false);
+  /** Said in fixed words: the message stays in the field, to send again. */
+  protected readonly cannotAnswer = computed(
+    () => this.noAnswer() || this.placesFailed(),
+  );
   /** A message is on its way: the next one waits for its answer. */
   protected readonly waiting = signal(false);
 
@@ -75,6 +91,12 @@ export class ChatPage {
   protected readonly sendClass = SEND;
 
   constructor() {
+    inject(ListPlaces)
+      .execute()
+      .then(
+        (places) => this.places.set(places),
+        () => this.placesFailed.set(true),
+      );
     // Its own title and description, in the page's language; nothing for
     // search engines to list.
     const title = translateSignal('chat.head.title');
@@ -90,8 +112,10 @@ export class ChatPage {
   protected async send(event: Event): Promise<void> {
     event.preventDefault();
     const question = this.conversation.question().trim();
-    if (!question || this.waiting()) return;
+    if (!question || this.waiting() || this.placesFailed()) return;
     this.waiting.set(true);
+    // Shown again if this one gets no answer either, so it is said again.
+    this.noAnswer.set(false);
     try {
       this.conversation.exchanges.set(
         await this.askTheChat.execute(
@@ -101,8 +125,10 @@ export class ChatPage {
         ),
       );
       this.conversation.question.set('');
+      this.noAnswer.set(false);
     } catch {
       // No answer: the message stays in the field, to send again.
+      this.noAnswer.set(true);
     } finally {
       this.waiting.set(false);
     }

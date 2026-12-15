@@ -36,7 +36,8 @@ const onTheMap = [
 /**
  * The endpoint in a fake Directus holding `flags` in `feature_flags` and
  * `places` in `places`; the collection named in `outOfReach` cannot be read.
- * Its AI provider, when set up, replies `reply`. Keeps what the provider was
+ * Its AI provider, when set up, replies `reply`; it can instead fail, or
+ * never answer. Keeps what the provider was
  * asked, what Directus was asked to read and to save.
  */
 function directusWith({
@@ -50,7 +51,7 @@ function directusWith({
   places?: readonly Row[];
   outOfReach?: 'feature_flags' | 'places';
   reply?: AiReply;
-  provider?: 'set up' | 'none';
+  provider?: 'set up' | 'none' | 'fails' | 'never answers';
 } = {}) {
   const asked: ChatRequest[] = [];
   const created: unknown[] = [];
@@ -63,6 +64,8 @@ function directusWith({
   const aiProvider: AiProvider = {
     answer: async (request) => {
       asked.push(request);
+      if (provider === 'never answers')
+        return new Promise<AiReply>(() => undefined);
       return reply;
     },
   };
@@ -94,8 +97,20 @@ function directusWith({
     getSchema: async () => schema,
     env: {},
   };
+  // Throws as it is called, as a provider not written as async might.
+  const failing: AiProvider = {
+    answer: (request) => {
+      asked.push(request);
+      throw new Error('The AI provider broke');
+    },
+  };
   const endpoint = chatEndpoint({
-    provider: provider === 'set up' ? aiProvider : undefined,
+    provider:
+      provider === 'none'
+        ? undefined
+        : provider === 'fails'
+          ? failing
+          : aiProvider,
   });
   endpoint.handler(
     { post: (path, route) => void routes.set(path, route) },
@@ -210,6 +225,34 @@ describe('chatEndpoint', () => {
 
     expect(await directus.post(aWalk)).toEqual(unavailable);
     expect(directus.asked).toEqual([]);
+  });
+
+  it('answers 503 with no places when the AI provider fails, even by throwing as it is called, and leaves no timer behind', async () => {
+    vi.useFakeTimers();
+    try {
+      const directus = directusWith({ provider: 'fails' });
+
+      expect(await directus.post(aWalk)).toEqual(unavailable);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  describe('with an AI provider that does not answer', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('waits for it for 20 s, then answers 503 with no places', async () => {
+      const directus = directusWith({ provider: 'never answers' });
+      let answer: Answer | undefined;
+      void directus.post(aWalk).then((posted) => (answer = posted));
+
+      await vi.advanceTimersByTimeAsync(19_999);
+      expect(answer).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(answer).toEqual(unavailable);
+    });
   });
 
   it('answers 503 while chat is on but no AI provider is set up', async () => {

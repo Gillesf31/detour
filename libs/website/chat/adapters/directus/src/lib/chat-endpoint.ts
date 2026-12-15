@@ -50,7 +50,8 @@ export interface Endpoint {
 /**
  * What became of a request: the chat's answer, `turnedDown` when the body is
  * not a chat request, `unavailable` when Directus's places or the AI provider
- * cannot be reached, or no AI provider is set up.
+ * cannot be reached, the AI provider fails or takes too long, or none is set
+ * up.
  */
 type Outcome = ChatAnswer | { readonly kind: 'turnedDown' | 'unavailable' };
 
@@ -87,13 +88,38 @@ const NO_PROVIDER: AiProvider = {
   answer: () => Promise.reject(new Error('No AI provider is set up')),
 };
 
+/** How long the AI provider has to answer before the visitor gets an error. */
+const TIME_LIMIT_MS = 20_000;
+
+/**
+ * `provider`, given up on once it has not answered for `ms`: the page
+ * then says so rather than waiting on.
+ */
+function withTimeLimit(provider: AiProvider, ms: number): AiProvider {
+  return {
+    answer: (request) => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const late = new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error(`The AI provider took over ${ms} ms`)),
+          ms,
+        );
+      });
+      // Called in a promise, so a provider that throws rejects too.
+      const answered = Promise.resolve().then(() => provider.answer(request));
+      return Promise.race([answered, late]).finally(() => clearTimeout(timer));
+    },
+  };
+}
+
 /**
  * The `/chat` endpoint, a Directus endpoint extension: `POST /chat` receives
  * a visitor's whole conversation and asks the AI provider for a day out,
  * through `AnswerChat`, keeping only the places published in `places`. It reads the `chat` flag from `feature_flags` itself
  * at each request, with its own access, and refuses while it is not on,
- * whatever the page believed (docs/ai-chat-plan.md, decision 5). It saves
- * nothing (decision 10).
+ * whatever the page believed (docs/ai-chat-plan.md, decision 5). An AI
+ * provider that fails or takes over 20 s gives an error and no places. It
+ * saves nothing (decision 10).
  */
 export function chatEndpoint(options: {
   readonly provider: AiProvider | undefined;
@@ -112,7 +138,7 @@ export function chatEndpoint(options: {
       const answerChat = new AnswerChat({
         flags: new DirectusChatFlags(itemsOf('feature_flags')),
         published: new DirectusPublishedPlaces(itemsOf('places')),
-        provider: options.provider ?? NO_PROVIDER,
+        provider: withTimeLimit(options.provider ?? NO_PROVIDER, TIME_LIMIT_MS),
       });
 
       router.post('/', async (request, response) => {

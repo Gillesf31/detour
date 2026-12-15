@@ -256,6 +256,7 @@
     "head": {
       "title": "Plan your day",
       "description": "Describe the day you want and get places of the map, in the order to visit them."
-    }
+    },
+    "noAnswer": "No answer for now. Try again in a moment."
   }
 }

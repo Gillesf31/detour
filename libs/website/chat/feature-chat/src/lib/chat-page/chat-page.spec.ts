@@ -254,19 +254,61 @@ describe('ChatPage', () => {
     expect(page.send().disabled).toBe(false);
   });
 
-  it('keeps the message in the field and the conversation as it was when no answer comes', async () => {
-    const chat = new FakeChat([lookout]);
+  it.each([
+    ['en', 'No answer for now. Try again in a moment.'],
+    ['fr', 'Pas de réponse pour l’instant. Réessayez dans un moment.'],
+  ] as const)(
+    'says so in fixed words (%s), and keeps the message in the field and the conversation as it was, when no answer comes',
+    async (language, error) => {
+      const chat = new FakeChat([lookout]);
+      const page = await setUp(chat, { language });
+      await page.ask('a walk');
+      const before = exchanges(page.element);
+
+      await page.ask('and a swim');
+      chat.fail();
+      await settle(page.fixture);
+
+      expect(
+        page.element.querySelector('[role="alert"]')?.textContent?.trim(),
+      ).toBe(error);
+      expect(page.field().value).toBe('and a swim');
+      expect(exchanges(page.element)).toEqual(before);
+    },
+  );
+
+  it('takes the error away once the message is sent again and answered', async () => {
+    const chat = new FakeChat();
     const page = await setUp(chat);
     await page.ask('a walk');
-
-    await page.ask('and a swim');
     chat.fail();
     await settle(page.fixture);
 
-    expect(page.field().value).toBe('and a swim');
-    expect(exchanges(page.element)).toEqual([
-      'a walk Climb for the view. 1 Test lookout A view to test.',
-    ]);
+    await page.ask('a walk');
+    chat.answer(lookout);
+    await settle(page.fixture);
+
+    expect(page.element.querySelector('[role="alert"]')).toBeNull();
+    expect(exchanges(page.element)).toHaveLength(1);
+  });
+
+  it('says it cannot answer, and sends nothing, when the places of the map cannot be read', async () => {
+    const places: PlaceRepository = {
+      findAll: () => Promise.reject(new Error('data/places.json: 503')),
+      findById: async () => undefined,
+    };
+    const chat = new FakeChat([lookout]);
+    const page = await setUp(chat, { places });
+    await settle(page.fixture);
+
+    expect(
+      page.element.querySelector('[role="alert"]')?.textContent?.trim(),
+    ).toBe('No answer for now. Try again in a moment.');
+    // No answer could show: nothing is sent, and the message stays.
+    expect(page.send().disabled).toBe(true);
+    await page.ask('a walk');
+    expect(chat.asked).toEqual([]);
+    expect(page.field().value).toBe('a walk');
   });
 
   it('shows an answer only once the places of the map have arrived', async () => {
