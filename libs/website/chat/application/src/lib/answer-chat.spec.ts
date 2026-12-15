@@ -17,7 +17,7 @@ const outOfReach = () => Promise.reject(new Error('Out of reach'));
 function answerChatWith({
   flags = { read: async () => ({ chat: true }) },
   published = { ids: async () => ['round-top', 'second-place'] },
-  reply = { placeIds: ['round-top'] },
+  reply = { sentence: 'Climb Round Top.', placeIds: ['round-top'] },
 }: {
   flags?: ChatFlags;
   published?: PublishedPlaces;
@@ -36,16 +36,31 @@ function answerChatWith({
 describe('AnswerChat', () => {
   it('answers with the published places the AI proposed, in its order', async () => {
     const { answerChat, asked } = answerChatWith({
-      reply: { placeIds: ['second-place', 'made-up-lookout', 'round-top'] },
+      reply: {
+        sentence: 'Start with the climb, then a coffee.',
+        placeIds: ['second-place', 'made-up-lookout', 'round-top'],
+      },
     });
 
     const answer = await answerChat.execute(aWalk);
 
     expect(answer).toEqual({
       kind: 'answered',
+      sentence: 'Start with the climb, then a coffee.',
       stops: ['second-place', 'round-top'],
     });
     expect(asked).toEqual([aWalk]);
+  });
+
+  it("leaves out the AI's sentence when none of its places is published", async () => {
+    const { answerChat } = answerChatWith({
+      reply: { sentence: 'Have a coffee there.', placeIds: ['made-up-cafe'] },
+    });
+
+    expect(await answerChat.execute(aWalk)).toEqual({
+      kind: 'answered',
+      stops: [],
+    });
   });
 
   it.each([

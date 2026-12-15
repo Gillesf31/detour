@@ -15,7 +15,12 @@ export interface AnswerChatPorts {
  */
 export type ChatAnswer =
   | { readonly kind: 'refused' }
-  | { readonly kind: 'answered'; readonly stops: readonly string[] };
+  | {
+      readonly kind: 'answered';
+      /** The AI's words above the places, in the page's language. */
+      readonly sentence?: string;
+      readonly stops: readonly string[];
+    };
 
 /**
  * Answers a visitor's chat, behind /chat. While the `chat` flag is not on in
@@ -32,8 +37,13 @@ export class AnswerChat {
       return { kind: 'refused' };
     }
     const published = await this.ports.published.ids();
-    const { placeIds } = await this.ports.provider.answer(request);
-    return { kind: 'answered', stops: stopsOnTheMap(placeIds, published) };
+    const { sentence, placeIds } = await this.ports.provider.answer(request);
+    const stops = stopsOnTheMap(placeIds, published);
+    // With no place, the AI's words would point at nothing: the page says
+    // in its own words that none fits.
+    return stops.length
+      ? { kind: 'answered', sentence, stops }
+      : { kind: 'answered', stops };
   }
 
   /** The flags, or none when they cannot be read: the chat is then off. */

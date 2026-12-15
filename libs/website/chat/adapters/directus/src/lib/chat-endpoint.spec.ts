@@ -43,7 +43,7 @@ function directusWith({
   flags = chatOn,
   places = onTheMap,
   outOfReach,
-  reply = { placeIds: ['round-top'] },
+  reply = { sentence: 'Climb Round Top.', placeIds: ['round-top'] },
   provider = 'set up',
 }: {
   flags?: readonly Row[];
@@ -129,6 +129,7 @@ describe('chatEndpoint', () => {
   it('answers with the published places the AI proposed, in its order, and saves nothing', async () => {
     const directus = directusWith({
       reply: {
+        sentence: 'Start with the climb, then a coffee.',
         placeIds: [
           'second-place',
           'draft-cafe',
@@ -143,14 +144,19 @@ describe('chatEndpoint', () => {
     expect(directus.endpoint.id).toBe('chat');
     expect(answer).toEqual({
       status: 200,
-      body: { stops: ['second-place', 'round-top'] },
+      body: {
+        sentence: 'Start with the climb, then a coffee.',
+        stops: ['second-place', 'round-top'],
+      },
     });
     expect(directus.asked).toEqual([aWalk]);
     expect(directus.created).toEqual([]);
   });
 
   it('answers with no stops when none of the places the AI proposed is published', async () => {
-    const directus = directusWith({ reply: { placeIds: ['draft-cafe'] } });
+    const directus = directusWith({
+      reply: { sentence: 'Have a coffee there.', placeIds: ['draft-cafe'] },
+    });
 
     expect(await directus.post(aWalk)).toEqual({
       status: 200,

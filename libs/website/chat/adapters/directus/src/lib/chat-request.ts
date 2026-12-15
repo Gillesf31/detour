@@ -2,19 +2,23 @@ import type {
   ChatMessage,
   ChatRequest,
 } from '@detour/website/chat/application';
+import { chatLocaleOf } from '@detour/website/chat/domain';
 
 const SENDERS: readonly ChatMessage['from'][] = ['visitor', 'chat'];
 
 /**
  * Reads what a chat page posts to /chat: the page's language and the whole
- * conversation so far. `undefined` when the body is not that shape.
+ * conversation so far. `undefined` when the body is not that shape, or its
+ * page is in a language the chat does not answer in.
  */
 export function readChatRequest(body: unknown): ChatRequest | undefined {
-  if (!isObject(body) || typeof body['locale'] !== 'string') {
+  if (!isObject(body)) {
     return undefined;
   }
+  const locale = chatLocaleOf(body['locale']);
   const conversation = body['conversation'];
   if (
+    !locale ||
     !Array.isArray(conversation) ||
     !conversation.length ||
     !conversation.every(isMessage)
@@ -22,8 +26,7 @@ export function readChatRequest(body: unknown): ChatRequest | undefined {
     return undefined;
   }
   return {
-    // Any text: which languages the chat answers in is the chat's rule.
-    locale: body['locale'],
+    locale,
     conversation: conversation.map(({ from, text }) => ({ from, text })),
   };
 }

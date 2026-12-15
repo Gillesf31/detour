@@ -60,14 +60,19 @@ interface Reply {
 }
 
 /**
- * What the endpoint answers to an outcome. An answer gives its stops, the
- * published places in the order to visit them (none: none fits); an error
+ * What the endpoint answers to an outcome. An answer gives the AI's
+ * sentence, in the page's language, and its stops, the published places in
+ * the order to visit them; none fits when there are no stops, and then no
+ * sentence. An error
  * says which, never what the visitor wrote nor a stack.
  */
 function replyTo(outcome: Outcome): Reply {
   switch (outcome.kind) {
     case 'answered':
-      return { status: 200, body: { stops: outcome.stops } };
+      return {
+        status: 200,
+        body: { sentence: outcome.sentence, stops: outcome.stops },
+      };
     case 'turnedDown':
       return { status: 400, body: { error: 'turnedDown' } };
     case 'refused':

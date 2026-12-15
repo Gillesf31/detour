@@ -1,7 +1,12 @@
+import type { Locale } from '@detour/website/places/domain';
+
 /** What a visitor asks the chat: the whole conversation so far, from one page. */
 export interface ChatRequest {
-  /** The page's language, the one the answer is written in. */
-  readonly locale: string;
+  /**
+   * The page's language: the AI answers in it, whatever language the visitor
+   * types in (docs/ai-chat-plan.md, decision 8).
+   */
+  readonly locale: Locale;
   readonly conversation: readonly ChatMessage[];
 }
 
@@ -19,7 +24,11 @@ export interface AiProvider {
   answer(request: ChatRequest): Promise<AiReply>;
 }
 
-/** What the AI proposes: places of the map, by id, in the order to visit them. */
+/**
+ * What the AI proposes: a sentence or two, in the request's language, and
+ * places of the map, by id, in the order to visit them.
+ */
 export interface AiReply {
+  readonly sentence: string;
   readonly placeIds: readonly string[];
 }

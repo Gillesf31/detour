@@ -26,6 +26,10 @@ describe('readChatRequest', () => {
   it.each([
     ['not an object', 'a walk'],
     ['no language', { conversation: aWalk.conversation }],
+    [
+      'a language the site does not have',
+      { locale: 'de', conversation: aWalk.conversation },
+    ],
     ['no conversation', { locale: 'en' }],
     [
       'a conversation that is not a list',
