@@ -20,8 +20,23 @@ Split into 3 issues on 12 December 2026: the chat page and the `/chat` endpoint 
 10. **Détour keeps no conversation.** Directus saves nothing a visitor types. The page holds the conversation in memory and sends it whole with each message; a reload starts over. The only thing the endpoint stores is each tester code's count of messages for the day.
 11. **Premium is a separate issue.** Who is premium and how they pay wait for visitor accounts (roadmap Step 5). Issue #12 ends with the chat working for invited testers; premium, and removing the `chat` flag, come with that later issue.
 
+## Proposed AI provider (15 December 2026)
+
+Proposed for decision 4, not accepted yet: **Claude Haiku 5.5 (Anthropic) on Amazon Bedrock, through the Canada cross-Region inference profile**, which routes requests only between `ca-central-1` (Montreal) and `ca-west-1` (Calgary). The endpoint calls it with the instance's role, in the same AWS account as Directus, so no key of a new supplier is kept.
+
+Compared on 15 December 2026, from each provider's own pages where they say it:
+
+|                                 | Mistral                                       | Anthropic (Claude)                                                                                   | OpenAI                                                                |
+| ------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Where the model runs            | EU (`api.eu.mistral.ai`)                      | Its own API: US or global; on Bedrock, a Canada-only profile for Claude Haiku 5.5                    | US, EU and others; Canada stores at rest but runs the model elsewhere |
+| Kept after the answer           | Not stated clearly; zero retention on request | Its own API: not by default; on Bedrock, AWS is the processor and Anthropic has no access to prompts | Up to 30 days for abuse monitoring; zero retention on approval        |
+| Used for training               | A setting to turn off                         | No, without permission                                                                               | No, without opting in                                                 |
+| Small model, per million tokens | about $0.15 in, $0.60 out (unconfirmed)       | Claude Haiku 5.5: $0.10 in, $0.50 out on Anthropic's own API; Bedrock prices separately              | about $0.20 in, $1.20 out (unconfirmed)                               |
+
+**Law 25 conclusion, to accept** (our reading, not legal advice): what a visitor types in the chat, which can hold personal information (a health detail, a family, an address), goes to the model in Canada, in Montreal or Calgary; Calgary is outside Quebec, so a privacy impact assessment is needed, short since the information stays in Canada, with the AWS account and contract Directus already uses, and is not used for training. Détour keeps nothing (decision 10). The chat page names the provider and AWS in one line, as the suggestion form names Cloudflare Turnstile. To check before accepting: Bedrock's own data retention and abuse-detection logging, and the Bedrock price of Claude Haiku 5.5 in the Canada profile. Its risk: the Canada profile offers few models, and a later model may not be on it.
+
 ## Still open
 
-- The AI provider and model (decision 4), with its price per conversation and its region.
+- The AI provider and model (decision 4): proposed below, waiting for the product owner to accept its Law 25 conclusion. Its price per conversation is measured once `/chat` calls it.
 - How the endpoint gives the model the places: all of `places.json` in each request, or a short list picked first by category and area. Measured in the first slice, against the limits of decision 7.
 - The exact addresses of the page (decision 9), checked against `docs/seo-aeo.md`. The page is not in the sitemap while `chat` is off.
