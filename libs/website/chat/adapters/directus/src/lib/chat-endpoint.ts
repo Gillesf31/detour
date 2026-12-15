@@ -4,7 +4,9 @@ import {
   type ChatAnswer,
 } from '@detour/website/chat/application';
 import { readChatRequest } from './chat-request';
-import { DirectusChatFlags, type FlagItems } from './directus-chat-flags';
+import { DirectusChatFlags } from './directus-chat-flags';
+import { DirectusPublishedPlaces } from './directus-published-places';
+import type { DirectusItems } from './directus-items';
 
 // The few parts of Directus's endpoint API this endpoint uses, declared
 // here rather than adding a @directus/* dependency. `router` is Express's.
@@ -34,7 +36,7 @@ export interface EndpointContext {
     readonly ItemsService: new (
       collection: string,
       options: { readonly schema: unknown; readonly accountability: null },
-    ) => FlagItems;
+    ) => DirectusItems;
   };
   getSchema(): Promise<unknown>;
   readonly env: Readonly<Record<string, unknown>>;
@@ -46,25 +48,34 @@ export interface Endpoint {
 }
 
 /**
- * What became of a request: `turnedDown` when the body is not a chat
- * request, `unavailable` when the AI provider is not set up or failed.
+ * What became of a request: the chat's answer, `turnedDown` when the body is
+ * not a chat request, `unavailable` when Directus's places or the AI provider
+ * cannot be reached, or no AI provider is set up.
  */
-type Outcome = ChatAnswer['kind'] | 'turnedDown' | 'unavailable';
+type Outcome = ChatAnswer | { readonly kind: 'turnedDown' | 'unavailable' };
+
+interface Reply {
+  readonly status: number;
+  readonly body: unknown;
+}
 
 /**
- * What the endpoint answers to each outcome. The body says which, never
- * what the visitor wrote nor a stack. What an answer holds comes with the
- * places (issue #13, rule 2).
+ * What the endpoint answers to an outcome. An answer gives its stops, the
+ * published places in the order to visit them (none: none fits); an error
+ * says which, never what the visitor wrote nor a stack.
  */
-const ANSWERS: Record<
-  Outcome,
-  { readonly status: number; readonly body: unknown }
-> = {
-  answered: { status: 200, body: {} },
-  turnedDown: { status: 400, body: { error: 'turnedDown' } },
-  refused: { status: 403, body: { error: 'refused' } },
-  unavailable: { status: 503, body: { error: 'unavailable' } },
-};
+function replyTo(outcome: Outcome): Reply {
+  switch (outcome.kind) {
+    case 'answered':
+      return { status: 200, body: { stops: outcome.stops } };
+    case 'turnedDown':
+      return { status: 400, body: { error: 'turnedDown' } };
+    case 'refused':
+      return { status: 403, body: { error: 'refused' } };
+    case 'unavailable':
+      return { status: 503, body: { error: 'unavailable' } };
+  }
+}
 
 /** Stands in for an AI provider that is not set up: every call fails. */
 const NO_PROVIDER: AiProvider = {
@@ -74,7 +85,7 @@ const NO_PROVIDER: AiProvider = {
 /**
  * The `/chat` endpoint, a Directus endpoint extension: `POST /chat` receives
  * a visitor's whole conversation and asks the AI provider for a day out,
- * through `AnswerChat`. It reads the `chat` flag from `feature_flags` itself
+ * through `AnswerChat`, keeping only the places published in `places`. It reads the `chat` flag from `feature_flags` itself
  * at each request, with its own access, and refuses while it is not on,
  * whatever the page believed (docs/ai-chat-plan.md, decision 5). It saves
  * nothing (decision 10).
@@ -85,31 +96,34 @@ export function chatEndpoint(options: {
   return {
     id: 'chat',
     handler(router, { services, getSchema }) {
+      /** Reads `collection` with the endpoint's own access. */
+      const itemsOf = (collection: string): DirectusItems => ({
+        readByQuery: async (query) =>
+          new services.ItemsService(collection, {
+            schema: await getSchema(),
+            accountability: null,
+          }).readByQuery(query),
+      });
       const answerChat = new AnswerChat({
-        flags: new DirectusChatFlags({
-          readByQuery: async (query) =>
-            new services.ItemsService('feature_flags', {
-              schema: await getSchema(),
-              accountability: null,
-            }).readByQuery(query),
-        }),
+        flags: new DirectusChatFlags(itemsOf('feature_flags')),
+        published: new DirectusPublishedPlaces(itemsOf('places')),
         provider: options.provider ?? NO_PROVIDER,
       });
 
       router.post('/', async (request, response) => {
-        const { status, body } = ANSWERS[await outcomeOf(request)];
+        const { status, body } = replyTo(await outcomeOf(request));
         response.status(status).json(body);
       });
 
       async function outcomeOf(request: EndpointRequest): Promise<Outcome> {
         const read = readChatRequest(request.body);
         if (!read) {
-          return 'turnedDown';
+          return { kind: 'turnedDown' };
         }
         try {
-          return (await answerChat.execute(read)).kind;
+          return await answerChat.execute(read);
         } catch {
-          return 'unavailable';
+          return { kind: 'unavailable' };
         }
       }
     },

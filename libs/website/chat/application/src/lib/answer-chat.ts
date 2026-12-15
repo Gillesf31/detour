@@ -1,21 +1,28 @@
-import { chatIsOn } from '@detour/website/chat/domain';
+import { chatIsOn, stopsOnTheMap } from '@detour/website/chat/domain';
 import type { AiProvider, ChatRequest } from './ai-provider';
 import type { ChatFlags } from './chat-flags';
+import type { PublishedPlaces } from './published-places';
 
 export interface AnswerChatPorts {
   readonly flags: ChatFlags;
+  readonly published: PublishedPlaces;
   readonly provider: AiProvider;
 }
 
-/** What the chat does with a request. */
+/**
+ * What the chat does with a request. An answer's `stops` are published
+ * places, in the order to visit them; none means none fits.
+ */
 export type ChatAnswer =
   | { readonly kind: 'refused' }
-  | { readonly kind: 'answered' };
+  | { readonly kind: 'answered'; readonly stops: readonly string[] };
 
 /**
  * Answers a visitor's chat, behind /chat. While the `chat` flag is not on in
  * Directus, it refuses without asking the AI provider, whatever the page that
- * sent the request believed (docs/ai-chat-plan.md, decision 5).
+ * sent the request believed (docs/ai-chat-plan.md, decision 5). Otherwise it
+ * keeps only the published places the AI proposed (decision 1). It rejects
+ * when the published places or the AI provider cannot be reached.
  */
 export class AnswerChat {
   constructor(private readonly ports: AnswerChatPorts) {}
@@ -24,8 +31,9 @@ export class AnswerChat {
     if (!chatIsOn(await this.flagsOrNone())) {
       return { kind: 'refused' };
     }
-    await this.ports.provider.answer(request);
-    return { kind: 'answered' };
+    const published = await this.ports.published.ids();
+    const { placeIds } = await this.ports.provider.answer(request);
+    return { kind: 'answered', stops: stopsOnTheMap(placeIds, published) };
   }
 
   /** The flags, or none when they cannot be read: the chat is then off. */

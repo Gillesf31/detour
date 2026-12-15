@@ -16,5 +16,10 @@ export interface ChatMessage {
  * it is stays behind this port (docs/ai-chat-plan.md, decision 4).
  */
 export interface AiProvider {
-  answer(request: ChatRequest): Promise<unknown>;
+  answer(request: ChatRequest): Promise<AiReply>;
+}
+
+/** What the AI proposes: places of the map, by id, in the order to visit them. */
+export interface AiReply {
+  readonly placeIds: readonly string[];
 }

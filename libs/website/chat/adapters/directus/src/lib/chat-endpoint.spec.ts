@@ -1,4 +1,8 @@
-import type { AiProvider, ChatRequest } from '@detour/website/chat/application';
+import type {
+  AiProvider,
+  AiReply,
+  ChatRequest,
+} from '@detour/website/chat/application';
 import {
   chatEndpoint,
   type ChatRoute,
@@ -11,37 +15,57 @@ const aWalk: ChatRequest = {
   conversation: [{ from: 'visitor', text: 'a walk' }],
 };
 
+const schema = { collections: { feature_flags: {}, places: {} } };
+
 interface Answer {
   status?: number;
   body?: unknown;
 }
 
-/** Answers every request, keeping the ones it is asked. */
-function providerRecording(asked: ChatRequest[]): AiProvider {
-  return {
-    answer: async (request) => {
-      asked.push(request);
-      return {};
-    },
-  };
+interface Row {
+  readonly [field: string]: unknown;
 }
 
+const chatOn = [{ name: 'chat', enabled: true }];
+const onTheMap = [
+  { id: 'round-top', status: 'published' },
+  { id: 'second-place', status: 'published' },
+  { id: 'draft-cafe', status: 'draft' },
+];
+
 /**
- * The endpoint in a fake Directus whose `feature_flags` holds `flags`, or
- * cannot be read when `flags` is `'out of reach'`. Keeps what the AI
- * provider was asked and what Directus was asked to save.
+ * The endpoint in a fake Directus holding `flags` in `feature_flags` and
+ * `places` in `places`; the collection named in `outOfReach` cannot be read.
+ * Its AI provider, when set up, replies `reply`. Keeps what the provider was
+ * asked, what Directus was asked to read and to save.
  */
 function directusWith({
-  flags,
+  flags = chatOn,
+  places = onTheMap,
+  outOfReach,
+  reply = { placeIds: ['round-top'] },
   provider = 'set up',
 }: {
-  flags: readonly { name: string; enabled: boolean }[] | 'out of reach';
+  flags?: readonly Row[];
+  places?: readonly Row[];
+  outOfReach?: 'feature_flags' | 'places';
+  reply?: AiReply;
   provider?: 'set up' | 'none';
-}) {
+} = {}) {
   const asked: ChatRequest[] = [];
   const created: unknown[] = [];
   const read: { collection: string; options: unknown }[] = [];
   const routes = new Map<string, ChatRoute>();
+  const collections: Record<string, readonly Row[]> = {
+    feature_flags: flags,
+    places,
+  };
+  const aiProvider: AiProvider = {
+    answer: async (request) => {
+      asked.push(request);
+      return reply;
+    },
+  };
   const context: EndpointContext = {
     services: {
       ItemsService: class {
@@ -50,12 +74,15 @@ function directusWith({
           private readonly options: unknown,
         ) {}
 
-        async readByQuery() {
+        async readByQuery(query: { filter?: { status?: { _eq?: string } } }) {
           read.push({ collection: this.collection, options: this.options });
-          if (flags === 'out of reach') {
-            throw new Error('feature_flags is out of reach at /var/directus');
+          if (this.collection === outOfReach) {
+            throw new Error(`${outOfReach} is out of reach at /var/directus`);
           }
-          return this.collection === 'feature_flags' ? [...flags] : [];
+          const status = query.filter?.status?._eq;
+          return (collections[this.collection] ?? []).filter(
+            (row) => status === undefined || row['status'] === status,
+          );
         }
 
         async createOne(item: unknown) {
@@ -64,11 +91,11 @@ function directusWith({
         }
       },
     },
-    getSchema: async () => ({ collections: { feature_flags: {} } }),
+    getSchema: async () => schema,
     env: {},
   };
   const endpoint = chatEndpoint({
-    provider: provider === 'set up' ? providerRecording(asked) : undefined,
+    provider: provider === 'set up' ? aiProvider : undefined,
   });
   endpoint.handler(
     { post: (path, route) => void routes.set(path, route) },
@@ -96,45 +123,64 @@ function directusWith({
 }
 
 const refused = { status: 403, body: { error: 'refused' } };
+const unavailable = { status: 503, body: { error: 'unavailable' } };
 
 describe('chatEndpoint', () => {
-  it('asks the AI provider while chat is on in Directus', async () => {
-    const directus = directusWith({ flags: [{ name: 'chat', enabled: true }] });
+  it('answers with the published places the AI proposed, in its order, and saves nothing', async () => {
+    const directus = directusWith({
+      reply: {
+        placeIds: [
+          'second-place',
+          'draft-cafe',
+          'made-up-lookout',
+          'round-top',
+        ],
+      },
+    });
 
     const answer = await directus.post(aWalk);
 
     expect(directus.endpoint.id).toBe('chat');
-    expect(answer.status).toBe(200);
+    expect(answer).toEqual({
+      status: 200,
+      body: { stops: ['second-place', 'round-top'] },
+    });
     expect(directus.asked).toEqual([aWalk]);
+    expect(directus.created).toEqual([]);
   });
 
-  it('reads the flags from feature_flags with its own access', async () => {
-    const directus = directusWith({ flags: [{ name: 'chat', enabled: true }] });
+  it('answers with no stops when none of the places the AI proposed is published', async () => {
+    const directus = directusWith({ reply: { placeIds: ['draft-cafe'] } });
+
+    expect(await directus.post(aWalk)).toEqual({
+      status: 200,
+      body: { stops: [] },
+    });
+  });
+
+  it('reads the flags and the places with its own access', async () => {
+    const directus = directusWith();
 
     await directus.post(aWalk);
 
+    const ownAccess = { schema, accountability: null };
     expect(directus.read).toEqual([
-      {
-        collection: 'feature_flags',
-        options: {
-          schema: { collections: { feature_flags: {} } },
-          accountability: null,
-        },
-      },
+      { collection: 'feature_flags', options: ownAccess },
+      { collection: 'places', options: ownAccess },
     ]);
   });
 
   it.each([
-    ['chat is off', [{ name: 'chat', enabled: false }] as const],
+    ['chat is off', { flags: [{ name: 'chat', enabled: false }] }],
     [
       'Directus has no chat flag',
-      [{ name: 'suggestions', enabled: true }] as const,
+      { flags: [{ name: 'suggestions', enabled: true }] },
     ],
-    ['the flags cannot be read', 'out of reach' as const],
+    ['the flags cannot be read', { outOfReach: 'feature_flags' as const }],
   ])(
     'refuses without asking the AI provider or saving anything when %s',
-    async (_, flags) => {
-      const directus = directusWith({ flags });
+    async (_, given) => {
+      const directus = directusWith(given);
 
       const answer = await directus.post(aWalk);
 
@@ -153,20 +199,21 @@ describe('chatEndpoint', () => {
     expect(await directus.post(aWalk)).toEqual(refused);
   });
 
-  it('answers 503 while chat is on but no AI provider is set up', async () => {
-    const directus = directusWith({
-      flags: [{ name: 'chat', enabled: true }],
-      provider: 'none',
-    });
+  it('answers 503 without asking the AI provider when the places cannot be read', async () => {
+    const directus = directusWith({ outOfReach: 'places' });
 
-    expect(await directus.post(aWalk)).toEqual({
-      status: 503,
-      body: { error: 'unavailable' },
-    });
+    expect(await directus.post(aWalk)).toEqual(unavailable);
+    expect(directus.asked).toEqual([]);
+  });
+
+  it('answers 503 while chat is on but no AI provider is set up', async () => {
+    const directus = directusWith({ provider: 'none' });
+
+    expect(await directus.post(aWalk)).toEqual(unavailable);
   });
 
   it('turns down a body that is not a chat request, without asking the AI provider', async () => {
-    const directus = directusWith({ flags: [{ name: 'chat', enabled: true }] });
+    const directus = directusWith();
 
     const answer = await directus.post({ locale: 'en' });
 

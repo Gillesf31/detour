@@ -1,9 +1,5 @@
 import type { ChatFlags } from '@detour/website/chat/application';
-
-/** The part of Directus's ItemsService, on `feature_flags`, the flags use. */
-export interface FlagItems {
-  readByQuery(query: unknown): Promise<unknown[]>;
-}
+import type { DirectusItems } from './directus-items';
 
 /**
  * Reads the feature flags from Directus's `feature_flags` collection as they
@@ -11,7 +7,7 @@ export interface FlagItems {
  * endpoint follows Directus and never a browser's flags.json.
  */
 export class DirectusChatFlags implements ChatFlags {
-  constructor(private readonly items: FlagItems) {}
+  constructor(private readonly items: DirectusItems) {}
 
   async read(): Promise<unknown> {
     const rows = await this.items.readByQuery({

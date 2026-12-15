@@ -1,6 +1,7 @@
-import { DirectusChatFlags, type FlagItems } from './directus-chat-flags';
+import { DirectusChatFlags } from './directus-chat-flags';
+import type { DirectusItems } from './directus-items';
 
-function itemsHolding(rows: unknown[]): FlagItems {
+function itemsHolding(rows: unknown[]): DirectusItems {
   return { readByQuery: async () => rows };
 }
 
