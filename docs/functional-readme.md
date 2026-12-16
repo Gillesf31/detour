@@ -451,7 +451,7 @@ The project is built in small steps. Each step delivers something people can use
 
 ### Step 1: MVP
 
-Status: online at detour.quebec. On 15 December 2026 it shows 34 places, in Brome-Missisquoi and Memphrémagog, and content managers edit them in the hosted editing tool.
+Status: online at detour.quebec, with places in Brome-Missisquoi and Memphrémagog. Content managers edit them in the hosted editing tool.
 
 The tiniest version that proves the idea: a map of Brome-Missisquoi showing a few cool places.
 
