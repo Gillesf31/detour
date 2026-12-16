@@ -32,7 +32,7 @@ _Une carte bilingue des lieux qui valent le détour, partout au Québec._
 
 Détour is a website for finding cool places in Québec: lookouts and summits, covered bridges, beaches, vineyards, heritage villages, museums and local favourites. Each place is chosen by people who know the region, with photos, a one-line reason to go, quick facts (how long, which seasons, cost, effort), practical tips and directions.
 
-It started with Brome-Missisquoi, in the Eastern Townships. An area opens on the map as soon as a place is published in it, and its neighbours show as _Coming soon_. On 8 December 2026 the map holds 34 places across Brome-Missisquoi and Memphrémagog.
+It started with Brome-Missisquoi, in the Eastern Townships. An area opens on the map as soon as a place is published in it, and its neighbours show as _Coming soon_. Today the map has places in Brome-Missisquoi and Memphrémagog.
 
 **Who it is for**
 
