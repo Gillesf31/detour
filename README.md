@@ -210,7 +210,7 @@ The details, and what would make each step a success, are in the [functional REA
 
 ## Documentation
 
-- [Functional README](docs/functional-readme.md): why Détour exists, what people can do, which places it shows, and the roadmap. `pnpm docs:build` turns it into a readable page for non-developers, in `dist/docs/functional.html`.
+- [Functional README](docs/functional-readme.md): why Détour exists, what people can do, which places it shows, and the roadmap. `pnpm docs:build` turns it into a readable page for non-developers, in `dist/docs/functional.html`, also [online](https://gillesf31.github.io/detour/) and updated on each change to `main`.
 - [Technical README](docs/technical-readme.md): stack, hexagonal architecture, workspace layout, place data, prerendering, TDD workflow and MVP scope.
 - [Design system](docs/design-system.md): colours, type, spacing, the map's style and the logo.
 - [SEO and AEO](docs/seo-aeo.md): what search engines and AI assistants need from each page.

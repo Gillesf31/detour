@@ -79,6 +79,17 @@ code {
   color: var(--warn-text);
 }
 
+.progress { max-width: 72rem; margin: 0 auto; padding: 2rem 1rem 0; }
+.progress h2 { font: 600 1.35rem/1.2 "Iowan Old Style", "Palatino Linotype", Georgia, serif; margin: 0 0 1rem; }
+.progress ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.progress li { padding: 0.75rem 0; border-bottom: 1px solid var(--line); line-height: 1.45; }
+.progress li > a { font-weight: 600; }
+.progress p { margin: 0.2rem 0 0; font-size: 0.95rem; }
+@media (min-width: 900px) {
+  .progress li { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 3rem; }
+  .progress p { margin: 0; }
+}
+
 .layout {
   max-width: 72rem;
   margin: 0 auto;
@@ -89,8 +100,28 @@ code {
 }
 @media (min-width: 900px) {
   .layout { grid-template-columns: 15rem minmax(0, 1fr); gap: 3rem; }
-  .toc { position: sticky; top: 1.5rem; align-self: start; max-height: calc(100vh - 3rem); overflow: auto; }
+  .sidebar { position: sticky; top: 1.5rem; align-self: start; max-height: calc(100vh - 3rem); overflow: auto; }
 }
+
+[hidden] { display: none !important; }
+.search { display: block; margin: 0 0 1.5rem; padding: 3px; }
+.search label { display: block; margin-bottom: 0.35rem; font-size: 0.9rem; font-weight: 600; }
+.search input {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--muted);
+  border-radius: 6px;
+}
+.search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.search-count { margin: 0.5rem 0 0; font-size: 0.85rem; color: var(--muted); }
+.search-count:empty { display: none; }
+.search-results { list-style: none; margin: 0; padding: 0; }
+.search-results li { padding: 0.65rem 0; border-bottom: 1px solid var(--line); line-height: 1.35; }
+.search-results a { font-weight: 600; font-size: 0.95rem; }
+.search-results p { margin: 0.2rem 0 0; font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
 
 .toc details { border-left: 2px solid var(--line); padding-left: 1rem; }
 .toc summary {
@@ -104,6 +135,41 @@ code {
 }
 .toc ol { list-style: none; margin: 0; padding: 0; }
 .toc li { margin: 0.35rem 0; font-size: 0.95rem; line-height: 1.35; }
+.toc ol ol { padding-left: 0.85rem; }
+.toc-group { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
+.toc-group button {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: -0.25rem 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.toc-group button::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+.toc-group button[aria-expanded="true"]::before { transform: rotate(45deg); }
+.toc-group button:hover { color: var(--accent); background: var(--accent-soft); }
+.toc-group button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.toc a[aria-current] { color: var(--accent); font-weight: 650; }
+@media (max-width: 899px) {
+  .toc li { margin: 0; }
+  .toc li a { flex: 1; display: block; padding: 0.6rem 0; }
+  .toc-group { align-items: center; }
+  .toc-group button { width: 2.75rem; height: 2.75rem; margin: 0; }
+}
+.toc li li { font-size: 0.9rem; }
 .toc a { color: var(--text); text-decoration: none; }
 .toc a:hover { color: var(--accent); text-decoration: underline; }
 
@@ -116,6 +182,7 @@ code {
   border-top: 1px solid var(--line);
 }
 .content h3 { font-size: 1.15rem; margin: 2rem 0 0.5rem; color: var(--accent); }
+.content img { display: block; max-width: 100%; height: auto; margin: 0 0 1.25rem; border: 1px solid var(--line); border-radius: 10px; }
 .content h4 { font-size: 1rem; margin: 1.5rem 0 0.5rem; }
 .content p, .content ul, .content ol { margin: 0 0 1rem; }
 .content ul { padding-left: 1.25rem; }
@@ -140,7 +207,7 @@ code {
   .page-header { background: none; color: #000; border-bottom: 1px solid #ccc; }
   .page-header-inner { padding: 0 0 1rem; }
   .eyebrow, .source, .source a, .source code { color: #444; background: none; }
-  .toc { display: none; }
+  .sidebar { display: none; }
   .layout { display: block; padding: 1rem 0; }
   .content { max-width: none; }
   .content h2 { break-after: avoid; }

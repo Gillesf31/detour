@@ -47,6 +47,11 @@ We will consider phone apps later only if people's use shows we need them, for e
 
 ### Explore the map
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/desktop-map-dark.jpg">
+  <img src="images/desktop-map-light.jpg" alt="The Détour map on a computer: Brome-Missisquoi and Memphrémagog in green, with place pins coloured by family, a search bar, filter chips, and the neighbouring areas labelled Coming soon to Détour.">
+</picture>
+
 - Open an interactive map of the areas that have places, today Brome-Missisquoi (Cowansville, Knowlton, Sutton, Dunham, Bedford, Frelighsburg, Lac-Brome and the surrounding towns). The site's title, its description in search results and the map's name say which areas: "Discover Places in Brome-Missisquoi", "Lieux à découvrir : Brome-Missisquoi". With more areas, those with the most places come first, and from four the list is cut short: "Brome-Missisquoi, Memphrémagog and 2 more areas". It opens on the whole region, as large as the screen allows, and visitors can drag and zoom out anywhere from there. Once places are published in other areas, it opens on all of them together.
 - See where the region ends: its border is drawn on the map, and the land around it is faded.
 - See why the land around the region has no places. Short labels on it give each nearby area's name and a message: "Coming soon to Détour" for the four neighbours that come next (La Haute-Yamaska, Le Haut-Richelieu, Memphrémagog and Rouville), and "No places here yet" for other areas of Québec. The land outside Québec, such as Vermont or Ontario, is faded with no label. A label steps aside rather than cover a place, and comes back when zooming in makes room. Labels can't be tapped. Screen readers hear one sentence instead of every label, naming the areas places cover and the Coming soon ones: "Places cover Brome-Missisquoi. Coming soon to Détour: La Haute-Yamaska, Le Haut-Richelieu, Memphrémagog, Rouville." Every other area of Québec has a label, and the map shows those near where the visitor looks.
@@ -105,6 +110,11 @@ Visitors hide what they don't care about, a whole family or single categories, f
 - **Screen readers** hear each family and category button as shown or hidden.
 
 #### Searching
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/phone-search-dark.jpg">
+  <img src="images/phone-search-light.jpg" width="260" alt="Searching for covered bridges on a phone: four suggestions with the matching letters in bold.">
+</picture>
 
 Decided in a workshop on 16 November 2026. On 18 November 2026 we chose to start with Détour's own places only: that part is built. Searching the map for towns and villages comes after (see "Later: searching the map" below).
 
@@ -202,6 +212,11 @@ For now the button shows a crosshair, under the zoom buttons, and Détour gives 
 
 ### See a place
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/phone-place-dark.jpg">
+  <img src="images/phone-place-light.jpg" width="260" alt="The Round Top page on a phone: a photo, why go, quick facts and buttons for Apple Maps and Google Maps.">
+</picture>
+
 - Read its name, category, description and why it is worth the trip.
 - See at a glance how long to plan, when to go, whether it is free and how much effort it takes.
 - Read a few practical tips before going.
@@ -295,6 +310,11 @@ Phones and browsers don't all behave the same way here. Which apps show the text
 The optional email and name come in the next version, then photos.
 
 #### The suggestion page
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/phone-suggest-dark.jpg">
+  <img src="images/phone-suggest-light.jpg" width="260" alt="The suggestion page on a phone: a small map with a pin to place, and a Next button.">
+</picture>
 
 - **Opening it.** A "Suggest a place" pill ("Suggérer un lieu") floats at the bottom right of the map, above the map credits, within thumb reach on a phone. It opens the suggestion page, at its own address in each language: detour.quebec/fr/suggerer and detour.quebec/en/suggest. Its map starts where the visitor's map was; opened from a link, it shows all the areas with places together, as the map does.
 - **Placing the pin.** A pin stays fixed in the middle of the map, and visitors drag the map until the pin sits on the place, zooming in as they like. A "Use my position" button ("Utiliser ma position") moves the map to them and zooms in to the streets, the same way as "Showing your position": the browser asks only after the tap, and if no position comes, a line says "Your position isn't available" and the map stays where it was. The position is only sent as the place's pin, when they send the suggestion.

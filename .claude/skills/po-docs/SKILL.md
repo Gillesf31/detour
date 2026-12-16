@@ -30,11 +30,25 @@ Done when both pass and `dist/docs/functional.html` is regenerated. `dist/` is i
 
 ## 3. Check
 
-Open `dist/docs/functional.html` in the browser at phone width and at desktop width. Done when the contents list jumps to each section and nothing overflows sideways.
+Open `dist/docs/functional.html` in the browser at phone width and at desktop width. Done when:
+
+- the contents list jumps to each section and nothing overflows sideways;
+- the arrows in the contents list expand and collapse their group, and on a computer the group being read opens by itself;
+- typing a word in "Search this page" lists the sections that hold it, and clearing the box brings the contents list back;
+- every picture shows, in light and in dark;
+- "Where the project is" matches the roadmap.
+
+What the page takes from the Markdown:
+
+- **Where the project is**: every heading followed by a paragraph that starts with `Status:`. Keep that line first under each roadmap step, and correct it there.
+- **Pictures**: files in `docs/images/`, as a `<picture>` with a light and a dark version. They are copied into the page, so it stays one file.
+- **Links to other files** lead to GitHub's `main` branch, so a new file opens only once it is pushed.
 
 ## 4. Share
 
-When the user wants a link to send, publish `dist/docs/functional.html` as an Artifact, from that same path every time so the link stays the same. Otherwise the HTML file itself can be sent: it is one self-contained file that opens offline.
+The link to send is <https://gillesf31.github.io/detour/>. The Docs workflow (`.github/workflows/docs.yml`) updates it on every push to `main` that changes the Markdown, the pictures or the builder: there is nothing to publish by hand (`docs/ci.md`, "The documentation page"). Done when that push's Docs run is green.
+
+To show a version that is not on `main` yet, or to someone offline, send `dist/docs/functional.html` itself: it is one self-contained file.
 
 ## Adding a doc
 

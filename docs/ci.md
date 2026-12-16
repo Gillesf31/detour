@@ -5,7 +5,7 @@ What happens after a push or a pull request: who checks the code, where, and how
 Two systems share the work:
 
 - **Nx Cloud CI** checks the code (`.nx/pipelines/ci.yaml`). GitHub shows its result as the commit status "Nx Cloud: CI".
-- **GitHub Actions** deploys the website (`.github/workflows/publish.yml`) and checks `infra/` (`.github/workflows/infra.yml`).
+- **GitHub Actions** deploys the website (`.github/workflows/publish.yml`), checks `infra/` (`.github/workflows/infra.yml`) and publishes the product owner's documentation page (`.github/workflows/docs.yml`).
 
 The deploy stays on GitHub Actions because it signs in to AWS with an OIDC token, and Nx Cloud CI cannot issue one (see "Why the deploy stays on GitHub Actions").
 
@@ -135,16 +135,27 @@ The split has a cost in `publish.yml`: Nx Cloud CI does not cancel a push's run 
 
 ## GitHub Actions and Nx Cloud
 
-|               | GitHub Actions                        | Nx Cloud                                                                                                                                  |
-| ------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Role          | Deploys (Publish) and checks `infra/` | Runs CI (Nx Cloud CI), on its machines, and remembers task results: Nx asks it, before each task, whether a task with the same inputs ran |
-| Saves time by | Running jobs side by side             | Spreading tasks over machines, and replaying a known result (output files and logs) instead of running the task again                     |
-| Configured in | `.github/workflows/*.yml`             | `.nx/pipelines/ci.yaml`, `nxCloudId` in `nx.json`, and the workspace on [cloud.nx.app](https://cloud.nx.app)                              |
-| Shows         | Each job's log, artifacts             | Each CI run's jobs, steps and tasks, timings, cache hits and misses                                                                       |
+|               | GitHub Actions                                              | Nx Cloud                                                                                                                                  |
+| ------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Role          | Deploys (Publish), checks `infra/`, publishes the docs page | Runs CI (Nx Cloud CI), on its machines, and remembers task results: Nx asks it, before each task, whether a task with the same inputs ran |
+| Saves time by | Running jobs side by side                                   | Spreading tasks over machines, and replaying a known result (output files and logs) instead of running the task again                     |
+| Configured in | `.github/workflows/*.yml`                                   | `.nx/pipelines/ci.yaml`, `nxCloudId` in `nx.json`, and the workspace on [cloud.nx.app](https://cloud.nx.app)                              |
+| Shows         | Each job's log, artifacts                                   | Each CI run's jobs, steps and tasks, timings, cache hits and misses                                                                       |
 
 `infra.yml` checks `infra/` (format, the clean-URL function's tests, `terraform validate` and `terraform test`, offline), only when a change touches it.
 
 Why we use Nx Cloud on top of `nx affected`: `affected` skips the projects a change does not touch, but it reruns every task of a touched project, even when that exact task already ran elsewhere. Nx Cloud shares results between runs and machines, so a task whose inputs have not changed is replayed: rerunning a failed run, the run on `main` after a pull request is squash-merged (same files, new commit), or a branch pushed again after a rebase. The remote cache would work the same from GitHub Actions; running CI on Nx Cloud CI is also a way to learn the tool on a real workspace.
+
+## The documentation page
+
+`docs.yml` turns the [functional README](functional-readme.md) into a web page for people who are not developers, and publishes it on GitHub Pages at <https://gillesf31.github.io/detour/>.
+
+- **When**: a push to `main` that changes `docs/functional-readme.md`, `docs/images/`, `tools/docs/` or the workflow itself, or by hand from the Actions tab ("Docs", then "Run workflow").
+- **How**: it runs `docs:test` and `docs:build`, then replaces the page. It does not wait for Nx Cloud CI. If a step fails, the page already online stays.
+- **Apart from the website**: it uses neither AWS nor Publish, so a docs-only push updates this page and still deploys nothing to detour.quebec.
+- **Who sees it**: anyone with the address. It asks search engines not to list it (`noindex`).
+
+It needs one GitHub setting, made once: Settings, Pages, Source, "GitHub Actions". Without it the `deploy` job fails.
 
 ## Watch a push to `main`
 
@@ -155,6 +166,7 @@ First the pipeline, then the deploy.
 | The pipeline      | `gh api repos/Gillesf31/detour/commits/<sha>/status --jq .state` until `success` or `failure`; the Nx MCP's `ci_information` for its tasks; or cloud.nx.app |
 | The Publish run   | `gh run list --workflow Publish --limit 3`: the run is named `Release <sha>`; then `gh run watch <run id> --exit-status`                                    |
 | Nothing to deploy | That run's `release` and `publish` jobs are skipped, and its `check` job prints `deploy=false`                                                              |
+| The docs page     | `gh run list --workflow Docs --limit 3`, then `gh run watch <run id> --exit-status`; no run when the push changes nothing the page is made of               |
 | No Publish run    | The pipeline's `publish` job failed (its log says what GitHub answered), or the pipeline did not pass                                                       |
 
 How long it takes (28 November 2026, a push that affects the website): the pipeline about 5 minutes when no task comes from the cache, about 2.5 when they all do, then Publish 2 minutes.

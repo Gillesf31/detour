@@ -1,0 +1,64 @@
+# Publishes the product owner's page (docs/functional-readme.md, rendered by
+# tools/docs) to GitHub Pages, at https://gillesf31.github.io/detour/, on every
+# push to main that changes what it is made of. Apart from the website: it
+# reaches neither AWS nor Publish (docs/ci.md, "The documentation page").
+# Can also be started by hand from the Actions tab.
+name: Docs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/functional-readme.md
+      - docs/images/**
+      - tools/docs/**
+      - .github/workflows/docs.yml
+  workflow_dispatch:
+
+# Only the last push's page matters, but a deploy under way finishes.
+concurrency:
+  group: docs
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the page
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The page says which commit last changed the doc, and when.
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm docs:test
+      - run: pnpm docs:build
+      # GitHub Pages opens index.html at the site's address.
+      - name: Make it the site's home page
+        run: mkdir pages && cp dist/docs/functional.html pages/index.html
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: pages
+
+  deploy:
+    name: Publish it on GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
