@@ -2,7 +2,18 @@
 
 Détour (detour.quebec): a bilingual FR/EN map of hand-picked places across Québec, starting with Brome-Missisquoi, built as a mobile-first, prerendered website.
 
+## Project skills
+
+Claude Code and Codex follow this file. If a skill is missing from the session, read `.claude/skills/<name>/SKILL.md` directly before starting that task. Resolve its references relative to the skill folder and run project commands from the repository root. Use a temporary directory for `<scratchpad>`.
+
+- Use `run-detour` for local setup and `add-place` for editing places in Directus.
+- Use `open-issue` for a new issue and `split-issue` to break one into slices. Follow the approval rules under Git.
+- Use `po-docs` when asked to prepare the product owner's documentation.
+- Use `nx-workspace` for exploration and `nx-generate` first for scaffolding. In a shell that blocks Nx sockets, prefix Nx commands with `NX_DAEMON=false NX_ISOLATE_PLUGINS=false`.
+
 ## Docs
+
+- [Verification](docs/verification.md) lists the checks for each kind of change. Run the relevant checks and report any that could not run.
 
 - [docs/functional-readme.md](docs/functional-readme.md): read before building user-facing behaviour or writing an acceptance test. A non-technical product owner reads it too, so write it in plain language and keep implementation details in the technical README.
 - [docs/technical-readme.md](docs/technical-readme.md): read before adding a page, UI component, UI string, lib, port, adapter or dependency, or changing the stack or workspace layout.
@@ -15,7 +26,7 @@ Détour (detour.quebec): a bilingual FR/EN map of hand-picked places across Qué
 - [docs/suggestions-go-live-plan.md](docs/suggestions-go-live-plan.md): read before turning suggestions on for the published site, or changing how the `/suggest` endpoint reaches the hosted Directus. A plan under way: it says which steps are done.
 - [docs/feature-flags-plan.md](docs/feature-flags-plan.md): read before hiding a feature behind a flag or building the flags themselves (Directus, `flags.json`, kill switches). Decided on 4 December 2026 for issue #3; it says which steps are built.
 - [docs/about-page-plan.md](docs/about-page-plan.md): read before building the About page, its contact form or the top-bar menu. Decided on 6 December 2026 for issue #5, split into #5, #6 (menu) and #7 (contact form); it says which parts are built.
-- [docs/ai-chat-plan.md](docs/ai-chat-plan.md): read before building the AI chat, its `/chat` endpoint or its tester codes. Decided on 12 December 2026 for issue #12; nothing built yet.
+- [docs/ai-chat-plan.md](docs/ai-chat-plan.md): read before building the AI chat, its `/chat` endpoint or its tester codes. See the plan for progress on issues #13–15.
 - [cms/README.md](cms/README.md): read before changing the Directus model or its setup.
 
 ## Working rules
@@ -25,12 +36,12 @@ Détour (detour.quebec): a bilingual FR/EN map of hand-picked places across Qué
 - **Fix a module-boundary error by moving code.** The tags in `eslint.config.mjs` are the architecture: keep them as they are.
 - **Stay in the roadmap step**: no visitor accounts, analytics or mobile app until the roadmap step that needs them (technical README, "MVP technical scope").
 - **One translation system.** We should use only one translation system across angular apps: Transloco. Every word, punctuation mark included, comes from the translation files (`libs/shared/i18n/src/translations`), even when a browser API such as `Intl.ListFormat` could produce it (technical README, "Internationalization").
-- **Review before committing.** When code changes are ready to commit, run the `code-reviewer` agent on the diff with only the diff as its brief (not your reasoning), fix its CONFIRMED findings, and re-run it once at most. It has Gemini review the change through the Antigravity CLI (`agy`), so a model that did not write the code reviews it; when it says the Gemini review did not run, tell the user why. Show the user what is still open. Skip it for docs-only changes. A hook enforces it: `.claude/hooks/require-review.sh` blocks an agent's `git commit` of anything but `*.md` files until the `code-reviewer` agent has finished since the last commit (`.claude/hooks/mark-reviewed.sh` notes it). Commits made in your own terminal are not checked. After changing either script, run `.claude/hooks/require-review.test.sh`.
-- **This file wins.** When a skill or agent in `.claude/` disagrees with it, fix the skill or agent.
+- **Review before committing.** When code changes are ready to commit, run the `code-reviewer` agent on the diff with only the diff as its brief (not your reasoning), fix its CONFIRMED findings, and re-run it once at most. In Claude Code it has Gemini review the change through the Antigravity CLI (`agy`), so a model that did not write the code reviews it; when it says the Gemini review did not run, tell the user why. Show the user what is still open. Skip it for docs-only changes. Claude Code enforces it through a hook: `.claude/hooks/require-review.sh` blocks an agent's `git commit` of anything but `*.md` files until the `code-reviewer` agent has finished since the last commit (`.claude/hooks/mark-reviewed.sh` notes it). Codex and manual terminal commits do not run that hook. Disclose any missing independent review. After changing either script, run `.claude/hooks/require-review.test.sh`.
+- **This file wins.** When a skill or agent disagrees with it, fix the skill or agent.
 
 ## MCP servers
 
-`.mcp.json` declares the project's servers (Nx comes with the Nx plugin):
+`.mcp.json` declares the project's servers. Check which tools the session exposes. Nx comes from the Nx plugin. If its project tools are missing, use the local CLI. If nx_docs is missing, use CLI help and the installed plugin schemas.
 
 - **context7**: up-to-date docs for a library (Angular, NgRx, Transloco, MapLibre, Directus…). Check it before using an API you are not sure of in the installed version.
 - **playwright**: drive the site in a browser to explore a journey before writing its Playwright test.
