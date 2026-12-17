@@ -26,6 +26,7 @@ Claude Code and Codex follow this file. If a skill is missing from the session, 
 - [docs/suggestions-go-live-plan.md](docs/suggestions-go-live-plan.md): read before turning suggestions on for the published site, or changing how the `/suggest` endpoint reaches the hosted Directus. A plan under way: it says which steps are done.
 - [docs/feature-flags-plan.md](docs/feature-flags-plan.md): read before hiding a feature behind a flag or building the flags themselves (Directus, `flags.json`, kill switches). Decided on 4 December 2026 for issue #3; it says which steps are built.
 - [docs/about-page-plan.md](docs/about-page-plan.md): read before building the About page, its contact form or the top-bar menu. Decided on 6 December 2026 for issue #5, split into #5, #6 (menu) and #7 (contact form); it says which parts are built.
+- [docs/ai-chat.md](docs/ai-chat.md): how the AI chat works, for everyone then for developers; read before changing it, and keep it true to the code.
 - [docs/ai-chat-plan.md](docs/ai-chat-plan.md): read before building the AI chat, its `/chat` endpoint or its tester codes. See the plan for progress on issues #13–15.
 - [cms/README.md](cms/README.md): read before changing the Directus model or its setup.
 

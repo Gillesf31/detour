@@ -1,0 +1,168 @@
+# How the AI chat works
+
+A visitor describes the day they want. The chat answers with a sentence or two and places of the map, numbered in the order to visit them.
+
+This page explains the chat as it is built today. The first part is for everyone, the second for developers. The decisions and the comparison of AI providers are in [ai-chat-plan.md](ai-chat-plan.md).
+
+**Status on 17 December 2026**: it works on a developer's machine, with real answers. On detour.quebec it is off: the page cannot be opened, and the part that talks to the AI is not installed on the hosted Directus.
+
+## Part 1: what it does
+
+### An example
+
+| Step | What happens                                                                                                                          |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | The visitor opens `/fr/itineraire` and writes "Une journée en juillet : baignade et vignoble".                                        |
+| 2    | Their message joins the conversation at once. A dot beats while the AI thinks, 1 to 4 seconds in our tries.                           |
+| 3    | The sentence shows word by word, then two cards: 1. Plage du lac Bromont, 2. Vignoble de l'Orpailleur.                                |
+| 4    | They add "Plutôt avec une randonnée le matin". The whole day is given again: 1. Sommet Rond, then the beach and the vineyard.         |
+| 5    | They tap Sommet Rond, read its page and come back. The conversation is still there. Reloading the page starts over with an empty one. |
+
+### The rules
+
+- **Only places of the map.** The chat proposes only places published on Détour. When none fits, or the message is not about a day out, the page says so in fixed words.
+- **The page's language.** French on `/fr`, English on `/en`, whatever language the visitor writes in.
+- **The season counts.** The AI knows today's date in Québec. Asked for a swim in December, it can propose one, and says which season it is for.
+- **No guesses on practical details.** The AI is told to say nothing about driving, distances, opening hours or prices. Those stay on each place's page.
+- **One message at a time.** The next one waits for the answer.
+
+### The limits
+
+| Limit        | Value                        | What the visitor sees                                                            |
+| ------------ | ---------------------------- | -------------------------------------------------------------------------------- |
+| Length       | 500 characters a message     | The field stops there, and counts down the last ones                             |
+| Conversation | 10 messages from the visitor | "This conversation has reached its 10 messages." and a "New conversation" button |
+| Spending     | US$5 a month, for everyone   | "This month's limit is reached. Come back next month."                           |
+| Waiting      | 20 seconds                   | "No answer for now. Try again in a moment.", with the message back in the field  |
+
+A message cost less than US$0.001 in our tries.
+
+### Privacy
+
+- The answers come from Claude, an AI made by Anthropic. What visitors write leaves Canada. The page says both, and asks them to leave out personal details.
+- Anthropic receives the conversation, the published places and the date. We send it no name, account or address of the visitor.
+- Détour saves nothing visitors write. The page holds the conversation until it is reloaded. Directus stores only what the month's answers cost in all.
+- A privacy impact assessment (Law 25) is still to be written, before testers get in ([#14](https://github.com/Gillesf31/detour/issues/14)).
+
+## Part 2: how it is built
+
+### The journey of a message
+
+```mermaid
+sequenceDiagram
+  participant P as Chat page (browser)
+  participant D as /chat (Directus)
+  participant DB as Directus data
+  participant A as Claude Haiku 5.5 (Anthropic)
+  P->>D: page language + whole conversation
+  D->>DB: is the chat flag on?
+  Note over D: checks the 500 characters and 10 messages
+  D->>DB: published places, in that language
+  D->>DB: set US$0.02 aside in the month's total
+  D->>A: instructions, date, places, conversation
+  A-->>D: place ids first, then the sentence
+  Note over D: is at least one of them published?
+  D-->>P: the sentence so far, line after line
+  D->>DB: replace US$0.02 with the real cost
+  D-->>P: last line: sentence + places
+  Note over P: shows the cards from its own places
+```
+
+The browser never talks to Anthropic: the API key stays on the server.
+
+### Where the code is
+
+The chat follows the workspace's hexagonal layout, in `libs/website/chat/`.
+
+| Lib                 | What it holds                                                                                                                                                     |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `domain`            | The rules, in plain TypeScript: the flag (`chatIsOn`), the places kept (`stopsOnTheMap`), the message limits (`limitPassedBy`), the budget (`MONTHLY_BUDGET_USD`) |
+| `application`       | `AnswerChat`, on the server, and `AskTheChat`, in the browser, with their ports: `AiProvider`, `PublishedPlaces`, `ChatFlags`, `ChatSpending`, `ChatBox`          |
+| `adapters/directus` | The `/chat` endpoint (`chatEndpoint`), `AnthropicAiProvider`, the reads and writes in Directus, and `DirectusChatBox`, the browser's way to `/chat`               |
+| `data-access`       | The `CHAT_BOX` token that the shell binds to `DirectusChatBox`                                                                                                    |
+| `feature-chat`      | The screens: `ChatPage`, `ChatThread`, `ChatAnswer`, and `ChatConversation`, which holds the conversation                                                         |
+
+Only `AnthropicAiProvider` knows the AI's name, its instructions and its prices. Changing provider means writing another class behind the `AiProvider` port. We did it once: Amazon Bedrock first, then Anthropic directly, because AWS refused the model on our account.
+
+### What the AI receives, and what we check
+
+The instructions hold the rules of part 1, the date, and every published place in the page's language: id, name, texts, coordinates, categories, time to plan, seasons, cost and effort. They are the same for a whole conversation, so Anthropic can read them from its cache at a tenth of the price.
+
+The AI must answer in a fixed JSON shape, `{"placeIds": […], "sentence": "…"}`. We do not trust it alone:
+
+- `stopsOnTheMap` drops every id that is not a published place, and repeated ones.
+- With no place left, the sentence is dropped too, and the page says that none fits.
+- The cards use our own names and texts, never the AI's.
+
+The sentence itself is the AI's own. The instructions tell it to state only what our places say, but nothing checks that it does.
+
+### How the words show one by one
+
+The words are real: they show as the AI writes them.
+
+1. The AI writes `placeIds` before `sentence`. So by the first word we already know whether a published place was chosen.
+2. `/chat` then sends one JSON object a line (`application/x-ndjson`): `{"sentence": "<so far>"}`, again and again.
+3. The last line is the whole answer, `{"sentence": "…", "stops": ["<place id>", …]}`, or `{"error": "unavailable"}`.
+4. The page shows each line as it comes, and the cards with the last one.
+
+Most of the wait is the AI thinking before its first word. The words themselves take about half a second. Without the thinking it started about 1 second sooner, but proposed a summer hike in December, so we kept it.
+
+### What `/chat` answers
+
+| Status | Body                                                 | When                                                            |
+| ------ | ---------------------------------------------------- | --------------------------------------------------------------- |
+| 200    | the lines above, or plain JSON when no place fits    | Answered                                                        |
+| 400    | `turnedDown`, `messageTooLong` or `conversationFull` | Not a chat request, or past a limit                             |
+| 403    | `refused`                                            | The `chat` flag is off, missing or unreadable                   |
+| 429    | `overBudget`                                         | The month's US$5 are spent                                      |
+| 503    | `unavailable`                                        | Directus's data or the AI out of reach, too slow, or no API key |
+
+Once the first line is sent the status is already 200, so a failure after that comes as the last line.
+
+### How the US$5 hold
+
+A message's cost is known only after the answer. So `AnswerChat` sets US$0.02 aside before asking, more than a message can cost, and replaces it with the real cost after. Two messages sent together cannot pass the limit, and one that is cut off stays counted as US$0.02. If the total cannot be read or saved, the AI is not asked.
+
+The prepaid credit at Anthropic is the second limit: keep its automatic reload off.
+
+### The switch
+
+The page and the endpoint each check the `chat` flag. The page reads `flags.json`. The endpoint reads Directus itself, so changing `flags.json` in a browser gets a refusal. Nothing links to the page, and it asks search engines not to list it.
+
+### How it is tested
+
+| Level         | What it proves                                                                                                                           |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit          | The rules, and both use cases with stand-ins for the AI and Directus                                                                     |
+| Adapter       | The request sent to Anthropic, the cost, the lines of the stream, the errors                                                             |
+| Component     | What the visitor reads, with the real translations                                                                                       |
+| Browser (e2e) | Ask, get two places, open one, come back, reload; the title below the top bar; no link to the page (`apps/website-e2e/src/chat.spec.ts`) |
+
+No test calls the real AI. How good its answers are was checked by hand, with the demo places only.
+
+### Try it
+
+Follow "The AI chat" in [cms/README.md](../cms/README.md): build the endpoint, put an API key in `cms/chat.env` (never committed), restart Directus, switch the flag on, then open `http://localhost:4200/fr/itineraire`.
+
+## How we got here
+
+| Date (December 2026) | Step                                                                                                                             |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 12                   | The plan is decided, and issue #12 split into #13, #14 and #15                                                                   |
+| 14                   | `/chat` refuses while the flag is off, then answers with published places; the page shows cards and a conversation               |
+| 15                   | The page opens behind the flag, and says so when no answer comes                                                                 |
+| 16                   | Claude Haiku is wired through Amazon Bedrock, with the US$5 limit; then the message limits. AWS refuses the model on our account |
+| 17                   | Anthropic directly, the date for the seasons, and the answer word by word                                                        |
+
+## Known limits
+
+- The spending total is right only while a single Directus runs, as today.
+- Nothing yet limits how many conversations one person starts: only the monthly amount stops a script.
+- Every published place goes in each request. This is to be looked at again when the map has many more.
+- A place published minutes ago can be proposed before the page knows it. Its card is then left out.
+
+## What is left
+
+1. [#13](https://github.com/Gillesf31/detour/issues/13): a last look by the product owner, then close it.
+2. [#14](https://github.com/Gillesf31/detour/issues/14): the privacy assessment, the tester codes, and `/chat` on the hosted Directus.
+3. [#15](https://github.com/Gillesf31/detour/issues/15): 50 messages a day for each tester, which needs the codes of #14.
