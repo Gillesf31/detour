@@ -45,6 +45,20 @@ test('the chat proposes places of the map in order, and a card opens its place',
   await expect(page.getByText(SUTTON)).toHaveCount(0);
 });
 
+test('the title of the chat page shows below the top bar', async ({ page }) => {
+  await recordMapTiles(page);
+  await givenFlags(page, { chat: true });
+  await page.goto('/en/itinerary');
+
+  const title = page.getByRole('heading', { level: 1, name: 'Plan your day' });
+  await expect(title).toBeVisible();
+  const bar = await page.getByRole('banner').boundingBox();
+  const box = await title.boundingBox();
+  if (!bar || !box) throw new Error('The top bar or the title has no box.');
+
+  expect(box.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+});
+
 test(
   'no link leads to the chat page, even with the chat on',
   { tag: '@phone-only' },

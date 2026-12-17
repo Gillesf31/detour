@@ -40,7 +40,9 @@ const SEND =
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ChatThread, TranslocoPipe],
   template: `
-    <main class="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-6">
+    <main
+      class="mx-auto flex max-w-2xl flex-col gap-6 px-4 pt-19 pb-6 md:pt-23"
+    >
       <h1 class="text-title text-ink">{{ 'chat.title' | transloco }}</h1>
       @if (places(); as places) {
         <dt-chat-thread
