@@ -1,5 +1,12 @@
 import { Injectable, signal } from '@angular/core';
-import type { Conversation } from '@detour/website/chat/application';
+import type { ChatLimit, Conversation } from '@detour/website/chat/application';
+
+/** A message whose answer has not all come yet. */
+export interface PendingExchange {
+  readonly question: string;
+  /** What the AI wrote so far, none before its first word. */
+  readonly sentence?: string;
+}
 
 /**
  * The conversation of this visit. It lives as long as the app, not the page:
@@ -10,11 +17,16 @@ import type { Conversation } from '@detour/website/chat/application';
 @Injectable({ providedIn: 'root' })
 export class ChatConversation {
   readonly exchanges = signal<Conversation>([]);
-  /** What the visitor is typing, kept until an answer comes. */
+  /** The message on its way: the next one waits for its answer. */
+  readonly pending = signal<PendingExchange | undefined>(undefined);
+  /** Why the last message got no answer, if it got none. */
+  readonly failure = signal<'noAnswer' | ChatLimit | undefined>(undefined);
+  /** What the visitor is typing. */
   readonly question = signal('');
 
   /** Forgets the exchanges, not what the visitor is typing. */
   startOver(): void {
     this.exchanges.set([]);
+    this.failure.set(undefined);
   }
 }

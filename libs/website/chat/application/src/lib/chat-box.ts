@@ -1,6 +1,9 @@
 import type { MessageLimit } from '@detour/website/chat/domain';
 import type { ChatRequest } from './chat-request';
 
+/** Gets the sentence of an answer each time more of it is written. */
+export type OnSentence = (soFar: string) => void;
+
 /** What /chat answered: the AI's words, none when no place fits, and its places. */
 export interface ChatReply {
   readonly sentence?: string;
@@ -13,7 +16,7 @@ export interface ChatReply {
  * of the chat's limits.
  */
 export interface ChatBox {
-  ask(request: ChatRequest): Promise<ChatReply>;
+  ask(request: ChatRequest, onSentence?: OnSentence): Promise<ChatReply>;
 }
 
 /** Why /chat answers no message: trying the same one again will not help. */

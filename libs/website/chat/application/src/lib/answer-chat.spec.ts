@@ -228,6 +228,43 @@ describe('AnswerChat', () => {
     },
   );
 
+  it('passes on the sentence as the AI writes it, once one of its places is published', async () => {
+    const drafts = [
+      { sentence: 'Climb', placeIds: ['made-up-lookout', 'round-top'] },
+      { sentence: 'Climb Round Top.', placeIds: ['round-top'] },
+    ];
+    const { answerChat } = answerChatWith({
+      provider: {
+        answer: async (_request, _places, onDraft) => {
+          drafts.forEach((draft) => onDraft?.(draft));
+          return { costUsd: 0.001, reply: drafts[1] };
+        },
+      },
+    });
+    const written: string[] = [];
+
+    await answerChat.execute(aWalk, (sentence) => written.push(sentence));
+
+    expect(written).toEqual(['Climb', 'Climb Round Top.']);
+  });
+
+  it('passes on nothing the AI writes about places that are not published', async () => {
+    const draft = { sentence: 'Have a coffee', placeIds: ['made-up-cafe'] };
+    const { answerChat } = answerChatWith({
+      provider: {
+        answer: async (_request, _places, onDraft) => {
+          onDraft?.(draft);
+          return { costUsd: 0.001, reply: draft };
+        },
+      },
+    });
+    const written: string[] = [];
+
+    await answerChat.execute(aWalk, (sentence) => written.push(sentence));
+
+    expect(written).toEqual([]);
+  });
+
   it('counts only the messages of the visitor, not the answers of the chat', async () => {
     const { answerChat } = answerChatWith();
     const earlier = Array.from({ length: 9 }, () => [

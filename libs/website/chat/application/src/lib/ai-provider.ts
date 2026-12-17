@@ -8,11 +8,13 @@ import type { PlaceToSuggest } from './published-places';
 export interface AiProvider {
   /**
    * Plans a day among `places`, the only ones it may propose. Rejects when
-   * the AI was not reached, and so cost nothing.
+   * the AI was not reached, and so cost nothing. `onDraft` gets the reply as
+   * the AI writes it: its places, then more and more of its sentence.
    */
   answer(
     request: ChatRequest,
     places: readonly PlaceToSuggest[],
+    onDraft?: (draft: AiReply) => void,
   ): Promise<AiAnswer>;
 }
 

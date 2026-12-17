@@ -1,5 +1,5 @@
 import type { Locale } from '@detour/website/places/domain';
-import type { ChatBox, ChatReply } from './chat-box';
+import type { ChatBox, ChatReply, OnSentence } from './chat-box';
 import type { ChatMessage } from './chat-request';
 
 /** One message the visitor sent and what the chat answered. */
@@ -25,14 +25,18 @@ export class AskTheChat {
     conversation: Conversation,
     locale: Locale,
     question: string,
+    onSentence?: OnSentence,
   ): Promise<Conversation> {
-    const reply = await this.box.ask({
-      locale,
-      conversation: [
-        ...conversation.flatMap(messagesOf),
-        { from: 'visitor', text: question },
-      ],
-    });
+    const reply = await this.box.ask(
+      {
+        locale,
+        conversation: [
+          ...conversation.flatMap(messagesOf),
+          { from: 'visitor', text: question },
+        ],
+      },
+      onSentence,
+    );
     return [...conversation, { question, reply }];
   }
 }

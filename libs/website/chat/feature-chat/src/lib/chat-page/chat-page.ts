@@ -11,11 +11,7 @@ import {
 } from '@angular/core';
 import { injectActiveLanguage } from '@detour/shared/i18n';
 import { showPageHead } from '@detour/shared/page-head';
-import {
-  AskTheChat,
-  ChatLimitReached,
-  type ChatLimit,
-} from '@detour/website/chat/application';
+import { AskTheChat, ChatLimitReached } from '@detour/website/chat/application';
 import { isFull, MAX_MESSAGE_CHARACTERS } from '@detour/website/chat/domain';
 import { ListPlaces } from '@detour/website/places/application';
 import type { Place } from '@detour/website/places/domain';
@@ -49,6 +45,7 @@ const SEND =
       @if (places(); as places) {
         <dt-chat-thread
           [conversation]="conversation.exchanges()"
+          [pending]="conversation.pending()"
           [places]="places"
         />
       }
@@ -75,6 +72,7 @@ const SEND =
               id="chat-question"
               type="text"
               [maxLength]="maxCharacters"
+              [readOnly]="waiting()"
               [attr.aria-describedby]="fewLeft() ? 'chat-left' : null"
               [class]="fieldClass"
               [value]="conversation.question()"
@@ -118,22 +116,22 @@ export class ChatPage {
   protected readonly places = signal<readonly Place[] | undefined>(undefined);
   /** No answer could show: the page sends nothing. */
   protected readonly placesFailed = signal(false);
-  /** Why the last message got no answer, if it got none. */
-  private readonly failure = signal<'noAnswer' | ChatLimit | undefined>(
-    undefined,
-  );
-  /** Said in fixed words: the message stays in the field, to send again. */
+  /** Said in fixed words: the message goes back in the field, to send again. */
   protected readonly cannotAnswer = computed(
-    () => this.failure() ?? (this.placesFailed() ? 'noAnswer' : undefined),
+    () =>
+      this.conversation.failure() ??
+      (this.placesFailed() ? 'noAnswer' : undefined),
   );
   /** A message is on its way: the next one waits for its answer. */
-  protected readonly waiting = signal(false);
+  protected readonly waiting = computed(
+    () => this.conversation.pending() !== undefined,
+  );
 
   /** The conversation takes no other message. */
   protected readonly full = computed(
     () =>
       isFull(this.conversation.exchanges().length) ||
-      this.failure() === 'conversationFull',
+      this.conversation.failure() === 'conversationFull',
   );
   protected readonly maxCharacters = MAX_MESSAGE_CHARACTERS;
   private readonly plurals = computed(
@@ -173,7 +171,6 @@ export class ChatPage {
 
   /** Gives an empty conversation, its field ready to type in. */
   protected startOver(): void {
-    this.failure.set(undefined);
     this.conversation.startOver();
     afterNextRender(() => this.field()?.nativeElement.focus(), {
       injector: this.injector,
@@ -184,25 +181,28 @@ export class ChatPage {
     event.preventDefault();
     const question = this.conversation.question().trim();
     if (!question || this.waiting() || this.placesFailed()) return;
-    this.waiting.set(true);
+    // In the conversation at once, as in any chat.
+    this.conversation.pending.set({ question });
+    this.conversation.question.set('');
     // Shown again if this one gets no answer either, so it is said again.
-    this.failure.set(undefined);
+    this.conversation.failure.set(undefined);
     try {
       this.conversation.exchanges.set(
         await this.askTheChat.execute(
           this.conversation.exchanges(),
           this.language(),
           question,
+          (sentence) => this.conversation.pending.set({ question, sentence }),
         ),
       );
-      this.conversation.question.set('');
     } catch (error) {
-      // No answer: the message stays in the field, to send again.
-      this.failure.set(
+      // No answer: the message goes back in the field, to send again.
+      this.conversation.question.set(question);
+      this.conversation.failure.set(
         error instanceof ChatLimitReached ? error.limit : 'noAnswer',
       );
     } finally {
-      this.waiting.set(false);
+      this.conversation.pending.set(undefined);
     }
   }
 }

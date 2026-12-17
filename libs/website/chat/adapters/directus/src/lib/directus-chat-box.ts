@@ -4,6 +4,7 @@ import {
   type ChatLimit,
   type ChatReply,
   type ChatRequest,
+  type OnSentence,
 } from '@detour/website/chat/application';
 
 export interface DirectusChatBoxOptions {
@@ -22,7 +23,7 @@ export interface DirectusChatBoxOptions {
 export class DirectusChatBox implements ChatBox {
   constructor(private readonly options: DirectusChatBoxOptions) {}
 
-  async ask(request: ChatRequest): Promise<ChatReply> {
+  async ask(request: ChatRequest, onSentence?: OnSentence): Promise<ChatReply> {
     // Called on its own: a browser's fetch refuses to be anything's method.
     const { url, fetch } = this.options;
     if (!url) throw new Error('This build has no Directus to ask');
@@ -36,7 +37,13 @@ export class DirectusChatBox implements ChatBox {
       if (limit) throw new ChatLimitReached(limit);
       throw new Error(`The chat gave no answer (${response.status})`);
     }
-    const reply = replyOf(await response.json());
+    let last: unknown;
+    for await (const line of linesOf(response)) {
+      last = JSON.parse(line);
+      const sentence = sentenceOnTheWay(last);
+      if (sentence) onSentence?.(sentence);
+    }
+    const reply = replyOf(last);
     if (!reply) throw new Error('The chat answered with something else');
     return reply;
   }
@@ -58,6 +65,31 @@ async function limitNamedBy(
   const body: unknown = await response.json().catch(() => undefined);
   const error = (body as { error?: unknown } | null | undefined)?.error;
   return LIMITS.find((limit) => limit === error);
+}
+
+/** The lines of a body, each as soon as it has come whole. */
+async function* linesOf(response: Response): AsyncGenerator<string> {
+  const reader = response.body?.getReader();
+  if (!reader) return;
+  const decoder = new TextDecoder();
+  let rest = '';
+  // Not `for await` over the body itself: not every browser has it.
+  for (let read = await reader.read(); !read.done; read = await reader.read()) {
+    const lines = (rest + decoder.decode(read.value, { stream: true })).split(
+      '\n',
+    );
+    rest = lines.pop() ?? '';
+    yield* lines;
+  }
+  if (rest) yield rest;
+}
+
+/** The sentence so far, in a line that is not yet the whole answer. */
+function sentenceOnTheWay(line: unknown): string | undefined {
+  const { sentence, stops } = (line ?? {}) as Record<string, unknown>;
+  return typeof sentence === 'string' && stops === undefined
+    ? sentence
+    : undefined;
 }
 
 /** The answer in /chat's body, or `undefined` if it is not one. */

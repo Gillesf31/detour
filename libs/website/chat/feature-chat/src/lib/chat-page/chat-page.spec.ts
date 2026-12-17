@@ -31,16 +31,27 @@ class FakeChat {
   private readonly waiting: {
     answer: (reply: ChatReply) => void;
     fail: (error: Error) => void;
+    write?: (sentence: string) => void;
   }[] = [];
 
   constructor(private readonly replies: ChatReply[] = []) {}
 
-  ask = (request: ChatRequest): Promise<ChatReply> => {
+  ask = (
+    request: ChatRequest,
+    write?: (sentence: string) => void,
+  ): Promise<ChatReply> => {
     this.asked.push(request);
     const reply = this.replies.shift();
     if (reply) return Promise.resolve(reply);
-    return new Promise((answer, fail) => this.waiting.push({ answer, fail }));
+    return new Promise((answer, fail) =>
+      this.waiting.push({ answer, fail, write }),
+    );
   };
+
+  /** Writes the start of an answer to the message still waiting. */
+  write(sentence: string): void {
+    this.waiting[0]?.write?.(sentence);
+  }
 
   /** Answers the message still waiting. */
   answer(reply: ChatReply): void {
@@ -239,6 +250,71 @@ describe('ChatPage', () => {
     ]);
   });
 
+  it.each([
+    ['en', 'An answer is coming'],
+    ['fr', 'La réponse arrive'],
+  ] as const)(
+    'shows the message at once, then the answer as it is written, then its places (%s)',
+    async (language, coming) => {
+      const chat = new FakeChat();
+      const page = await setUp(chat, { language });
+
+      await page.ask('a walk');
+      expect(exchanges(page.element)).toEqual([`a walk ${coming}`]);
+      expect(page.field().value).toBe('');
+      expect(page.field().readOnly).toBe(true);
+
+      chat.write('Climb for');
+      await settle(page.fixture);
+      expect(exchanges(page.element)).toEqual(['a walk Climb for']);
+      chat.write('Climb for the');
+      await settle(page.fixture);
+      expect(exchanges(page.element)).toEqual(['a walk Climb for the']);
+
+      chat.answer(lookout);
+      await settle(page.fixture);
+      expect(exchanges(page.element)).toHaveLength(1);
+      expect(exchanges(page.element)[0]).toMatch(
+        /^a walk Climb for the view\. 1 /,
+      );
+      expect(page.field().readOnly).toBe(false);
+    },
+  );
+
+  it('still shows the answer on its way when the visitor leaves and comes back', async () => {
+    const chat = new FakeChat();
+    const page = await setUp(chat);
+    await page.ask('a walk');
+    page.fixture.destroy();
+
+    const again = await open();
+    expect(again.send().disabled).toBe(true);
+    chat.write('Climb');
+    await settle(again.fixture);
+    expect(exchanges(again.element)).toEqual(['a walk Climb']);
+
+    chat.answer(lookout);
+    await settle(again.fixture);
+    expect(exchanges(again.element)).toHaveLength(1);
+    expect(again.send().disabled).toBe(false);
+  });
+
+  it('says no answer came when it fails after the visitor left and came back', async () => {
+    const chat = new FakeChat();
+    const page = await setUp(chat);
+    await page.ask('a walk');
+    page.fixture.destroy();
+    const again = await open();
+
+    chat.fail();
+    await settle(again.fixture);
+
+    expect(
+      again.element.querySelector('[role="alert"]')?.textContent?.trim(),
+    ).toBe('No answer for now. Try again in a moment.');
+    expect(again.field().value).toBe('a walk');
+  });
+
   it('keeps the conversation when the visitor comes back to the page, and keeps it nowhere else', async () => {
     const page = await setUp(new FakeChat([lookout]));
     await page.ask('a walk');
@@ -287,6 +363,7 @@ describe('ChatPage', () => {
       const before = exchanges(page.element);
 
       await page.ask('and a swim');
+      chat.write('Then cool');
       chat.fail();
       await settle(page.fixture);
 

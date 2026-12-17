@@ -70,6 +70,23 @@ describe('AskTheChat', () => {
     expect(asked[0]?.conversation[1]).toEqual({ from: 'chat', stops: [] });
   });
 
+  it('passes on the sentence as it is written', async () => {
+    const box: ChatBox = {
+      ask: async (_request, onSentence) => {
+        onSentence?.('Climb');
+        onSentence?.('Climb Round Top.');
+        return roundTop;
+      },
+    };
+    const written: string[] = [];
+
+    await new AskTheChat(box).execute([], 'en', 'a walk', (sentence) =>
+      written.push(sentence),
+    );
+
+    expect(written).toEqual(['Climb', 'Climb Round Top.']);
+  });
+
   it('rejects and keeps nothing of a message that got no answer', async () => {
     const { box } = boxAnswering();
     const before = structuredClone(aWalk);

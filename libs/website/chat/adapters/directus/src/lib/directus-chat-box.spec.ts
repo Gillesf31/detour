@@ -72,6 +72,78 @@ describe('DirectusChatBox', () => {
     ]);
   });
 
+  /** Directus answering `chunks` one after another. */
+  function boxStreaming(...chunks: string[]) {
+    return new DirectusChatBox({
+      url: URL,
+      fetch: async () =>
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              const encoder = new TextEncoder();
+              for (const chunk of chunks) {
+                controller.enqueue(encoder.encode(chunk));
+              }
+              controller.close();
+            },
+          }),
+        ),
+    });
+  }
+
+  it('passes on the sentence as it comes, then gives the whole answer', async () => {
+    const written: string[] = [];
+    const box = boxStreaming(
+      '{"sentence":"Climb"}\n{"sent',
+      'ence":"Climb Round"}\n',
+      '{"sentence":"Climb Round Top.","stops":["round-top"]}\n',
+    );
+
+    const reply = await box.ask(aWalk, (sentence) => written.push(sentence));
+
+    expect(written).toEqual(['Climb', 'Climb Round']);
+    expect(reply).toEqual({
+      sentence: 'Climb Round Top.',
+      stops: ['round-top'],
+    });
+  });
+
+  it('passes on the sentence before the answer is whole', async () => {
+    let body!: ReadableStreamDefaultController<Uint8Array>;
+    const send = (line: string) => body.enqueue(new TextEncoder().encode(line));
+    const box = new DirectusChatBox({
+      url: URL,
+      fetch: async () =>
+        new Response(new ReadableStream({ start: (c) => void (body = c) })),
+    });
+    let reply: unknown;
+
+    const firstWords = new Promise((resolve) => {
+      void box.ask(aWalk, resolve).then((whole) => (reply = whole));
+    });
+    send('{"sentence":"Climb"}\n');
+
+    expect(await firstWords).toBe('Climb');
+    expect(reply).toBeUndefined();
+    send('{"sentence":"Climb Round Top.","stops":["round-top"]}\n');
+    body.close();
+    await vi.waitFor(() =>
+      expect(reply).toEqual({
+        sentence: 'Climb Round Top.',
+        stops: ['round-top'],
+      }),
+    );
+  });
+
+  it.each([
+    ['ends with an error', '{"error":"unavailable"}\n'],
+    ['is cut before its end', ''],
+  ])('rejects an answer that %s', async (_, end) => {
+    await expect(
+      boxStreaming('{"sentence":"Climb"}\n', end).ask(aWalk),
+    ).rejects.toThrow();
+  });
+
   it('gives an answer where no place fits, with no sentence', async () => {
     expect(await boxAnswering(200, { stops: [] }).ask(aWalk)).toEqual({
       stops: [],

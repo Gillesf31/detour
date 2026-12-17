@@ -39,14 +39,17 @@ const QUEBEC_DATE = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/Toronto',
 });
 
-/** The shape the AI must answer in: an `AiReply`. */
+/**
+ * The shape the AI must answer in: an `AiReply`, written in this order, so
+ * that its places are known before the first word of its sentence.
+ */
 const REPLY_SCHEMA = {
   type: 'object',
   properties: {
-    sentence: { type: 'string' },
     placeIds: { type: 'array', items: { type: 'string' } },
+    sentence: { type: 'string' },
   },
-  required: ['sentence', 'placeIds'],
+  required: ['placeIds', 'sentence'],
   additionalProperties: false,
 };
 
@@ -71,7 +74,6 @@ export class AnthropicAiProvider implements AiProvider {
     this.now = now;
     this.client = new Anthropic({
       ...options,
-      timeout: TIMEOUT_MS,
       maxRetries: 0,
     });
   }
@@ -79,9 +81,10 @@ export class AnthropicAiProvider implements AiProvider {
   async answer(
     { locale, conversation }: ChatRequest,
     places: readonly PlaceToSuggest[],
+    onDraft?: (draft: AiReply) => void,
   ): Promise<AiAnswer> {
-    const message = await this.client.messages
-      .create({
+    const stream = this.client.messages
+      .stream({
         model: MODEL,
         max_tokens: MAX_TOKENS,
         output_config: {
@@ -99,12 +102,26 @@ export class AnthropicAiProvider implements AiProvider {
         ],
         messages: conversation.map(toMessage),
       })
+      .on('text', (_, soFar) => {
+        const draft = readDraft(soFar);
+        if (draft) onDraft?.(draft);
+      });
+    let answering = false;
+    stream.once('streamEvent', () => (answering = true));
+    const timer = setTimeout(() => stream.abort(), TIMEOUT_MS);
+    const message = await stream
+      .finalMessage()
       .catch((error: unknown) => {
-        if (error instanceof Anthropic.APIConnectionError) {
+        if (
+          answering ||
+          error instanceof Anthropic.APIUserAbortError ||
+          error instanceof Anthropic.APIConnectionError
+        ) {
           return undefined;
         }
         throw error;
-      });
+      })
+      .finally(() => clearTimeout(timer));
     if (!message) {
       // Given up on, or cut off: Anthropic may bill it, without saying how much.
       return {};
@@ -169,10 +186,22 @@ function toMessage(message: ChatMessage): {
     return { role: 'user', content: message.text };
   }
   const reply: AiReply = {
-    sentence: message.sentence ?? '',
     placeIds: message.stops,
+    sentence: message.sentence ?? '',
   };
   return { role: 'assistant', content: JSON.stringify(reply) };
+}
+
+/** The places, then the sentence up to its last whole character. */
+const DRAFT =
+  /^\s*\{\s*"placeIds"\s*:\s*(\[[^\]]*\])\s*,\s*"sentence"\s*:\s*"((?:[^"\\]|\\u[\da-fA-F]{4}|\\[^u])+)/;
+
+/** What the AI wrote so far, once its sentence has begun. */
+function readDraft(text: string): AiReply | undefined {
+  const [, placeIds, sentence] = DRAFT.exec(text) ?? [];
+  return sentence
+    ? readReply(`{"placeIds":${placeIds},"sentence":"${sentence}"}`)
+    : undefined;
 }
 
 /** The AI's reply, or `undefined` when its text is not one. */

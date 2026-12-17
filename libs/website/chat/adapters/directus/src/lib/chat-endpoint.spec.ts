@@ -21,6 +21,9 @@ const schema = { collections: { feature_flags: {}, places: {} } };
 interface Answer {
   status?: number;
   body?: unknown;
+  /** What was sent before the body, line by line, when it is streamed. */
+  lines?: unknown[];
+  contentType?: string;
 }
 
 interface Row {
@@ -62,13 +65,16 @@ function directusWith({
   reply = { sentence: 'Climb Round Top.', placeIds: ['round-top'] },
   provider = 'set up',
   spent = [],
+  writes = [],
 }: {
   flags?: readonly Row[];
   places?: readonly Row[];
   outOfReach?: 'feature_flags' | 'places';
   reply?: AiReply;
-  provider?: 'set up' | 'none' | 'fails' | 'never answers';
+  provider?: 'set up' | 'none' | 'fails' | 'never answers' | 'stops halfway';
   spent?: readonly Row[];
+  /** The sentence as the AI writes it. */
+  writes?: readonly string[];
 } = {}) {
   const asked: ChatRequest[] = [];
   const offered: (readonly string[])[] = [];
@@ -80,11 +86,18 @@ function directusWith({
     places,
   };
   const aiProvider: AiProvider = {
-    answer: async (request, places) => {
+    answer: async (request, places, onDraft) => {
       asked.push(request);
       offered.push(places.map(({ id }) => id));
-      if (provider === 'never answers')
+      for (const sentence of writes) {
+        onDraft?.({ sentence, placeIds: reply.placeIds });
+      }
+      if (provider === 'never answers') {
+        // It writes on after the endpoint gave up on it.
+        setTimeout(() => onDraft?.(reply), 21_000);
         return new Promise<AiAnswer>(() => undefined);
+      }
+      if (provider === 'stops halfway') return {};
       return { costUsd: 0.002, reply };
     },
   };
@@ -151,6 +164,7 @@ function directusWith({
   /** POSTs `body` to `/chat` and gives back the answer. */
   async function post(body: unknown): Promise<Answer> {
     const answer: Answer = {};
+    let ended = false;
     const response: EndpointResponse = {
       status(code) {
         answer.status = code;
@@ -159,6 +173,18 @@ function directusWith({
       json(json) {
         answer.body = json;
         return response;
+      },
+      setHeader(name, value) {
+        if (name === 'Content-Type') answer.contentType = value;
+      },
+      write(line) {
+        if (ended) throw new Error('Written after the end');
+        (answer.lines ??= []).push(JSON.parse(line));
+        expect(line.endsWith('\n')).toBe(true);
+      },
+      end(line) {
+        ended = true;
+        answer.body = JSON.parse(line);
       },
     };
     await routes.get('/')?.({ body }, response);
@@ -210,6 +236,29 @@ describe('chatEndpoint', () => {
     expect(await directus.post(aWalk)).toEqual({
       status: 200,
       body: { stops: [] },
+    });
+  });
+
+  it('sends the sentence as the AI writes it, then the whole answer', async () => {
+    const directus = directusWith({ writes: ['Climb', 'Climb Round'] });
+
+    expect(await directus.post(aWalk)).toEqual({
+      status: 200,
+      contentType: 'application/x-ndjson',
+      lines: [{ sentence: 'Climb' }, { sentence: 'Climb Round' }],
+      body: { sentence: 'Climb Round Top.', stops: ['round-top'] },
+    });
+  });
+
+  it('ends with an error when the AI stops halfway', async () => {
+    const directus = directusWith({
+      writes: ['Climb'],
+      provider: 'stops halfway',
+    });
+
+    expect(await directus.post(aWalk)).toMatchObject({
+      lines: [{ sentence: 'Climb' }],
+      body: { error: 'unavailable' },
     });
   });
 
@@ -318,6 +367,26 @@ describe('chatEndpoint', () => {
       expect(answer).toEqual(unavailable);
       expect([...directus.spending]).toEqual([['2026-12', 0.02]]);
     });
+  });
+
+  it('sends nothing more once it gave up on an AI provider that was writing', async () => {
+    vi.useFakeTimers();
+    try {
+      const directus = directusWith({
+        writes: ['Climb'],
+        provider: 'never answers',
+      });
+      const answer = directus.post(aWalk);
+
+      await vi.advanceTimersByTimeAsync(22_000);
+
+      expect(await answer).toMatchObject({
+        lines: [{ sentence: 'Climb' }],
+        body: { error: 'unavailable' },
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('answers 503 while chat is on but no AI provider is set up', async () => {

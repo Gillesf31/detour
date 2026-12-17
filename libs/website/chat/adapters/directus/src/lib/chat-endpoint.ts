@@ -3,6 +3,7 @@ import {
   type AiAnswer,
   type AiProvider,
   type ChatAnswer,
+  type OnSentence,
 } from '@detour/website/chat/application';
 import { readChatRequest } from './chat-request';
 import { DirectusChatFlags } from './directus-chat-flags';
@@ -23,6 +24,9 @@ export interface EndpointRequest {
 export interface EndpointResponse {
   status(code: number): EndpointResponse;
   json(body: unknown): EndpointResponse;
+  setHeader(name: string, value: string): unknown;
+  write(chunk: string): unknown;
+  end(chunk: string): unknown;
 }
 
 export type ChatRoute = (
@@ -107,14 +111,20 @@ const TIME_LIMIT_MS = 20_000;
  */
 function withTimeLimit(provider: AiProvider, ms: number): AiProvider {
   return {
-    answer: (request, places) => {
+    answer: (request, places, onDraft) => {
       let timer: ReturnType<typeof setTimeout> | undefined;
+      let gaveUp = false;
       const late = new Promise<AiAnswer>((resolve) => {
-        timer = setTimeout(() => resolve({}), ms);
+        timer = setTimeout(() => {
+          gaveUp = true;
+          resolve({});
+        }, ms);
       });
       // Called in a promise, so a provider that throws rejects too.
       const answered = Promise.resolve().then(() =>
-        provider.answer(request, places),
+        provider.answer(request, places, (draft) => {
+          if (!gaveUp) onDraft?.(draft);
+        }),
       );
       return Promise.race([answered, late]).finally(() => clearTimeout(timer));
     },
@@ -124,7 +134,9 @@ function withTimeLimit(provider: AiProvider, ms: number): AiProvider {
 /**
  * The `/chat` endpoint, a Directus endpoint extension: `POST /chat` receives
  * a visitor's whole conversation and asks the AI provider for a day out,
- * through `AnswerChat`, keeping only the places published in `places`. It reads the `chat` flag from `feature_flags` itself
+ * through `AnswerChat`, keeping only the places published in `places`. It
+ * sends the sentence as the AI writes it, a JSON object a line, the last one
+ * being the whole answer, or the error. It reads the `chat` flag from `feature_flags` itself
  * at each request, with its own access, and refuses while it is not on,
  * whatever the page believed (docs/ai-chat-plan.md, decision 5). An AI
  * provider that fails or takes over 20 s gives an error and no places. It
@@ -160,17 +172,35 @@ export function chatEndpoint(options: {
       });
 
       router.post('/', async (request, response) => {
-        const { status, body } = replyTo(await outcomeOf(request));
-        response.status(status).json(body);
+        const line = (body: unknown) => `${JSON.stringify(body)}\n`;
+        let streaming = false;
+        const { status, body } = replyTo(
+          await outcomeOf(request, (sentence) => {
+            if (!streaming) {
+              streaming = true;
+              response.status(200);
+              response.setHeader('Content-Type', 'application/x-ndjson');
+            }
+            response.write(line({ sentence }));
+          }),
+        );
+        if (streaming) {
+          response.end(line(body));
+        } else {
+          response.status(status).json(body);
+        }
       });
 
-      async function outcomeOf(request: EndpointRequest): Promise<Outcome> {
+      async function outcomeOf(
+        request: EndpointRequest,
+        onSentence: OnSentence,
+      ): Promise<Outcome> {
         const read = readChatRequest(request.body);
         if (!read) {
           return { kind: 'turnedDown' };
         }
         try {
-          return await answerChat.execute(read);
+          return await answerChat.execute(read, onSentence);
         } catch {
           return { kind: 'unavailable' };
         }

@@ -1,4 +1,5 @@
 import type {
+  AiReply,
   ChatRequest,
   PlaceToSuggest,
 } from '@detour/website/chat/application';
@@ -30,9 +31,71 @@ interface Sent {
 }
 
 const planned = JSON.stringify({
-  sentence: 'Climb Round Top.',
   placeIds: ['round-top'],
+  sentence: 'Climb Round Top.',
 });
+
+/** What Anthropic streams: some thinking, then `text` in pieces. */
+function eventsOf({
+  text,
+  stopReason,
+  usage,
+}: {
+  text: string;
+  stopReason: string;
+  usage: Record<string, number>;
+}) {
+  const pieces = text.match(/[^]{1,8}/g) ?? [];
+  return [
+    {
+      type: 'message_start',
+      message: {
+        id: 'msg_1',
+        type: 'message',
+        role: 'assistant',
+        model: 'claude-haiku-5-5',
+        content: [],
+        stop_reason: null,
+        stop_sequence: null,
+        usage: { ...usage, output_tokens: 0 },
+      },
+    },
+    {
+      type: 'content_block_start',
+      index: 0,
+      content_block: { type: 'thinking', thinking: '', signature: 'signed' },
+    },
+    { type: 'content_block_stop', index: 0 },
+    {
+      type: 'content_block_start',
+      index: 1,
+      content_block: { type: 'text', text: '' },
+    },
+    ...pieces.map((piece) => ({
+      type: 'content_block_delta',
+      index: 1,
+      delta: { type: 'text_delta', text: piece },
+    })),
+    { type: 'content_block_stop', index: 1 },
+    {
+      type: 'message_delta',
+      delta: { stop_reason: stopReason, stop_sequence: null },
+      usage: { output_tokens: usage['output_tokens'] },
+    },
+    { type: 'message_stop' },
+  ];
+}
+
+function streamOf(events: readonly { type: string }[]): Response {
+  return new Response(
+    events
+      .map(
+        (event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`,
+      )
+      .join(''),
+    { headers: { 'Content-Type': 'text/event-stream' } },
+  );
+}
 
 /**
  * The provider in front of a fake Anthropic, which answers `text` after some
@@ -48,6 +111,7 @@ function anthropicWith({
   timesOut = false,
   now = new Date('2026-12-17T15:00:00Z'),
   cutsOff = false,
+  stopsAfter,
 }: {
   text?: string;
   stopReason?: string;
@@ -57,6 +121,8 @@ function anthropicWith({
   timesOut?: boolean;
   now?: Date;
   cutsOff?: boolean;
+  /** The connection is cut after that many events. */
+  stopsAfter?: number;
 } = {}) {
   const sent: Sent[] = [];
   const provider = new AnthropicAiProvider({
@@ -78,27 +144,17 @@ function anthropicWith({
           ),
         );
       }
-      return Response.json(
-        status === 200
-          ? {
-              id: 'msg_1',
-              type: 'message',
-              role: 'assistant',
-              model: 'claude-haiku-5-5',
-              content: [
-                { type: 'thinking', thinking: '', signature: 'signed' },
-                { type: 'text', text },
-              ],
-              stop_reason: stopReason,
-              stop_sequence: null,
-              usage,
-            }
-          : {
-              type: 'error',
-              error: { type: 'overloaded_error', message: 'Busy' },
-            },
-        { status },
-      );
+      if (status !== 200) {
+        return Response.json(
+          {
+            type: 'error',
+            error: { type: 'overloaded_error', message: 'Busy' },
+          },
+          { status },
+        );
+      }
+      const events = eventsOf({ text, stopReason, usage });
+      return streamOf(stopsAfter ? events.slice(0, stopsAfter) : events);
     },
   });
   return { provider, sent };
@@ -119,6 +175,36 @@ describe('AnthropicAiProvider', () => {
       sentence: 'Start with a coffee, then climb.',
       placeIds: ['cafe', 'round-top'],
     });
+  });
+
+  it('gives the sentence as it is written, with the places chosen before it', async () => {
+    const { provider } = anthropicWith({
+      text: '{"placeIds": ["round-top"], "sentence": "Le \\"toit\\" de l\\u2019Estrie, \\u00e0 pied."}',
+    });
+    const drafts: AiReply[] = [];
+
+    await provider.answer(aWalk, [roundTop], (draft) => drafts.push(draft));
+
+    const whole = 'Le "toit" de l’Estrie, à pied.';
+    expect(drafts.length).toBeGreaterThan(3);
+    expect(drafts.at(-1)).toEqual({ sentence: whole, placeIds: ['round-top'] });
+    for (const { sentence, placeIds } of drafts) {
+      expect(whole.startsWith(sentence)).toBe(true);
+      expect(placeIds).toEqual(['round-top']);
+    }
+  });
+
+  it('asks for the places before the sentence, so they are checked before it shows', async () => {
+    const { provider, sent } = anthropicWith();
+
+    await provider.answer(aWalk, [roundTop]);
+
+    expect(sent[0].body['output_config']).toMatchObject({
+      format: { schema: { required: ['placeIds', 'sentence'] } },
+    });
+    expect(JSON.stringify(sent[0].body['output_config'])).toMatch(
+      /"properties":\{"placeIds".*"sentence"/,
+    );
   });
 
   it('asks Claude Haiku 5.5 at Anthropic, with the API key of the server', async () => {
@@ -212,7 +298,7 @@ describe('AnthropicAiProvider', () => {
 
     expect(sent[0].body.messages).toEqual([
       { role: 'user', content: 'a museum' },
-      { role: 'assistant', content: '{"sentence":"","placeIds":[]}' },
+      { role: 'assistant', content: '{"placeIds":[],"sentence":""}' },
       { role: 'user', content: 'a walk then' },
       { role: 'assistant', content: planned },
       { role: 'user', content: 'and a coffee' },
@@ -290,6 +376,12 @@ describe('AnthropicAiProvider', () => {
 
   it('gives no cost for a call whose connection was cut: Anthropic may bill it too', async () => {
     const { provider } = anthropicWith({ cutsOff: true });
+
+    expect(await provider.answer(aWalk, [roundTop])).toEqual({});
+  });
+
+  it('gives no cost for an answer cut off halfway', async () => {
+    const { provider } = anthropicWith({ stopsAfter: 6 });
 
     expect(await provider.answer(aWalk, [roundTop])).toEqual({});
   });

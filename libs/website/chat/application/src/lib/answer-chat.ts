@@ -7,7 +7,8 @@ import {
   RESERVED_USD,
   stopsOnTheMap,
 } from '@detour/website/chat/domain';
-import type { AiAnswer, AiProvider } from './ai-provider';
+import type { AiAnswer, AiProvider, AiReply } from './ai-provider';
+import type { OnSentence } from './chat-box';
 import type { ChatRequest } from './chat-request';
 import type { ChatFlags } from './chat-flags';
 import type { ChatSpending } from './chat-spending';
@@ -51,7 +52,14 @@ export type ChatAnswer =
 export class AnswerChat {
   constructor(private readonly ports: AnswerChatPorts) {}
 
-  async execute(request: ChatRequest): Promise<ChatAnswer> {
+  /**
+   * `onSentence` gets the AI's words as it writes them, once it chose a
+   * published place: they never announce an answer that has none.
+   */
+  async execute(
+    request: ChatRequest,
+    onSentence?: OnSentence,
+  ): Promise<ChatAnswer> {
     if (!chatIsOn(await this.flagsOrNone())) {
       return { kind: 'refused' };
     }
@@ -67,7 +75,16 @@ export class AnswerChat {
     if (!places.length) {
       return { kind: 'answered', stops: [] };
     }
-    const answer = await this.askWithinBudget(request, places);
+    const stopsOf = ({ placeIds }: AiReply) =>
+      stopsOnTheMap(
+        placeIds,
+        places.map(({ id }) => id),
+      );
+    const answer = await this.askWithinBudget(request, places, (draft) => {
+      if (stopsOf(draft).length) {
+        onSentence?.(draft.sentence);
+      }
+    });
     if (answer === 'overBudget') {
       return { kind: 'overBudget' };
     }
@@ -75,11 +92,8 @@ export class AnswerChat {
     if (!reply) {
       throw new Error('The AI gave no answer to use');
     }
-    const { sentence, placeIds } = reply;
-    const stops = stopsOnTheMap(
-      placeIds,
-      places.map(({ id }) => id),
-    );
+    const { sentence } = reply;
+    const stops = stopsOf(reply);
     // With no place, the AI's words would point at nothing: the page says
     // in its own words that none fits.
     return stops.length
@@ -94,6 +108,7 @@ export class AnswerChat {
   private async askWithinBudget(
     request: ChatRequest,
     places: readonly PlaceToSuggest[],
+    onDraft: (draft: AiReply) => void,
   ): Promise<AiAnswer | 'overBudget'> {
     const { provider, spending, now } = this.ports;
     const month = monthOf(now());
@@ -105,7 +120,7 @@ export class AnswerChat {
       spending.add(month, costUsd - RESERVED_USD).catch(() => undefined);
     let answer: AiAnswer;
     try {
-      answer = await provider.answer(request, places);
+      answer = await provider.answer(request, places, onDraft);
     } catch (error) {
       await settle(0);
       throw error;
