@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { languageRoutes } from '@detour/shared/i18n';
+import { languageRoutes, provideI18n } from '@detour/shared/i18n';
 import { showPageHead, SITE_URL } from '@detour/shared/page-head';
 import { provideI18nTesting } from '@detour/shared/i18n/testing';
 import { CARRIED_UNLOCKED_AREAS } from '@detour/website/places/data-access';
@@ -36,6 +36,7 @@ class FormPage {
 
 describe('Shell', () => {
   afterEach(() => {
+    vi.restoreAllMocks();
     delete document.documentElement.dataset['theme'];
     localStorage.clear();
   });
@@ -115,6 +116,30 @@ describe('Shell', () => {
 
     expect(element.querySelector('h1')?.textContent?.trim()).toBe(
       'Lieux à découvrir : Memphrémagog, Brome-Missisquoi et 2 autres territoires',
+    );
+  });
+
+  it('asks for no text before the translations have loaded', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    TestBed.configureTestingModule({
+      providers: [
+        provideI18n(),
+        { provide: CARRIED_UNLOCKED_AREAS, useValue: ['Brome-Missisquoi'] },
+        { provide: SITE_URL, useValue: 'https://detour.test' },
+        provideRouter(languageRoutes([{ path: '', component: RoutedPage }])),
+      ],
+    });
+
+    // As on a real start: the shell is there before the first route.
+    const fixture = TestBed.createComponent(Shell);
+    fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/en');
+    await fixture.whenStable();
+    const warnings = warn.mock.calls.flat().join('\n');
+
+    expect(warnings).not.toContain('Missing translation');
+    expect(fixture.nativeElement.querySelector('h1')?.textContent?.trim()).toBe(
+      'Discover Places in Brome-Missisquoi',
     );
   });
 
