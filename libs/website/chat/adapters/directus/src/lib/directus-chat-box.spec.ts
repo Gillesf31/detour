@@ -1,5 +1,5 @@
 import {
-  ChatOverBudget,
+  ChatLimitReached,
   type ChatRequest,
 } from '@detour/website/chat/application';
 import { DirectusChatBox } from './directus-chat-box';
@@ -83,14 +83,25 @@ describe('DirectusChatBox', () => {
     [403, { error: 'refused' }],
     [503, { error: 'unavailable' }],
   ])('rejects when the endpoint gives no answer (%i)', async (status, body) => {
-    await expect(boxAnswering(status, body).ask(aWalk)).rejects.toThrow();
+    const asked = boxAnswering(status, body).ask(aWalk);
+
+    await expect(asked).rejects.toThrow();
+    await expect(asked).rejects.not.toBeInstanceOf(ChatLimitReached);
   });
 
-  it('rejects as over budget when the chat spent its month', async () => {
-    await expect(
-      boxAnswering(429, { error: 'overBudget' }).ask(aWalk),
-    ).rejects.toBeInstanceOf(ChatOverBudget);
-  });
+  it.each([
+    [429, 'overBudget'],
+    [400, 'messageTooLong'],
+    [400, 'conversationFull'],
+  ])(
+    'rejects with the limit the chat reached (%i, %s)',
+    async (status, limit) => {
+      const asked = boxAnswering(status, { error: limit }).ask(aWalk);
+
+      await expect(asked).rejects.toBeInstanceOf(ChatLimitReached);
+      await expect(asked).rejects.toMatchObject({ limit });
+    },
+  );
 
   it.each([
     ['Directus’s own rate limit', { errors: [{ message: 'Too many' }] }],
@@ -99,7 +110,7 @@ describe('DirectusChatBox', () => {
     const asked = boxAnswering(429, body).ask(aWalk);
 
     await expect(asked).rejects.toThrow();
-    await expect(asked).rejects.not.toBeInstanceOf(ChatOverBudget);
+    await expect(asked).rejects.not.toBeInstanceOf(ChatLimitReached);
   });
 
   it.each([

@@ -237,6 +237,24 @@ describe('chatEndpoint', () => {
     expect(directus.asked).toEqual([]);
   });
 
+  it('answers 400 with the limit passed, without asking the AI provider', async () => {
+    const directus = directusWith();
+
+    expect(
+      await directus.post({
+        locale: 'en',
+        conversation: [{ from: 'visitor', text: 'a'.repeat(25_000) }],
+      }),
+    ).toEqual({ status: 400, body: { error: 'messageTooLong' } });
+    expect(
+      await directus.post({
+        locale: 'en',
+        conversation: Array(11).fill({ from: 'visitor', text: 'a walk' }),
+      }),
+    ).toEqual({ status: 400, body: { error: 'conversationFull' } });
+    expect(directus.asked).toEqual([]);
+  });
+
   it.each([
     ['chat is off', { flags: [{ name: 'chat', enabled: false }] }],
     [

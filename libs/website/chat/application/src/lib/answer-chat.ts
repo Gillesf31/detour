@@ -1,5 +1,7 @@
 import {
   chatIsOn,
+  limitPassedBy,
+  type MessageLimit,
   MONTHLY_BUDGET_USD,
   monthOf,
   RESERVED_USD,
@@ -25,6 +27,8 @@ export interface AnswerChatPorts {
  */
 export type ChatAnswer =
   | { readonly kind: 'refused' }
+  /** The visitor's messages pass a limit. */
+  | { readonly kind: MessageLimit }
   /** The chat spent its budget for the month. */
   | { readonly kind: 'overBudget' }
   | {
@@ -38,7 +42,8 @@ export type ChatAnswer =
  * Answers a visitor's chat, behind /chat. While the `chat` flag is not on in
  * Directus, it refuses without asking the AI provider, whatever the page that
  * sent the request believed (docs/ai-chat-plan.md, decision 5), and so it
- * does once the month's budget is spent (decision 7). Otherwise it keeps only
+ * does past a limit on messages or once the month's budget is spent
+ * (decision 7). Otherwise it keeps only
  * the published places the AI proposed (decision 1). It rejects when the
  * published places, the spending or the AI provider cannot be reached: with
  * nowhere to count a message, it must not send it.
@@ -49,6 +54,14 @@ export class AnswerChat {
   async execute(request: ChatRequest): Promise<ChatAnswer> {
     if (!chatIsOn(await this.flagsOrNone())) {
       return { kind: 'refused' };
+    }
+    const passed = limitPassedBy(
+      request.conversation.flatMap((message) =>
+        message.from === 'visitor' ? [message.text] : [],
+      ),
+    );
+    if (passed) {
+      return { kind: passed };
     }
     const places = await this.ports.published.inLanguage(request.locale);
     if (!places.length) {

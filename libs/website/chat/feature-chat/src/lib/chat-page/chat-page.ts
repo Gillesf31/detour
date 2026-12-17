@@ -1,18 +1,30 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
   inject,
+  Injector,
   signal,
+  viewChild,
 } from '@angular/core';
 import { injectActiveLanguage } from '@detour/shared/i18n';
 import { showPageHead } from '@detour/shared/page-head';
-import { AskTheChat, ChatOverBudget } from '@detour/website/chat/application';
+import {
+  AskTheChat,
+  ChatLimitReached,
+  type ChatLimit,
+} from '@detour/website/chat/application';
+import { isFull, MAX_MESSAGE_CHARACTERS } from '@detour/website/chat/domain';
 import { ListPlaces } from '@detour/website/places/application';
 import type { Place } from '@detour/website/places/domain';
 import { translateSignal, TranslocoPipe } from '@jsverse/transloco';
 import { ChatConversation } from '../chat-conversation';
 import { ChatThread } from '../chat-thread/chat-thread';
+
+/** Under this many characters left, the page says how many. */
+const FEW_LEFT = 20;
 
 /** A pill like the search bar's. */
 const FIELD =
@@ -24,7 +36,8 @@ const SEND =
 /**
  * The chat page: the visitor describes the day they want and gets places of
  * the map in the order to visit them, one message after another. A message
- * goes with the whole conversation so far; one at a time.
+ * goes with the whole conversation so far; one at a time. Once the
+ * conversation is full, the visitor can start a new one.
  */
 @Component({
   selector: 'dt-chat-page',
@@ -39,36 +52,59 @@ const SEND =
           [places]="places"
         />
       }
-      <form class="flex flex-col gap-2" (submit)="send($event)">
-        <label for="chat-question" class="text-body-sm font-semibold text-ink">
-          {{ 'chat.label' | transloco }}
-        </label>
-        <div class="flex gap-2">
-          <input
-            #field
-            id="chat-question"
-            type="text"
-            [class]="fieldClass"
-            [value]="conversation.question()"
-            (input)="conversation.question.set(field.value)"
-          />
-          <button
-            type="submit"
-            [class]="sendClass"
-            [disabled]="waiting() || placesFailed()"
-          >
-            {{ 'chat.send' | transloco }}
+      @if (full()) {
+        <div data-testid="chat-full" class="flex flex-col items-start gap-3">
+          <p role="status" class="text-body-sm font-semibold text-ink">
+            {{ 'chat.conversationFull' | transloco }}
+          </p>
+          <button type="button" [class]="sendClass" (click)="startOver()">
+            {{ 'chat.newConversation' | transloco }}
           </button>
         </div>
-        <!-- What visitors type leaves Directus for the AI: said here. -->
-        <p class="text-caption text-ink-muted">
-          {{ 'chat.whoAnswers' | transloco }}
-        </p>
-      </form>
-      @if (cannotAnswer(); as why) {
-        <p role="alert" class="text-body-sm font-semibold text-ink">
-          {{ 'chat.' + why | transloco }}
-        </p>
+      } @else {
+        <form class="flex flex-col gap-2" (submit)="send($event)">
+          <label
+            for="chat-question"
+            class="text-body-sm font-semibold text-ink"
+          >
+            {{ 'chat.label' | transloco }}
+          </label>
+          <div class="flex gap-2">
+            <input
+              #field
+              id="chat-question"
+              type="text"
+              [maxLength]="maxCharacters"
+              [attr.aria-describedby]="fewLeft() ? 'chat-left' : null"
+              [class]="fieldClass"
+              [value]="conversation.question()"
+              (input)="conversation.question.set(field.value)"
+            />
+            <button
+              type="submit"
+              [class]="sendClass"
+              [disabled]="waiting() || placesFailed()"
+            >
+              {{ 'chat.send' | transloco }}
+            </button>
+          </div>
+          @if (fewLeft(); as left) {
+            <p id="chat-left" class="text-body-sm text-ink-muted">
+              {{
+                'chat.left.' + left.plural | transloco: { count: left.count }
+              }}
+            </p>
+          }
+          <!-- What visitors type leaves Directus for the AI: said here. -->
+          <p class="text-caption text-ink-muted">
+            {{ 'chat.whoAnswers' | transloco }}
+          </p>
+        </form>
+        @if (cannotAnswer(); as why) {
+          <p role="alert" class="text-body-sm font-semibold text-ink">
+            {{ 'chat.' + why | transloco }}
+          </p>
+        }
       }
     </main>
   `,
@@ -83,7 +119,7 @@ export class ChatPage {
   /** No answer could show: the page sends nothing. */
   protected readonly placesFailed = signal(false);
   /** Why the last message got no answer, if it got none. */
-  private readonly failure = signal<'noAnswer' | 'overBudget' | undefined>(
+  private readonly failure = signal<'noAnswer' | ChatLimit | undefined>(
     undefined,
   );
   /** Said in fixed words: the message stays in the field, to send again. */
@@ -92,6 +128,26 @@ export class ChatPage {
   );
   /** A message is on its way: the next one waits for its answer. */
   protected readonly waiting = signal(false);
+
+  /** The conversation takes no other message. */
+  protected readonly full = computed(
+    () =>
+      isFull(this.conversation.exchanges().length) ||
+      this.failure() === 'conversationFull',
+  );
+  protected readonly maxCharacters = MAX_MESSAGE_CHARACTERS;
+  private readonly plurals = computed(
+    () => new Intl.PluralRules(this.language()),
+  );
+  /** How many characters are left, once only a few are. */
+  protected readonly fewLeft = computed(() => {
+    const count = MAX_MESSAGE_CHARACTERS - this.conversation.question().length;
+    // "1 character left", "19 characters left": French says one for 0 too.
+    const plural = this.plurals().select(count) === 'one' ? 'one' : 'other';
+    return count < FEW_LEFT ? { count, plural } : undefined;
+  });
+  private readonly field = viewChild<ElementRef<HTMLInputElement>>('field');
+  private readonly injector = inject(Injector);
 
   protected readonly fieldClass = FIELD;
   protected readonly sendClass = SEND;
@@ -115,6 +171,15 @@ export class ChatPage {
     showPageHead(head);
   }
 
+  /** Gives an empty conversation, its field ready to type in. */
+  protected startOver(): void {
+    this.failure.set(undefined);
+    this.conversation.startOver();
+    afterNextRender(() => this.field()?.nativeElement.focus(), {
+      injector: this.injector,
+    });
+  }
+
   protected async send(event: Event): Promise<void> {
     event.preventDefault();
     const question = this.conversation.question().trim();
@@ -134,7 +199,7 @@ export class ChatPage {
     } catch (error) {
       // No answer: the message stays in the field, to send again.
       this.failure.set(
-        error instanceof ChatOverBudget ? 'overBudget' : 'noAnswer',
+        error instanceof ChatLimitReached ? error.limit : 'noAnswer',
       );
     } finally {
       this.waiting.set(false);

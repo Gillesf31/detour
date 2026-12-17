@@ -1,3 +1,4 @@
+import type { MessageLimit } from '@detour/website/chat/domain';
 import type { ChatRequest } from './chat-request';
 
 /** What /chat answered: the AI's words, none when no place fits, and its places. */
@@ -8,17 +9,20 @@ export interface ChatReply {
 
 /**
  * Driven port, in the browser: where a page sends its conversation, /chat.
- * Rejects when it gets no answer, with `ChatOverBudget` when the chat spent
- * its month: trying again will not help.
+ * Rejects when it gets no answer, with `ChatLimitReached` when it passed one
+ * of the chat's limits.
  */
 export interface ChatBox {
   ask(request: ChatRequest): Promise<ChatReply>;
 }
 
-/** The chat spent its budget for the month: no message is answered. */
-export class ChatOverBudget extends Error {
-  constructor() {
-    super('The chat reached its limit for this month');
-    this.name = 'ChatOverBudget';
+/** Why /chat answers no message: trying the same one again will not help. */
+export type ChatLimit = MessageLimit | 'overBudget';
+
+/** The chat reached one of its limits. */
+export class ChatLimitReached extends Error {
+  constructor(readonly limit: ChatLimit) {
+    super(`The chat reached a limit: ${limit}`);
+    this.name = 'ChatLimitReached';
   }
 }

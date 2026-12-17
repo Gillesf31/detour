@@ -80,6 +80,9 @@ function replyTo(outcome: Outcome): Reply {
       };
     case 'turnedDown':
       return { status: 400, body: { error: 'turnedDown' } };
+    case 'messageTooLong':
+    case 'conversationFull':
+      return { status: 400, body: { error: outcome.kind } };
     case 'refused':
       return { status: 403, body: { error: 'refused' } };
     case 'overBudget':

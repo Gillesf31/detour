@@ -5,16 +5,17 @@ import type {
 import { chatLocaleOf } from '@detour/website/chat/domain';
 
 /**
- * The longest conversation the endpoint reads, so that with the places it
- * stays well under the 100,000 tokens whose cost is set aside for a message
- * (`RESERVED_USD`). A token is at least a byte.
+ * The most the endpoint reads of the chat's earlier answers, which the page
+ * sends back. With 10 messages of 500 characters and the places, a request
+ * stays well under the 100,000 tokens whose cost is set aside for it
+ * (`RESERVED_USD`): a token is at least a byte.
  */
-const MAX_CONVERSATION_BYTES = 20_000;
+const MAX_ANSWERS_BYTES = 20_000;
 
 /**
  * Reads what a chat page posts to /chat: the page's language and the whole
- * conversation so far. `undefined` when the body is not that shape or is too long, or its
- * page is in a language the chat does not answer in.
+ * conversation so far. `undefined` when the body is not that shape, its answers are too
+ * long, or its page is in a language the chat does not answer in.
  */
 export function readChatRequest(body: unknown): ChatRequest | undefined {
   if (!isObject(body)) {
@@ -25,14 +26,16 @@ export function readChatRequest(body: unknown): ChatRequest | undefined {
   if (!locale || !Array.isArray(conversation) || !conversation.length) {
     return undefined;
   }
-  const bytes = new TextEncoder().encode(JSON.stringify(conversation)).length;
-  if (bytes > MAX_CONVERSATION_BYTES) {
-    return undefined;
-  }
   const messages = conversation.map(messageOf);
-  return messages.every((message) => message !== undefined)
+  return messages.every((message) => message !== undefined) &&
+    bytesOfAnswers(messages) <= MAX_ANSWERS_BYTES
     ? { locale, conversation: messages }
     : undefined;
+}
+
+function bytesOfAnswers(messages: readonly ChatMessage[]): number {
+  const answers = messages.filter(({ from }) => from === 'chat');
+  return new TextEncoder().encode(JSON.stringify(answers)).length;
 }
 
 /** One message, with only the fields of its kind; `undefined` if it is none. */

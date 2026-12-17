@@ -259,6 +259,13 @@
       "description": "Décrivez la journée que vous voulez et recevez des lieux de la carte, dans l’ordre de visite."
     },
     "noAnswer": "Pas de réponse pour l’instant. Réessayez dans un moment.",
-    "overBudget": "La limite de ce mois-ci est atteinte. Revenez le mois prochain."
+    "overBudget": "La limite de ce mois-ci est atteinte. Revenez le mois prochain.",
+    "messageTooLong": "Ce message est trop long. Raccourcissez-le à 500 caractères.",
+    "conversationFull": "Cette conversation a atteint sa limite de 10 messages.",
+    "newConversation": "Nouvelle conversation",
+    "left": {
+      "one": "Il reste {{count}} caractère",
+      "other": "Il reste {{count}} caractères"
+    }
   }
 }

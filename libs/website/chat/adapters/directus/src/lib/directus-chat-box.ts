@@ -1,6 +1,7 @@
 import {
-  ChatOverBudget,
+  ChatLimitReached,
   type ChatBox,
+  type ChatLimit,
   type ChatReply,
   type ChatRequest,
 } from '@detour/website/chat/application';
@@ -15,8 +16,8 @@ export interface DirectusChatBoxOptions {
  * Sends a page's conversation from the browser to Directus's `/chat`
  * endpoint. Anything but an answer with places rejects, so the page can say
  * so and keep the message: a refusal, an error, an answer of another shape,
- * or a build with no Directus to ask. It is `ChatOverBudget` once the chat
- * spent its month.
+ * or a build with no Directus to ask. It is `ChatLimitReached` when the
+ * endpoint names a limit of the chat.
  */
 export class DirectusChatBox implements ChatBox {
   constructor(private readonly options: DirectusChatBoxOptions) {}
@@ -30,10 +31,9 @@ export class DirectusChatBox implements ChatBox {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(request),
     });
-    if (response.status === 429 && (await saysOverBudget(response))) {
-      throw new ChatOverBudget();
-    }
     if (!response.ok) {
+      const limit = await limitNamedBy(response);
+      if (limit) throw new ChatLimitReached(limit);
       throw new Error(`The chat gave no answer (${response.status})`);
     }
     const reply = replyOf(await response.json());
@@ -42,14 +42,22 @@ export class DirectusChatBox implements ChatBox {
   }
 }
 
-/** Directus's own rate limit answers 429 too: that one is worth a retry. */
-async function saysOverBudget(response: Response): Promise<boolean> {
+const LIMITS: readonly ChatLimit[] = [
+  'messageTooLong',
+  'conversationFull',
+  'overBudget',
+];
+
+/**
+ * The limit a refusal names, if any. Directus's own rate limit names none:
+ * that one is worth a retry.
+ */
+async function limitNamedBy(
+  response: Response,
+): Promise<ChatLimit | undefined> {
   const body: unknown = await response.json().catch(() => undefined);
-  return (
-    typeof body === 'object' &&
-    body !== null &&
-    (body as { error?: unknown }).error === 'overBudget'
-  );
+  const error = (body as { error?: unknown } | null | undefined)?.error;
+  return LIMITS.find((limit) => limit === error);
 }
 
 /** The answer in /chat's body, or `undefined` if it is not one. */

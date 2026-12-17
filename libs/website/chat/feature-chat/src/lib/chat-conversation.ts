@@ -12,4 +12,9 @@ export class ChatConversation {
   readonly exchanges = signal<Conversation>([]);
   /** What the visitor is typing, kept until an answer comes. */
   readonly question = signal('');
+
+  /** Forgets the exchanges, not what the visitor is typing. */
+  startOver(): void {
+    this.exchanges.set([]);
+  }
 }

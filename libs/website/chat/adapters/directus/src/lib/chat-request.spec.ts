@@ -41,6 +41,15 @@ describe('readChatRequest', () => {
     expect(readChatRequest(followUp)).toEqual(followUp);
   });
 
+  it('reads a message that is too long, so that the chat can say so', () => {
+    const tooLong = {
+      locale: 'en',
+      conversation: [{ from: 'visitor', text: 'a'.repeat(25_000) }],
+    };
+
+    expect(readChatRequest(tooLong)).toEqual(tooLong);
+  });
+
   it.each([
     ['not an object', 'a walk'],
     ['no language', { conversation: aWalk.conversation }],
@@ -81,10 +90,12 @@ describe('readChatRequest', () => {
       },
     ],
     [
-      'a conversation over 20 kB, which could cost more than is set aside for it',
+      "answers of the chat's over 20 kB, which could cost more than is set aside for them",
       {
         locale: 'en',
-        conversation: [{ from: 'visitor', text: 'é'.repeat(10_000) }],
+        conversation: [
+          { from: 'chat', sentence: 'é'.repeat(10_000), stops: [] },
+        ],
       },
     ],
   ])('reads nothing from %s', (_, body) => {

@@ -5,7 +5,7 @@ import { provideI18nTesting } from '@detour/shared/i18n/testing';
 import { PageHead, SITE_URL } from '@detour/shared/page-head';
 import {
   AskTheChat,
-  ChatOverBudget,
+  ChatLimitReached,
   type ChatReply,
   type ChatRequest,
 } from '@detour/website/chat/application';
@@ -299,24 +299,159 @@ describe('ChatPage', () => {
   );
 
   it.each([
-    ['en', 'This month’s limit is reached. Come back next month.'],
-    ['fr', 'La limite de ce mois-ci est atteinte. Revenez le mois prochain.'],
+    [
+      'en',
+      'overBudget',
+      'This month’s limit is reached. Come back next month.',
+    ],
+    [
+      'fr',
+      'overBudget',
+      'La limite de ce mois-ci est atteinte. Revenez le mois prochain.',
+    ],
+    [
+      'en',
+      'messageTooLong',
+      'This message is too long. Keep it to 500 characters.',
+    ],
+    [
+      'fr',
+      'messageTooLong',
+      'Ce message est trop long. Raccourcissez-le à 500 caractères.',
+    ],
   ] as const)(
-    'says the chat reached its limit for the month (%s), and keeps the message in the field',
-    async (language, limit) => {
+    'says which limit the chat reached (%s, %s), and keeps the message in the field',
+    async (language, limit, words) => {
       const chat = new FakeChat();
       const page = await setUp(chat, { language });
 
       await page.ask('a walk');
-      chat.fail(new ChatOverBudget());
+      chat.fail(new ChatLimitReached(limit));
       await settle(page.fixture);
 
       expect(
         page.element.querySelector('[role="alert"]')?.textContent?.trim(),
-      ).toBe(limit);
+      ).toBe(words);
       expect(page.field().value).toBe('a walk');
     },
   );
+
+  it.each([
+    ['en', 480, undefined],
+    ['en', 481, '19 characters left'],
+    ['en', 499, '1 character left'],
+    ['fr', 481, 'Il reste 19 caractères'],
+    ['fr', 500, 'Il reste 0 caractère'],
+  ] as const)(
+    'takes 500 characters a message, and says when only a few are left (%s, %i typed)',
+    async (language, typed, left) => {
+      const page = await setUp(new FakeChat(), { language });
+
+      page.field().value = 'a'.repeat(typed);
+      page.field().dispatchEvent(new Event('input'));
+      await page.fixture.whenStable();
+
+      expect(page.field().maxLength).toBe(500);
+      const described = page.element.querySelector(
+        `#${page.field().getAttribute('aria-describedby')}`,
+      );
+      expect(described?.textContent?.trim()).toBe(left);
+    },
+  );
+
+  it('offers a new conversation when /chat says this one is full, and keeps what the visitor typed', async () => {
+    const chat = new FakeChat([lookout]);
+    const page = await setUp(chat);
+    await page.ask('a walk');
+    await page.ask('a swim');
+    chat.fail(new ChatLimitReached('conversationFull'));
+    await settle(page.fixture);
+
+    expect(page.element.querySelector('form')).toBeNull();
+    expect(page.element.querySelector('[role="alert"]')).toBeNull();
+    page.element
+      .querySelector<HTMLButtonElement>('[data-testid="chat-full"] button')
+      ?.click();
+    await settle(page.fixture);
+
+    expect(exchanges(page.element)).toEqual([]);
+    expect(page.field().value).toBe('a swim');
+  });
+
+  describe('with 9 messages answered', () => {
+    const full = {
+      en: 'This conversation has reached its 10 messages. New conversation',
+      fr: 'Cette conversation a atteint sa limite de 10 messages. Nouvelle conversation',
+    };
+    const closing = (element: HTMLElement) => {
+      const closed = element.querySelector('[data-testid="chat-full"]');
+      return closed ? textsOf(closed) : undefined;
+    };
+
+    async function setUpWith9(chat: FakeChat, language: Language = 'en') {
+      const page = await setUp(chat, { language });
+      for (let sent = 0; sent < 9; sent++) {
+        await page.ask('a walk');
+        chat.answer(lookout);
+        await settle(page.fixture);
+      }
+      return page;
+    }
+
+    it.each(['en', 'fr'] as const)(
+      'shows the 10th answer, then says the conversation is full in place of the field, and still does when the visitor comes back (%s)',
+      async (language) => {
+        const chat = new FakeChat();
+        const page = await setUpWith9(chat, language);
+        expect(closing(page.element)).toBeUndefined();
+
+        await page.ask('a swim');
+        chat.answer(beach);
+        await settle(page.fixture);
+
+        for (const { element } of [page, await open()]) {
+          expect(exchanges(element)).toHaveLength(10);
+          expect(closing(element)).toBe(full[language]);
+          expect(element.querySelector('form')).toBeNull();
+        }
+      },
+    );
+
+    it('lets the visitor send the 10th again when it got no answer', async () => {
+      const chat = new FakeChat();
+      const page = await setUpWith9(chat);
+
+      await page.ask('a swim');
+      chat.fail();
+      await settle(page.fixture);
+
+      expect(closing(page.element)).toBeUndefined();
+      expect(page.field().value).toBe('a swim');
+      expect(page.send().disabled).toBe(false);
+    });
+
+    it('starts a new conversation, without the messages of the full one', async () => {
+      const chat = new FakeChat();
+      const page = await setUpWith9(chat);
+      document.body.append(page.element);
+      await page.ask('a swim');
+      chat.answer(beach);
+      await settle(page.fixture);
+
+      page.element
+        .querySelector<HTMLButtonElement>('[data-testid="chat-full"] button')
+        ?.click();
+      await settle(page.fixture);
+
+      expect(exchanges(page.element)).toEqual([]);
+      expect(page.field().value).toBe('');
+      expect(document.activeElement).toBe(page.field());
+      await page.ask('a museum');
+      expect(chat.asked.at(-1)?.conversation).toEqual([
+        { from: 'visitor', text: 'a museum' },
+      ]);
+    });
+  });
 
   it('takes the error away once the message is sent again and answered', async () => {
     const chat = new FakeChat();

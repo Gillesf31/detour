@@ -204,6 +204,45 @@ describe('AnswerChat', () => {
     expect(asked).toHaveLength(1);
   });
 
+  it.each([
+    ['messageTooLong', [{ from: 'visitor', text: 'a'.repeat(501) }]],
+    [
+      'conversationFull',
+      Array.from({ length: 11 }, () => [
+        { from: 'visitor', text: 'a walk' },
+        { from: 'chat', stops: [] },
+      ])
+        .flat()
+        .slice(0, -1),
+    ],
+  ] as [string, ChatRequest['conversation']][])(
+    'stops past a limit of the chat, %s, without asking the AI provider or counting anything',
+    async (kind, conversation) => {
+      const { answerChat, asked, total } = answerChatWith();
+
+      expect(await answerChat.execute({ locale: 'en', conversation })).toEqual({
+        kind,
+      });
+      expect(asked).toEqual([]);
+      expect(total()).toBe(0);
+    },
+  );
+
+  it('counts only the messages of the visitor, not the answers of the chat', async () => {
+    const { answerChat } = answerChatWith();
+    const earlier = Array.from({ length: 9 }, () => [
+      { from: 'visitor' as const, text: 'a walk' },
+      { from: 'chat' as const, sentence: 'a'.repeat(501), stops: [] },
+    ]).flat();
+
+    expect(
+      await answerChat.execute({
+        locale: 'en',
+        conversation: [...earlier, { from: 'visitor', text: 'a walk' }],
+      }),
+    ).toMatchObject({ kind: 'answered' });
+  });
+
   it('rejects without asking the AI provider when nothing can be reserved', async () => {
     const { answerChat, asked } = answerChatWith({
       spending: { reserve: outOfReach },
