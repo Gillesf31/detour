@@ -46,6 +46,7 @@ function anthropicWith({
   apiKey = 'a-test-key',
   usage = { input_tokens: 1, output_tokens: 1 },
   timesOut = false,
+  now = new Date('2026-12-17T15:00:00Z'),
   cutsOff = false,
 }: {
   text?: string;
@@ -54,10 +55,12 @@ function anthropicWith({
   apiKey?: string | null;
   usage?: Record<string, number>;
   timesOut?: boolean;
+  now?: Date;
   cutsOff?: boolean;
 } = {}) {
   const sent: Sent[] = [];
   const provider = new AnthropicAiProvider({
+    now: () => now,
     ...(apiKey && { apiKey }),
     fetch: async (url, init) => {
       sent.push({
@@ -148,6 +151,21 @@ describe('AnthropicAiProvider', () => {
       vi.unstubAllEnvs();
     }
   });
+
+  it.each([
+    ['2026-12-17T15:00:00Z', 'December 17, 2026'],
+    // Still the day before in Québec.
+    ['2027-07-01T02:00:00Z', 'June 30, 2027'],
+  ])(
+    'tells the AI the date in Québec, for the season (%s)',
+    async (now, date) => {
+      const { provider, sent } = anthropicWith({ now: new Date(now) });
+
+      await provider.answer(aWalk, [roundTop]);
+
+      expect(sent[0].body.system[0].text).toContain(`Today is ${date}`);
+    },
+  );
 
   it('gives the AI every place it may propose', async () => {
     const { provider, sent } = anthropicWith();

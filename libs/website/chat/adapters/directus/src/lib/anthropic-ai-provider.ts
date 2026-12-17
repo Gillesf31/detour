@@ -33,6 +33,12 @@ const LONG_PROMPT_TIMES = 5;
 
 const LANGUAGE_NAMES: Record<Locale, string> = { fr: 'French', en: 'English' };
 
+/** For the AI alone, whose instructions are in English: no visitor reads it. */
+const QUEBEC_DATE = new Intl.DateTimeFormat('en-US', {
+  dateStyle: 'long',
+  timeZone: 'America/Toronto',
+});
+
 /** The shape the AI must answer in: an `AiReply`. */
 const REPLY_SCHEMA = {
   type: 'object',
@@ -51,14 +57,18 @@ const REPLY_SCHEMA = {
  */
 export class AnthropicAiProvider implements AiProvider {
   private readonly client: Anthropic;
+  private readonly now: () => Date;
 
   /** Without `apiKey`, it uses ANTHROPIC_API_KEY. */
-  constructor(
-    options: {
-      readonly apiKey?: string;
-      readonly fetch?: typeof globalThis.fetch;
-    } = {},
-  ) {
+  constructor({
+    now,
+    ...options
+  }: {
+    readonly now: () => Date;
+    readonly apiKey?: string;
+    readonly fetch?: typeof globalThis.fetch;
+  }) {
+    this.now = now;
     this.client = new Anthropic({
       ...options,
       timeout: TIMEOUT_MS,
@@ -81,7 +91,7 @@ export class AnthropicAiProvider implements AiProvider {
         system: [
           {
             type: 'text',
-            text: instructions(locale, places),
+            text: instructions(locale, places, this.now()),
             // The same for every message of a conversation: read from the
             // cache, it costs a tenth.
             cache_control: { type: 'ephemeral' },
@@ -131,11 +141,13 @@ function costOf(usage: Usage): number {
 function instructions(
   locale: Locale,
   places: readonly PlaceToSuggest[],
+  now: Date,
 ): string {
   return `You plan days out for visitors of Détour, a map of hand-picked places in Québec. The visitor describes the day they want. Choose the places that fit it and put them in the order to visit them.
 
 - Choose only from the places below, and give their ids exactly as written. Never suggest or name any other place.
 - Keep the day realistic: count the time on site (visitLength: "short" is under 30 minutes, "hour", "halfDay", "day") and the driving between places, judged from their coordinates. Avoid going back and forth.
+- Today is ${QUEBEC_DATE.format(now)}. Unless the visitor names another time of year, choose places whose seasons include today's; a place without seasons is good all year. When what they ask for exists only in another season, propose it and say in the sentence which season it is for.
 - A few places that fit well are better than many. When the visitor names a town or an area, stay near it.
 - When no place fits, or the message is not about a day out, give no placeIds and an empty sentence.
 - A follow-up message changes the day you last proposed: give the whole new day, not only what changed.

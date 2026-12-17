@@ -52,6 +52,6 @@ The model is named in one place, `AnthropicAiProvider`.
 
 ## Still open
 
-- How well the chat answers with every published place: tried by hand on 17 December 2026 with the 12 demo places only, where it invented no place, followed the page's language and gave nothing to an off-topic request. A message cost under US$0.001. It does not know the date, so it can propose a summer beach in December.
+- How well the chat answers with every published place: tried by hand on 17 December 2026 with the 12 demo places only, where it invented no place, followed the page's language and gave nothing to an off-topic request. A message cost under US$0.001. It is told the date in Québec, to keep to the season.
 - Whether every published place can go in each request, as now, once the map has many more.
 - The exact addresses of the page (decision 9), checked against `docs/seo-aeo.md`. The page is not in the sitemap while `chat` is off.
