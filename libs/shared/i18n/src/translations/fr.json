@@ -253,7 +253,7 @@
     "title": "Planifiez votre journée",
     "label": "Décrivez la journée que vous voulez",
     "send": "Envoyer",
-    "whoAnswers": "Les réponses viennent de Claude, une IA d’Anthropic exécutée au Canada par Amazon Web Services. N’écrivez pas de renseignements personnels.",
+    "whoAnswers": "Les réponses viennent de Claude, une IA d’Anthropic. Ce que vous écrivez sort du Canada. N’écrivez pas de renseignements personnels.",
     "head": {
       "title": "Planifiez votre journée",
       "description": "Décrivez la journée que vous voulez et recevez des lieux de la carte, dans l’ordre de visite."

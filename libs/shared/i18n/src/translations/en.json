@@ -253,7 +253,7 @@
     "title": "Plan your day",
     "label": "Describe the day you want",
     "send": "Send",
-    "whoAnswers": "Answers come from Claude, an AI made by Anthropic and run in Canada by Amazon Web Services. Please leave out personal details.",
+    "whoAnswers": "Answers come from Claude, an AI made by Anthropic. What you write leaves Canada. Please leave out personal details.",
     "head": {
       "title": "Plan your day",
       "description": "Describe the day you want and get places of the map, in the order to visit them."

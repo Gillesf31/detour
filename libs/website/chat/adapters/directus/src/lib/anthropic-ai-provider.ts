@@ -1,4 +1,4 @@
-import { AnthropicBedrock } from '@anthropic-ai/bedrock-sdk';
+import Anthropic from '@anthropic-ai/sdk';
 import type {
   AiAnswer,
   AiProvider,
@@ -9,13 +9,7 @@ import type {
 } from '@detour/website/chat/application';
 import type { Locale } from '@detour/website/places/domain';
 
-/**
- * Claude Haiku 5.5 through the profile that runs it in Montreal or Calgary
- * only (docs/ai-chat-plan.md, decision 4). The `us.` and `global.` profiles
- * would send what visitors type out of Canada.
- */
-const MODEL = 'ca.anthropic.claude-haiku-5-5';
-const REGION = 'ca-central-1';
+const MODEL = 'claude-haiku-5-5';
 
 /** Just under what the endpoint waits for, so no call outlives its visitor. */
 const TIMEOUT_MS = 19_000;
@@ -24,15 +18,15 @@ const TIMEOUT_MS = 19_000;
 const MAX_TOKENS = 4_000;
 
 /**
- * AWS's prices for the Canada profile, read in its price list on
- * 16 December 2026. Past 100,000 tokens in the prompt, all cost five times
- * as much. To check again when the model changes.
+ * Anthropic's prices, read on its pricing page on 17 December 2026. Past
+ * 100,000 tokens in the prompt, all cost five times as much. To check again
+ * when the model changes.
  */
 const USD_PER_MILLION = {
-  input: 0.11,
-  output: 0.55,
-  cacheWrite: 0.1375,
-  cacheRead: 0.011,
+  input: 0.1,
+  output: 0.5,
+  cacheWrite: 0.125,
+  cacheRead: 0.01,
 };
 const LONG_PROMPT_TOKENS = 100_000;
 const LONG_PROMPT_TIMES = 5;
@@ -51,26 +45,22 @@ const REPLY_SCHEMA = {
 };
 
 /**
- * Asks Claude on Amazon Bedrock to plan the day. Server only: it bundles the
- * AWS SDK, so the lib's index.ts leaves it out.
+ * Asks Claude Haiku 5.5 at Anthropic to plan the day: what visitors type
+ * leaves Canada (docs/ai-chat-plan.md, "The AI provider"). Server only: it
+ * holds the API key, so the lib's index.ts leaves it out.
  */
-export class BedrockAiProvider implements AiProvider {
-  private readonly client: AnthropicBedrock;
+export class AnthropicAiProvider implements AiProvider {
+  private readonly client: Anthropic;
 
-  /**
-   * Without `apiKey`, a Bedrock API key, it uses AWS_BEARER_TOKEN_BEDROCK,
-   * else the credentials AWS's own tools would find: the environment's, or
-   * the instance's role.
-   */
+  /** Without `apiKey`, it uses ANTHROPIC_API_KEY. */
   constructor(
     options: {
       readonly apiKey?: string;
       readonly fetch?: typeof globalThis.fetch;
     } = {},
   ) {
-    this.client = new AnthropicBedrock({
+    this.client = new Anthropic({
       ...options,
-      awsRegion: REGION,
       timeout: TIMEOUT_MS,
       maxRetries: 0,
     });
@@ -100,13 +90,13 @@ export class BedrockAiProvider implements AiProvider {
         messages: conversation.map(toMessage),
       })
       .catch((error: unknown) => {
-        if (error instanceof AnthropicBedrock.APIConnectionError) {
+        if (error instanceof Anthropic.APIConnectionError) {
           return undefined;
         }
         throw error;
       });
     if (!message) {
-      // Given up on, or cut off: AWS may bill it, without saying how much.
+      // Given up on, or cut off: Anthropic may bill it, without saying how much.
       return {};
     }
     const { content, stop_reason, usage } = message;
@@ -149,7 +139,8 @@ function instructions(
 - A few places that fit well are better than many. When the visitor names a town or an area, stay near it.
 - When no place fits, or the message is not about a day out, give no placeIds and an empty sentence.
 - A follow-up message changes the day you last proposed: give the whole new day, not only what changed.
-- The sentence, one or two at most, says why this day fits what they asked. State only what the places below say: no opening hours, prices or driving times of your own. Use names, never ids.
+- The sentence, one or two at most, says why this day fits what they asked. State only what the places below say. Use names, never ids.
+- Say nothing in the sentence about driving, distances, opening hours or prices: your guess could be wrong.
 - Write the sentence in ${LANGUAGE_NAMES[locale]}, whatever language the visitor writes in.
 
 <places>

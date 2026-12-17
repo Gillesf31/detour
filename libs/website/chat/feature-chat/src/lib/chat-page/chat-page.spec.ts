@@ -185,11 +185,11 @@ describe('ChatPage', () => {
   it.each([
     [
       'en',
-      'Answers come from Claude, an AI made by Anthropic and run in Canada by Amazon Web Services. Please leave out personal details.',
+      'Answers come from Claude, an AI made by Anthropic. What you write leaves Canada. Please leave out personal details.',
     ],
     [
       'fr',
-      'Les réponses viennent de Claude, une IA d’Anthropic exécutée au Canada par Amazon Web Services. N’écrivez pas de renseignements personnels.',
+      'Les réponses viennent de Claude, une IA d’Anthropic. Ce que vous écrivez sort du Canada. N’écrivez pas de renseignements personnels.',
     ],
   ] as const)(
     'says who answers, and where what the visitor types goes (%s)',

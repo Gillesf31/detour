@@ -2,7 +2,7 @@ import type {
   ChatRequest,
   PlaceToSuggest,
 } from '@detour/website/chat/application';
-import { BedrockAiProvider } from './bedrock-ai-provider';
+import { AnthropicAiProvider } from './anthropic-ai-provider';
 
 const aWalk: ChatRequest = {
   locale: 'en',
@@ -35,11 +35,11 @@ const planned = JSON.stringify({
 });
 
 /**
- * The provider in front of a fake Bedrock, which answers `text` after some
+ * The provider in front of a fake Anthropic, which answers `text` after some
  * thinking, for the reason `stopReason`, or with the HTTP error `status`.
  * Keeps what it was sent.
  */
-function bedrockWith({
+function anthropicWith({
   text = planned,
   stopReason = 'end_turn',
   status = 200,
@@ -57,7 +57,7 @@ function bedrockWith({
   cutsOff?: boolean;
 } = {}) {
   const sent: Sent[] = [];
-  const provider = new BedrockAiProvider({
+  const provider = new AnthropicAiProvider({
     ...(apiKey && { apiKey }),
     fetch: async (url, init) => {
       sent.push({
@@ -90,7 +90,10 @@ function bedrockWith({
               stop_sequence: null,
               usage,
             }
-          : { message: 'Bedrock is busy' },
+          : {
+              type: 'error',
+              error: { type: 'overloaded_error', message: 'Busy' },
+            },
         { status },
       );
     },
@@ -98,9 +101,9 @@ function bedrockWith({
   return { provider, sent };
 }
 
-describe('BedrockAiProvider', () => {
+describe('AnthropicAiProvider', () => {
   it("gives back the AI's sentence and places, in its order", async () => {
-    const { provider } = bedrockWith({
+    const { provider } = anthropicWith({
       text: JSON.stringify({
         sentence: 'Start with a coffee, then climb.',
         placeIds: ['cafe', 'round-top'],
@@ -115,39 +118,39 @@ describe('BedrockAiProvider', () => {
     });
   });
 
-  it('asks Claude Haiku 5.5 in Montreal, through the profile that stays in Canada', async () => {
-    const { provider, sent } = bedrockWith();
-
-    await provider.answer(aWalk, [roundTop]);
-
-    expect(sent.map(({ url }) => decodeURIComponent(url))).toEqual([
-      'https://bedrock-runtime.ca-central-1.amazonaws.com/model/ca.anthropic.claude-haiku-5-5/invoke',
-    ]);
-  });
-
-  it('signs its requests with the AWS credentials of the server', async () => {
-    vi.stubEnv('AWS_BEARER_TOKEN_BEDROCK', undefined);
-    vi.stubEnv('AWS_ACCESS_KEY_ID', 'AKIDTEST');
-    vi.stubEnv('AWS_SECRET_ACCESS_KEY', 'a-test-secret');
-    vi.stubEnv('AWS_SESSION_TOKEN', 'a-test-session');
+  it('asks Claude Haiku 5.5 at Anthropic, with the API key of the server', async () => {
+    vi.stubEnv('ANTHROPIC_API_KEY', 'the-server-key');
     try {
-      const { provider, sent } = bedrockWith({ apiKey: null });
+      const { provider, sent } = anthropicWith({ apiKey: null });
 
       await provider.answer(aWalk, [roundTop]);
 
-      expect(sent[0].headers.get('authorization')).toMatch(
-        /^AWS4-HMAC-SHA256 Credential=AKIDTEST\/\d+\/ca-central-1\/bedrock\//,
+      expect(sent.map(({ url }) => url)).toEqual([
+        'https://api.anthropic.com/v1/messages',
+      ]);
+      expect(sent[0].headers.get('authorization')).toBe(
+        'Bearer the-server-key',
       );
-      expect(sent[0].headers.get('x-amz-security-token')).toBe(
-        'a-test-session',
-      );
+      expect(sent[0].body['model']).toBe('claude-haiku-5-5');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('rejects without sending anything when the server has no API key', async () => {
+    vi.stubEnv('ANTHROPIC_API_KEY', undefined);
+    try {
+      const { provider, sent } = anthropicWith({ apiKey: null });
+
+      await expect(provider.answer(aWalk, [roundTop])).rejects.toThrow();
+      expect(sent).toEqual([]);
     } finally {
       vi.unstubAllEnvs();
     }
   });
 
   it('gives the AI every place it may propose', async () => {
-    const { provider, sent } = bedrockWith();
+    const { provider, sent } = anthropicWith();
 
     await provider.answer(aWalk, [roundTop]);
 
@@ -162,7 +165,7 @@ describe('BedrockAiProvider', () => {
   ] as const)(
     'asks for a sentence in the language of the page (%s), whatever the visitor types in',
     async (locale, language) => {
-      const { provider, sent } = bedrockWith();
+      const { provider, sent } = anthropicWith();
 
       await provider.answer({ ...aWalk, locale }, [roundTop]);
 
@@ -173,7 +176,7 @@ describe('BedrockAiProvider', () => {
   );
 
   it('sends the whole conversation, each earlier answer in the shape the AI gave it', async () => {
-    const { provider, sent } = bedrockWith();
+    const { provider, sent } = anthropicWith();
 
     await provider.answer(
       {
@@ -201,7 +204,7 @@ describe('BedrockAiProvider', () => {
   it.each(['refusal', 'max_tokens'])(
     'gives only the cost of an answer the AI did not finish (%s)',
     async (stopReason) => {
-      const { provider } = bedrockWith({ stopReason });
+      const { provider } = anthropicWith({ stopReason });
 
       expect(await provider.answer(aWalk, [roundTop])).toEqual({
         costUsd: expect.any(Number),
@@ -218,7 +221,7 @@ describe('BedrockAiProvider', () => {
   ])(
     'gives only the cost of an answer that is not a day out: %s',
     async (_, text) => {
-      const { provider } = bedrockWith({ text });
+      const { provider } = anthropicWith({ text });
 
       expect(await provider.answer(aWalk, [roundTop])).toEqual({
         costUsd: expect.any(Number),
@@ -227,23 +230,23 @@ describe('BedrockAiProvider', () => {
   );
 
   it.each([
-    ['what it reads', { input_tokens: 100_000 }, 0.011],
-    ['what it writes', { output_tokens: 100_000 }, 0.055],
-    ['what it caches', { cache_creation_input_tokens: 100_000 }, 0.01375],
+    ['what it reads', { input_tokens: 100_000 }, 0.01],
+    ['what it writes', { output_tokens: 100_000 }, 0.05],
+    ['what it caches', { cache_creation_input_tokens: 100_000 }, 0.0125],
     [
       'what it reads from the cache',
       { cache_read_input_tokens: 100_000 },
-      0.0011,
+      0.001,
     ],
     [
       'a long request, five times dearer',
       { input_tokens: 100_000, cache_read_input_tokens: 100_000 },
-      0.0605,
+      0.055,
     ],
   ])(
-    'counts in US dollars, at the prices of the Canada profile, %s',
+    'counts in US dollars, at the prices of Claude Haiku 5.5, %s',
     async (_, usage, costUsd) => {
-      const { provider } = bedrockWith({
+      const { provider } = anthropicWith({
         usage: { input_tokens: 0, output_tokens: 0, ...usage },
       });
 
@@ -253,10 +256,10 @@ describe('BedrockAiProvider', () => {
     },
   );
 
-  it('gives no cost for a call it gave up on: AWS may bill it, and does not say how much', async () => {
+  it('gives no cost for a call it gave up on: Anthropic may bill it, and does not say how much', async () => {
     vi.useFakeTimers();
     try {
-      const { provider } = bedrockWith({ timesOut: true });
+      const { provider } = anthropicWith({ timesOut: true });
 
       const answer = provider.answer(aWalk, [roundTop]);
       await vi.advanceTimersByTimeAsync(19_000);
@@ -267,16 +270,23 @@ describe('BedrockAiProvider', () => {
     }
   });
 
-  it('gives no cost for a call whose connection was cut: AWS may bill it too', async () => {
-    const { provider } = bedrockWith({ cutsOff: true });
+  it('gives no cost for a call whose connection was cut: Anthropic may bill it too', async () => {
+    const { provider } = anthropicWith({ cutsOff: true });
 
     expect(await provider.answer(aWalk, [roundTop])).toEqual({});
   });
 
-  it('rejects when Bedrock fails, without asking again: the visitor is waiting', async () => {
-    const { provider, sent } = bedrockWith({ status: 503 });
+  it.each([
+    ['is busy', 529],
+    ['has no credit left', 400],
+    ['refuses the key', 401],
+  ])(
+    'rejects when Anthropic %s, without asking again: the visitor is waiting',
+    async (_, status) => {
+      const { provider, sent } = anthropicWith({ status });
 
-    await expect(provider.answer(aWalk, [roundTop])).rejects.toThrow();
-    expect(sent).toHaveLength(1);
-  });
+      await expect(provider.answer(aWalk, [roundTop])).rejects.toThrow();
+      expect(sent).toHaveLength(1);
+    },
+  );
 });

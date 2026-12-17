@@ -119,14 +119,14 @@ Directus 12 is under the Monospace Sustainable Core License. Without a licence k
 
 ## The AI chat
 
-The `/chat` endpoint (`extensions/chat/`, code in `libs/website/chat/adapters/directus`) plans a day from the published places with Claude Haiku 5.5 on Amazon Bedrock, in Canada only ([docs/ai-chat-plan.md](../docs/ai-chat-plan.md)). It is not on the hosted instance yet. To try it on a local Directus, from the repository's root:
+The `/chat` endpoint (`extensions/chat/`, code in `libs/website/chat/adapters/directus`) plans a day from the published places with Claude Haiku 5.5, at Anthropic ([docs/ai-chat-plan.md](../docs/ai-chat-plan.md)). It is not on the hosted instance yet. To try it on a local Directus, from the repository's root:
 
 1. `pnpm nx build-extension chat-adapters-directus` writes `extensions/chat/index.js`, and checks that it loads.
-2. With an AWS session open (`aws login`), `aws configure export-credentials --profile detour --format env-no-export > cms/chat.env` gives Directus temporary credentials. The file is never committed. They expire: run it again, then step 3.
+2. Create an API key in the [Claude Console](https://platform.claude.com/settings/keys) and write it in `cms/chat.env`, which is never committed, as `ANTHROPIC_API_KEY=<key>`.
 3. `docker compose --project-directory cms up -d --force-recreate`
 4. Switch the `chat` flag on in the local Directus (see "Feature flags"), then open `http://localhost:4200/en/itinerary` with `pnpm nx serve website`.
 
-Each message is billed to the AWS account, and its cost added to the month's total in `chat_spending`: at US$5 the endpoint answers 429 until the next month (UTC). To go on testing past it, delete the month's row as the admin. A Directus set up before this needs the model applied again (step 3 of the setup above). Without credentials, the endpoint answers 503 and the page says there is no answer for now. When done, switch the flag off, delete `cms/chat.env` and run step 3 again: the running container keeps the credentials until then.
+Each message is taken from the Console's prepaid credit, and its cost added to the month's total in `chat_spending`: at US$5 the endpoint answers 429 until the next month (UTC). To go on testing past it, delete the month's row as the admin. A Directus set up before this needs the model applied again (step 3 of the setup above). Without a key, or without credit left, the endpoint answers 503 and the page says there is no answer for now. When done, switch the flag off, delete `cms/chat.env` and run step 3 again: the running container keeps the key until then.
 
 ## Suggestions from visitors
 

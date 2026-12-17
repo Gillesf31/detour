@@ -14,7 +14,7 @@ services:
       - ./extensions:/directus/extensions:ro
     env_file:
       - .env
-      # AWS credentials for the AI chat, only while trying it (README.md,
+      # The AI chat's API key, only while trying it (README.md,
       # "The AI chat").
       - path: chat.env
         required: false
