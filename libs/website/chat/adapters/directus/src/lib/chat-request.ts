@@ -5,8 +5,15 @@ import type {
 import { chatLocaleOf } from '@detour/website/chat/domain';
 
 /**
+ * The longest conversation the endpoint reads, so that with the places it
+ * stays well under the 100,000 tokens whose cost is set aside for a message
+ * (`RESERVED_USD`). A token is at least a byte.
+ */
+const MAX_CONVERSATION_BYTES = 20_000;
+
+/**
  * Reads what a chat page posts to /chat: the page's language and the whole
- * conversation so far. `undefined` when the body is not that shape, or its
+ * conversation so far. `undefined` when the body is not that shape or is too long, or its
  * page is in a language the chat does not answer in.
  */
 export function readChatRequest(body: unknown): ChatRequest | undefined {
@@ -16,6 +23,10 @@ export function readChatRequest(body: unknown): ChatRequest | undefined {
   const locale = chatLocaleOf(body['locale']);
   const conversation = body['conversation'];
   if (!locale || !Array.isArray(conversation) || !conversation.length) {
+    return undefined;
+  }
+  const bytes = new TextEncoder().encode(JSON.stringify(conversation)).length;
+  if (bytes > MAX_CONVERSATION_BYTES) {
     return undefined;
   }
   const messages = conversation.map(messageOf);

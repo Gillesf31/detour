@@ -1,11 +1,27 @@
 import type { ChatRequest } from './chat-request';
+import type { PlaceToSuggest } from './published-places';
 
 /**
  * Driven port, on the server: the AI model that plans the day. Which provider
  * it is stays behind this port (docs/ai-chat-plan.md, decision 4).
  */
 export interface AiProvider {
-  answer(request: ChatRequest): Promise<AiReply>;
+  /**
+   * Plans a day among `places`, the only ones it may propose. Rejects when
+   * the AI was not reached, and so cost nothing.
+   */
+  answer(
+    request: ChatRequest,
+    places: readonly PlaceToSuggest[],
+  ): Promise<AiAnswer>;
+}
+
+/** What asking the AI gave, billed whether its reply can be used or not. */
+export interface AiAnswer {
+  /** In US dollars. None when it may be billed, for how much is not known. */
+  readonly costUsd?: number;
+  /** None when the AI did not finish, or answered something else. */
+  readonly reply?: AiReply;
 }
 
 /**

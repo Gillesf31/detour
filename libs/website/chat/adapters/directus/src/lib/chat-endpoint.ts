@@ -1,12 +1,16 @@
 import {
   AnswerChat,
+  type AiAnswer,
   type AiProvider,
   type ChatAnswer,
 } from '@detour/website/chat/application';
 import { readChatRequest } from './chat-request';
 import { DirectusChatFlags } from './directus-chat-flags';
+import {
+  DirectusChatSpending,
+  type DirectusTotals,
+} from './directus-chat-spending';
 import { DirectusPublishedPlaces } from './directus-published-places';
-import type { DirectusItems } from './directus-items';
 
 // The few parts of Directus's endpoint API this endpoint uses, declared
 // here rather than adding a @directus/* dependency. `router` is Express's.
@@ -36,7 +40,7 @@ export interface EndpointContext {
     readonly ItemsService: new (
       collection: string,
       options: { readonly schema: unknown; readonly accountability: null },
-    ) => DirectusItems;
+    ) => DirectusTotals;
   };
   getSchema(): Promise<unknown>;
   readonly env: Readonly<Record<string, unknown>>;
@@ -78,6 +82,8 @@ function replyTo(outcome: Outcome): Reply {
       return { status: 400, body: { error: 'turnedDown' } };
     case 'refused':
       return { status: 403, body: { error: 'refused' } };
+    case 'overBudget':
+      return { status: 429, body: { error: 'overBudget' } };
     case 'unavailable':
       return { status: 503, body: { error: 'unavailable' } };
   }
@@ -93,20 +99,20 @@ const TIME_LIMIT_MS = 20_000;
 
 /**
  * `provider`, given up on once it has not answered for `ms`: the page
- * then says so rather than waiting on.
+ * then says so rather than waiting on. It may still be billed, for a cost
+ * that is not known.
  */
 function withTimeLimit(provider: AiProvider, ms: number): AiProvider {
   return {
-    answer: (request) => {
+    answer: (request, places) => {
       let timer: ReturnType<typeof setTimeout> | undefined;
-      const late = new Promise<never>((_, reject) => {
-        timer = setTimeout(
-          () => reject(new Error(`The AI provider took over ${ms} ms`)),
-          ms,
-        );
+      const late = new Promise<AiAnswer>((resolve) => {
+        timer = setTimeout(() => resolve({}), ms);
       });
       // Called in a promise, so a provider that throws rejects too.
-      const answered = Promise.resolve().then(() => provider.answer(request));
+      const answered = Promise.resolve().then(() =>
+        provider.answer(request, places),
+      );
       return Promise.race([answered, late]).finally(() => clearTimeout(timer));
     },
   };
@@ -119,25 +125,34 @@ function withTimeLimit(provider: AiProvider, ms: number): AiProvider {
  * at each request, with its own access, and refuses while it is not on,
  * whatever the page believed (docs/ai-chat-plan.md, decision 5). An AI
  * provider that fails or takes over 20 s gives an error and no places. It
- * saves nothing (decision 10).
+ * saves nothing of what visitors write (decision 10), only what the month's
+ * answers cost, and answers 429 once that reaches the budget (decision 7).
  */
 export function chatEndpoint(options: {
   readonly provider: AiProvider | undefined;
+  readonly now: () => Date;
 }): Endpoint {
   return {
     id: 'chat',
     handler(router, { services, getSchema }) {
-      /** Reads `collection` with the endpoint's own access. */
-      const itemsOf = (collection: string): DirectusItems => ({
-        readByQuery: async (query) =>
+      /** Reads and writes `collection` with the endpoint's own access. */
+      const itemsOf = (collection: string): DirectusTotals => {
+        const service = async () =>
           new services.ItemsService(collection, {
             schema: await getSchema(),
             accountability: null,
-          }).readByQuery(query),
-      });
+          });
+        return {
+          readByQuery: async (query) => (await service()).readByQuery(query),
+          createOne: async (row) => (await service()).createOne(row),
+          updateOne: async (key, row) => (await service()).updateOne(key, row),
+        };
+      };
       const answerChat = new AnswerChat({
         flags: new DirectusChatFlags(itemsOf('feature_flags')),
         published: new DirectusPublishedPlaces(itemsOf('places')),
+        spending: new DirectusChatSpending(itemsOf('chat_spending')),
+        now: options.now,
         provider: withTimeLimit(options.provider ?? NO_PROVIDER, TIME_LIMIT_MS),
       });
 

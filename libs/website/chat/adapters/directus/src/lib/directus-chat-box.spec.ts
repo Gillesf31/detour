@@ -1,4 +1,7 @@
-import type { ChatRequest } from '@detour/website/chat/application';
+import {
+  ChatOverBudget,
+  type ChatRequest,
+} from '@detour/website/chat/application';
 import { DirectusChatBox } from './directus-chat-box';
 
 const URL = 'https://cms.example.com';
@@ -81,6 +84,22 @@ describe('DirectusChatBox', () => {
     [503, { error: 'unavailable' }],
   ])('rejects when the endpoint gives no answer (%i)', async (status, body) => {
     await expect(boxAnswering(status, body).ask(aWalk)).rejects.toThrow();
+  });
+
+  it('rejects as over budget when the chat spent its month', async () => {
+    await expect(
+      boxAnswering(429, { error: 'overBudget' }).ask(aWalk),
+    ).rejects.toBeInstanceOf(ChatOverBudget);
+  });
+
+  it.each([
+    ['Directus’s own rate limit', { errors: [{ message: 'Too many' }] }],
+    ['no reason', null],
+  ])('takes a 429 with %s for no answer, to try again', async (_, body) => {
+    const asked = boxAnswering(429, body).ask(aWalk);
+
+    await expect(asked).rejects.toThrow();
+    await expect(asked).rejects.not.toBeInstanceOf(ChatOverBudget);
   });
 
   it.each([

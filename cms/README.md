@@ -3,7 +3,7 @@
 Content managers add and edit places in [Directus](https://directus.io) 12, self-hosted: one Docker container, its data in a SQLite file (`database/`) and its photos in `uploads/`. The model and how the website reads it are in "Place data" in the [technical README](../docs/technical-readme.md).
 
 - `compose.yaml`: the Directus container, pinned to one version.
-- `schema/schema.json`: the places model (`languages`, `places`, `places_translations`, `places_photos`, `places_photos_translations`), the visitors' `suggestions`, the website's `feature_flags` and the About entry (`about`), a Directus schema snapshot.
+- `schema/schema.json`: the places model (`languages`, `places`, `places_translations`, `places_photos`, `places_photos_translations`), the visitors' `suggestions`, the website's `feature_flags`, what the AI chat spent each month (`chat_spending`) and the About entry (`about`), a Directus schema snapshot.
 - `extensions/suggest/`: the `/suggest` endpoint the website sends suggestions to (see "Suggestions from visitors"). Its code is in `libs/website/suggestions/adapters/directus`; `index.js` is built, never committed.
 - `move-photos.mjs`: moves an instance made when places had a single photo to the current model (see "Several photos per place").
 - `setup.mjs`: what a snapshot does not hold: the `fr` and `en` languages, the "Content manager" role, the "Website build" user and its token, the "Places editor" user and its token (see "Enter places with Claude"), the "Rebuild the website", "Publish the flags" and "Publish the About page" Flows, and the feature flags the website reads (see "Feature flags"). Safe to run again: it only adds what is missing, and makes a Flow again when its steps have changed.
@@ -116,6 +116,17 @@ DIRECTUS_URL=http://localhost:8055 DIRECTUS_TOKEN=<website build token> pnpm nx 
 ## Licence
 
 Directus 12 is under the Monospace Sustainable Core License. Without a licence key, a self-hosted instance runs the free Core tier: 3 seats, 25 collections and 5 Flows. A seat is any user who can open the Directus app, the admin included. The "Website build" user has no app access and takes no seat. Custom permission rules (for example "only published places") are not part of Core, so the build user can read drafts too and `DirectusPlaceRepository` keeps only published places. The free [Open Innovation Grant](https://directus.com/oig) (under $5M revenue and under 50 employees) lifts these limits with a key.
+
+## The AI chat
+
+The `/chat` endpoint (`extensions/chat/`, code in `libs/website/chat/adapters/directus`) plans a day from the published places with Claude Haiku 5.5 on Amazon Bedrock, in Canada only ([docs/ai-chat-plan.md](../docs/ai-chat-plan.md)). It is not on the hosted instance yet. To try it on a local Directus, from the repository's root:
+
+1. `pnpm nx build-extension chat-adapters-directus` writes `extensions/chat/index.js`, and checks that it loads.
+2. With an AWS session open (`aws login`), `aws configure export-credentials --profile detour --format env-no-export > cms/chat.env` gives Directus temporary credentials. The file is never committed. They expire: run it again, then step 3.
+3. `docker compose --project-directory cms up -d --force-recreate`
+4. Switch the `chat` flag on in the local Directus (see "Feature flags"), then open `http://localhost:4200/en/itinerary` with `pnpm nx serve website`.
+
+Each message is billed to the AWS account, and its cost added to the month's total in `chat_spending`: at US$5 the endpoint answers 429 until the next month (UTC). To go on testing past it, delete the month's row as the admin. A Directus set up before this needs the model applied again (step 3 of the setup above). Without credentials, the endpoint answers 503 and the page says there is no answer for now. When done, switch the flag off, delete `cms/chat.env` and run step 3 again: the running container keeps the credentials until then.
 
 ## Suggestions from visitors
 

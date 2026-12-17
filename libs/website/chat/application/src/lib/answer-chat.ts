@@ -1,13 +1,22 @@
-import { chatIsOn, stopsOnTheMap } from '@detour/website/chat/domain';
-import type { AiProvider } from './ai-provider';
+import {
+  chatIsOn,
+  MONTHLY_BUDGET_USD,
+  monthOf,
+  RESERVED_USD,
+  stopsOnTheMap,
+} from '@detour/website/chat/domain';
+import type { AiAnswer, AiProvider } from './ai-provider';
 import type { ChatRequest } from './chat-request';
 import type { ChatFlags } from './chat-flags';
-import type { PublishedPlaces } from './published-places';
+import type { ChatSpending } from './chat-spending';
+import type { PlaceToSuggest, PublishedPlaces } from './published-places';
 
 export interface AnswerChatPorts {
   readonly flags: ChatFlags;
   readonly published: PublishedPlaces;
   readonly provider: AiProvider;
+  readonly spending: ChatSpending;
+  readonly now: () => Date;
 }
 
 /**
@@ -16,6 +25,8 @@ export interface AnswerChatPorts {
  */
 export type ChatAnswer =
   | { readonly kind: 'refused' }
+  /** The chat spent its budget for the month. */
+  | { readonly kind: 'overBudget' }
   | {
       readonly kind: 'answered';
       /** The AI's words above the places, in the page's language. */
@@ -26,9 +37,11 @@ export type ChatAnswer =
 /**
  * Answers a visitor's chat, behind /chat. While the `chat` flag is not on in
  * Directus, it refuses without asking the AI provider, whatever the page that
- * sent the request believed (docs/ai-chat-plan.md, decision 5). Otherwise it
- * keeps only the published places the AI proposed (decision 1). It rejects
- * when the published places or the AI provider cannot be reached.
+ * sent the request believed (docs/ai-chat-plan.md, decision 5), and so it
+ * does once the month's budget is spent (decision 7). Otherwise it keeps only
+ * the published places the AI proposed (decision 1). It rejects when the
+ * published places, the spending or the AI provider cannot be reached: with
+ * nowhere to count a message, it must not send it.
  */
 export class AnswerChat {
   constructor(private readonly ports: AnswerChatPorts) {}
@@ -37,14 +50,57 @@ export class AnswerChat {
     if (!chatIsOn(await this.flagsOrNone())) {
       return { kind: 'refused' };
     }
-    const published = await this.ports.published.ids();
-    const { sentence, placeIds } = await this.ports.provider.answer(request);
-    const stops = stopsOnTheMap(placeIds, published);
+    const places = await this.ports.published.inLanguage(request.locale);
+    if (!places.length) {
+      return { kind: 'answered', stops: [] };
+    }
+    const answer = await this.askWithinBudget(request, places);
+    if (answer === 'overBudget') {
+      return { kind: 'overBudget' };
+    }
+    const { reply } = answer;
+    if (!reply) {
+      throw new Error('The AI gave no answer to use');
+    }
+    const { sentence, placeIds } = reply;
+    const stops = stopsOnTheMap(
+      placeIds,
+      places.map(({ id }) => id),
+    );
     // With no place, the AI's words would point at nothing: the page says
     // in its own words that none fits.
     return stops.length
       ? { kind: 'answered', sentence, stops }
       : { kind: 'answered', stops };
+  }
+
+  /**
+   * Counts a message at its most before sending it, then at what it cost:
+   * whatever fails in between, or comes at the same time, is counted too.
+   */
+  private async askWithinBudget(
+    request: ChatRequest,
+    places: readonly PlaceToSuggest[],
+  ): Promise<AiAnswer | 'overBudget'> {
+    const { provider, spending, now } = this.ports;
+    const month = monthOf(now());
+    if (!(await spending.reserve(month, RESERVED_USD, MONTHLY_BUDGET_USD))) {
+      return 'overBudget';
+    }
+    // When it cannot be saved, what was reserved stays counted.
+    const settle = (costUsd: number) =>
+      spending.add(month, costUsd - RESERVED_USD).catch(() => undefined);
+    let answer: AiAnswer;
+    try {
+      answer = await provider.answer(request, places);
+    } catch (error) {
+      await settle(0);
+      throw error;
+    }
+    if (answer.costUsd !== undefined) {
+      await settle(answer.costUsd);
+    }
+    return answer;
   }
 
   /** The flags, or none when they cannot be read: the chat is then off. */

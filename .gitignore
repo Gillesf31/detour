@@ -37,6 +37,7 @@ vitest.config.*.timestamp*
 # Directus (cms/): secrets, database and uploaded photos
 cms/.env
 cms/build.env
+cms/chat.env
 cms/editor.env
 cms/editor.local.env
 cms/drafts/

@@ -5,6 +5,7 @@ import { provideI18nTesting } from '@detour/shared/i18n/testing';
 import { PageHead, SITE_URL } from '@detour/shared/page-head';
 import {
   AskTheChat,
+  ChatOverBudget,
   type ChatReply,
   type ChatRequest,
 } from '@detour/website/chat/application';
@@ -47,8 +48,8 @@ class FakeChat {
   }
 
   /** Lets the message still waiting get no answer. */
-  fail(): void {
-    this.waiting.shift()?.fail(new Error('/chat is out of reach'));
+  fail(error = new Error('/chat is out of reach')): void {
+    this.waiting.shift()?.fail(error);
   }
 }
 
@@ -181,6 +182,26 @@ describe('ChatPage', () => {
     },
   );
 
+  it.each([
+    [
+      'en',
+      'Answers come from Claude, an AI made by Anthropic and run in Canada by Amazon Web Services. Please leave out personal details.',
+    ],
+    [
+      'fr',
+      'Les réponses viennent de Claude, une IA d’Anthropic exécutée au Canada par Amazon Web Services. N’écrivez pas de renseignements personnels.',
+    ],
+  ] as const)(
+    'says who answers, and where what the visitor types goes (%s)',
+    async (language, whoAnswers) => {
+      const { element } = await setUp(new FakeChat(), { language });
+
+      expect(textsOf(element.querySelector('form') as Element)).toContain(
+        whoAnswers,
+      );
+    },
+  );
+
   it('sends what the visitor typed, in the page language, and shows the answer under it', async () => {
     const chat = new FakeChat([lookout]);
     const page = await setUp(chat, { language: 'fr' });
@@ -274,6 +295,26 @@ describe('ChatPage', () => {
       ).toBe(error);
       expect(page.field().value).toBe('and a swim');
       expect(exchanges(page.element)).toEqual(before);
+    },
+  );
+
+  it.each([
+    ['en', 'This month’s limit is reached. Come back next month.'],
+    ['fr', 'La limite de ce mois-ci est atteinte. Revenez le mois prochain.'],
+  ] as const)(
+    'says the chat reached its limit for the month (%s), and keeps the message in the field',
+    async (language, limit) => {
+      const chat = new FakeChat();
+      const page = await setUp(chat, { language });
+
+      await page.ask('a walk');
+      chat.fail(new ChatOverBudget());
+      await settle(page.fixture);
+
+      expect(
+        page.element.querySelector('[role="alert"]')?.textContent?.trim(),
+      ).toBe(limit);
+      expect(page.field().value).toBe('a walk');
     },
   );
 

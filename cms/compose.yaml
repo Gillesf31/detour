@@ -12,7 +12,12 @@ services:
       # The /suggest endpoint (extensions/suggest), built by
       # `pnpm nx build-extension suggestions-adapters-directus`.
       - ./extensions:/directus/extensions:ro
-    env_file: .env
+    env_file:
+      - .env
+      # AWS credentials for the AI chat, only while trying it (README.md,
+      # "The AI chat").
+      - path: chat.env
+        required: false
     environment:
       DB_CLIENT: sqlite3
       DB_FILENAME: /directus/database/data.db

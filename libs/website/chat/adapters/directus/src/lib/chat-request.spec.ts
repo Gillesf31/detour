@@ -80,6 +80,13 @@ describe('readChatRequest', () => {
         conversation: [{ from: 'chat', sentence: 42, stops: [] }],
       },
     ],
+    [
+      'a conversation over 20 kB, which could cost more than is set aside for it',
+      {
+        locale: 'en',
+        conversation: [{ from: 'visitor', text: 'é'.repeat(10_000) }],
+      },
+    ],
   ])('reads nothing from %s', (_, body) => {
     expect(readChatRequest(body)).toBeUndefined();
   });

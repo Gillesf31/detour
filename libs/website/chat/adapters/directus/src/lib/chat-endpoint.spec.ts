@@ -1,4 +1,5 @@
 import type {
+  AiAnswer,
   AiProvider,
   AiReply,
   ChatRequest,
@@ -27,10 +28,23 @@ interface Row {
 }
 
 const chatOn = [{ name: 'chat', enabled: true }];
+const placeRow = (id: string, status: string): Row => ({
+  id,
+  status,
+  latitude: 45.1,
+  longitude: -72.5,
+  category: null,
+  other_categories: null,
+  visit_length: null,
+  seasons: null,
+  cost: null,
+  effort: null,
+  translations: [],
+});
 const onTheMap = [
-  { id: 'round-top', status: 'published' },
-  { id: 'second-place', status: 'published' },
-  { id: 'draft-cafe', status: 'draft' },
+  placeRow('round-top', 'published'),
+  placeRow('second-place', 'published'),
+  placeRow('draft-cafe', 'draft'),
 ];
 
 /**
@@ -38,7 +52,8 @@ const onTheMap = [
  * `places` in `places`; the collection named in `outOfReach` cannot be read.
  * Its AI provider, when set up, replies `reply`; it can instead fail, or
  * never answer. Keeps what the provider was
- * asked, what Directus was asked to read and to save.
+ * asked, the places it was offered, what Directus was asked to read and what
+ * the chat spent, by month.
  */
 function directusWith({
   flags = chatOn,
@@ -46,15 +61,18 @@ function directusWith({
   outOfReach,
   reply = { sentence: 'Climb Round Top.', placeIds: ['round-top'] },
   provider = 'set up',
+  spent = [],
 }: {
   flags?: readonly Row[];
   places?: readonly Row[];
   outOfReach?: 'feature_flags' | 'places';
   reply?: AiReply;
   provider?: 'set up' | 'none' | 'fails' | 'never answers';
+  spent?: readonly Row[];
 } = {}) {
   const asked: ChatRequest[] = [];
-  const created: unknown[] = [];
+  const offered: (readonly string[])[] = [];
+  const spending = new Map(spent.map(({ month, usd }) => [month, usd]));
   const read: { collection: string; options: unknown }[] = [];
   const routes = new Map<string, ChatRoute>();
   const collections: Record<string, readonly Row[]> = {
@@ -62,11 +80,12 @@ function directusWith({
     places,
   };
   const aiProvider: AiProvider = {
-    answer: async (request) => {
+    answer: async (request, places) => {
       asked.push(request);
+      offered.push(places.map(({ id }) => id));
       if (provider === 'never answers')
-        return new Promise<AiReply>(() => undefined);
-      return reply;
+        return new Promise<AiAnswer>(() => undefined);
+      return { costUsd: 0.002, reply };
     },
   };
   const context: EndpointContext = {
@@ -82,15 +101,26 @@ function directusWith({
           if (this.collection === outOfReach) {
             throw new Error(`${outOfReach} is out of reach at /var/directus`);
           }
+          if (this.collection === 'chat_spending') {
+            return [...spending].map(([month, usd]) => ({ month, usd }));
+          }
           const status = query.filter?.status?._eq;
           return (collections[this.collection] ?? []).filter(
             (row) => status === undefined || row['status'] === status,
           );
         }
 
-        async createOne(item: unknown) {
-          created.push(item);
-          return created.length;
+        async createOne({ month, usd }: Row) {
+          this.save(month, usd);
+        }
+
+        async updateOne(month: string, { usd }: Row) {
+          this.save(month, usd);
+        }
+
+        private save(month: unknown, usd: unknown) {
+          expect(this.collection).toBe('chat_spending');
+          spending.set(month, usd);
         }
       },
     },
@@ -105,6 +135,7 @@ function directusWith({
     },
   };
   const endpoint = chatEndpoint({
+    now: () => new Date('2026-12-16T12:00:00Z'),
     provider:
       provider === 'none'
         ? undefined
@@ -134,14 +165,14 @@ function directusWith({
     return answer;
   }
 
-  return { endpoint, post, asked, created, read };
+  return { endpoint, post, asked, offered, spending, read };
 }
 
 const refused = { status: 403, body: { error: 'refused' } };
 const unavailable = { status: 503, body: { error: 'unavailable' } };
 
 describe('chatEndpoint', () => {
-  it('answers with the published places the AI proposed, in its order, and saves nothing', async () => {
+  it('answers with the published places the AI proposed, in its order, and saves only what the answer cost', async () => {
     const directus = directusWith({
       reply: {
         sentence: 'Start with the climb, then a coffee.',
@@ -165,7 +196,10 @@ describe('chatEndpoint', () => {
       },
     });
     expect(directus.asked).toEqual([aWalk]);
-    expect(directus.created).toEqual([]);
+    expect(directus.offered).toEqual([['round-top', 'second-place']]);
+    expect([...directus.spending]).toEqual([
+      ['2026-12', expect.closeTo(0.002, 8)],
+    ]);
   });
 
   it('answers with no stops when none of the places the AI proposed is published', async () => {
@@ -179,7 +213,7 @@ describe('chatEndpoint', () => {
     });
   });
 
-  it('reads the flags and the places with its own access', async () => {
+  it('reads the flags, the spending and the places with its own access', async () => {
     const directus = directusWith();
 
     await directus.post(aWalk);
@@ -188,7 +222,19 @@ describe('chatEndpoint', () => {
     expect(directus.read).toEqual([
       { collection: 'feature_flags', options: ownAccess },
       { collection: 'places', options: ownAccess },
+      { collection: 'chat_spending', options: ownAccess },
+      { collection: 'chat_spending', options: ownAccess },
     ]);
+  });
+
+  it('answers 429 without asking the AI provider once the month’s budget is spent', async () => {
+    const directus = directusWith({ spent: [{ month: '2026-12', usd: 5 }] });
+
+    expect(await directus.post(aWalk)).toEqual({
+      status: 429,
+      body: { error: 'overBudget' },
+    });
+    expect(directus.asked).toEqual([]);
   });
 
   it.each([
@@ -207,7 +253,7 @@ describe('chatEndpoint', () => {
 
       expect(answer).toEqual(refused);
       expect(directus.asked).toEqual([]);
-      expect(directus.created).toEqual([]);
+      expect([...directus.spending]).toEqual([]);
     },
   );
 
@@ -243,7 +289,7 @@ describe('chatEndpoint', () => {
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());
 
-    it('waits for it for 20 s, then answers 503 with no places', async () => {
+    it('waits for it for 20 s, then answers 503 with no places and leaves US$0.02 counted, as it may be billed', async () => {
       const directus = directusWith({ provider: 'never answers' });
       let answer: Answer | undefined;
       void directus.post(aWalk).then((posted) => (answer = posted));
@@ -252,6 +298,7 @@ describe('chatEndpoint', () => {
       expect(answer).toBeUndefined();
       await vi.advanceTimersByTimeAsync(1);
       expect(answer).toEqual(unavailable);
+      expect([...directus.spending]).toEqual([['2026-12', 0.02]]);
     });
   });
 

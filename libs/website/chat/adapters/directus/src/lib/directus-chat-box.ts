@@ -1,7 +1,8 @@
-import type {
-  ChatBox,
-  ChatReply,
-  ChatRequest,
+import {
+  ChatOverBudget,
+  type ChatBox,
+  type ChatReply,
+  type ChatRequest,
 } from '@detour/website/chat/application';
 
 export interface DirectusChatBoxOptions {
@@ -14,7 +15,8 @@ export interface DirectusChatBoxOptions {
  * Sends a page's conversation from the browser to Directus's `/chat`
  * endpoint. Anything but an answer with places rejects, so the page can say
  * so and keep the message: a refusal, an error, an answer of another shape,
- * or a build with no Directus to ask.
+ * or a build with no Directus to ask. It is `ChatOverBudget` once the chat
+ * spent its month.
  */
 export class DirectusChatBox implements ChatBox {
   constructor(private readonly options: DirectusChatBoxOptions) {}
@@ -28,6 +30,9 @@ export class DirectusChatBox implements ChatBox {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(request),
     });
+    if (response.status === 429 && (await saysOverBudget(response))) {
+      throw new ChatOverBudget();
+    }
     if (!response.ok) {
       throw new Error(`The chat gave no answer (${response.status})`);
     }
@@ -35,6 +40,16 @@ export class DirectusChatBox implements ChatBox {
     if (!reply) throw new Error('The chat answered with something else');
     return reply;
   }
+}
+
+/** Directus's own rate limit answers 429 too: that one is worth a retry. */
+async function saysOverBudget(response: Response): Promise<boolean> {
+  const body: unknown = await response.json().catch(() => undefined);
+  return (
+    typeof body === 'object' &&
+    body !== null &&
+    (body as { error?: unknown }).error === 'overBudget'
+  );
 }
 
 /** The answer in /chat's body, or `undefined` if it is not one. */

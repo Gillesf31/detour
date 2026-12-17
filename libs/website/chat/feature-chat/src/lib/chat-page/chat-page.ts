@@ -7,7 +7,7 @@ import {
 } from '@angular/core';
 import { injectActiveLanguage } from '@detour/shared/i18n';
 import { showPageHead } from '@detour/shared/page-head';
-import { AskTheChat } from '@detour/website/chat/application';
+import { AskTheChat, ChatOverBudget } from '@detour/website/chat/application';
 import { ListPlaces } from '@detour/website/places/application';
 import type { Place } from '@detour/website/places/domain';
 import { translateSignal, TranslocoPipe } from '@jsverse/transloco';
@@ -60,10 +60,14 @@ const SEND =
             {{ 'chat.send' | transloco }}
           </button>
         </div>
+        <!-- What visitors type leaves Directus for the AI: said here. -->
+        <p class="text-caption text-ink-muted">
+          {{ 'chat.whoAnswers' | transloco }}
+        </p>
       </form>
-      @if (cannotAnswer()) {
+      @if (cannotAnswer(); as why) {
         <p role="alert" class="text-body-sm font-semibold text-ink">
-          {{ 'chat.noAnswer' | transloco }}
+          {{ 'chat.' + why | transloco }}
         </p>
       }
     </main>
@@ -78,11 +82,13 @@ export class ChatPage {
   protected readonly places = signal<readonly Place[] | undefined>(undefined);
   /** No answer could show: the page sends nothing. */
   protected readonly placesFailed = signal(false);
-  /** The last message got no answer. */
-  private readonly noAnswer = signal(false);
+  /** Why the last message got no answer, if it got none. */
+  private readonly failure = signal<'noAnswer' | 'overBudget' | undefined>(
+    undefined,
+  );
   /** Said in fixed words: the message stays in the field, to send again. */
   protected readonly cannotAnswer = computed(
-    () => this.noAnswer() || this.placesFailed(),
+    () => this.failure() ?? (this.placesFailed() ? 'noAnswer' : undefined),
   );
   /** A message is on its way: the next one waits for its answer. */
   protected readonly waiting = signal(false);
@@ -115,7 +121,7 @@ export class ChatPage {
     if (!question || this.waiting() || this.placesFailed()) return;
     this.waiting.set(true);
     // Shown again if this one gets no answer either, so it is said again.
-    this.noAnswer.set(false);
+    this.failure.set(undefined);
     try {
       this.conversation.exchanges.set(
         await this.askTheChat.execute(
@@ -125,10 +131,11 @@ export class ChatPage {
         ),
       );
       this.conversation.question.set('');
-      this.noAnswer.set(false);
-    } catch {
+    } catch (error) {
       // No answer: the message stays in the field, to send again.
-      this.noAnswer.set(true);
+      this.failure.set(
+        error instanceof ChatOverBudget ? 'overBudget' : 'noAnswer',
+      );
     } finally {
       this.waiting.set(false);
     }

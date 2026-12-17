@@ -1,42 +1,102 @@
-import type { AiProvider, AiReply } from './ai-provider';
+import type { AiAnswer, AiProvider } from './ai-provider';
 import type { ChatRequest } from './chat-request';
 import { AnswerChat } from './answer-chat';
 import type { ChatFlags } from './chat-flags';
-import type { PublishedPlaces } from './published-places';
+import type { ChatSpending } from './chat-spending';
+import type { PlaceToSuggest, PublishedPlaces } from './published-places';
 
 const aWalk: ChatRequest = {
   locale: 'en',
   conversation: [{ from: 'visitor', text: 'a walk' }],
 };
 
+const placeToSuggest = (id: string, name: string): PlaceToSuggest => ({
+  id,
+  name,
+  highlight: `Why go to ${name}`,
+  description: `What ${name} is like`,
+  coordinates: { latitude: 45.1, longitude: -72.5 },
+  categories: [],
+  facts: {},
+});
+
+const onTheMap = {
+  en: [
+    placeToSuggest('round-top', 'Round Top'),
+    placeToSuggest('second-place', 'Second Place'),
+  ],
+  fr: [
+    placeToSuggest('round-top', 'Le Round Top'),
+    placeToSuggest('second-place', 'Le deuxième lieu'),
+  ],
+};
+
 const outOfReach = () => Promise.reject(new Error('Out of reach'));
 
 /**
  * `AnswerChat` with the flags, the published places and an AI provider that
- * replies `reply` to every request. Keeps what the provider was asked.
+ * replies `reply` to every request, each for `costUsd`, in a month where the
+ * chat already spent `spent`. Keeps what the provider was asked, what was
+ * reserved as it was asked, and the total of the month.
  */
 function answerChatWith({
   flags = { read: async () => ({ chat: true }) },
-  published = { ids: async () => ['round-top', 'second-place'] },
+  published = { inLanguage: async (locale) => onTheMap[locale] },
   reply = { sentence: 'Climb Round Top.', placeIds: ['round-top'] },
+  costUsd = 0.002,
+  spent = 0,
+  spending = {},
+  provider,
 }: {
   flags?: ChatFlags;
   published?: PublishedPlaces;
-  reply?: AiReply;
+  reply?: AiAnswer['reply'] | 'unusable';
+  costUsd?: number | 'unknown';
+  spent?: number;
+  spending?: Partial<ChatSpending>;
+  provider?: AiProvider;
 } = {}) {
-  const asked: ChatRequest[] = [];
-  const provider: AiProvider = {
-    answer: async (request) => {
-      asked.push(request);
-      return reply;
+  const asked: {
+    request: ChatRequest;
+    places: readonly PlaceToSuggest[];
+  }[] = [];
+  let total = spent;
+  const totalWhenAsked: number[] = [];
+  const aiProvider: AiProvider = {
+    answer: async (request, places) => {
+      asked.push({ request, places });
+      totalWhenAsked.push(total);
+      return {
+        ...(costUsd !== 'unknown' && { costUsd }),
+        ...(reply !== 'unusable' && { reply }),
+      };
     },
   };
-  return { answerChat: new AnswerChat({ flags, published, provider }), asked };
+  const answerChat = new AnswerChat({
+    flags,
+    published,
+    provider: provider ?? aiProvider,
+    spending: {
+      reserve: async (month, usd, limit) => {
+        expect(month).toBe('2026-12');
+        if (total + usd > limit) return false;
+        total += usd;
+        return true;
+      },
+      add: async (month, usd) => {
+        expect(month).toBe('2026-12');
+        total += usd;
+      },
+      ...spending,
+    },
+    now: () => new Date('2026-12-16T12:00:00Z'),
+  });
+  return { answerChat, asked, totalWhenAsked, total: () => total };
 }
 
 describe('AnswerChat', () => {
   it('answers with the published places the AI proposed, in its order', async () => {
-    const { answerChat, asked } = answerChatWith({
+    const { answerChat } = answerChatWith({
       reply: {
         sentence: 'Start with the climb, then a coffee.',
         placeIds: ['second-place', 'made-up-lookout', 'round-top'],
@@ -50,8 +110,19 @@ describe('AnswerChat', () => {
       sentence: 'Start with the climb, then a coffee.',
       stops: ['second-place', 'round-top'],
     });
-    expect(asked).toEqual([aWalk]);
   });
+
+  it.each(['fr', 'en'] as const)(
+    'gives the AI the whole conversation and the published places, in the language of the page (%s)',
+    async (locale) => {
+      const { answerChat, asked } = answerChatWith();
+      const request = { ...aWalk, locale };
+
+      await answerChat.execute(request);
+
+      expect(asked).toEqual([{ request, places: onTheMap[locale] }]);
+    },
+  );
 
   it("leaves out the AI's sentence when none of its places is published", async () => {
     const { answerChat } = answerChatWith({
@@ -62,6 +133,108 @@ describe('AnswerChat', () => {
       kind: 'answered',
       stops: [],
     });
+  });
+
+  it('reserves US$0.02 before asking the AI provider, then counts what the answer cost instead', async () => {
+    const { answerChat, totalWhenAsked, total } = answerChatWith({
+      spent: 1,
+      costUsd: 0.003,
+    });
+
+    await answerChat.execute(aWalk);
+
+    expect(totalWhenAsked).toEqual([1.02]);
+    expect(total()).toBeCloseTo(1.003, 8);
+  });
+
+  it('counts an answer it cannot use, since it is billed, then rejects', async () => {
+    const { answerChat, total } = answerChatWith({
+      reply: 'unusable',
+      costUsd: 0.003,
+    });
+
+    await expect(answerChat.execute(aWalk)).rejects.toThrow();
+    expect(total()).toBeCloseTo(0.003, 8);
+  });
+
+  it('leaves what it reserved counted when the cost is not known', async () => {
+    const { answerChat, total } = answerChatWith({
+      reply: 'unusable',
+      costUsd: 'unknown',
+    });
+
+    await expect(answerChat.execute(aWalk)).rejects.toThrow();
+    expect(total()).toBe(0.02);
+  });
+
+  it('counts nothing when the AI provider was not reached', async () => {
+    const { answerChat, total } = answerChatWith({
+      provider: { answer: outOfReach },
+    });
+
+    await expect(answerChat.execute(aWalk)).rejects.toThrow('Out of reach');
+    expect(total()).toBe(0);
+  });
+
+  it.each([4.981, 5])(
+    'stops without asking the AI provider when a message could pass the month’s budget (%d US dollars spent)',
+    async (spent) => {
+      const { answerChat, asked, total } = answerChatWith({ spent });
+
+      expect(await answerChat.execute(aWalk)).toEqual({ kind: 'overBudget' });
+      expect(asked).toEqual([]);
+      expect(total()).toBe(spent);
+    },
+  );
+
+  it('asks the AI provider for only as many messages at the same time as the budget has room for', async () => {
+    const { answerChat, asked } = answerChatWith({ spent: 4.97 });
+
+    const answers = await Promise.all([
+      answerChat.execute(aWalk),
+      answerChat.execute(aWalk),
+      answerChat.execute(aWalk),
+    ]);
+
+    expect(answers.map(({ kind }) => kind)).toEqual([
+      'answered',
+      'overBudget',
+      'overBudget',
+    ]);
+    expect(asked).toHaveLength(1);
+  });
+
+  it('rejects without asking the AI provider when nothing can be reserved', async () => {
+    const { answerChat, asked } = answerChatWith({
+      spending: { reserve: outOfReach },
+    });
+
+    await expect(answerChat.execute(aWalk)).rejects.toThrow('Out of reach');
+    expect(asked).toEqual([]);
+  });
+
+  it('still answers when the cost cannot be saved: what it reserved stays counted', async () => {
+    const { answerChat, total } = answerChatWith({
+      spending: { add: outOfReach },
+    });
+
+    expect(await answerChat.execute(aWalk)).toMatchObject({
+      kind: 'answered',
+      stops: ['round-top'],
+    });
+    expect(total()).toBe(0.02);
+  });
+
+  it('says none fits, without asking the AI provider, while no place is published', async () => {
+    const { answerChat, asked } = answerChatWith({
+      published: { inLanguage: async () => [] },
+    });
+
+    expect(await answerChat.execute(aWalk)).toEqual({
+      kind: 'answered',
+      stops: [],
+    });
+    expect(asked).toEqual([]);
   });
 
   it.each([
@@ -94,7 +267,7 @@ describe('AnswerChat', () => {
 
   it('rejects without asking the AI provider when the published places cannot be read', async () => {
     const { answerChat, asked } = answerChatWith({
-      published: { ids: outOfReach },
+      published: { inLanguage: outOfReach },
     });
 
     await expect(answerChat.execute(aWalk)).rejects.toThrow('Out of reach');
