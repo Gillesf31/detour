@@ -32,7 +32,7 @@ flowchart TD
         check["check job<br/>commit on main?<br/>still main's head?<br/>website affected since last release?"]
         check -->|"not main's head"| cancel["run cancels itself"]
         check -->|"not affected<br/>(docs-only)"| stop2["stops: nothing deployed"]
-        check -->|"affected"| release["release job<br/>build app + /suggest endpoint<br/>keep build in S3 releases bucket"]
+        check -->|"affected"| release["release job<br/>build app + /suggest and /chat endpoints<br/>keep build in S3 releases bucket"]
         release --> publish["publish job<br/>pull places from Directus<br/>render pages, sync to S3,<br/>clear CloudFront cache"]
     end
 

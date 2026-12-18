@@ -139,3 +139,13 @@ For an account applied before `releases.tf` existed. Do it before the Publish wo
 ## Change the infrastructure
 
 Add or change a `terraform test` assertion first, watch it fail, then change the configuration. Then `terraform -chdir=infra plan -out=detour.tfplan`, read what it changes, and apply that plan. Plans (`*.tfplan`) and state files are never committed; the lock files (`.terraform.lock.hcl`) are.
+
+## Private itinerary trial
+
+Keep the Directus flag `chat` off. Turning it on allows requests without codes. Publish builds both Directus extensions and puts them under `cms-extensions/`. The existing website CORS origin covers both JSON POST routes.
+
+1. Review the Terraform plan under “Replace the instance”. The changed cloud-init replaces the CMS instance. Protect the data volume and take a backup before the change. Verify the existing schema includes `chat_spending` or apply the reviewed schema change before testing.
+2. The three new SecureStrings under `/detour/directus/` start as `set-by-hand`. Set `anthropic-api-key` privately. Limit access to the [two-person trial](../docs/ai-chat-privacy.md).
+3. Generate two different random 16-byte values encoded as 32 lowercase hexadecimal characters using a password manager. Set `chat-code-owner` and `chat-code-guest` separately. Keep secrets out of Terraform inputs, shell history, logs and links.
+4. Restart the Directus service using the existing endpoint update procedure. At each service start the instance loads the three values from SSM and fetches the published bundles. Verify an incorrect code gets 403, a valid code opens the page, and an itinerary streams from published places. Check both languages and a reload before inviting anyone.
+5. To revoke one tester, replace that SecureString with `set-by-hand` and restart Directus. Do not delete the parameter. **The old code works until the service restarts.** Verify the old code fails and the other still works. To stop the trial disable both codes, restart and verify the flag remains off.

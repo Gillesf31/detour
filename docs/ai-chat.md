@@ -8,6 +8,12 @@ This page explains the chat as it is built today. The first part is for everyone
 
 ## Part 1: what it does
 
+### Private testing
+
+The two invitation addresses are `/fr/itineraire` and `/en/itinerary`. There is no public link. With public chat off, enter your code and tap Continue. The site checks the code before showing the chat. Use your own device. The browser remembers your code and checks it automatically when you return. Clear the site’s data to forget it.
+
+If your code stops working, the next check clears the code, draft and conversation and shows the same message as a typing mistake. A temporary connection problem lets you retry.
+
 ### An example
 
 | Step | What happens                                                                                                                          |
@@ -46,7 +52,7 @@ A message cost less than US$0.001 in our tries.
 - The answers come from Claude, an AI made by Anthropic. What visitors write leaves Canada. The page says both, and asks them to leave out personal details.
 - Anthropic receives the conversation, the published places and the date. We send it no name, account or address of the visitor.
 - Détour saves nothing visitors write. The page holds the conversation until it is reloaded. Directus stores only what the month's answers cost in all.
-- A privacy impact assessment (Law 25) is still to be written, before testers get in ([#14](https://github.com/Gillesf31/detour/issues/14)).
+- The [privacy assessment](ai-chat-privacy.md) covers the two-person trial ([#14](https://github.com/Gillesf31/detour/issues/14)).
 
 ## Part 2: how it is built
 
@@ -59,7 +65,8 @@ sequenceDiagram
   participant DB as Directus data
   participant A as Claude Haiku 5.5 (Anthropic)
   P->>D: page language + whole conversation
-  D->>DB: is the chat flag on?
+  D->>D: check the tester code
+  D->>DB: without a valid code, is the chat flag on?
   Note over D: checks the 500 characters and 10 messages
   D->>DB: published places, in that language
   D->>DB: set US$0.02 aside in the month's total
@@ -225,7 +232,7 @@ Most of the wait is the AI thinking before its first word. The words themselves 
 | ------ | ---------------------------------------------------- | --------------------------------------------------------- |
 | 200    | server-sent events                                   | Answered                                                  |
 | 400    | `turnedDown`, `messageTooLong` or `conversationFull` | Not a chat request, or past a limit                       |
-| 403    | `refused`                                            | The `chat` flag is off, missing or unreadable             |
+| 403    | `refused`                                            | No verified code and no public access                     |
 | 429    | `overBudget`                                         | The month's US$5 are spent                                |
 | 503    | `unavailable`                                        | Cannot read the places or reserve spending, or no API key |
 
@@ -239,7 +246,7 @@ The prepaid credit at Anthropic is the second limit: keep its automatic reload o
 
 ### The switch
 
-The page and the endpoint each check the `chat` flag. The page reads `flags.json`. The endpoint reads Directus itself, so changing `flags.json` in a browser gets a refusal. Nothing links to the page, and it asks search engines not to list it.
+The page reads `flags.json`. Unless public chat is on, it verifies a code with `POST /chat/access` before opening. A check costs nothing. Each `POST /chat` verifies the code independently before passing only the conversation and locale to the chat. Without a valid code, Directus requires its own public flag to be on. Changing browser flags cannot grant access. See the [deployment and revocation steps](../infra/README.md#private-itinerary-trial). Nothing links to the page, and it asks search engines not to list it.
 
 ### How it is tested
 
@@ -275,6 +282,5 @@ Follow "The AI chat" in [cms/README.md](../cms/README.md): build the endpoint, p
 
 ## What is left
 
-1. [#13](https://github.com/Gillesf31/detour/issues/13): a last look by the product owner, then close it.
-2. [#14](https://github.com/Gillesf31/detour/issues/14): the privacy assessment, the tester codes, and `/chat` on the hosted Directus.
-3. [#15](https://github.com/Gillesf31/detour/issues/15): 50 messages a day for each tester, which needs the codes of #14.
+1. [#14](https://github.com/Gillesf31/detour/issues/14) needs hosted deployment and verification with both codes.
+2. [#15](https://github.com/Gillesf31/detour/issues/15) adds the daily tester limit and provider spending alert.

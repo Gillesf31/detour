@@ -28,6 +28,9 @@ write_files:
       admin_password=$(parameter ${password_parameter})
       webhook_token=$(parameter ${webhook_parameter})
       turnstile_secret=$(parameter ${turnstile_parameter})
+      anthropic_api_key=$(parameter ${chat_parameters["anthropic-api-key"]})
+      chat_code_owner=$(parameter ${chat_parameters["chat-code-owner"]})
+      chat_code_guest=$(parameter ${chat_parameters["chat-code-guest"]})
       umask 077
       cat > /etc/directus/.env.new <<EOF
       COMPOSE_FILE=compose.yaml:compose.aws.yaml
@@ -44,10 +47,13 @@ write_files:
       # The /suggest endpoint: who may call it, and its Turnstile check.
       CORS_ORIGIN=${website_url}
       TURNSTILE_SECRET_KEY=$turnstile_secret
+      ANTHROPIC_API_KEY=$anthropic_api_key
+      CHAT_CODE_OWNER=$chat_code_owner
+      CHAT_CODE_GUEST=$chat_code_guest
       EOF
       mv /etc/directus/.env.new /etc/directus/.env
 
-  # Copies the extensions the Publish workflow keeps (the /suggest endpoint)
+  # Copies the extensions the Publish workflow keeps (/suggest and /chat)
   # onto the data volume at every start of the service, so a new one takes
   # effect on `systemctl restart directus`. The service ignores this script's
   # failure: Directus starts all the same, with the extensions copied last

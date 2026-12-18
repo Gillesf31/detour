@@ -40,11 +40,8 @@ export type ChatAnswer =
     };
 
 /**
- * Answers a visitor's chat, behind /chat. While the `chat` flag is not on in
- * Directus, it refuses without asking the AI provider, whatever the page that
- * sent the request believed (docs/ai-chat-plan.md, decision 5), and so it
- * does past a limit on messages or once the month's budget is spent
- * (decision 7). Otherwise it keeps only
+ * With the public flag off, only a verified tester can ask. Check access
+ * and message limits before spending anything. Keep only
  * the published places the AI proposed (decision 1). It rejects when the
  * published places, the spending or the AI provider cannot be reached: with
  * nowhere to count a message, it must not send it.
@@ -60,8 +57,9 @@ export class AnswerChat {
     request: ChatRequest,
     onSentence?: OnSentence,
     onPlanning?: () => void,
+    verifiedTester = false,
   ): Promise<ChatAnswer> {
-    if (!chatIsOn(await this.flagsOrNone())) {
+    if (!verifiedTester && !chatIsOn(await this.flagsOrNone())) {
       return { kind: 'refused' };
     }
     const passed = limitPassedBy(

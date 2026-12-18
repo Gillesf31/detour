@@ -33,3 +33,10 @@ export class ChatLimitReached extends Error {
     this.name = 'ChatLimitReached';
   }
 }
+
+/** The server explicitly rejected the tester code. */
+export class ChatAccessRefused extends Error {}
+
+export interface TesterAccess {
+  checkCode(code: string, signal?: AbortSignal): Promise<void>;
+}

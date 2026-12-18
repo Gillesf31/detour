@@ -103,6 +103,18 @@ resource "aws_ssm_parameter" "turnstile_secret" {
   }
 }
 
+# Separate SecureStrings so each tester can be revoked independently.
+resource "aws_ssm_parameter" "chat" {
+  for_each = toset(["anthropic-api-key", "chat-code-owner", "chat-code-guest"])
+  name     = "/detour/directus/${each.key}"
+  type     = "SecureString"
+  value    = "set-by-hand"
+
+  lifecycle {
+    ignore_changes = [value]
+  }
+}
+
 resource "aws_iam_role" "cms" {
   name = "detour-cms"
   assume_role_policy = jsonencode({
@@ -139,6 +151,9 @@ resource "aws_iam_role_policy" "cms_settings" {
           aws_ssm_parameter.directus_admin_password.arn,
           aws_ssm_parameter.publish_webhook_token.arn,
           aws_ssm_parameter.turnstile_secret.arn,
+          aws_ssm_parameter.chat["anthropic-api-key"].arn,
+          aws_ssm_parameter.chat["chat-code-owner"].arn,
+          aws_ssm_parameter.chat["chat-code-guest"].arn,
         ]
       },
       {
@@ -189,6 +204,7 @@ resource "aws_instance" "cms" {
     password_parameter  = aws_ssm_parameter.directus_admin_password.name
     webhook_parameter   = aws_ssm_parameter.publish_webhook_token.name
     turnstile_parameter = aws_ssm_parameter.turnstile_secret.name
+    chat_parameters     = { for key, parameter in aws_ssm_parameter.chat : key => parameter.name }
     # The only address whose pages may send suggestions: the website's.
     website_url     = "https://${var.domain}"
     releases_bucket = aws_s3_bucket.releases.bucket

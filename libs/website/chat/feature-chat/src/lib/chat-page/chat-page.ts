@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   ElementRef,
   inject,
   Injector,
@@ -11,7 +12,13 @@ import {
 } from '@angular/core';
 import { injectActiveLanguage } from '@detour/shared/i18n';
 import { showPageHead } from '@detour/shared/page-head';
-import { AskTheChat, ChatLimitReached } from '@detour/website/chat/application';
+import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
+import { CHAT_BOX, chatIsOn } from '@detour/website/chat/data-access';
+import {
+  ChatAccessRefused,
+  AskTheChat,
+  ChatLimitReached,
+} from '@detour/website/chat/application';
 import { isFull, MAX_MESSAGE_CHARACTERS } from '@detour/website/chat/domain';
 import { ListPlaces } from '@detour/website/places/application';
 import type { Place } from '@detour/website/places/domain';
@@ -45,66 +52,100 @@ const SEND =
       class="mx-auto flex max-w-2xl flex-col gap-6 px-4 pt-19 pb-6 md:pt-23"
     >
       <h1 class="text-title text-ink">{{ 'chat.title' | transloco }}</h1>
-      @if (places(); as places) {
-        <dt-chat-thread
-          [conversation]="conversation.exchanges()"
-          [pending]="conversation.pending()"
-          [places]="places"
-        />
-      }
-      @if (full()) {
-        <div data-testid="chat-full" class="flex flex-col items-start gap-3">
-          <p role="status" class="text-body-sm font-semibold text-ink">
-            {{ 'chat.conversationFull' | transloco }}
-          </p>
-          <button type="button" [class]="sendClass" (click)="startOver()">
-            {{ 'chat.newConversation' | transloco }}
-          </button>
-        </div>
-      } @else {
-        <form class="flex flex-col gap-2" (submit)="send($event)">
-          <label
-            for="chat-question"
-            class="text-body-sm font-semibold text-ink"
-          >
-            {{ 'chat.label' | transloco }}
-          </label>
+      @if (access() === 'checking') {
+        <p role="status">{{ 'chat.checking' | transloco }}</p>
+      } @else if (access() !== 'open') {
+        <form
+          class="flex flex-col gap-2"
+          (submit)="$event.preventDefault(); check(code.value)"
+        >
+          <label for="chat-code" class="text-body-sm font-semibold text-ink">{{
+            'chat.code' | transloco
+          }}</label>
           <div class="flex gap-2">
             <input
-              #field
-              id="chat-question"
-              type="text"
-              [maxLength]="maxCharacters"
-              [readOnly]="waiting()"
-              [attr.aria-describedby]="fewLeft() ? 'chat-left' : null"
+              #code
+              id="chat-code"
+              type="password"
+              autocomplete="off"
+              required
               [class]="fieldClass"
-              [value]="conversation.question()"
-              (input)="conversation.question.set(field.value)"
             />
-            <button
-              type="submit"
-              [class]="sendClass"
-              [disabled]="waiting() || placesFailed()"
-            >
-              {{ 'chat.send' | transloco }}
+            <button type="submit" [class]="sendClass">
+              {{ 'chat.continue' | transloco }}
             </button>
           </div>
-          @if (fewLeft(); as left) {
-            <p id="chat-left" class="text-body-sm text-ink-muted">
-              {{
-                'chat.left.' + left.plural | transloco: { count: left.count }
-              }}
+          @if (access() === 'invalid') {
+            <p role="alert">{{ 'chat.invalid' | transloco }}</p>
+          } @else if (access() === 'unavailable') {
+            <p role="alert">{{ 'chat.unavailable' | transloco }}</p>
+            <button type="button" [class]="sendClass" (click)="check(lastCode)">
+              {{ 'chat.retry' | transloco }}
+            </button>
+          }
+        </form>
+      } @else {
+        @if (places(); as places) {
+          <dt-chat-thread
+            [conversation]="conversation.exchanges()"
+            [pending]="conversation.pending()"
+            [places]="places"
+          />
+        }
+        @if (full()) {
+          <div data-testid="chat-full" class="flex flex-col items-start gap-3">
+            <p role="status" class="text-body-sm font-semibold text-ink">
+              {{ 'chat.conversationFull' | transloco }}
+            </p>
+            <button type="button" [class]="sendClass" (click)="startOver()">
+              {{ 'chat.newConversation' | transloco }}
+            </button>
+          </div>
+        } @else {
+          <form class="flex flex-col gap-2" (submit)="send($event)">
+            <label
+              for="chat-question"
+              class="text-body-sm font-semibold text-ink"
+            >
+              {{ 'chat.label' | transloco }}
+            </label>
+            <div class="flex gap-2">
+              <input
+                #field
+                id="chat-question"
+                type="text"
+                [maxLength]="maxCharacters"
+                [readOnly]="waiting()"
+                [attr.aria-describedby]="fewLeft() ? 'chat-left' : null"
+                [class]="fieldClass"
+                [value]="conversation.question()"
+                (input)="conversation.question.set(field.value)"
+              />
+              <button
+                type="submit"
+                [class]="sendClass"
+                [disabled]="waiting() || placesFailed()"
+              >
+                {{ 'chat.send' | transloco }}
+              </button>
+            </div>
+            @if (fewLeft(); as left) {
+              <p id="chat-left" class="text-body-sm text-ink-muted">
+                {{
+                  'chat.left.' + left.plural | transloco: { count: left.count }
+                }}
+              </p>
+            }
+            <!-- What visitors type leaves Directus for the AI: said here. -->
+            <p class="text-caption text-ink-muted">
+              {{ 'chat.whoAnswers' | transloco }}
+            </p>
+          </form>
+          @if (cannotAnswer(); as why) {
+            <p role="alert" class="text-body-sm font-semibold text-ink">
+              {{ 'chat.' + why | transloco }}
             </p>
           }
-          <!-- What visitors type leaves Directus for the AI: said here. -->
-          <p class="text-caption text-ink-muted">
-            {{ 'chat.whoAnswers' | transloco }}
-          </p>
-        </form>
-        @if (cannotAnswer(); as why) {
-          <p role="alert" class="text-body-sm font-semibold text-ink">
-            {{ 'chat.' + why | transloco }}
-          </p>
         }
       }
     </main>
@@ -153,7 +194,80 @@ export class ChatPage {
   protected readonly fieldClass = FIELD;
   protected readonly sendClass = SEND;
 
+  private readonly box = inject(CHAT_BOX);
+  private readonly state = signal<
+    'checking' | 'open' | 'enter' | 'invalid' | 'unavailable'
+  >('checking');
+  protected readonly access = computed(() => {
+    const state = this.state();
+    return state === 'open' &&
+      this.visit &&
+      !this.conversation.isCurrent(this.visit)
+      ? 'invalid'
+      : state;
+  });
+  protected lastCode = '';
+  private readonly verification = new AbortController();
+  private visit?: symbol;
+  private verifiedCode?: string;
+
+  protected async check(value: string): Promise<void> {
+    const code = value.trim();
+    if (!code) return;
+    this.state.set('checking');
+    this.lastCode = code;
+    try {
+      await this.box.checkCode(code, this.verification.signal);
+      if (this.verification.signal.aborted) return;
+    } catch (error) {
+      if (this.verification.signal.aborted) return;
+      if (error instanceof ChatAccessRefused) this.refuse(code);
+      else this.state.set('unavailable');
+      return;
+    }
+    this.verifiedCode = code;
+    this.visit = this.conversation.forTester(code);
+    this.lastCode = '';
+    try {
+      localStorage.setItem('detour.chat.code', code);
+    } catch {
+      /* Storage disabled. */
+    }
+    this.state.set('open');
+  }
+
+  private refuse(code = this.verifiedCode): void {
+    this.verifiedCode = undefined;
+    this.lastCode = '';
+    try {
+      if (code && localStorage.getItem('detour.chat.code') === code)
+        localStorage.removeItem('detour.chat.code');
+    } catch {
+      /* Storage disabled. */
+    }
+    this.conversation.reset();
+    this.visit = undefined;
+    this.state.set('invalid');
+  }
+
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.verification.abort());
+    inject(FLAGS_FILE).then((flags) => {
+      if (this.verification.signal.aborted) return;
+      if (chatIsOn(flags)) {
+        this.visit = this.conversation.forTester();
+        this.state.set('open');
+        return;
+      }
+      let saved;
+      try {
+        saved = localStorage.getItem('detour.chat.code')?.trim();
+      } catch {
+        /* Storage disabled. */
+      }
+      if (saved) void this.check(saved);
+      else this.state.set('enter');
+    });
     inject(ListPlaces)
       .execute()
       .then(
@@ -182,6 +296,9 @@ export class ChatPage {
 
   protected async send(event: Event): Promise<void> {
     event.preventDefault();
+    const visit = this.visit;
+    if (!visit || !this.conversation.isCurrent(visit)) return;
+    const current = () => this.conversation.isCurrent(visit);
     const question = this.conversation.question().trim();
     if (!question || this.waiting() || this.placesFailed()) return;
     // In the conversation at once, as in any chat.
@@ -190,7 +307,7 @@ export class ChatPage {
     // Shown again if this one gets no answer either, so it is said again.
     this.conversation.failure.set(undefined);
     const display = (sentence: string) =>
-      this.conversation.pending.set({ question, sentence });
+      current() && this.conversation.pending.set({ question, sentence });
     const stream = window.matchMedia?.(
       '(prefers-reduced-motion: no-preference)',
     ).matches
@@ -202,13 +319,20 @@ export class ChatPage {
         this.language(),
         question,
         stream ? (sentence) => stream.write(sentence) : display,
-        () => this.conversation.pending.set({ question, planning: true }),
+        () =>
+          current() &&
+          this.conversation.pending.set({ question, planning: true }),
       );
       const reply = exchanges[exchanges.length - 1].reply;
       if (stream && reply?.sentence && reply.stops.length)
         await stream.finish(reply.sentence);
-      this.conversation.exchanges.set(exchanges);
+      if (current()) this.conversation.exchanges.set(exchanges);
     } catch (error) {
+      if (!current()) return;
+      if (error instanceof ChatAccessRefused) {
+        this.refuse();
+        return;
+      }
       // No answer: the message goes back in the field, to send again.
       this.conversation.question.set(question);
       this.conversation.failure.set(
@@ -216,7 +340,7 @@ export class ChatPage {
       );
     } finally {
       stream?.stop();
-      this.conversation.pending.set(undefined);
+      if (current()) this.conversation.pending.set(undefined);
     }
   }
 }

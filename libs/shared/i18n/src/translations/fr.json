@@ -249,6 +249,12 @@
     }
   },
   "chat": {
+    "code": "Code d’accès",
+    "continue": "Continuer",
+    "checking": "Vérification du code…",
+    "invalid": "Code invalide. Réessayez.",
+    "unavailable": "Impossible de vérifier votre code pour le moment.",
+    "retry": "Réessayer",
     "noneFits": "Aucun lieu de Détour ne correspond encore. Essayez de demander autrement.",
     "title": "Planifiez votre journée",
     "label": "Décrivez la journée que vous voulez",

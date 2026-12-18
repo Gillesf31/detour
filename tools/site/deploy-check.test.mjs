@@ -72,3 +72,25 @@ test('deploys when Nx cannot compare the commits, rather than skip a deploy', ()
     true,
   );
 });
+
+test('Publish builds and keeps the chat endpoint with the site', async () => {
+  const { readFileSync } = await import('node:fs');
+  const workflow = readFileSync(
+    new URL('../../.github/workflows/publish.yml', import.meta.url),
+    'utf8',
+  );
+  assert.match(workflow, /pnpm nx build-extension chat-adapters-directus/);
+  for (const file of ['index.js', 'package.json']) {
+    assert.ok(
+      workflow.includes(
+        `cms/extensions/chat/${file} "s3://$RELEASES_BUCKET/cms-extensions/chat/${file}"`,
+      ),
+    );
+  }
+  assert.equal(
+    websiteIsAffected(
+      changing('libs/website/chat/adapters/directus/src/extension.ts'),
+    ),
+    true,
+  );
+});

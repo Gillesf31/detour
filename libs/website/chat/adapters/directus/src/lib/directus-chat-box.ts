@@ -1,5 +1,6 @@
 import { createParser } from 'eventsource-parser';
 import {
+  ChatAccessRefused,
   ChatLimitReached,
   type ChatBox,
   type ChatLimit,
@@ -24,6 +25,31 @@ export interface DirectusChatBoxOptions {
 export class DirectusChatBox implements ChatBox {
   constructor(private readonly options: DirectusChatBoxOptions) {}
 
+  private code?: string;
+
+  async checkCode(code: string, signal?: AbortSignal): Promise<void> {
+    const { url, fetch } = this.options;
+    if (!url) throw new Error('Missing Directus URL');
+    const response = await fetch(url + '/chat/access', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code }),
+      signal: AbortSignal.any([
+        AbortSignal.timeout(10000),
+        ...(signal ? [signal] : []),
+      ]),
+    });
+    const body = await response.json();
+    signal?.throwIfAborted();
+    if (response.status === 403 && body?.error === 'refused') {
+      this.code = undefined;
+      throw new ChatAccessRefused();
+    }
+    if (!response.ok || body?.allowed !== true)
+      throw new Error('Cannot verify code');
+    this.code = code;
+  }
+
   async ask(
     request: ChatRequest,
     onSentence?: OnSentence,
@@ -32,16 +58,22 @@ export class DirectusChatBox implements ChatBox {
     // Called on its own: a browser's fetch refuses to be anything's method.
     const { url, fetch } = this.options;
     if (!url) throw new Error('This build has no Directus to ask');
+    const code = this.code;
     const response = await fetch(`${url}/chat`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Accept: 'text/event-stream',
       },
-      body: JSON.stringify(request),
+      body: JSON.stringify({ ...request, code }),
     });
     if (!response.ok) {
-      const limit = await limitNamedBy(response);
+      const error = (await response.json().catch(() => undefined))?.error;
+      if (response.status === 403 && error === 'refused') {
+        if (this.code === code) this.code = undefined;
+        throw new ChatAccessRefused();
+      }
+      const limit = LIMITS.find((limit) => limit === error);
       if (limit) throw new ChatLimitReached(limit);
       throw new Error(`The chat gave no answer (${response.status})`);
     }
@@ -132,15 +164,3 @@ const LIMITS: readonly ChatLimit[] = [
   'conversationFull',
   'overBudget',
 ];
-
-/**
- * The limit a refusal names, if any. Directus's own rate limit names none:
- * that one is worth a retry.
- */
-async function limitNamedBy(
-  response: Response,
-): Promise<ChatLimit | undefined> {
-  const body: unknown = await response.json().catch(() => undefined);
-  const error = (body as { error?: unknown } | null | undefined)?.error;
-  return LIMITS.find((limit) => limit === error);
-}

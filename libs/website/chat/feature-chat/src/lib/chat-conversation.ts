@@ -17,6 +17,26 @@ export interface PendingExchange {
  */
 @Injectable({ providedIn: 'root' })
 export class ChatConversation {
+  private tester?: string;
+  private readonly visit = signal(Symbol());
+
+  forTester(code?: string): symbol {
+    if (code !== this.tester) this.reset(code);
+    return this.visit();
+  }
+
+  reset(code?: string): void {
+    this.tester = code;
+    this.visit.set(Symbol());
+    this.startOver();
+    this.question.set('');
+    this.pending.set(undefined);
+  }
+
+  isCurrent(visit: symbol): boolean {
+    return this.visit() === visit;
+  }
+
   readonly exchanges = signal<Conversation>([]);
   /** The message on its way: the next one waits for its answer. */
   readonly pending = signal<PendingExchange | undefined>(undefined);

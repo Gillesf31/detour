@@ -249,6 +249,12 @@
     }
   },
   "chat": {
+    "code": "Tester code",
+    "continue": "Continue",
+    "checking": "Checking your code…",
+    "invalid": "Invalid code. Try again.",
+    "unavailable": "We couldn’t check your code right now.",
+    "retry": "Retry",
     "noneFits": "No place on Détour fits that yet. Try asking another way.",
     "title": "Plan your day",
     "label": "Describe the day you want",

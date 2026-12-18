@@ -1,5 +1,6 @@
 import {
   ChatLimitReached,
+  ChatAccessRefused,
   type ChatRequest,
 } from '@detour/website/chat/application';
 import { DirectusChatBox } from './directus-chat-box';
@@ -63,6 +64,40 @@ const done = 'event: done\ndata: {}\n\n';
 const climb = 'event: text-delta\ndata: {"text":"Climb"}\n\n';
 const headers = { 'Content-Type': 'text/event-stream; charset=utf-8' };
 describe('DirectusChatBox', () => {
+  it('treats unrelated 403s as temporary failures', async () => {
+    const box = boxAnswering(403, { error: 'proxy' });
+    for (const request of [() => box.checkCode('test'), () => box.ask(aWalk)]) {
+      const result = request();
+      await expect(result).rejects.toThrow();
+      await expect(result).rejects.not.toBeInstanceOf(ChatAccessRefused);
+    }
+  });
+  it('sends only a verified code and forgets it on a refused recheck', async () => {
+    const posted: Posted[] = [];
+    const box = new DirectusChatBox({
+      url: URL,
+      fetch: (input, init) => {
+        if (posted.length === 0)
+          return fakeDirectus(posted, 200, '{"allowed":true}')(input, init);
+        if (posted.length === 1)
+          return fakeDirectus(posted, 200, places + done)(input, init);
+        return fakeDirectus(posted, 403, { error: 'refused' })(input, init);
+      },
+    });
+    await box.checkCode('secret');
+    await box.ask(aWalk);
+    await expect(box.checkCode('secret')).rejects.toBeInstanceOf(
+      ChatAccessRefused,
+    );
+    await expect(box.ask(aWalk)).rejects.toBeInstanceOf(ChatAccessRefused);
+    expect(posted.map((p) => [p.url, p.body])).toEqual([
+      [URL + '/chat/access', { code: 'secret' }],
+      [URL + '/chat', { ...aWalk, code: 'secret' }],
+      [URL + '/chat/access', { code: 'secret' }],
+      [URL + '/chat', aWalk],
+    ]);
+  });
+
   it('posts the conversation to the Directus endpoint and gives its answer', async () => {
     const posted: Posted[] = [];
     const box = boxAnswering(

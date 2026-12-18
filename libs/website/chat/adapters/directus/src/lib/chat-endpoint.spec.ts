@@ -58,6 +58,7 @@ const onTheMap = [
  * the chat spent, by month.
  */
 function directusWith({
+  env = {},
   flags = chatOn,
   places = onTheMap,
   outOfReach,
@@ -66,6 +67,7 @@ function directusWith({
   spent = [],
   writes = [],
 }: {
+  env?: Record<string, string>;
   flags?: readonly Row[];
   places?: readonly Row[];
   outOfReach?: 'feature_flags' | 'places';
@@ -137,7 +139,7 @@ function directusWith({
       },
     },
     getSchema: async () => schema,
-    env: {},
+    env,
   };
   // Throws as it is called, as a provider not written as async might.
   const failing: AiProvider = {
@@ -161,7 +163,7 @@ function directusWith({
   );
 
   /** POSTs `body` to `/chat` and gives back the answer. */
-  async function post(body: unknown): Promise<Answer> {
+  async function post(body: unknown, path = '/'): Promise<Answer> {
     const answer: Answer = {};
     let ended = false;
     const response: EndpointResponse = {
@@ -185,7 +187,7 @@ function directusWith({
         (answer.events ??= []).push(line);
       },
     };
-    await routes.get('/')?.({ body }, response);
+    await routes.get(path)?.({ body }, response);
     return answer;
   }
 
@@ -207,6 +209,33 @@ function stream(...events: string[]) {
 }
 
 describe('chatEndpoint', () => {
+  it('checks each private code before opening and on each message without passing it to Claude', async () => {
+    const code = 'a'.repeat(32);
+    const guest = 'b'.repeat(32);
+    const env = { CHAT_CODE_OWNER: code, CHAT_CODE_GUEST: guest };
+    for (const active of [code, guest]) {
+      const trial = directusWith({ flags: [], env });
+      expect((await trial.post({ code: active }, '/access')).status).toBe(200);
+      expect(trial.asked).toEqual([]);
+      expect((await trial.post({ ...aWalk, code: active })).status).toBe(200);
+      expect(trial.asked).toEqual([aWalk]);
+    }
+    const cms = directusWith({ flags: [], env });
+    expect(await cms.post({ code: guest }, '/access')).toEqual({
+      status: 200,
+      body: { allowed: true },
+    });
+    expect(cms.asked).toEqual([]);
+    env.CHAT_CODE_GUEST = 'set-by-hand';
+    for (const invalid of [guest, '', 'set-by-hand', undefined, [code]]) {
+      expect(await cms.post({ code: invalid }, '/access')).toEqual(refused);
+      expect(await cms.post({ ...aWalk, code: invalid })).toEqual(refused);
+    }
+    expect(cms.asked).toEqual([]);
+    expect(cms.spending.size).toBe(0);
+    expect((await cms.post({ ...aWalk, code })).status).toBe(200);
+    expect(cms.asked).toEqual([aWalk]);
+  });
   it('answers with the published places the AI proposed, in its order, and saves only what the answer cost', async () => {
     const directus = directusWith({
       reply: {

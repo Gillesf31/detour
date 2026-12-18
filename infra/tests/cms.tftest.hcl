@@ -110,6 +110,9 @@ run "cms_role" {
           aws_ssm_parameter.directus_admin_password.arn,
           aws_ssm_parameter.publish_webhook_token.arn,
           aws_ssm_parameter.turnstile_secret.arn,
+          aws_ssm_parameter.chat["anthropic-api-key"].arn,
+          aws_ssm_parameter.chat["chat-code-owner"].arn,
+          aws_ssm_parameter.chat["chat-code-guest"].arn,
         ]
       },
       {
@@ -219,5 +222,15 @@ run "cms_rate_limit" {
   assert {
     condition     = strcontains(aws_instance.cms.user_data, "IP_TRUST_PROXY=1")
     error_message = "Directus counts requests by the visitor's address that Caddy forwards, not by Caddy's own."
+  }
+}
+
+run "private_chat" {
+  command = apply
+  assert {
+    condition = alltrue([for name in ["anthropic-api-key", "chat-code-owner", "chat-code-guest"] :
+      strcontains(aws_instance.cms.user_data, "parameter /detour/directus/${name})")
+    ])
+    error_message = "Directus loads the Anthropic key and each tester code separately at service start."
   }
 }

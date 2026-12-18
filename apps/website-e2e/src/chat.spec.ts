@@ -80,3 +80,33 @@ test(
     ).toEqual([]);
   },
 );
+
+test('a tester enters a code once and returns to a private chat @phone-only', async ({
+  page,
+}) => {
+  await givenFlags(page, { chat: false });
+  const code = 'a'.repeat(32);
+  const checks: string[] = [];
+  await page.route('**/chat/access', (route) => {
+    if (route.request().method() === 'POST')
+      checks.push(route.request().postDataJSON().code);
+    return route.fulfill({
+      headers: {
+        'access-control-allow-origin': '*',
+        'access-control-allow-headers': 'content-type',
+      },
+      json: { allowed: true },
+    });
+  });
+  const messages = await standInForTheChat(page, { stops: ['round-top'] });
+  await page.goto('/fr/itineraire');
+  await page.getByLabel('Code d’accès').fill(code);
+  await page.getByRole('button', { name: 'Continuer' }).click();
+  await expect(page.locator('#chat-question')).toBeVisible();
+  await page.reload();
+  await page.locator('#chat-question').fill('Une randonnée à Sutton');
+  await page.locator('#chat-question').press('Enter');
+  await expect(page.getByRole('link', { name: /Sommet Rond/i })).toBeVisible();
+  expect(checks).toEqual([code, code]);
+  expect(messages[0].postDataJSON().code).toBe(code);
+});

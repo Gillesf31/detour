@@ -135,7 +135,7 @@ function withTimeLimit(provider: AiProvider, ms: number): AiProvider {
  * a visitor's whole conversation and asks the AI provider for a day out,
  * through `AnswerChat`, keeping only the places published in `places`. It
  * streams progress, new text and validated places as server-sent events. It reads the `chat` flag from `feature_flags` itself
- * at each request, with its own access, and refuses while it is not on,
+ * at each request, with its own access, and requires a tester code while it is not on,
  * whatever the page believed (docs/ai-chat-plan.md, decision 5). An AI
  * provider that fails or takes over 20 s gives an error and no places. It
  * saves nothing of what visitors write (decision 10), only what the month's
@@ -147,7 +147,7 @@ export function chatEndpoint(options: {
 }): Endpoint {
   return {
     id: 'chat',
-    handler(router, { services, getSchema }) {
+    handler(router, { services, getSchema, env }) {
       /** Reads and writes `collection` with the endpoint's own access. */
       const itemsOf = (collection: string): DirectusTotals => {
         const service = async () =>
@@ -167,6 +167,24 @@ export function chatEndpoint(options: {
         spending: new DirectusChatSpending(itemsOf('chat_spending')),
         now: options.now,
         provider: withTimeLimit(options.provider ?? NO_PROVIDER, TIME_LIMIT_MS),
+      });
+
+      // The two independent SSM secrets are loaded at service start.
+      // Never accept an empty value or a provisioning placeholder.
+      function verified(body: unknown): boolean {
+        if (!body || typeof body !== 'object' || !('code' in body))
+          return false;
+        const code = body.code;
+        return (
+          typeof code === 'string' &&
+          /^[a-f0-9]{32}$/.test(code) &&
+          (code === env['CHAT_CODE_OWNER'] || code === env['CHAT_CODE_GUEST'])
+        );
+      }
+
+      router.post('/access', async ({ body }, response) => {
+        if (verified(body)) response.status(200).json({ allowed: true });
+        else response.status(403).json({ error: 'refused' });
       });
 
       router.post('/', async (request, response) => {
@@ -229,6 +247,7 @@ export function chatEndpoint(options: {
             read,
             onSentence,
             options.provider ? onPlanning : undefined,
+            verified(request.body),
           );
         } catch {
           return { kind: 'unavailable' };

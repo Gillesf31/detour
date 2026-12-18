@@ -1,3 +1,6 @@
+import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
+import { CHAT_BOX } from '@detour/website/chat/data-access';
+import { ChatAccessRefused } from '@detour/website/chat/application';
 import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -36,6 +39,9 @@ class FakeChat {
     write?: (sentence: string) => void;
   }[] = [];
 
+  checkCode = vi
+    .fn<(code: string) => Promise<void>>()
+    .mockResolvedValue(undefined);
   constructor(private readonly replies: ChatReply[] = []) {}
 
   ask = (
@@ -74,6 +80,7 @@ class FakeChat {
 async function setUp(
   chat: FakeChat,
   {
+    privateChat = false,
     language = 'en' as Language,
     places = new InMemoryPlaceRepository(placeFixtures) as PlaceRepository,
   } = {},
@@ -83,6 +90,11 @@ async function setUp(
     providers: [
       provideI18nTesting(language),
       provideRouter([]),
+      {
+        provide: FLAGS_FILE,
+        useValue: Promise.resolve({ chat: !privateChat }),
+      },
+      { provide: CHAT_BOX, useValue: chat },
       { provide: SITE_URL, useValue: 'https://detour.test' },
       { provide: AskTheChat, useValue: new AskTheChat(chat) },
       { provide: ListPlaces, useValue: new ListPlaces(places) },
@@ -627,4 +639,137 @@ describe('ChatPage', () => {
       'a walk Climb for the view. 1 Lookout Test lookout A view to test.',
     ]);
   });
+});
+
+describe('invited testers', () => {
+  afterEach(() => localStorage.clear());
+  it('starts fresh for another tester even with a reply still pending', async () => {
+    localStorage.setItem('detour.chat.code', 'first');
+    const chat = new FakeChat([lookout]);
+    const page = await setUp(chat, { privateChat: true });
+    await page.ask('Private walk');
+    await page.ask('Private follow-up');
+    page.fixture.destroy();
+    localStorage.setItem('detour.chat.code', 'second');
+    const next = await open();
+    expect(textsOf(next.element)).not.toContain('Private');
+    chat.answer(lookout);
+    await settle(next.fixture);
+    expect(textsOf(next.element)).not.toContain('Private');
+    expect(next.field().value).toBe('');
+  });
+  it('leaves another tab’s newly saved code alone', async () => {
+    localStorage.setItem('detour.chat.code', 'first');
+    const chat = new FakeChat();
+    const page = await setUp(chat, { privateChat: true });
+    await page.ask('Walk');
+    localStorage.setItem('detour.chat.code', 'second');
+    chat.fail(new ChatAccessRefused());
+    await settle(page.fixture);
+    expect(localStorage.getItem('detour.chat.code')).toBe('second');
+  });
+  it('clears public chat too when public access ends', async () => {
+    const chat = new FakeChat([lookout]);
+    const page = await setUp(chat);
+    await page.ask('Public walk');
+    await page.ask('Follow-up');
+    chat.fail(new ChatAccessRefused());
+    await settle(page.fixture);
+    page.fixture.destroy();
+    const next = await open();
+    expect(textsOf(next.element)).not.toContain('Public walk');
+  });
+  it('reports a pending refusal after returning from a place', async () => {
+    localStorage.setItem('detour.chat.code', 'first');
+    const chat = new FakeChat();
+    const page = await setUp(chat, { privateChat: true });
+    await page.ask('Walk');
+    page.fixture.destroy();
+    const next = await open();
+    chat.fail(new ChatAccessRefused());
+    await settle(next.fixture);
+    expect(textsOf(next.element)).toContain('Invalid code');
+    expect(next.field()).toBeNull();
+  });
+  it('ignores a delayed check from a page that has closed', async () => {
+    localStorage.setItem('detour.chat.code', 'first');
+    const chat = new FakeChat();
+    let finish: () => void = () => undefined;
+    chat.checkCode.mockImplementationOnce(
+      () => new Promise<void>((resolve) => (finish = resolve)),
+    );
+    const page = await setUp(chat, { privateChat: true });
+    page.fixture.destroy();
+    localStorage.setItem('detour.chat.code', 'second');
+    const next = await open();
+    finish();
+    await settle(next.fixture);
+    expect(localStorage.getItem('detour.chat.code')).toBe('second');
+  });
+  it('keeps a saved code through a temporary outage but forgets a revoked one on return', async () => {
+    localStorage.setItem('detour.chat.code', 'saved');
+    const chat = new FakeChat();
+    chat.checkCode.mockRejectedValueOnce(new Error('offline'));
+    const page = await setUp(chat, { privateChat: true });
+    expect(page.field()).toBeNull();
+    expect(localStorage.getItem('detour.chat.code')).toBe('saved');
+    page.element
+      .querySelector<HTMLButtonElement>('button[type=button]')
+      ?.click();
+    await settle(page.fixture);
+    expect(page.field()).toBeTruthy();
+    page.fixture.destroy();
+    chat.checkCode.mockRejectedValueOnce(new ChatAccessRefused());
+    const next = await open();
+    expect(next.field()).toBeNull();
+    expect(localStorage.getItem('detour.chat.code')).toBeNull();
+    expect(textsOf(next.element)).toContain('Invalid code');
+  });
+  it.each(['en', 'fr'] as const)(
+    'checks before entering, remembers, and clears the conversation on refusal in %s',
+    async (language) => {
+      const chat = new FakeChat([lookout]);
+      const page = await setUp(chat, { privateChat: true, language });
+      expect(page.field()).toBeNull();
+      const submit = async (code: string) => {
+        const input = page.element.querySelector(
+          '#chat-code',
+        ) as HTMLInputElement;
+        input.value = code;
+        input.form?.dispatchEvent(new Event('submit'));
+        await settle(page.fixture);
+      };
+      chat.checkCode.mockRejectedValueOnce(new ChatAccessRefused());
+      await submit('wrong');
+      const error = page.element.querySelector('[role=alert]')?.textContent;
+      expect(error).toContain(language === 'en' ? 'Invalid' : 'invalide');
+      expect(localStorage.length).toBe(0);
+      await submit('active');
+      expect(chat.checkCode).toHaveBeenLastCalledWith(
+        'active',
+        expect.any(AbortSignal),
+      );
+      await page.ask('Walk');
+      page.fixture.destroy();
+      const next = await open();
+      expect(chat.checkCode).toHaveBeenCalledTimes(3);
+      expect(textsOf(next.element)).toContain('Walk');
+      await next.ask('Another walk');
+      chat.fail(new ChatAccessRefused());
+      await settle(next.fixture);
+      expect(next.field()).toBeNull();
+      expect(localStorage.length).toBe(0);
+      expect(next.element.querySelector('[role=alert]')?.textContent).toBe(
+        error,
+      );
+      const input = next.element.querySelector(
+        '#chat-code',
+      ) as HTMLInputElement;
+      input.value = 'other';
+      input.form?.dispatchEvent(new Event('submit'));
+      await settle(next.fixture);
+      expect(next.field().value).toBe('');
+      expect(textsOf(next.element)).not.toContain('Walk');
+    },
+  );
 });

@@ -110,15 +110,17 @@ describe('shellRoutesWith', () => {
     ['turns it off', { chat: false }],
     ['says nothing of it', {}],
     ['cannot be read', undefined],
-  ])(
-    'has no chat page while flags.json %s: its addresses go where unknown ones do',
-    async (_, flagsFile) => {
-      vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-CA']);
+  ])('opens only the tester form when flags.json %s', async (_, flagsFile) => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-CA']);
 
-      const harness = await open('/en/itinerary', on, flagsFile);
+    const harness = await open('/en/itinerary', on, flagsFile);
 
-      expect(TestBed.inject(Router).url).toBe('/en');
-      expect(harness.routeNativeElement?.tagName).not.toBe('DT-CHAT-PAGE');
-    },
-  );
+    expect(TestBed.inject(Router).url).toBe('/en/itinerary');
+    expect(
+      harness.routeNativeElement?.querySelector('#chat-code'),
+    ).toBeTruthy();
+    expect(
+      harness.routeNativeElement?.querySelector('#chat-question'),
+    ).toBeNull();
+  });
 });
