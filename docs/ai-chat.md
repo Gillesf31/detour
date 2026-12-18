@@ -122,7 +122,9 @@ flowchart TD
   B -->|text-delta| C["ChatThread shows the words as they arrive"]
   B -->|places, then done| D["ChatAnswer receives the ordered stops"]
   E["Places already loaded by the website"] --> D
-  D --> F["One numbered link per match, with photo, category and name"]
+  D --> Q{"Any matching cards?"}
+  Q -->|No| N["Show the translated no-match message"]
+  Q -->|Yes| F["Show the sentence if present, then one numbered link per match"]
   F --> G["PlaceSummary shows the highlight and quick facts"]
   H["PlaceCard on the map"] --> G
 ```
@@ -131,20 +133,80 @@ Directus sends the validated IDs in the `places` event as `{"stops":["lac-bromon
 
 `ChatAnswer.cards()` looks up each ID in the website's catalogue. For `davignon-park`, that gives Angular the photo, the translated name “Davignon Park”, the highlight and the facts. If the website has yet to publish a new place that Directus already knows, the chat skips it and renumbers the remaining cards. If none remain, the visitor sees the translated no-match message.
 
-Here is the essential part of the Angular template, with styling and other fields omitted.
+#### How Angular knows which component to show today
+
+The choice is in the template. [DirectusChatBox](../libs/website/chat/adapters/directus/src/lib/directus-chat-box.ts) assembles the SSE events into a [ChatReply](../libs/website/chat/application/src/lib/chat-box.ts) with two fields, an optional `sentence` and an ordered list of `stops`. An SSE event name such as `places` tells the browser how to assemble the reply. It never selects an Angular component.
+
+Here is the relevant part of the current template, with styling and some fields omitted.
 
 ```angular-html
-@for (card of cards(); track card.path) {
-  <a [routerLink]="card.path">
-    <h2>{{ card.name }}</h2>
-    <dt-place-summary [place]="card" />
-  </a>
+@if (cards().length) {
+  @if (answer().sentence?.trim(); as sentence) {
+    <p>{{ sentence }}</p>
+  }
+  @for (card of cards(); track card.path) {
+    <a [routerLink]="card.path">
+      <h2>{{ card.name }}</h2>
+      <dt-place-summary [place]="card" />
+    </a>
+  }
+} @else {
+  <p>{{ 'chat.noneFits' | transloco }}</p>
 }
 ```
 
-The reuse happens on the `dt-place-summary` line. Both [the map's PlaceCard](../libs/website/places/ui-web/src/lib/place-card/place-card.ts) and the chat import [PlaceSummary](../libs/website/places/ui-web/src/lib/place-card/place-summary.ts). Its `place` input needs only `highlight` and `facts`. The map wraps that summary in a popup with controls. The chat wraps it in a numbered link to the full place page.
+Follow the swimming example through the template.
+
+1. **`@if` decides whether to show results.** Both IDs match, so `cards().length` is 2. Angular takes the first branch. The inner `@if` shows the sentence if it contains text.
+2. **`@for` decides how many copies to render.** It repeats the same markup twice, first for the beach, then for the park.
+3. **`<dt-place-summary>` identifies the component.** `ChatAnswer` imports [PlaceSummary](../libs/website/places/ui-web/src/lib/place-card/place-summary.ts), whose selector is `dt-place-summary`. Angular knows that connection when it compiles the template. At runtime, `[place]="card"` supplies a different card to each instance.
+
+[The map's PlaceCard](../libs/website/places/ui-web/src/lib/place-card/place-card.ts) imports the same `PlaceSummary`. Its `place` input needs only `highlight` and `facts`. The map wraps that summary in a popup with controls. The chat wraps it in a numbered link to the full place page.
 
 **To reuse another component**, check its inputs first. If the website already has the data for each stop, map those fields in `cards()`, import the component in `ChatAnswer` and bind its inputs in the loop. For example, a component that displays visit length could read `card.facts.visitLength` when available. That change needs no new prompt or SSE event. The model never supplies a component name, template or executable code.
+
+#### What if the reply could mix text and cards in any order?
+
+Today every answer has the same layout. To put a sentence **between** the two swimming spots, we could let the model propose an ordered list of typed items. This is an example of declarative generative UI, an alternative design for a future version of the chat.
+
+```json
+{
+  "content": [
+    { "type": "text", "text": "Start the morning at the beach." },
+    { "type": "place", "id": "lac-bromont-beach" },
+    { "type": "text", "text": "In the afternoon, try the outdoor pool." },
+    { "type": "place", "id": "davignon-park" }
+  ]
+}
+```
+
+In TypeScript, a **discriminated union** describes which fields belong to each `type`.
+
+```ts
+type ChatItem = { type: 'text'; text: string } | { type: 'place'; id: string };
+```
+
+The server would validate the item types, fields and published IDs before forwarding them. The browser would look up each place in its own catalogue as it does today. In this example, `cardById()` is a proposed lookup that returns a local card or `undefined`.
+
+```angular-html
+@for (item of answer().content; track $index) {
+  @switch (item.type) {
+    @case ('text') {
+      <p>{{ item.text }}</p>
+    }
+    @case ('place') {
+      @if (cardById(item.id); as card) {
+        <a [routerLink]="card.path">
+          <h2>{{ card.name }}</h2>
+          <dt-place-summary [place]="card" />
+        </a>
+      }
+    }
+  }
+}
+```
+
+Here `@for` preserves the proposed order and `@switch` picks a template we wrote for each item type. A new `map` item would need an agreed data shape, validation and an explicit Angular case. Sending `"type": "map"` alone could never make a map appear. SSE could carry these items as they become available, but the current reply format would need to change to preserve their order.
 
 ### How the words show one by one
 
