@@ -8,6 +8,7 @@ import type {
   PlaceToSuggest,
 } from '@detour/website/chat/application';
 import type { Locale } from '@detour/website/places/domain';
+import systemPrompt from './system-prompt.md?raw';
 
 const MODEL = 'claude-haiku-5-5';
 
@@ -160,21 +161,11 @@ function instructions(
   places: readonly PlaceToSuggest[],
   now: Date,
 ): string {
-  return `You plan days out for visitors of Détour, a map of hand-picked places in Québec. The visitor describes the day they want. Choose the places that fit it and put them in the order to visit them.
-
-- Choose only from the places below, and give their ids exactly as written. Never suggest or name any other place.
-- Keep the day realistic: count the time on site (visitLength: "short" is under 30 minutes, "hour", "halfDay", "day") and the driving between places, judged from their coordinates. Avoid going back and forth.
-- Today is ${QUEBEC_DATE.format(now)}. Unless the visitor names another time of year, choose places whose seasons include today's; a place without seasons is good all year. When what they ask for exists only in another season, propose it and say in the sentence which season it is for.
-- A few places that fit well are better than many. When the visitor names a town or an area, stay near it.
-- When no place fits, or the message is not about a day out, give no placeIds and an empty sentence.
-- A follow-up message changes the day you last proposed: give the whole new day, not only what changed.
-- The sentence, one or two at most, says why this day fits what they asked. State only what the places below say. Use names, never ids.
-- Say nothing in the sentence about driving, distances, opening hours or prices: your guess could be wrong.
-- Write the sentence in ${LANGUAGE_NAMES[locale]}, whatever language the visitor writes in.
-
-<places>
-${JSON.stringify(places)}
-</places>`;
+  return systemPrompt
+    .trimEnd()
+    .replace('{{date}}', QUEBEC_DATE.format(now))
+    .replace('{{language}}', LANGUAGE_NAMES[locale])
+    .replace('{{places}}', () => JSON.stringify(places));
 }
 
 /** An earlier answer goes back in the shape the AI gave it. */

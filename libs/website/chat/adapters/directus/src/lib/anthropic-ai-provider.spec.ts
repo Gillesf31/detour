@@ -4,6 +4,7 @@ import type {
   PlaceToSuggest,
 } from '@detour/website/chat/application';
 import { AnthropicAiProvider } from './anthropic-ai-provider';
+import prompt from './system-prompt.md?raw';
 
 const aWalk: ChatRequest = {
   locale: 'en',
@@ -253,13 +254,30 @@ describe('AnthropicAiProvider', () => {
     },
   );
 
-  it('gives the AI every place it may propose', async () => {
-    const { provider, sent } = anthropicWith();
+  it('uses the instructions from the Markdown prompt', async () => {
+    const { provider, sent } = anthropicWith({
+      now: new Date('2026-12-17T15:00:00Z'),
+    });
 
     await provider.answer(aWalk, [roundTop]);
 
-    expect(sent[0].body.system.map(({ text }) => text).join('\n')).toContain(
-      JSON.stringify([roundTop]),
+    expect(sent[0].body.system[0].text).toBe(
+      prompt
+        .trimEnd()
+        .replaceAll('{{date}}', 'December 17, 2026')
+        .replaceAll('{{language}}', 'English')
+        .replaceAll('{{places}}', () => JSON.stringify([roundTop])),
+    );
+  });
+
+  it('gives the AI every place it may propose', async () => {
+    const { provider, sent } = anthropicWith();
+
+    const places = [roundTop, { ...roundTop, id: 'cafe', name: 'Café $&' }];
+    await provider.answer(aWalk, places);
+
+    expect(sent[0].body.system[0].text).toContain(
+      `<places>\n${JSON.stringify(places)}\n</places>`,
     );
   });
 

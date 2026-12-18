@@ -87,7 +87,7 @@ The chat follows the workspace's hexagonal layout, in `libs/website/chat/`.
 | `data-access`       | The `CHAT_BOX` token that the shell binds to `DirectusChatBox`                                                                                                    |
 | `feature-chat`      | The screens: `ChatPage`, `ChatThread`, `ChatAnswer`, and `ChatConversation`, which holds the conversation                                                         |
 
-Only `AnthropicAiProvider` knows the AI's name, its instructions and its prices. Changing provider means writing another class behind the `AiProvider` port. We did it once: Amazon Bedrock first, then Anthropic directly, because AWS refused the model on our account.
+The chat instructions live in [system-prompt.md](../libs/website/chat/adapters/directus/src/lib/system-prompt.md). Rebuild the Directus extension after editing them. `AnthropicAiProvider` fills in the Québec date, page language and published places for each request. It also sets the model and its prices. Changing provider means writing another class behind the `AiProvider` port. We did it once: Amazon Bedrock first, then Anthropic directly, because AWS refused the model on our account.
 
 ### What the AI receives, and what we check
 
