@@ -78,6 +78,25 @@ Anyone can suggest a place, without an account. A moderator reviews every sugges
 | Close pins grouped so each stays easy to tap         | A page per language, readable by search engines               | Add it to the home screen, it opens like an app |
 | Your own position, asked only when you tap           |                                                               | Suggest a place, reviewed before it appears     |
 
+## Plan your day with AI chat
+
+**Private trial · Invitation code required**
+
+> I have a day near Sutton. Where can I hike and get a great view?
+
+Détour suggests a hike up Round Top followed by a stop at the Mont Pinacle lookout. Every stop comes from the hand-picked places on the map. Tap a card for tips and directions, then come back to the conversation.
+
+Want an easier walk? Ask for one and the chat updates the itinerary. It replies in the language of the page, French or English.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/phone-chat-dark.jpg">
+    <img src="docs/images/phone-chat-light.jpg" width="320" alt="Example chat on a phone. Round Top is a demanding half-day hike. The second stop, View of Mont Pinacle, is free and takes under 30 minutes.">
+  </picture>
+</p>
+
+Détour sends the conversation to Anthropic’s Claude outside Canada and keeps no chat history. Leave personal details out of your messages. [How the chat works](docs/ai-chat.md)
+
 ## Why this repository exists
 
 Détour is a personal project, public to be read. The repository aims to show how a small product can be built with the care of a large one:
@@ -85,7 +104,7 @@ Détour is a personal project, public to be read. The repository aims to show ho
 - **A real product, shipped in small steps.** Each step of the roadmap delivers something people use, then the next step is chosen from what was learned. The first four of five steps are online, two of them in part.
 - **Software craftsmanship.** Test-driven development, a hexagonal architecture with the business rules at its centre, and boundaries a linter enforces.
 - **A static site that stays fresh.** Pages are rendered ahead of time and served from a CDN, with no server of our own. A place saved in the CMS is live in well under a minute: the publish job itself takes about 20 seconds.
-- **Low running cost, data kept in Canada.** About 20 to 25 USD a month on AWS in Montréal, all of it described in Terraform.
+- **Low running cost, hosting in Canada.** About 20 to 25 USD a month on AWS in Montréal, all of it described in Terraform.
 - **Documentation for two readers.** A functional README a product owner reads, a technical README for developers, and a written plan for each feature that needed a decision.
 
 ## How it is built
@@ -173,6 +192,7 @@ libs/
   website/
     shell/          page frame, routes, ports bound to adapters
     places/         the map: domain, use cases, adapters, UI, feature
+    chat/           planning a day with places from the map
     suggestions/    suggesting a place, in the browser and in Directus
     about/          the About page, its text written in Directus
   shared/           translations, theme, page head, feature flags
