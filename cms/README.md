@@ -126,7 +126,7 @@ The `/chat` endpoint (`extensions/chat/`, code in `libs/website/chat/adapters/di
 3. `docker compose --project-directory cms up -d --force-recreate`
 4. Switch the `chat` flag on in the local Directus (see "Feature flags"), then open `http://localhost:4200/en/itinerary` with `pnpm nx serve website`.
 
-Each message is taken from the Console's prepaid credit, and its cost added to the month's total in `chat_spending`: at US$5 the endpoint answers 429 until the next month (UTC). To go on testing past it, delete the month's row as the admin. A Directus set up before this needs the model applied again (step 3 of the setup above). Without a key, or without credit left, the endpoint answers 503 and the page says there is no answer for now. When done, switch the flag off, delete `cms/chat.env` and run step 3 again: the running container keeps the key until then.
+Each message is taken from the Console's prepaid credit, and its cost added to the month's total in `chat_spending`: at US$5 the endpoint answers 429 until the next month (UTC). To go on testing past it, delete the month's row as the admin. A Directus set up before this needs the model applied again (step 3 of the setup above). Without a key the endpoint answers 503. If the provider refuses a request after streaming starts, for example when credit runs out, the endpoint sends an SSE `error` event. In either case the page says there is no answer for now. When done, switch the flag off, delete `cms/chat.env` and run step 3 again: the running container keeps the key until then.
 
 ## Suggestions from visitors
 

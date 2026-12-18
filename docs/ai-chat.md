@@ -13,10 +13,14 @@ This page explains the chat as it is built today. The first part is for everyone
 | Step | What happens                                                                                                                          |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | 1    | The visitor opens `/fr/itineraire` and writes "Une journée en juillet : baignade et vignoble".                                        |
-| 2    | Their message joins the conversation at once. A dot beats while the AI thinks, 1 to 4 seconds in our tries.                           |
+| 2    | Their message joins the conversation at once. A short message and three dots show while it looks for places.                          |
 | 3    | The sentence shows word by word, then two cards: 1. Plage du lac Bromont, 2. Vignoble de l'Orpailleur.                                |
 | 4    | They add "Plutôt avec une randonnée le matin". The whole day is given again: 1. Sommet Rond, then the beach and the vineyard.         |
 | 5    | They tap Sommet Rond, read its page and come back. The conversation is still there. Reloading the page starts over with an empty one. |
+
+Each card shows the first photo, category when available, name, short description and quick facts from the map. Tap anywhere on it to open the full place page.
+
+Each new word fades in over 150 milliseconds. When several words arrive together, the page starts showing the next one every 45 milliseconds so the fades overlap. Visitors who prefer reduced motion see the text as it arrives, with no added delay or moving dots.
 
 ### The rules
 
@@ -59,12 +63,13 @@ sequenceDiagram
   Note over D: checks the 500 characters and 10 messages
   D->>DB: published places, in that language
   D->>DB: set US$0.02 aside in the month's total
+  D-->>P: status (planning)
   D->>A: instructions, date, places, conversation
   A-->>D: place ids first, then the sentence
   Note over D: is at least one of them published?
-  D-->>P: the sentence so far, line after line
+  D-->>P: text-delta (new text only)
   D->>DB: replace US$0.02 with the real cost
-  D-->>P: last line: sentence + places
+  D-->>P: places, then done
   Note over P: shows the cards from its own places
 ```
 
@@ -100,24 +105,24 @@ The sentence itself is the AI's own. The instructions tell it to state only what
 
 The words are real: they show as the AI writes them.
 
-1. The AI writes `placeIds` before `sentence`. So by the first word we already know whether a published place was chosen.
-2. `/chat` then sends one JSON object a line (`application/x-ndjson`): `{"sentence": "<so far>"}`, again and again.
-3. The last line is the whole answer, `{"sentence": "…", "stops": ["<place id>", …]}`, or `{"error": "unavailable"}`.
-4. The page shows each line as it comes, and the cards with the last one.
+1. The page says it is looking for places while Directus checks the request and reads the catalogue. Once it reserves the cost and starts asking Claude, Directus opens a server-sent event stream (`text/event-stream`) with a `status` event carrying `{"phase":"planning"}`. The waiting message changes to planning the itinerary.
+2. Claude writes `placeIds` before `sentence`. Only after finding a published place does Directus send `text-delta` events, each carrying just the new text in `{"text":"…"}`.
+3. The `places` event carries the final list of validated IDs in `{"stops":[…]}`. An empty list means no match. With an empty catalogue Directus skips planning and sends the empty list directly.
+4. A `done` event carrying `{}` confirms success. The page finishes displaying the words, then shows the cards. An `error` event or a connection that ends before `done` restores the question for the visitor to retry. The page never resends a paid request automatically.
 
 Most of the wait is the AI thinking before its first word. The words themselves take about half a second. Without the thinking it started about 1 second sooner, but proposed a summer hike in December, so we kept it.
 
 ### What `/chat` answers
 
-| Status | Body                                                 | When                                                            |
-| ------ | ---------------------------------------------------- | --------------------------------------------------------------- |
-| 200    | the lines above, or plain JSON when no place fits    | Answered                                                        |
-| 400    | `turnedDown`, `messageTooLong` or `conversationFull` | Not a chat request, or past a limit                             |
-| 403    | `refused`                                            | The `chat` flag is off, missing or unreadable                   |
-| 429    | `overBudget`                                         | The month's US$5 are spent                                      |
-| 503    | `unavailable`                                        | Directus's data or the AI out of reach, too slow, or no API key |
+| Status | Body                                                 | When                                                      |
+| ------ | ---------------------------------------------------- | --------------------------------------------------------- |
+| 200    | server-sent events                                   | Answered                                                  |
+| 400    | `turnedDown`, `messageTooLong` or `conversationFull` | Not a chat request, or past a limit                       |
+| 403    | `refused`                                            | The `chat` flag is off, missing or unreadable             |
+| 429    | `overBudget`                                         | The month's US$5 are spent                                |
+| 503    | `unavailable`                                        | Cannot read the places or reserve spending, or no API key |
 
-Once the first line is sent the status is already 200, so a failure after that comes as the last line.
+After streaming starts the HTTP status is already 200. Provider failures and timeouts then end the stream with `event: error` and `data: {"error":"unavailable"}`.
 
 ### How the US$5 hold
 
@@ -134,7 +139,7 @@ The page and the endpoint each check the `chat` flag. The page reads `flags.json
 | Level         | What it proves                                                                                                                           |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | Unit          | The rules, and both use cases with stand-ins for the AI and Directus                                                                     |
-| Adapter       | The request sent to Anthropic, the cost, the lines of the stream, the errors                                                             |
+| Adapter       | The request sent to Anthropic, the cost, the server-sent events, the errors                                                              |
 | Component     | What the visitor reads, with the real translations                                                                                       |
 | Browser (e2e) | Ask, get two places, open one, come back, reload; the title below the top bar; no link to the page (`apps/website-e2e/src/chat.spec.ts`) |
 

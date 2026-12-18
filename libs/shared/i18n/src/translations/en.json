@@ -258,7 +258,8 @@
       "title": "Plan your day",
       "description": "Describe the day you want and get places of the map, in the order to visit them."
     },
-    "coming": "An answer is coming",
+    "planning": "Planning your itinerary…",
+    "coming": "Finding places for your day…",
     "noAnswer": "No answer for now. Try again in a moment.",
     "overBudget": "This month’s limit is reached. Come back next month.",
     "messageTooLong": "This message is too long. Keep it to 500 characters.",

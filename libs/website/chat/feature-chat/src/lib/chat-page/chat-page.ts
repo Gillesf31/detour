@@ -17,6 +17,7 @@ import { ListPlaces } from '@detour/website/places/application';
 import type { Place } from '@detour/website/places/domain';
 import { translateSignal, TranslocoPipe } from '@jsverse/transloco';
 import { ChatConversation } from '../chat-conversation';
+import { WordStream } from '../word-stream';
 import { ChatThread } from '../chat-thread/chat-thread';
 
 /** Under this many characters left, the page says how many. */
@@ -188,15 +189,25 @@ export class ChatPage {
     this.conversation.question.set('');
     // Shown again if this one gets no answer either, so it is said again.
     this.conversation.failure.set(undefined);
+    const display = (sentence: string) =>
+      this.conversation.pending.set({ question, sentence });
+    const stream = window.matchMedia?.(
+      '(prefers-reduced-motion: no-preference)',
+    ).matches
+      ? new WordStream(display)
+      : undefined;
     try {
-      this.conversation.exchanges.set(
-        await this.askTheChat.execute(
-          this.conversation.exchanges(),
-          this.language(),
-          question,
-          (sentence) => this.conversation.pending.set({ question, sentence }),
-        ),
+      const exchanges = await this.askTheChat.execute(
+        this.conversation.exchanges(),
+        this.language(),
+        question,
+        stream ? (sentence) => stream.write(sentence) : display,
+        () => this.conversation.pending.set({ question, planning: true }),
       );
+      const reply = exchanges[exchanges.length - 1].reply;
+      if (stream && reply?.sentence && reply.stops.length)
+        await stream.finish(reply.sentence);
+      this.conversation.exchanges.set(exchanges);
     } catch (error) {
       // No answer: the message goes back in the field, to send again.
       this.conversation.question.set(question);
@@ -204,6 +215,7 @@ export class ChatPage {
         error instanceof ChatLimitReached ? error.limit : 'noAnswer',
       );
     } finally {
+      stream?.stop();
       this.conversation.pending.set(undefined);
     }
   }

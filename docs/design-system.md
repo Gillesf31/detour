@@ -164,10 +164,11 @@ The AI chat's answer (docs/ai-chat-plan.md). No approved mockup yet: it reuses t
 
 - **The thread**: each message the visitor sent, then its answer, `space-4` below; exchanges are `space-6` apart, the newest last. The visitor's message sits on the right, at most 4/5 of the width, in a `rounded-md` `primary-soft` box with `space-4` side and `space-2` top and bottom padding, in `text-body` `ink`.
 - **No answer**: under the field, in `text-body-sm` `font-semibold` `ink`, like a form's problem; the message stays in the field.
-- **The sentence** comes first, in `text-body` `ink`, then the cards, `space-4` below.
-- **Each card** is a link: a `rounded-md` `surface-raised` box with a shadow (`shadow-md`), `space-4` padding, `primary-soft` on hover and a 2px `primary` focus ring 2px off it. Cards are `space-2` apart.
-- **Its number** sits first, `space-4` from the text: a 32px round badge (`size-8 rounded-full`) in `primary` with the number in `text-label` `on-primary`. The browser's own list numbers are hidden.
-- **Its text**: the place's name in `text-heading` `ink`, its why go under it in `text-body-sm` `ink-muted`.
+- **The sentence** appears with overlapping 150ms fades on new words only. It comes first, in `text-body` `ink`, then the cards, `space-4` below.
+- **Waiting** shows a visible status in `text-body-sm` with three staggered dots in `primary`. With reduced motion, the dots stay still and words appear as received.
+- **Each card** links to the place page. Cards sit one per row, two from `sm:`, with `space-4` between them. Each has a `surface-raised` background, `rounded-md` corners, `shadow-md` and a 2px `primary` focus ring.
+- **Its number** sits over the first photo at the top left, in a 32px round `primary` badge with a light ring and `text-label` in `on-primary`.
+- **Its text** follows the map card with `space-4` padding, the category in its family's colour, the name in `text-title`, the why go box and the quick facts.
 - **None fits**: the fixed sentence alone, in `text-body` `ink`.
 
 No new token.

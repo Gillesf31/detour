@@ -24,9 +24,10 @@ test('the chat proposes places of the map in order, and a card opens its place',
   await page.getByRole('button', { name: 'Send' }).click();
 
   const cards = page.getByRole('listitem');
-  await expect(cards).toHaveText([
-    /^1\s*Round Top/,
-    /^2\s*View of Mont Pinacle/,
+  await expect(cards.locator('img + span')).toHaveText(['1', '2']);
+  await expect(cards.locator('h2')).toHaveText([
+    'Round Top',
+    'View of Mont Pinacle',
   ]);
   expect(posted[0]?.postDataJSON()).toEqual({
     locale: 'en',

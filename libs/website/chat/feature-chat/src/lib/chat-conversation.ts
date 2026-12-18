@@ -4,6 +4,7 @@ import type { ChatLimit, Conversation } from '@detour/website/chat/application';
 /** A message whose answer has not all come yet. */
 export interface PendingExchange {
   readonly question: string;
+  readonly planning?: boolean;
   /** What the AI wrote so far, none before its first word. */
   readonly sentence?: string;
 }

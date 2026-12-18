@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { Language } from '@detour/shared/i18n';
@@ -31,6 +32,7 @@ class FakeChat {
   private readonly waiting: {
     answer: (reply: ChatReply) => void;
     fail: (error: Error) => void;
+    planning?: () => void;
     write?: (sentence: string) => void;
   }[] = [];
 
@@ -39,14 +41,19 @@ class FakeChat {
   ask = (
     request: ChatRequest,
     write?: (sentence: string) => void,
+    planning?: () => void,
   ): Promise<ChatReply> => {
     this.asked.push(request);
     const reply = this.replies.shift();
     if (reply) return Promise.resolve(reply);
     return new Promise((answer, fail) =>
-      this.waiting.push({ answer, fail, write }),
+      this.waiting.push({ answer, fail, write, planning }),
     );
   };
+
+  plan(): void {
+    this.waiting[0]?.planning?.();
+  }
 
   /** Writes the start of an answer to the message still waiting. */
   write(sentence: string): void {
@@ -139,6 +146,7 @@ function exchanges(element: HTMLElement): string[] {
 
 describe('ChatPage', () => {
   afterEach(() => {
+    vi.unstubAllGlobals();
     localStorage.clear();
     sessionStorage.clear();
   });
@@ -223,7 +231,7 @@ describe('ChatPage', () => {
       { locale: 'fr', conversation: [{ from: 'visitor', text: 'a walk' }] },
     ]);
     expect(exchanges(page.element)).toEqual([
-      'a walk Climb for the view. 1 Belvédère test Une vue à tester.',
+      'a walk Climb for the view. 1 Belvédère Belvédère test Une vue à tester.',
     ]);
     expect(page.field().value).toBe('');
   });
@@ -245,14 +253,14 @@ describe('ChatPage', () => {
       { from: 'visitor', text: 'and a swim' },
     ]);
     expect(exchanges(page.element)).toEqual([
-      'a walk Climb for the view. 1 Test lookout A view to test.',
-      'and a swim Then cool off. 1 Test beach Sand for testing.',
+      'a walk Climb for the view. 1 Lookout Test lookout A view to test.',
+      'and a swim Then cool off. 1 Beach Test beach Sand for testing. Time to plan Half a day Best seasons Summer Cost Paid',
     ]);
   });
 
   it.each([
-    ['en', 'An answer is coming'],
-    ['fr', 'La réponse arrive'],
+    ['en', 'Finding places for your day…'],
+    ['fr', 'Je cherche des lieux pour votre journée…'],
   ] as const)(
     'shows the message at once, then the answer as it is written, then its places (%s)',
     async (language, coming) => {
@@ -261,9 +269,17 @@ describe('ChatPage', () => {
 
       await page.ask('a walk');
       expect(exchanges(page.element)).toEqual([`a walk ${coming}`]);
+      expect(page.element.querySelector('[role="status"] .sr-only')).toBeNull();
       expect(page.field().value).toBe('');
       expect(page.field().readOnly).toBe(true);
 
+      chat.plan();
+      await settle(page.fixture);
+      expect(exchanges(page.element)).toEqual([
+        language === 'fr'
+          ? 'a walk Je prépare votre itinéraire…'
+          : 'a walk Planning your itinerary…',
+      ]);
       chat.write('Climb for');
       await settle(page.fixture);
       expect(exchanges(page.element)).toEqual(['a walk Climb for']);
@@ -278,6 +294,31 @@ describe('ChatPage', () => {
         /^a walk Climb for the view\. 1 /,
       );
       expect(page.field().readOnly).toBe(false);
+    },
+  );
+
+  it.each([true, false])(
+    'paces the words before showing cards only when motion is welcome (%s)',
+    async (motion) => {
+      const chat = new FakeChat();
+      const page = await setUp(chat);
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches:
+          query === '(prefers-reduced-motion: no-preference)'
+            ? motion
+            : !motion,
+      }));
+      await page.ask('a walk');
+      chat.answer(lookout);
+      await settle(page.fixture);
+      const cards = () => page.element.querySelectorAll('dt-chat-answer li');
+      if (motion) {
+        expect(exchanges(page.element)).toEqual(['a walk Climb']);
+        expect(cards()).toHaveLength(0);
+        await vi.waitFor(() => expect(cards()).toHaveLength(1));
+      } else {
+        expect(cards()).toHaveLength(1);
+      }
     },
   );
 
@@ -323,7 +364,7 @@ describe('ChatPage', () => {
     const again = await open();
 
     expect(exchanges(again.element)).toEqual([
-      'a walk Climb for the view. 1 Test lookout A view to test.',
+      'a walk Climb for the view. 1 Lookout Test lookout A view to test.',
     ]);
     expect(localStorage.length + sessionStorage.length).toBe(0);
   });
@@ -583,7 +624,7 @@ describe('ChatPage', () => {
     arrive();
     await settle(page.fixture);
     expect(exchanges(page.element)).toEqual([
-      'a walk Climb for the view. 1 Test lookout A view to test.',
+      'a walk Climb for the view. 1 Lookout Test lookout A view to test.',
     ]);
   });
 });

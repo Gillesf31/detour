@@ -41,23 +41,36 @@ describe('ChatAnswer', () => {
     expect(textOf(element.querySelector('p'))).toBe(
       'Start on the sand, then the view.',
     );
+    const first = element.querySelector('li');
+    expect(first?.querySelector('img')?.getAttribute('src')).toBe(
+      'places/test-beach.webp',
+    );
+    expect(first?.querySelector('img')?.alt).toBe('Test beach');
+    expect(first?.querySelector('h2')?.textContent?.trim()).toBe('Test beach');
+    expect(
+      [...element.querySelectorAll('li:first-child dd')].map((fact) =>
+        fact.textContent?.trim(),
+      ),
+    ).toEqual(['Half a day', 'Summer', 'Paid']);
     expect(cards(element)).toEqual([
-      '1 Test beach Sand for testing.',
-      '2 Test lookout A view to test.',
+      '1 Beach Test beach Sand for testing. Time to plan Half a day Best seasons Summer Cost Paid',
+      '2 Lookout Test lookout A view to test.',
     ]);
   });
 
   it('shows the cards alone when the answer has no sentence', async () => {
     const element = await render({ stops: ['test-lookout'] });
 
-    expect(element.querySelectorAll('p')).toHaveLength(0);
-    expect(cards(element)).toEqual(['1 Test lookout A view to test.']);
+    expect(element.querySelectorAll('section > p')).toHaveLength(0);
+    expect(cards(element)).toEqual(['1 Lookout Test lookout A view to test.']);
   });
 
   it('shows our own French name and why go on a French page', async () => {
     const element = await render({ stops: ['test-lookout'] }, 'fr');
 
-    expect(cards(element)).toEqual(['1 Belvédère test Une vue à tester.']);
+    expect(cards(element)).toEqual([
+      '1 Belvédère Belvédère test Une vue à tester.',
+    ]);
   });
 
   it.each([
@@ -85,7 +98,7 @@ describe('ChatAnswer', () => {
       stops: ['published-since-the-last-publish', 'test-lookout'],
     });
 
-    expect(cards(element)).toEqual(['1 Test lookout A view to test.']);
+    expect(cards(element)).toEqual(['1 Lookout Test lookout A view to test.']);
   });
 
   it.each([

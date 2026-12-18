@@ -5,7 +5,7 @@ import type { Conversation } from '@detour/website/chat/application';
 import { placeFixtures } from '@detour/website/places/adapters/testing';
 import { ChatThread } from './chat-thread';
 
-async function render(conversation: Conversation) {
+async function setup(conversation: Conversation) {
   await TestBed.configureTestingModule({
     imports: [ChatThread],
     providers: [provideI18nTesting('en'), provideRouter([])],
@@ -14,7 +14,11 @@ async function render(conversation: Conversation) {
   fixture.componentRef.setInput('conversation', conversation);
   fixture.componentRef.setInput('places', placeFixtures);
   await fixture.whenStable();
-  return fixture.nativeElement as HTMLElement;
+  return fixture;
+}
+
+async function render(conversation: Conversation) {
+  return (await setup(conversation)).nativeElement as HTMLElement;
 }
 
 /** The texts of `element`, one space apart, in the order the page shows them. */
@@ -35,6 +39,23 @@ function exchanges(element: HTMLElement): string[] {
 }
 
 describe('ChatThread', () => {
+  it('keeps earlier words in place as new words fade in, including repeated words', async () => {
+    const fixture = await setup([]);
+    const element = fixture.nativeElement as HTMLElement;
+    const write = async (sentence: string) => {
+      fixture.componentRef.setInput('pending', { question: 'Où ?', sentence });
+      await fixture.whenStable();
+    };
+    await write('Du lac');
+    const first = element.querySelector('article p:last-child span');
+    expect(first?.textContent).toBe('Du');
+    await write('Du lac au lac.');
+    const paragraph = element.querySelector('article p:last-child');
+    expect(paragraph?.firstElementChild).toBe(first);
+    expect(paragraph?.querySelectorAll('span')).toHaveLength(4);
+    expect(paragraph?.textContent).toBe('Du lac au lac.');
+  });
+
   it('shows each message with its answer under it, the newest last', async () => {
     const element = await render([
       {
@@ -48,8 +69,8 @@ describe('ChatThread', () => {
     ]);
 
     expect(exchanges(element)).toEqual([
-      'a walk Climb for the view. 1 Test lookout A view to test.',
-      'and a swim Then cool off. 1 Test beach Sand for testing.',
+      'a walk Climb for the view. 1 Lookout Test lookout A view to test.',
+      'and a swim Then cool off. 1 Beach Test beach Sand for testing. Time to plan Half a day Best seasons Summer Cost Paid',
     ]);
   });
 

@@ -21,8 +21,7 @@ const schema = { collections: { feature_flags: {}, places: {} } };
 interface Answer {
   status?: number;
   body?: unknown;
-  /** What was sent before the body, line by line, when it is streamed. */
-  lines?: unknown[];
+  events?: string[];
   contentType?: string;
 }
 
@@ -179,12 +178,11 @@ function directusWith({
       },
       write(line) {
         if (ended) throw new Error('Written after the end');
-        (answer.lines ??= []).push(JSON.parse(line));
-        expect(line.endsWith('\n')).toBe(true);
+        (answer.events ??= []).push(line);
       },
       end(line) {
         ended = true;
-        answer.body = JSON.parse(line);
+        (answer.events ??= []).push(line);
       },
     };
     await routes.get('/')?.({ body }, response);
@@ -196,6 +194,17 @@ function directusWith({
 
 const refused = { status: 403, body: { error: 'refused' } };
 const unavailable = { status: 503, body: { error: 'unavailable' } };
+
+const planning = 'event: status\ndata: {"phase":"planning"}\n\n';
+const done = 'event: done\ndata: {}\n\n';
+const failed = 'event: error\ndata: {"error":"unavailable"}\n\n';
+function stream(...events: string[]) {
+  return {
+    status: 200,
+    contentType: 'text/event-stream; charset=utf-8',
+    events,
+  };
+}
 
 describe('chatEndpoint', () => {
   it('answers with the published places the AI proposed, in its order, and saves only what the answer cost', async () => {
@@ -214,13 +223,14 @@ describe('chatEndpoint', () => {
     const answer = await directus.post(aWalk);
 
     expect(directus.endpoint.id).toBe('chat');
-    expect(answer).toEqual({
-      status: 200,
-      body: {
-        sentence: 'Start with the climb, then a coffee.',
-        stops: ['second-place', 'round-top'],
-      },
-    });
+    expect(answer).toEqual(
+      stream(
+        planning,
+        'event: text-delta\ndata: {"text":"Start with the climb, then a coffee."}\n\n',
+        'event: places\ndata: {"stops":["second-place","round-top"]}\n\n',
+        done,
+      ),
+    );
     expect(directus.asked).toEqual([aWalk]);
     expect(directus.offered).toEqual([['round-top', 'second-place']]);
     expect([...directus.spending]).toEqual([
@@ -233,21 +243,44 @@ describe('chatEndpoint', () => {
       reply: { sentence: 'Have a coffee there.', placeIds: ['draft-cafe'] },
     });
 
-    expect(await directus.post(aWalk)).toEqual({
-      status: 200,
-      body: { stops: [] },
-    });
+    expect(await directus.post(aWalk)).toEqual(
+      stream(planning, 'event: places\ndata: {"stops":[]}\n\n', done),
+    );
   });
 
-  it('sends the sentence as the AI writes it, then the whole answer', async () => {
-    const directus = directusWith({ writes: ['Climb', 'Climb Round'] });
-
-    expect(await directus.post(aWalk)).toEqual({
-      status: 200,
-      contentType: 'application/x-ndjson',
-      lines: [{ sentence: 'Climb' }, { sentence: 'Climb Round' }],
-      body: { sentence: 'Climb Round Top.', stops: ['round-top'] },
+  it('streams only new text and flushes the last words before validated places', async () => {
+    const directus = directusWith({
+      writes: ['Climb', 'Climb', 'Climb Round'],
     });
+    expect(await directus.post(aWalk)).toEqual(
+      stream(
+        planning,
+        'event: text-delta\ndata: {"text":"Climb"}\n\n',
+        'event: text-delta\ndata: {"text":" Round"}\n\n',
+        'event: text-delta\ndata: {"text":" Top."}\n\n',
+        'event: places\ndata: {"stops":["round-top"]}\n\n',
+        done,
+      ),
+    );
+  });
+
+  it('finishes an empty catalogue without planning or spending', async () => {
+    const directus = directusWith({ places: [] });
+    expect(await directus.post(aWalk)).toEqual(
+      stream('event: places\ndata: {"stops":[]}\n\n', done),
+    );
+    expect(directus.asked).toEqual([]);
+    expect(directus.spending.size).toBe(0);
+  });
+
+  it('rejects a final answer that contradicts the streamed text', async () => {
+    const directus = directusWith({
+      writes: ['Climb'],
+      reply: { sentence: 'Walk', placeIds: ['round-top'] },
+    });
+    expect(await directus.post(aWalk)).toEqual(
+      stream(planning, 'event: text-delta\ndata: {"text":"Climb"}\n\n', failed),
+    );
   });
 
   it('ends with an error when the AI stops halfway', async () => {
@@ -255,11 +288,9 @@ describe('chatEndpoint', () => {
       writes: ['Climb'],
       provider: 'stops halfway',
     });
-
-    expect(await directus.post(aWalk)).toMatchObject({
-      lines: [{ sentence: 'Climb' }],
-      body: { error: 'unavailable' },
-    });
+    expect(await directus.post(aWalk)).toEqual(
+      stream(planning, 'event: text-delta\ndata: {"text":"Climb"}\n\n', failed),
+    );
   });
 
   it('reads the flags, the spending and the places with its own access', async () => {
@@ -340,12 +371,12 @@ describe('chatEndpoint', () => {
     expect(directus.asked).toEqual([]);
   });
 
-  it('answers 503 with no places when the AI provider fails, even by throwing as it is called, and leaves no timer behind', async () => {
+  it('streams an error with no places when the AI provider fails, even by throwing as it is called, and leaves no timer behind', async () => {
     vi.useFakeTimers();
     try {
       const directus = directusWith({ provider: 'fails' });
 
-      expect(await directus.post(aWalk)).toEqual(unavailable);
+      expect(await directus.post(aWalk)).toEqual(stream(planning, failed));
       expect(vi.getTimerCount()).toBe(0);
     } finally {
       vi.useRealTimers();
@@ -356,7 +387,7 @@ describe('chatEndpoint', () => {
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());
 
-    it('waits for it for 20 s, then answers 503 with no places and leaves US$0.02 counted, as it may be billed', async () => {
+    it('waits for it for 20 s, then streams an error with no places and leaves US$0.02 counted, as it may be billed', async () => {
       const directus = directusWith({ provider: 'never answers' });
       let answer: Answer | undefined;
       void directus.post(aWalk).then((posted) => (answer = posted));
@@ -364,7 +395,7 @@ describe('chatEndpoint', () => {
       await vi.advanceTimersByTimeAsync(19_999);
       expect(answer).toBeUndefined();
       await vi.advanceTimersByTimeAsync(1);
-      expect(answer).toEqual(unavailable);
+      expect(answer).toEqual(stream(planning, failed));
       expect([...directus.spending]).toEqual([['2026-12', 0.02]]);
     });
   });
@@ -380,10 +411,13 @@ describe('chatEndpoint', () => {
 
       await vi.advanceTimersByTimeAsync(22_000);
 
-      expect(await answer).toMatchObject({
-        lines: [{ sentence: 'Climb' }],
-        body: { error: 'unavailable' },
-      });
+      expect(await answer).toEqual(
+        stream(
+          planning,
+          'event: text-delta\ndata: {"text":"Climb"}\n\n',
+          failed,
+        ),
+      );
     } finally {
       vi.useRealTimers();
     }

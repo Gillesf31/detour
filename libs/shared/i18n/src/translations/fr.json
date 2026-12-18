@@ -258,7 +258,8 @@
       "title": "Planifiez votre journée",
       "description": "Décrivez la journée que vous voulez et recevez des lieux de la carte, dans l’ordre de visite."
     },
-    "coming": "La réponse arrive",
+    "planning": "Je prépare votre itinéraire…",
+    "coming": "Je cherche des lieux pour votre journée…",
     "noAnswer": "Pas de réponse pour l’instant. Réessayez dans un moment.",
     "overBudget": "La limite de ce mois-ci est atteinte. Revenez le mois prochain.",
     "messageTooLong": "Ce message est trop long. Raccourcissez-le à 500 caractères.",

@@ -59,6 +59,7 @@ export class AnswerChat {
   async execute(
     request: ChatRequest,
     onSentence?: OnSentence,
+    onPlanning?: () => void,
   ): Promise<ChatAnswer> {
     if (!chatIsOn(await this.flagsOrNone())) {
       return { kind: 'refused' };
@@ -80,11 +81,16 @@ export class AnswerChat {
         placeIds,
         places.map(({ id }) => id),
       );
-    const answer = await this.askWithinBudget(request, places, (draft) => {
-      if (stopsOf(draft).length) {
-        onSentence?.(draft.sentence);
-      }
-    });
+    const answer = await this.askWithinBudget(
+      request,
+      places,
+      (draft) => {
+        if (stopsOf(draft).length) {
+          onSentence?.(draft.sentence);
+        }
+      },
+      onPlanning,
+    );
     if (answer === 'overBudget') {
       return { kind: 'overBudget' };
     }
@@ -109,6 +115,7 @@ export class AnswerChat {
     request: ChatRequest,
     places: readonly PlaceToSuggest[],
     onDraft: (draft: AiReply) => void,
+    onPlanning?: () => void,
   ): Promise<AiAnswer | 'overBudget'> {
     const { provider, spending, now } = this.ports;
     const month = monthOf(now());
@@ -120,6 +127,7 @@ export class AnswerChat {
       spending.add(month, costUsd - RESERVED_USD).catch(() => undefined);
     let answer: AiAnswer;
     try {
+      onPlanning?.();
       answer = await provider.answer(request, places, onDraft);
     } catch (error) {
       await settle(0);

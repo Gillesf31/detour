@@ -86,6 +86,7 @@
     "@anthropic-ai/sdk": "1.21.0",
     "@jsverse/transloco": "8.4.0",
     "@maplibre/maplibre-gl-leaflet": "0.1.4",
+    "eventsource-parser": "3.1.1",
     "leaflet": "^1.9.4",
     "maplibre-gl": "6.13.0",
     "rxjs": "~7.8.0"

@@ -605,9 +605,12 @@ describe('PlaceCard', () => {
           [...element.querySelectorAll('p')].find((paragraph) =>
             paragraph.textContent?.includes(lookout.highlight),
           );
-        expect(before?.nextElementSibling?.contains(links(element)[0])).toBe(
-          true,
-        );
+        expect(before?.parentElement?.lastElementChild).toBe(before);
+        expect(
+          before?.parentElement?.nextElementSibling?.contains(
+            links(element)[0],
+          ),
+        ).toBe(true);
       },
     );
   });

@@ -26,6 +26,7 @@ export class AskTheChat {
     locale: Locale,
     question: string,
     onSentence?: OnSentence,
+    onPlanning?: () => void,
   ): Promise<Conversation> {
     const reply = await this.box.ask(
       {
@@ -36,6 +37,7 @@ export class AskTheChat {
         ],
       },
       onSentence,
+      onPlanning,
     );
     return [...conversation, { question, reply }];
   }

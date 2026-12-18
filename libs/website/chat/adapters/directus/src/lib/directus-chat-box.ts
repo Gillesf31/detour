@@ -1,3 +1,4 @@
+import { createParser } from 'eventsource-parser';
 import {
   ChatLimitReached,
   type ChatBox,
@@ -23,13 +24,20 @@ export interface DirectusChatBoxOptions {
 export class DirectusChatBox implements ChatBox {
   constructor(private readonly options: DirectusChatBoxOptions) {}
 
-  async ask(request: ChatRequest, onSentence?: OnSentence): Promise<ChatReply> {
+  async ask(
+    request: ChatRequest,
+    onSentence?: OnSentence,
+    onPlanning?: () => void,
+  ): Promise<ChatReply> {
     // Called on its own: a browser's fetch refuses to be anything's method.
     const { url, fetch } = this.options;
     if (!url) throw new Error('This build has no Directus to ask');
     const response = await fetch(`${url}/chat`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+      },
       body: JSON.stringify(request),
     });
     if (!response.ok) {
@@ -37,15 +45,85 @@ export class DirectusChatBox implements ChatBox {
       if (limit) throw new ChatLimitReached(limit);
       throw new Error(`The chat gave no answer (${response.status})`);
     }
-    let last: unknown;
-    for await (const line of linesOf(response)) {
-      last = JSON.parse(line);
-      const sentence = sentenceOnTheWay(last);
-      if (sentence) onSentence?.(sentence);
+    if (
+      !response.body ||
+      response.headers
+        .get('content-type')
+        ?.split(';')[0]
+        .trim()
+        .toLowerCase() !== 'text/event-stream'
+    ) {
+      throw new Error('Expected a chat event stream');
     }
-    const reply = replyOf(last);
-    if (!reply) throw new Error('The chat answered with something else');
-    return reply;
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder('utf-8', { fatal: true });
+    let sentence = '';
+    let stops: string[] | undefined;
+    let reply: ChatReply | undefined;
+    const parser = createParser({
+      onError(error) {
+        if (!reply) throw error;
+      },
+      onEvent({ event, data }) {
+        if (reply) return;
+        const payload: unknown = JSON.parse(data);
+        if (!payload || typeof payload !== 'object' || Array.isArray(payload))
+          throw new Error('Invalid chat data');
+        switch (event) {
+          case 'status':
+            if (
+              sentence ||
+              stops ||
+              !('phase' in payload) ||
+              payload.phase !== 'planning'
+            )
+              throw new Error('Invalid chat status');
+            onPlanning?.();
+            break;
+          case 'text-delta':
+            if (
+              stops ||
+              !('text' in payload) ||
+              typeof payload.text !== 'string'
+            )
+              throw new Error('Invalid chat text');
+            sentence += payload.text;
+            onSentence?.(sentence);
+            break;
+          case 'places':
+            if (
+              stops ||
+              !('stops' in payload) ||
+              !Array.isArray(payload.stops) ||
+              !payload.stops.every((id) => typeof id === 'string')
+            )
+              throw new Error('Invalid chat places');
+            stops = payload.stops;
+            break;
+          case 'done':
+            if (Object.keys(payload).length)
+              throw new Error('Invalid chat completion');
+            if (!stops || (!stops.length && sentence))
+              throw new Error('Missing chat places');
+            reply = sentence ? { sentence, stops } : { stops };
+            break;
+          case 'error':
+            throw new Error('Chat failed during streaming');
+          default:
+            throw new Error('Unknown chat event');
+        }
+      },
+    });
+    try {
+      while (!reply) {
+        const next = await reader.read();
+        if (next.done) throw new Error('Incomplete chat stream');
+        parser.feed(decoder.decode(next.value, { stream: true }));
+      }
+      return reply;
+    } finally {
+      await reader.cancel().catch(() => undefined);
+    }
   }
 }
 
@@ -65,43 +143,4 @@ async function limitNamedBy(
   const body: unknown = await response.json().catch(() => undefined);
   const error = (body as { error?: unknown } | null | undefined)?.error;
   return LIMITS.find((limit) => limit === error);
-}
-
-/** The lines of a body, each as soon as it has come whole. */
-async function* linesOf(response: Response): AsyncGenerator<string> {
-  const reader = response.body?.getReader();
-  if (!reader) return;
-  const decoder = new TextDecoder();
-  let rest = '';
-  // Not `for await` over the body itself: not every browser has it.
-  for (let read = await reader.read(); !read.done; read = await reader.read()) {
-    const lines = (rest + decoder.decode(read.value, { stream: true })).split(
-      '\n',
-    );
-    rest = lines.pop() ?? '';
-    yield* lines;
-  }
-  if (rest) yield rest;
-}
-
-/** The sentence so far, in a line that is not yet the whole answer. */
-function sentenceOnTheWay(line: unknown): string | undefined {
-  const { sentence, stops } = (line ?? {}) as Record<string, unknown>;
-  return typeof sentence === 'string' && stops === undefined
-    ? sentence
-    : undefined;
-}
-
-/** The answer in /chat's body, or `undefined` if it is not one. */
-function replyOf(body: unknown): ChatReply | undefined {
-  if (typeof body !== 'object' || body === null) return undefined;
-  const { sentence, stops } = body as Record<string, unknown>;
-  if (
-    !Array.isArray(stops) ||
-    !stops.every((stop) => typeof stop === 'string') ||
-    (sentence !== undefined && typeof sentence !== 'string')
-  ) {
-    return undefined;
-  }
-  return sentence === undefined ? { stops } : { sentence, stops };
 }

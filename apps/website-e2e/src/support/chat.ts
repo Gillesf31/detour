@@ -24,7 +24,26 @@ export async function standInForTheChat(
       return route.fallback();
     }
     posted.push(request);
-    return route.fulfill({ status: 200, headers: CORS, json: answer });
+    const body = [
+      'event: status\ndata: {"phase":"planning"}\n\n',
+      ...(answer.sentence
+        ? [
+            'event: text-delta\ndata: ' +
+              JSON.stringify({ text: answer.sentence }) +
+              '\n\n',
+          ]
+        : []),
+      'event: places\ndata: ' +
+        JSON.stringify({ stops: answer.stops }) +
+        '\n\n',
+      'event: done\ndata: {}\n\n',
+    ].join('');
+    return route.fulfill({
+      status: 200,
+      headers: CORS,
+      contentType: 'text/event-stream',
+      body,
+    });
   });
   return posted;
 }

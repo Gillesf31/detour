@@ -63,25 +63,24 @@ export interface Endpoint {
  */
 type Outcome = ChatAnswer | { readonly kind: 'turnedDown' | 'unavailable' };
 
-interface Reply {
-  readonly status: number;
-  readonly body: unknown;
+type ChatEvents = {
+  status: { phase: 'planning' };
+  'text-delta': { text: string };
+  places: { stops: readonly string[] };
+  done: Record<string, never>;
+  error: { error: 'unavailable' };
+};
+
+function event<K extends keyof ChatEvents>(
+  name: K,
+  data: ChatEvents[K],
+): string {
+  return 'event: ' + name + '\ndata: ' + JSON.stringify(data) + '\n\n';
 }
 
-/**
- * What the endpoint answers to an outcome. An answer gives the AI's
- * sentence, in the page's language, and its stops, the published places in
- * the order to visit them; none fits when there are no stops, and then no
- * sentence. An error
- * says which, never what the visitor wrote nor a stack.
- */
-function replyTo(outcome: Outcome): Reply {
+/** Before streaming begins, keep the HTTP status and the public reason. */
+function refusal(outcome: Exclude<Outcome, { kind: 'answered' }>) {
   switch (outcome.kind) {
-    case 'answered':
-      return {
-        status: 200,
-        body: { sentence: outcome.sentence, stops: outcome.stops },
-      };
     case 'turnedDown':
       return { status: 400, body: { error: 'turnedDown' } };
     case 'messageTooLong':
@@ -135,8 +134,7 @@ function withTimeLimit(provider: AiProvider, ms: number): AiProvider {
  * The `/chat` endpoint, a Directus endpoint extension: `POST /chat` receives
  * a visitor's whole conversation and asks the AI provider for a day out,
  * through `AnswerChat`, keeping only the places published in `places`. It
- * sends the sentence as the AI writes it, a JSON object a line, the last one
- * being the whole answer, or the error. It reads the `chat` flag from `feature_flags` itself
+ * streams progress, new text and validated places as server-sent events. It reads the `chat` flag from `feature_flags` itself
  * at each request, with its own access, and refuses while it is not on,
  * whatever the page believed (docs/ai-chat-plan.md, decision 5). An AI
  * provider that fails or takes over 20 s gives an error and no places. It
@@ -172,35 +170,66 @@ export function chatEndpoint(options: {
       });
 
       router.post('/', async (request, response) => {
-        const line = (body: unknown) => `${JSON.stringify(body)}\n`;
         let streaming = false;
-        const { status, body } = replyTo(
-          await outcomeOf(request, (sentence) => {
-            if (!streaming) {
-              streaming = true;
-              response.status(200);
-              response.setHeader('Content-Type', 'application/x-ndjson');
-            }
-            response.write(line({ sentence }));
-          }),
-        );
-        if (streaming) {
-          response.end(line(body));
-        } else {
-          response.status(status).json(body);
+        let sent = '';
+        const start = () => {
+          streaming = true;
+          response.status(200);
+          response.setHeader(
+            'Content-Type',
+            'text/event-stream; charset=utf-8',
+          );
+          response.setHeader('Cache-Control', 'no-cache, no-transform');
+          response.setHeader('X-Accel-Buffering', 'no');
+        };
+        const planning = () => {
+          start();
+          response.write(event('status', { phase: 'planning' }));
+        };
+        const writeNewText = (sentence: string) => {
+          if (!sentence.startsWith(sent) || sentence === sent) return;
+          response.write(
+            event('text-delta', { text: sentence.slice(sent.length) }),
+          );
+          sent = sentence;
+        };
+        const outcome = await outcomeOf(request, writeNewText, planning);
+        if (outcome.kind !== 'answered') {
+          if (streaming) {
+            response.end(event('error', { error: 'unavailable' }));
+          } else {
+            const { status, body } = refusal(outcome);
+            response.status(status).json(body);
+          }
+          return;
         }
+        // An empty catalogue needs no provider call or planning status.
+        if (!streaming) start();
+        const sentence = outcome.sentence ?? '';
+        if (!sentence.startsWith(sent)) {
+          response.end(event('error', { error: 'unavailable' }));
+          return;
+        }
+        writeNewText(sentence);
+        response.write(event('places', { stops: outcome.stops }));
+        response.end(event('done', {}));
       });
 
       async function outcomeOf(
         request: EndpointRequest,
         onSentence: OnSentence,
+        onPlanning: () => void,
       ): Promise<Outcome> {
         const read = readChatRequest(request.body);
         if (!read) {
           return { kind: 'turnedDown' };
         }
         try {
-          return await answerChat.execute(read, onSentence);
+          return await answerChat.execute(
+            read,
+            onSentence,
+            options.provider ? onPlanning : undefined,
+          );
         } catch {
           return { kind: 'unavailable' };
         }

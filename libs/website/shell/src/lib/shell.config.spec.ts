@@ -190,7 +190,13 @@ describe('shellConfigWith', () => {
     TestBed.configureTestingModule({
       providers: shellConfigWith(on).providers,
     });
-    const fetch = vi.fn(async () => Response.json({ stops: ['round-top'] }));
+    const fetch = vi.fn(
+      async () =>
+        new Response(
+          'event: places\ndata: {"stops":["round-top"]}\n\nevent: done\ndata: {}\n\n',
+          { headers: { 'Content-Type': 'text/event-stream' } },
+        ),
+    );
     vi.stubGlobal('fetch', fetch);
     const aWalk = {
       locale: 'en' as const,

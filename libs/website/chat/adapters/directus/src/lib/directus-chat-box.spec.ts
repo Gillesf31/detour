@@ -38,7 +38,16 @@ function fakeDirectus(
       headers: init?.headers,
       body: JSON.parse(String(init?.body)),
     });
-    return new Response(JSON.stringify(answer), { status });
+    return new Response(
+      status === 200 ? String(answer) : JSON.stringify(answer),
+      {
+        status,
+        headers: {
+          'Content-Type':
+            status === 200 ? 'text/event-stream' : 'application/json',
+        },
+      },
+    );
   };
 }
 
@@ -49,12 +58,18 @@ function boxAnswering(status: number, answer: unknown, posted: Posted[] = []) {
   });
 }
 
+const places = 'event: places\ndata: {"stops":["round-top"]}\n\n';
+const done = 'event: done\ndata: {}\n\n';
+const climb = 'event: text-delta\ndata: {"text":"Climb"}\n\n';
+const headers = { 'Content-Type': 'text/event-stream; charset=utf-8' };
 describe('DirectusChatBox', () => {
   it('posts the conversation to the Directus endpoint and gives its answer', async () => {
     const posted: Posted[] = [];
     const box = boxAnswering(
       200,
-      { sentence: 'Climb Round Top.', stops: ['round-top'] },
+      'event: text-delta\ndata: {"text":"Climb Round Top."}\n\n' +
+        places +
+        done,
       posted,
     );
 
@@ -66,7 +81,10 @@ describe('DirectusChatBox', () => {
       {
         url: `${URL}/chat`,
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream',
+        },
         body: aWalk,
       },
     ]);
@@ -87,6 +105,7 @@ describe('DirectusChatBox', () => {
               controller.close();
             },
           }),
+          { headers },
         ),
     });
   }
@@ -94,19 +113,37 @@ describe('DirectusChatBox', () => {
   it('passes on the sentence as it comes, then gives the whole answer', async () => {
     const written: string[] = [];
     const box = boxStreaming(
-      '{"sentence":"Climb"}\n{"sent',
-      'ence":"Climb Round"}\n',
-      '{"sentence":"Climb Round Top.","stops":["round-top"]}\n',
+      ': hello\r\nevent: status\r\ndata: {"phase":"planning"}\r\n\r',
+      '\n' + climb + 'event: text-de',
+      'lta\ndata: {"text":" Round"}\n\nevent: text-delta\ndata: {"text":" Top."}\n\n' +
+        places +
+        done,
     );
-
-    const reply = await box.ask(aWalk, (sentence) => written.push(sentence));
-
-    expect(written).toEqual(['Climb', 'Climb Round']);
+    const planning = vi.fn();
+    const reply = await box.ask(
+      aWalk,
+      (sentence) => written.push(sentence),
+      planning,
+    );
+    expect(planning).toHaveBeenCalledOnce();
+    expect(written).toEqual(['Climb', 'Climb Round', 'Climb Round Top.']);
     expect(reply).toEqual({
       sentence: 'Climb Round Top.',
       stops: ['round-top'],
     });
   });
+
+  it.each([true, false])(
+    'stops at done even with extra events (same chunk: %s)',
+    async (sameChunk) => {
+      const answer = climb + places + done;
+      const chunks = sameChunk ? [answer + climb] : [answer, climb];
+      expect(await boxStreaming(...chunks).ask(aWalk)).toEqual({
+        sentence: 'Climb',
+        stops: ['round-top'],
+      });
+    },
+  );
 
   it('passes on the sentence before the answer is whole', async () => {
     let body!: ReadableStreamDefaultController<Uint8Array>;
@@ -114,18 +151,20 @@ describe('DirectusChatBox', () => {
     const box = new DirectusChatBox({
       url: URL,
       fetch: async () =>
-        new Response(new ReadableStream({ start: (c) => void (body = c) })),
+        new Response(new ReadableStream({ start: (c) => void (body = c) }), {
+          headers,
+        }),
     });
     let reply: unknown;
 
     const firstWords = new Promise((resolve) => {
       void box.ask(aWalk, resolve).then((whole) => (reply = whole));
     });
-    send('{"sentence":"Climb"}\n');
+    send(climb);
 
     expect(await firstWords).toBe('Climb');
     expect(reply).toBeUndefined();
-    send('{"sentence":"Climb Round Top.","stops":["round-top"]}\n');
+    send('event: text-delta\ndata: {"text":" Round Top."}\n\n' + places + done);
     body.close();
     await vi.waitFor(() =>
       expect(reply).toEqual({
@@ -136,18 +175,29 @@ describe('DirectusChatBox', () => {
   });
 
   it.each([
-    ['ends with an error', '{"error":"unavailable"}\n'],
-    ['is cut before its end', ''],
+    ['ends with an error', 'event: error\ndata: {"error":"unavailable"}\n\n'],
+    [
+      'reports an error inside done',
+      places + 'event: done\ndata: {"error":"unavailable"}\n\n',
+    ],
+    ['is cut before done', places],
+    ['has no stops event', done],
+    ['has invalid ids', 'event: places\ndata: {"stops":[42]}\n\n' + done],
+    [
+      'has invalid text',
+      'event: text-delta\ndata: {"text":42}\n\n' + places + done,
+    ],
+    ['has a truncated final event', places + done.trimEnd()],
   ])('rejects an answer that %s', async (_, end) => {
-    await expect(
-      boxStreaming('{"sentence":"Climb"}\n', end).ask(aWalk),
-    ).rejects.toThrow();
+    await expect(boxStreaming(climb, end).ask(aWalk)).rejects.toThrow();
   });
 
   it('gives an answer where no place fits, with no sentence', async () => {
-    expect(await boxAnswering(200, { stops: [] }).ask(aWalk)).toEqual({
-      stops: [],
-    });
+    expect(
+      await boxStreaming('event: places\ndata: {"stops":[]}\n\n' + done).ask(
+        aWalk,
+      ),
+    ).toEqual({ stops: [] });
   });
 
   it.each([
@@ -183,14 +233,6 @@ describe('DirectusChatBox', () => {
 
     await expect(asked).rejects.toThrow();
     await expect(asked).rejects.not.toBeInstanceOf(ChatLimitReached);
-  });
-
-  it.each([
-    ['no places', { sentence: 'Climb Round Top.' }],
-    ['places that are not ids', { stops: [42] }],
-    ['a sentence that is not text', { sentence: 42, stops: [] }],
-  ])('rejects an answer with %s', async (_, body) => {
-    await expect(boxAnswering(200, body).ask(aWalk)).rejects.toThrow();
   });
 
   it('rejects in a build that has no Directus to ask', async () => {

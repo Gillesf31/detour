@@ -7,7 +7,11 @@ import {
 import { RouterLink } from '@angular/router';
 import { injectActiveLanguage, placePath } from '@detour/shared/i18n';
 import { stopsOnTheMap } from '@detour/website/chat/domain';
-import { inLocale, type Place } from '@detour/website/places/domain';
+import {
+  PlaceSummary,
+  FAMILY_COLOUR,
+} from '@detour/website/places/ui-web/place-card';
+import { familyOf, inLocale, type Place } from '@detour/website/places/domain';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 /** What /chat answered: the AI's sentence and the places, in order. */
@@ -16,42 +20,50 @@ export interface ChatAnswerView {
   readonly stops: readonly string[];
 }
 
-/** One place of the answer, as its card shows it. */
-interface StopCard {
-  readonly number: number;
-  readonly name: string;
-  readonly highlight: string;
-  /** Opens the place as picking its pin does. */
-  readonly path: string;
-}
-
 @Component({
   selector: 'dt-chat-answer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe],
+  imports: [PlaceSummary, RouterLink, TranslocoPipe],
   template: `
     <section class="flex flex-col gap-4">
       @if (cards().length) {
         @if (answer().sentence?.trim(); as sentence) {
           <p class="text-body text-ink">{{ sentence }}</p>
         }
-        <ol class="flex flex-col gap-2">
-          @for (card of cards(); track card.number) {
-            <li>
+        <ol class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          @for (card of cards(); track card.path) {
+            <li class="min-w-0">
               <a
                 [routerLink]="card.path"
-                class="flex items-start gap-4 rounded-md bg-surface-raised p-4 shadow-md hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                class="group block h-full overflow-hidden rounded-md bg-surface-raised shadow-md hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
-                <span
-                  class="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-label text-on-primary"
-                  >{{ card.number }}</span
-                >
-                <span class="flex flex-col">
-                  <span class="text-heading text-ink">{{ card.name }}</span>
-                  <span class="text-body-sm text-ink-muted">{{
-                    card.highlight
-                  }}</span>
-                </span>
+                <div class="relative">
+                  <img
+                    class="aspect-video w-full bg-primary-soft object-cover"
+                    [src]="card.photo.src"
+                    [alt]="card.photo.alt"
+                    loading="lazy"
+                  />
+                  <span
+                    class="absolute top-3 left-3 grid size-8 place-items-center rounded-full bg-primary text-label text-on-primary ring-2 ring-surface-raised"
+                    >{{ card.number }}</span
+                  >
+                </div>
+                <div class="flex flex-col gap-4 p-4">
+                  <hgroup>
+                    @if (card.category; as category) {
+                      <p [class]="'text-label ' + card.colour">
+                        {{ 'categories.' + category | transloco }}
+                      </p>
+                    }
+                    <h2
+                      class="text-title wrap-break-word text-ink group-hover:underline"
+                    >
+                      {{ card.name }}
+                    </h2>
+                  </hgroup>
+                  <dt-place-summary [place]="card" />
+                </div>
               </a>
             </li>
           }
@@ -68,7 +80,7 @@ export class ChatAnswer {
 
   private readonly language = injectActiveLanguage();
 
-  protected readonly cards = computed((): readonly StopCard[] => {
+  protected readonly cards = computed(() => {
     const language = this.language();
     const places = new Map(this.places().map((place) => [place.id, place]));
     // The page's places come from the last publish; /chat reads Directus as
@@ -77,6 +89,13 @@ export class ChatAnswer {
       .flatMap((id) => places.get(id) ?? [])
       .map((place, index) => ({
         number: index + 1,
+        photo: {
+          src: place.photos[0].src,
+          alt: inLocale(place.photos[0].alt, language),
+        },
+        facts: place.facts,
+        category: place.category,
+        colour: place.category ? FAMILY_COLOUR[familyOf(place.category)] : '',
         name: inLocale(place.name, language),
         highlight: inLocale(place.highlight, language),
         path: placePath(place.id, language),
