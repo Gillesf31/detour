@@ -119,7 +119,7 @@ Directus 12 is under the Monospace Sustainable Core License. Without a licence k
 
 ## The AI chat
 
-The `/chat` endpoint (`extensions/chat/`, code in `libs/website/chat/adapters/directus`) plans a day from the published places with Claude Haiku 5.5, at Anthropic ([docs/ai-chat-plan.md](../docs/ai-chat-plan.md)). It is not on the hosted instance yet. To try it on a local Directus, from the repository's root:
+The `/chat` endpoint (`extensions/chat/`, code in `libs/website/chat/adapters/directus`) plans a day from the published places with Claude Haiku 5.5, at Anthropic ([docs/ai-chat-plan.md](../docs/ai-chat-plan.md)). The hosted instance accepts [invited testers](../infra/README.md#private-itinerary-trial) while public access stays off. To try it on a local Directus, from the repository's root:
 
 1. `pnpm nx build-extension chat-adapters-directus` writes `extensions/chat/index.js`, and checks that it loads.
 2. Create an API key in the [Claude Console](https://platform.claude.com/settings/keys) and write it in `cms/chat.env`, which is never committed, as `ANTHROPIC_API_KEY=<key>`.

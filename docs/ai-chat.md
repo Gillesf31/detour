@@ -4,7 +4,7 @@ A visitor describes the day they want. The chat answers with a sentence or two a
 
 This page explains the chat as it is built today. The first part is for everyone, the second for developers. The decisions and the comparison of AI providers are in [ai-chat-plan.md](ai-chat-plan.md).
 
-**Status on 17 December 2026**: it works on a developer's machine, with real answers. On detour.quebec it is off: the page cannot be opened, and the part that talks to the AI is not installed on the hosted Directus.
+**17 December 2026** — The [private trial is live](https://github.com/Gillesf31/detour/actions/runs/50220376688) on detour.quebec. Both invited testers can enter with a code. Public access remains off.
 
 ## Part 1: what it does
 
@@ -280,7 +280,10 @@ Follow "The AI chat" in [cms/README.md](../cms/README.md): build the endpoint, p
 - Every published place goes in each request. This is to be looked at again when the map has many more.
 - A place published minutes ago can be proposed before the page knows it. Its card is then left out.
 
+## Private rollout
+
+On 17 December 2026 we verified both codes on the hosted site, one in each language. The browser checked the saved code again on reload. Claude returned streamed answers with links to published places. Directus rejected missing and incorrect codes on both routes. See [the deployment and revocation procedure](../infra/README.md#private-itinerary-trial).
+
 ## What is left
 
-1. [#14](https://github.com/Gillesf31/detour/issues/14) needs hosted deployment and verification with both codes.
-2. [#15](https://github.com/Gillesf31/detour/issues/15) adds the daily tester limit and provider spending alert.
+[#15](https://github.com/Gillesf31/detour/issues/15) adds the daily tester limit and provider spending alert.
