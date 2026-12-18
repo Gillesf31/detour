@@ -101,6 +101,51 @@ The AI must answer in a fixed JSON shape, `{"placeIds": […], "sentence": "…"
 
 The sentence itself is the AI's own. The instructions tell it to state only what our places say, but nothing checks that it does.
 
+### How a place ID becomes an Angular component
+
+**Claude chooses the stops and their order. Angular decides how to display them.** Think of a chat reply as a short paragraph followed by a list of search results. The paragraph and the list travel separately. The browser never has to find place names in the paragraph or interpret it as HTML.
+
+For example, a visitor asks for two places to swim in July. Claude could return this structured answer to Directus.
+
+```json
+{
+  "placeIds": ["lac-bromont-beach", "davignon-park"],
+  "sentence": "Start at the beach in Bromont, then spend the afternoon at the pool."
+}
+```
+
+Notice that the sentence never names Davignon Park. Its ID is enough to display the right card, even if Claude changes every word of the sentence.
+
+```mermaid
+flowchart TD
+  A["Claude returns a sentence and placeIds"] --> B["AnswerChat checks IDs against published places"]
+  B -->|text-delta| C["ChatThread shows the words as they arrive"]
+  B -->|places, then done| D["ChatAnswer receives the ordered stops"]
+  E["Places already loaded by the website"] --> D
+  D --> F["One numbered link per match, with photo, category and name"]
+  F --> G["PlaceSummary shows the highlight and quick facts"]
+  H["PlaceCard on the map"] --> G
+```
+
+Directus sends the validated IDs in the `places` event as `{"stops":["lac-bromont-beach","davignon-park"]}`. After `done` and the last word's fade, [ChatThread](../libs/website/chat/feature-chat/src/lib/chat-thread/chat-thread.ts) passes the completed reply and the website's places to [ChatAnswer](../libs/website/chat/feature-chat/src/lib/chat-answer/chat-answer.ts).
+
+`ChatAnswer.cards()` looks up each ID in the website's catalogue. For `davignon-park`, that gives Angular the photo, the translated name “Davignon Park”, the highlight and the facts. If the website has yet to publish a new place that Directus already knows, the chat skips it and renumbers the remaining cards. If none remain, the visitor sees the translated no-match message.
+
+Here is the essential part of the Angular template, with styling and other fields omitted.
+
+```angular-html
+@for (card of cards(); track card.path) {
+  <a [routerLink]="card.path">
+    <h2>{{ card.name }}</h2>
+    <dt-place-summary [place]="card" />
+  </a>
+}
+```
+
+The reuse happens on the `dt-place-summary` line. Both [the map's PlaceCard](../libs/website/places/ui-web/src/lib/place-card/place-card.ts) and the chat import [PlaceSummary](../libs/website/places/ui-web/src/lib/place-card/place-summary.ts). Its `place` input needs only `highlight` and `facts`. The map wraps that summary in a popup with controls. The chat wraps it in a numbered link to the full place page.
+
+**To reuse another component**, check its inputs first. If the website already has the data for each stop, map those fields in `cards()`, import the component in `ChatAnswer` and bind its inputs in the loop. For example, a component that displays visit length could read `card.facts.visitLength` when available. That change needs no new prompt or SSE event. The model never supplies a component name, template or executable code.
+
 ### How the words show one by one
 
 The words are real: they show as the AI writes them.
