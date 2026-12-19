@@ -1,17 +1,38 @@
-import { DOCUMENT } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 import { provideI18n } from './provide-i18n';
 
 describe('provideI18n', () => {
+  const html = document.documentElement;
+  const initialLanguage = html.getAttribute('lang');
+
+  beforeEach(() => {
+    html.removeAttribute('lang');
+  });
+
+  afterEach(() => {
+    if (initialLanguage === null) html.removeAttribute('lang');
+    else html.lang = initialLanguage;
+  });
+
   function setUp() {
     TestBed.configureTestingModule({ providers: [provideI18n()] });
     return TestBed.inject(TranslocoService);
   }
 
-  it('speaks French until told otherwise', () => {
+  it('keeps the prerendered language while the first route is loading', () => {
+    html.lang = 'en';
+
+    expect(setUp().getActiveLang()).toBe('en');
+    expect(html.lang).toBe('en');
+  });
+
+  it.each(['', 'de'])('falls back to French for lang="%s"', (language) => {
+    html.lang = language;
+
     expect(setUp().getActiveLang()).toBe('fr');
+    expect(html.lang).toBe('fr');
   });
 
   it('loads the translation file of each language', async () => {
@@ -26,7 +47,6 @@ describe('provideI18n', () => {
 
   it('keeps the page language in step with the active language', () => {
     const transloco = setUp();
-    const html = TestBed.inject(DOCUMENT).documentElement;
 
     expect(html.lang).toBe('fr');
 
