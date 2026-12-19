@@ -55,6 +55,7 @@ describe('Shell', () => {
           languageRoutes([
             { path: '', component: RoutedPage },
             { path: 'places/beach', component: PlacePage },
+            { path: 'lieux/beach', component: PlacePage },
             { path: 'form', component: FormPage },
           ]),
         ),
@@ -66,6 +67,28 @@ describe('Shell', () => {
     await fixture.whenStable();
     return fixture;
   }
+
+  it.each([
+    ['/en/places/beach', '/en'],
+    ['/fr/lieux/beach', '/fr'],
+  ])(
+    'returns to the map in the same language when clicking the logo on %s',
+    async (url, home) => {
+      const fixture = await render(url);
+      const header = fixture.nativeElement.querySelector(
+        'header',
+      ) as HTMLElement;
+      const link = header.querySelector('h1')?.closest('a');
+      expect(link?.getAttribute('href')).toBe(home);
+      link
+        ?.querySelector('svg')
+        ?.dispatchEvent(
+          new MouseEvent('click', { bubbles: true, cancelable: true }),
+        );
+      await fixture.whenStable();
+      expect(TestBed.inject(Router).url).toBe(home);
+    },
+  );
 
   it('renders the site title in the language of the page', async () => {
     expect(

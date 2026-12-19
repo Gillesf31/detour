@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { RouterLink, RouterOutlet } from '@angular/router';
+import { injectActiveLanguage } from '@detour/shared/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { syncPageHead } from './page-head';
 import { markPageZoom } from './page-zoom';
@@ -9,7 +10,7 @@ import { injectSiteTexts } from './site-texts';
 /** The page frame: site title and menu, then the routed feature; and <head>. */
 @Component({
   selector: 'dt-shell',
-  imports: [RouterOutlet, SiteMenu, TranslocoPipe],
+  imports: [RouterLink, RouterOutlet, SiteMenu, TranslocoPipe],
   host: { class: 'relative flex h-dvh flex-col' },
   // Pills floating over the page, so the map gets the whole screen: the logo
   // with the short name on phones, the whole title from md:. z-6 keeps them
@@ -21,7 +22,8 @@ import { injectSiteTexts } from './site-texts';
       class="no-page-zoom pointer-events-none absolute inset-x-0 top-0 z-6 flex items-start justify-between gap-2 px-4 pt-4 md:px-6 md:pt-6"
       [class.z-11]="menu.open()"
     >
-      <div
+      <a
+        [routerLink]="['/', language()]"
         class="pointer-events-auto flex min-h-11 items-center gap-2 rounded-full bg-surface-raised py-1 pr-4 pl-3 text-primary shadow-md"
       >
         <svg viewBox="0 0 48 48" class="size-7 shrink-0" aria-hidden="true">
@@ -45,12 +47,13 @@ import { injectSiteTexts } from './site-texts';
         <h1 class="sr-only text-heading font-bold text-primary md:not-sr-only">
           {{ siteTitle() }}
         </h1>
-      </div>
+      </a>
       <dt-site-menu #menu class="shrink-0" />
     </header>
     <router-outlet />`,
 })
 export class Shell {
+  protected readonly language = injectActiveLanguage();
   protected readonly siteTitle = injectSiteTexts().title;
 
   constructor() {
