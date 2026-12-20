@@ -213,3 +213,42 @@ test('map opens on the whole of Brome-Missisquoi, as large as the screen allows,
   ).toBeGreaterThanOrEqual(0.85);
   await expect(map.getByTestId('outside-region')).toBeVisible();
 });
+
+test(
+  'snow falls continuously on a small phone unless motion is reduced',
+  { tag: '@phone-only' },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 480 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/en');
+    const map = page.locator('.leaflet-container');
+    const snow = () =>
+      map.evaluate((element) => {
+        const style = getComputedStyle(element, '::after');
+        return [style.animationIterationCount, style.pointerEvents];
+      });
+    await expect.poll(snow).toEqual(['infinite', 'none']);
+    const position = () =>
+      map.evaluate((element) => getComputedStyle(element, '::after').transform);
+    const initial = await position();
+    await expect.poll(position).not.toBe(initial);
+
+    // Hit-test just the snow layer at the bottom-left corner of the tilted layer.
+    await page.addStyleTag({
+      content: `
+        .leaflet-container { pointer-events: none !important; }
+        .leaflet-container::after { pointer-events: auto !important; animation: none !important; }
+      `,
+    });
+    const coversCorner = () =>
+      map.evaluate((element) => {
+        const { left, bottom } = element.getBoundingClientRect();
+        return document
+          .elementsFromPoint(left + 1, bottom - 2)
+          .includes(element);
+      });
+    expect(await coversCorner()).toBe(true);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await coversCorner()).toBe(false);
+  },
+);

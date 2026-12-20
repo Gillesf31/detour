@@ -456,6 +456,7 @@ export const MAP_BUTTON =
   'flex size-11 items-center justify-center rounded-full bg-surface-raised text-ink shadow-md hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary';
 
 @Component({
+  styleUrl: './places-map.css',
   selector: 'dt-places-map',
   imports: [TranslocoPipe],
   // Leaflet's panes stack inside the isolated container, under whatever the

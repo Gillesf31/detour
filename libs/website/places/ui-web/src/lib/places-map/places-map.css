@@ -1,0 +1,42 @@
+@media (prefers-reduced-motion: no-preference) {
+  .leaflet-container::after {
+    content: '';
+    position: absolute;
+    z-index: 401; /* Just above Leaflet's map pane. */
+    inset: calc(-12vmax - 480px) calc(-12vmax - 34px) -12vmax;
+    rotate: -8deg;
+    filter: drop-shadow(
+      0 1px 1px color-mix(in srgb, var(--color-ink) 25%, transparent)
+    );
+    pointer-events: none;
+    background:
+      radial-gradient(
+        circle at 17% 23%,
+        var(--color-on-map) 2px,
+        transparent 3px
+      ),
+      radial-gradient(
+        circle at 72% 68%,
+        var(--color-on-map) 1px,
+        transparent 2px
+      ),
+      radial-gradient(
+        circle at 41% 84%,
+        var(--color-on-map) 1.5px,
+        transparent 2.5px
+      );
+    background-size:
+      171px 240px,
+      123px 160px,
+      217px 120px;
+    opacity: 0.85;
+    animation: snowfall 10s linear infinite;
+  }
+}
+
+@keyframes snowfall {
+  to {
+    /* Each background repeats a whole number of times over 480px. */
+    transform: translateY(480px);
+  }
+}
