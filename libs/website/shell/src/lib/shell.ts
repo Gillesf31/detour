@@ -24,9 +24,13 @@ import { injectSiteTexts } from './site-texts';
     >
       <a
         [routerLink]="['/', language()]"
-        class="pointer-events-auto flex min-h-11 items-center gap-2 rounded-full bg-surface-raised py-1 pr-4 pl-3 text-primary shadow-md"
+        class="pointer-events-auto group flex min-h-11 items-center gap-2 rounded-full bg-surface-raised py-1 pr-4 pl-3 text-primary shadow-md transition-colors duration-200 ease-out hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none"
       >
-        <svg viewBox="0 0 48 48" class="size-7 shrink-0" aria-hidden="true">
+        <svg
+          viewBox="0 0 48 48"
+          class="size-7 shrink-0 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:scale-110"
+          aria-hidden="true"
+        >
           <path
             fill="none"
             stroke="currentColor"
