@@ -35,7 +35,7 @@ for (const [language, text] of Object.entries(pages)) {
         await expect(page.locator('html')).toHaveAttribute('lang', language);
         await expect(page).toHaveTitle(text.title);
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-          text.title,
+          'Détour',
         );
         await expect(page.getByText(text.hint, { exact: true })).toBeVisible();
         await expect(page.locator('meta[name="description"]')).toHaveAttribute(

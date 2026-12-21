@@ -90,54 +90,30 @@ describe('Shell', () => {
     },
   );
 
-  it('renders the site title in the language of the page', async () => {
-    expect(
-      (await render('/en')).nativeElement
-        .querySelector('h1')
-        ?.textContent?.trim(),
-    ).toBe('Discover Places in Brome-Missisquoi');
-  });
+  async function browserTitle(url: string, unlocked: string[] | null) {
+    TestBed.resetTestingModule();
+    await render(url, unlocked);
+    return TestBed.inject(Title).getTitle();
+  }
 
-  it('renders the site title in French on the French page', async () => {
-    expect(
-      (await render('/fr')).nativeElement
-        .querySelector('h1')
-        ?.textContent?.trim(),
-    ).toBe('Lieux à découvrir : Brome-Missisquoi');
-  });
-
-  it('names the unlocked areas in the title, the most places first, cut short from four', async () => {
-    const title = async (unlocked: string[]) => {
-      TestBed.resetTestingModule();
-      return (await render('/en', unlocked)).nativeElement
-        .querySelector('h1')
-        ?.textContent?.trim();
-    };
-
-    expect(await title(['Memphrémagog', 'Brome-Missisquoi'])).toBe(
-      'Discover Places in Memphrémagog and Brome-Missisquoi',
+  it('names unlocked areas in the browser title in the page language', async () => {
+    expect(await browserTitle('/en', ['Brome-Missisquoi'])).toBe(
+      'Discover Places in Brome-Missisquoi',
+    );
+    expect(await browserTitle('/fr', ['Brome-Missisquoi'])).toBe(
+      'Lieux à découvrir : Brome-Missisquoi',
     );
     expect(
-      await title(['Memphrémagog', 'Brome-Missisquoi', 'Acton', 'Coaticook']),
-    ).toBe(
+      await browserTitle('/en', ['Memphrémagog', 'Brome-Missisquoi']),
+    ).toBe('Discover Places in Memphrémagog and Brome-Missisquoi');
+  });
+
+  it('shortens the browser title from four areas', async () => {
+    const areas = ['Memphrémagog', 'Brome-Missisquoi', 'Acton', 'Coaticook'];
+    expect(await browserTitle('/en', areas)).toBe(
       'Discover Places in Memphrémagog, Brome-Missisquoi and 2 more areas',
     );
-    expect(TestBed.inject(Title).getTitle()).toBe(
-      'Discover Places in Memphrémagog, Brome-Missisquoi and 2 more areas',
-    );
-  });
-
-  it('names the unlocked areas in French without a preposition, cut short from four', async () => {
-    const element: HTMLElement = (
-      await render('/fr', [
-        'Memphrémagog',
-        'Brome-Missisquoi',
-        'Acton',
-        'Coaticook',
-      ])
-    ).nativeElement;
-
-    expect(element.querySelector('h1')?.textContent?.trim()).toBe(
+    expect(await browserTitle('/fr', areas)).toBe(
       'Lieux à découvrir : Memphrémagog, Brome-Missisquoi et 2 autres territoires',
     );
   });
@@ -161,35 +137,27 @@ describe('Shell', () => {
     const warnings = warn.mock.calls.flat().join('\n');
 
     expect(warnings).not.toContain('Missing translation');
-    expect(fixture.nativeElement.querySelector('h1')?.textContent?.trim()).toBe(
+    expect(TestBed.inject(Title).getTitle()).toBe(
       'Discover Places in Brome-Missisquoi',
     );
   });
 
   it('names Québec while no area is unlocked, or the page carries none', async () => {
-    const heading = async (url: string, unlocked: string[] | null) => {
-      TestBed.resetTestingModule();
-      return (await render(url, unlocked)).nativeElement
-        .querySelector('h1')
-        ?.textContent?.trim();
-    };
-
-    expect(await heading('/en', [])).toBe('Discover Places in Québec');
-    expect(await heading('/fr', null)).toBe('Lieux à découvrir au Québec');
+    expect(await browserTitle('/en', [])).toBe('Discover Places in Québec');
+    expect(await browserTitle('/fr', null)).toBe('Lieux à découvrir au Québec');
   });
 
-  it('shows the short name on phones and the whole title from md:', async () => {
-    const element: HTMLElement = (await render('/fr')).nativeElement;
-    const title = element.querySelector('h1');
-    const brand = [...element.querySelectorAll('header span')].find(
-      (span) => span.textContent?.trim() === 'Détour',
-    );
-
-    expect(title?.classList).toContain('sr-only');
-    expect(title?.classList).toContain('md:not-sr-only');
-    expect(brand?.classList).toContain('md:hidden');
-    expect(brand?.getAttribute('aria-hidden')).toBe('true');
-  });
+  it.each(['/fr', '/en'])(
+    'shows only Détour beside the logo on %s',
+    async (url) => {
+      const element: HTMLElement = (
+        await render(url, ['Brome-Missisquoi', 'La Haute-Yamaska'])
+      ).nativeElement;
+      expect(element.querySelector('header a')?.textContent?.trim()).toBe(
+        'Détour',
+      );
+    },
+  );
 
   it('marks the language of the page', async () => {
     const current = (await render('/fr')).nativeElement.querySelector(

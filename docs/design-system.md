@@ -74,7 +74,7 @@ On a computer, everything a visitor can press shows the pointing hand: links, bu
 
 The header floats over the map, which fills the whole screen. It holds two pills, `space-4` from the edges on phones and `space-6` from `md:`, each `rounded-full`, `surface-raised` with a shadow (`shadow-md`), 44px tall:
 
-- **Left**: the logo in `primary` (28px), then "Détour" on phones or the full site title from `md:`, both `text-heading` weight 700 in `primary`. The full title is the page's `<h1>`, kept for screen readers and search engines on phones (`sr-only md:not-sr-only`).
+- The left pill shows the logo in `primary` (28px) followed by "Détour" as the `<h1>` in `text-heading` weight 700 in `primary` on all screens.
 - **Right**: the menu button, in the corner.
 - The menu button is round (`size-11`), `primary-soft` on hover and while the menu is open, with a 20px icon of three lines in `primary`. It is named "Menu" for screen readers, which also say whether the menu is open.
 - **The menu on phones** is a sheet from the bottom, over the page dimmed by `scrim` at 45%, header included: full width, `rounded-t-md`, `surface-raised` with `shadow-lg`. Its first line is "Menu" in `text-heading` and a 44px round close button with a 24px cross in `primary`. Then the languages, "Français" and "English" in full, share the width in a `primary-soft` `rounded-full` track: each 44px tall, in `text-body-sm` weight 600. Then the theme row, 56px tall. The sheet fades in while rising 24px over 200ms (`ease-out`), with no movement for visitors who ask for less. It closes at once.

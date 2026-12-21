@@ -5,15 +5,13 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { syncPageHead } from './page-head';
 import { markPageZoom } from './page-zoom';
 import { SiteMenu } from './site-menu';
-import { injectSiteTexts } from './site-texts';
 
 /** The page frame: site title and menu, then the routed feature; and <head>. */
 @Component({
   selector: 'dt-shell',
   imports: [RouterLink, RouterOutlet, SiteMenu, TranslocoPipe],
   host: { class: 'relative flex h-dvh flex-col' },
-  // Pills floating over the page, so the map gets the whole screen: the logo
-  // with the short name on phones, the whole title from md:. z-6 keeps them
+  // The logo and menu float over the map. z-6 keeps them
   // over the map, and under a place card: over its pin on computers (z-7),
   // which a drag may move up over them, and the whole screen on phones (z-10).
   // While the menu is open they rise to z-11, or it would open under the
@@ -45,11 +43,8 @@ import { injectSiteTexts } from './site-texts';
             d="M31 3c-6.08 0-11 4.92-11 11 0 7.9 11 17.5 11 17.5S42 21.9 42 14c0-6.08-4.92-11-11-11Zm0 7a4 4 0 1 0 0 8a4 4 0 1 0 0-8Z"
           />
         </svg>
-        <span aria-hidden="true" class="text-heading font-bold md:hidden">{{
-          'shell.brand' | transloco
-        }}</span>
-        <h1 class="sr-only text-heading font-bold text-primary md:not-sr-only">
-          {{ siteTitle() }}
+        <h1 class="text-heading font-bold text-primary">
+          {{ 'shell.brand' | transloco }}
         </h1>
       </a>
       <dt-site-menu #menu class="shrink-0" />
@@ -58,7 +53,6 @@ import { injectSiteTexts } from './site-texts';
 })
 export class Shell {
   protected readonly language = injectActiveLanguage();
-  protected readonly siteTitle = injectSiteTexts().title;
 
   constructor() {
     syncPageHead();

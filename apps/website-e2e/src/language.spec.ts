@@ -3,19 +3,28 @@ import { recordMapTiles } from './support/map-tiles';
 import { openPlace } from './support/places';
 
 const english = {
-  title: 'Discover Places in Brome-Missisquoi',
   place: 'Davignon Park',
   switch: 'Français',
 };
 
 const french = {
-  title: 'Lieux à découvrir : Brome-Missisquoi',
   place: 'Parc Davignon',
   switch: 'English',
 };
 
 test.beforeEach(async ({ page }) => {
   await recordMapTiles(page);
+});
+
+test('the logo shows Détour on the map', async ({ page }) => {
+  await page.goto('/en');
+  const heading = page.getByRole('heading', {
+    level: 1,
+    name: 'Détour',
+    exact: true,
+  });
+  await expect(heading).toBeVisible();
+  await expect(heading).toHaveCSS('clip', 'auto');
 });
 
 // On a phone the card covers the page until closed.
@@ -30,10 +39,8 @@ test(
     await page.getByRole('link', { name: english.switch }).click();
 
     await expect(page).toHaveURL('/fr');
+    await expect(page).toHaveTitle('Lieux à découvrir : Brome-Missisquoi');
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      french.title,
-    );
     await expect(
       page.getByRole('dialog', { name: french.place }),
     ).toBeVisible();
@@ -42,9 +49,11 @@ test(
     await page.getByRole('link', { name: french.switch }).click();
 
     await expect(page).toHaveURL('/en');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      english.title,
-    );
+    await expect(page).toHaveTitle('Discover Places in Brome-Missisquoi');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(
+      page.getByRole('dialog', { name: english.place }),
+    ).toBeVisible();
   },
 );
 
