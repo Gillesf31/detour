@@ -1,0 +1,91 @@
+# Dependabot opens pull requests that update the npm packages and the GitHub
+# Actions, every Monday (docs/ci.md, "Dependency updates"). Its alerts and
+# security updates are turned on in the repository's settings, not here.
+version: 2
+
+updates:
+  # pnpm goes by the name npm here.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: America/Toronto
+    # Lower case, so Dependabot writes "build(deps): bump …", which commitlint
+    # accepts.
+    commit-message:
+      prefix: build
+      include: scope
+    # Packages released together, or that need each other's version, move in
+    # one pull request. A package goes in the first group it matches.
+    groups:
+      angular:
+        patterns:
+          - '@angular/*'
+          - '@angular-devkit/*'
+          - '@schematics/angular'
+      nx:
+        patterns:
+          - nx
+          - '@nx/*'
+      storybook:
+        patterns:
+          - storybook
+          - '@storybook/*'
+      vite:
+        patterns:
+          - vite
+          - vitest
+          - '@vitest/*'
+          - '@analogjs/*'
+      eslint:
+        patterns:
+          - eslint
+          - '@eslint/*'
+          - eslint-*
+          - angular-eslint
+          - typescript-eslint
+          - '@typescript-eslint/*'
+      commitlint:
+        patterns:
+          - '@commitlint/*'
+      tailwind:
+        patterns:
+          - tailwindcss
+          - '@tailwindcss/*'
+    # `nx migrate` does these by hand: it also updates the code, which
+    # Dependabot does not. TypeScript follows the versions Angular accepts.
+    ignore:
+      - dependency-name: '@angular/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@angular-devkit/*'
+        update-types: ['version-update:semver-major']
+      # Its 0.2300 is Angular 23, which counts as a minor version: raise this
+      # number at each Angular major.
+      # Unlike the rules above, this one also holds back security updates.
+      - dependency-name: '@angular-devkit/architect'
+        versions: ['>=0.2300.0']
+      - dependency-name: '@schematics/angular'
+        update-types: ['version-update:semver-major']
+      - dependency-name: nx
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@nx/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: typescript
+        update-types:
+          ['version-update:semver-major', 'version-update:semver-minor']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: America/Toronto
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions:
+        patterns: ['*']

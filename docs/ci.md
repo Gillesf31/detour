@@ -157,6 +157,19 @@ Why we use Nx Cloud on top of `nx affected`: `affected` skips the projects a cha
 
 It needs one GitHub setting, made once: Settings, Pages, Source, "GitHub Actions". Without it the `deploy` job fails.
 
+## Dependency updates
+
+Dependabot, GitHub's own tool, does two things:
+
+| What             | When                                                      | Where it shows                                                                   | Configured in                                                       |
+| ---------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Version updates  | Every Monday morning, for npm packages and GitHub Actions | A pull request per package, or per group                                         | `.github/dependabot.yml`                                            |
+| Security updates | When a package we use has a known vulnerability           | An alert in the Security tab, and a pull request when Dependabot can apply a fix | Settings, Advanced Security: Dependabot alerts and security updates |
+
+- **Groups**: related packages move in one pull request, such as all of Angular's or all of Nx's. All the GitHub Actions share one. This is for version updates only: security updates come one package at a time.
+- **Left to `nx migrate`**: new major versions of Angular and Nx, and new minor or major versions of TypeScript. `nx migrate` also updates the code, which Dependabot does not. A security update may still propose one, except for `@angular-devkit/architect`: fix its alerts by hand if they need the next Angular major.
+- **Checks**: Nx Cloud CI runs on these pull requests like on any other. Merging one is a push to `main`: it deploys if it affects the website.
+
 ## Watch a push to `main`
 
 First the pipeline, then the deploy.
