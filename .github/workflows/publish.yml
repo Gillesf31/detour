@@ -130,6 +130,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
+      # Compile production artifacts without restoring remote task results.
+      # This also applies to the nested Angular build in build-release.
+      NX_NO_CLOUD: 'true'
       # After Nx Cloud CI, the commit it checked, which may no longer be
       # main's last.
       SHA: ${{ github.event.client_payload.sha || github.sha }}
