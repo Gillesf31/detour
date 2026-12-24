@@ -81,7 +81,7 @@
     "@angular/forms": "~22.1.0",
     "@angular/platform-browser": "~22.1.0",
     "@angular/platform-server": "~22.1.8",
-    "@angular/router": "~22.1.0",
+    "@angular/router": "~22.2.1",
     "@angular/ssr": "~22.1.9",
     "@anthropic-ai/sdk": "1.21.0",
     "@jsverse/transloco": "8.4.0",
