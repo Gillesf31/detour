@@ -584,6 +584,67 @@ describe('PlacesMap', () => {
   });
 
   describe('while the base map loads', () => {
+    async function startLoading() {
+      let resolve!: (layer: BaseMapLayer) => void;
+      const pending = new Promise<BaseMapLayer>((done) => (resolve = done));
+      const load = vi.fn(() => pending);
+      await TestBed.configureTestingModule({
+        imports: [PlacesMap],
+        providers: [
+          provideI18nTesting('en'),
+          { provide: BASE_MAP, useValue: load },
+        ],
+      }).compileComponents();
+      const fixture = TestBed.createComponent(PlacesMap);
+      fixture.detectChanges();
+      expect(load).toHaveBeenCalledWith('light');
+      const layer = baseMapLayer();
+      return { fixture, layer, load, finish: () => resolve(layer) };
+    }
+
+    it('uses one base layer for theme changes during and after loading', async () => {
+      const { fixture, layer, load, finish } = await startLoading();
+      fixture.componentRef.setInput('colorScheme', 'dark');
+      fixture.detectChanges();
+      finish();
+      await fixture.whenStable();
+
+      expect(load).toHaveBeenCalledTimes(1);
+      expect(layer.painted.at(-1)).toBe('dark');
+      expect(status(fixture.nativeElement)).not.toBeNull();
+      layer.fire('load');
+      await fixture.whenStable();
+      expect(status(fixture.nativeElement)).toBeNull();
+
+      fixture.componentRef.setInput('colorScheme', 'light');
+      await fixture.whenStable();
+      expect(layer.painted.at(-1)).toBe('light');
+      expect(load).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores a base layer that arrives after the map is destroyed', async () => {
+      const { fixture, layer, finish } = await startLoading();
+      const add = vi.spyOn(layer, 'addTo');
+      fixture.destroy();
+      finish();
+      await fixture.whenStable();
+
+      expect(add).not.toHaveBeenCalled();
+      expect(layer.painted).toEqual([]);
+      expect(layer.listens('load')).toBe(false);
+    });
+
+    it('stops listening for the first draw when the map is destroyed', async () => {
+      const { fixture, layer, finish } = await startLoading();
+      finish();
+      await fixture.whenStable();
+      expect(layer.listens('load')).toBe(true);
+
+      fixture.destroy();
+
+      expect(layer.listens('load')).toBe(false);
+    });
+
     async function renderLoading(language: Language = 'en') {
       const baseMap = baseMapLayer();
       TestBed.overrideProvider(BASE_MAP, { useValue: async () => baseMap });

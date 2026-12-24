@@ -305,7 +305,7 @@ export class PlacesMap implements OnChanges {
   /** Until the base map shows its land, roads and names. */
   protected readonly loading = signal(true);
   private readonly baseMap = inject(BASE_MAP);
-  private readonly baseLayer = signal<BaseMapLayer | undefined>(undefined);
+  private baseLayer?: BaseMapLayer;
   private readonly pendingTasks = inject(PendingTasks);
   private readonly transloco = inject(TranslocoService);
   private readonly translation = toSignal(this.transloco.selectTranslation());
@@ -386,8 +386,6 @@ export class PlacesMap implements OnChanges {
         if (pin) paint(pin, id === selectedId, family);
       }
     });
-
-    effect(() => this.baseLayer()?.paint(this.colorScheme()));
 
     // Places come first: a label that would cover a pin or a group, or a
     // more important label, steps aside until zooming makes room for it.
@@ -543,13 +541,14 @@ export class PlacesMap implements OnChanges {
             zoom: leafletMap.getZoom(),
           });
         });
-      let removed = false;
+      const drawn = () => this.loading.set(false);
       this.pendingTasks.run(async () => {
-        const baseMap = await this.baseMap(untracked(this.colorScheme));
-        baseMap.once('load', () => this.loading.set(false));
-        if (removed) return;
-        baseMap.addTo(leafletMap);
-        this.baseLayer.set(baseMap);
+        const layer = await this.baseMap(this.colorScheme());
+        if (destroyRef.destroyed) return;
+        this.baseLayer = layer;
+        layer.once('load', drawn).addTo(leafletMap);
+        // The theme may have changed while the map and style downloaded.
+        layer.paint(this.colorScheme());
       });
       this.areaLayer = new AreaLayer(leafletMap);
       this.areaLayer.show(outlines);
@@ -571,13 +570,18 @@ export class PlacesMap implements OnChanges {
 
       destroyRef.onDestroy(() => {
         observer.disconnect();
-        removed = true;
+        this.baseLayer?.off('load', drawn);
         leafletMap.remove();
       });
     });
   }
 
-  ngOnChanges({ unlockedBorders, position }: SimpleChanges<PlacesMap>): void {
+  ngOnChanges({
+    colorScheme,
+    unlockedBorders,
+    position,
+  }: SimpleChanges<PlacesMap>): void {
+    if (colorScheme) this.baseLayer?.paint(colorScheme.currentValue);
     if (unlockedBorders) this.areaLayer?.show(unlockedBorders.currentValue);
     if (position) this.visitorLayer?.show(position.currentValue);
   }
