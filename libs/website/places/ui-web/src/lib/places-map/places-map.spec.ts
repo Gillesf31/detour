@@ -1610,6 +1610,38 @@ describe('PlacesMap', () => {
       ];
     }
 
+    it('centres on a position supplied before the map opens and follows the next request', async () => {
+      await TestBed.configureTestingModule({
+        imports: [PlacesMap],
+        providers: [provideI18nTesting('en'), baseMapStandIn],
+      }).compileComponents();
+      const fixture = TestBed.createComponent(PlacesMap);
+      const views: MapView[] = [];
+      fixture.componentInstance.viewChange.subscribe((view) =>
+        views.push(view),
+      );
+      fixture.componentRef.setInput('position', sutton);
+      await fixture.whenStable();
+
+      const element = fixture.nativeElement as HTMLElement;
+      const [dot] = dots(element);
+      // Leaflet rounds a short pan to whole pixels at the opening zoom.
+      expect(views.at(-1)?.latitude).toBeCloseTo(sutton.latitude, 2);
+      expect(views.at(-1)?.longitude).toBeCloseTo(sutton.longitude, 2);
+      expect(onScreen(element, dot)).toEqual({ x: 400, y: 300 });
+
+      const zoom = views.at(-1)?.zoom;
+      const montreal = { latitude: 45.5, longitude: -73.6 };
+      fixture.componentRef.setInput('position', montreal);
+      await fixture.whenStable();
+
+      expect(views.at(-1)?.latitude).toBeCloseTo(montreal.latitude, 2);
+      expect(views.at(-1)?.longitude).toBeCloseTo(montreal.longitude, 2);
+      expect(views.at(-1)?.zoom).toBe(zoom);
+      expect(dots(element)[0]).toBe(dot);
+      expect(onScreen(element, dot)).toEqual({ x: 400, y: 300 });
+    });
+
     it('shows a dot where the visitor is and centres the map on it, keeping the zoom', async () => {
       const fixture = await render();
       const element = fixture.nativeElement as HTMLElement;

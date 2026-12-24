@@ -7,9 +7,11 @@ import {
   ElementRef,
   inject,
   input,
+  type OnChanges,
   output,
   PendingTasks,
   signal,
+  type SimpleChanges,
   untracked,
   viewChild,
 } from '@angular/core';
@@ -49,6 +51,7 @@ import { freeArea, overflow } from './framing';
 import type { AreaLabel, AreaOutline, MapView, PlacePin } from './map-types';
 import { centreOnTheGlobe, MAX_ZOOM, ZOOM_SNAP } from './map-view';
 import { frameOf, unlockedAreaLayers } from './region';
+import { VisitorLayer } from './visitor-layer';
 import { zoomStepsOf } from './zoom-steps';
 
 // The pin's head is a circle of radius 7 around (12, 9): each family's icon
@@ -83,11 +86,6 @@ const HEADER_HEIGHT = 68;
 // screens. The region and cards keep clear of them; on a screen too short for
 // a whole card under them, the card may rise over them, but not over the header.
 const TOP_CONTROLS_HEIGHT = 188;
-// The visitor's dot sits over the region's shading (Leaflet's overlay pane,
-// 400) and under the pins and groups (its marker pane, 600).
-const POSITION_PANE = 'visitorPosition';
-const POSITION_PANE_Z_INDEX = '500';
-const DOT_SIZE = 16;
 const REGION_FRAMING: FitBoundsOptions = {
   paddingTopLeft: [0, TOP_CONTROLS_HEIGHT],
 };
@@ -136,25 +134,6 @@ function areaIcon(text: string) {
   html.textContent = text;
 
   return divIcon({ html, className: '', iconSize: [0, 0] });
-}
-
-/**
- * The visitor's dot, centred on where they are. Under the pins, with nothing
- * to tap or focus: it only shows where the places close by are.
- */
-function positionDot(): Marker {
-  const dot = marker([0, 0], {
-    icon: divIcon({
-      className: 'rounded-full bg-primary shadow-md ring-2 ring-on-map',
-      iconSize: [DOT_SIZE, DOT_SIZE],
-    }),
-    pane: POSITION_PANE,
-    interactive: false,
-    keyboard: false,
-  });
-  return dot.on('add', () =>
-    dot.getElement()?.setAttribute('data-testid', 'visitor-position'),
-  );
 }
 
 /** The room a label takes on screen, centred on its point. */
@@ -236,7 +215,7 @@ export const MAP_BUTTON =
   host: { class: 'relative block overflow-clip' },
   templateUrl: './places-map.html',
 })
-export class PlacesMap {
+export class PlacesMap implements OnChanges {
   readonly pins = input<readonly PlacePin[]>([]);
   readonly selectedId = input<string | null>(null);
   /** The areas around the region, each labelled at its point. */
@@ -334,8 +313,7 @@ export class PlacesMap {
   private readonly details =
     viewChild.required<ElementRef<HTMLElement>>('details');
   private readonly wide = signal(false);
-  /** The one dot where the visitor is, moved along as they tap again. */
-  private dot?: Marker;
+  private visitorLayer?: VisitorLayer;
   /** The place to focus once a group opened from the keyboard splits. */
   private focusNext?: string;
 
@@ -415,20 +393,6 @@ export class PlacesMap {
       this.unlockedLayer.clearLayers();
       for (const layer of unlockedAreaLayers(this.unlockedBorders()))
         this.unlockedLayer.addLayer(layer);
-    });
-
-    // Centred on the visitor at the zoom they chose, so the pins around the
-    // dot are the places close by.
-    effect(() => {
-      const leafletMap = this.leafletMap();
-      const position = this.position();
-      if (!leafletMap || !position) return;
-      const { latitude, longitude } = position;
-      this.dot ??= positionDot();
-      this.dot.setLatLng([latitude, longitude]).addTo(leafletMap);
-      leafletMap.setView([latitude, longitude], leafletMap.getZoom(), {
-        animate: false,
-      });
     });
 
     // Places come first: a label that would cover a pin or a group, or a
@@ -591,12 +555,13 @@ export class PlacesMap {
         baseMap.addTo(leafletMap);
         this.baseLayer.set(baseMap);
       });
-      leafletMap.createPane(POSITION_PANE).style.zIndex = POSITION_PANE_Z_INDEX;
       this.unlockedLayer.addTo(leafletMap);
       this.areaLayer.addTo(leafletMap);
       this.pinLayer.addTo(leafletMap);
       this.zoomBy = zoomStepsOf(leafletMap);
       this.leafletMap.set(leafletMap);
+      this.visitorLayer = new VisitorLayer(leafletMap);
+      this.visitorLayer.show(this.position());
 
       const observer = new ResizeObserver(() => {
         leafletMap.invalidateSize();
@@ -614,6 +579,11 @@ export class PlacesMap {
       });
     });
   }
+
+  ngOnChanges({ position }: SimpleChanges<PlacesMap>): void {
+    if (position) this.visitorLayer?.show(position.currentValue);
+  }
+
   private selectedPin(): Marker | undefined {
     const selectedId = this.selectedId();
     return selectedId ? this.markers().get(selectedId) : undefined;
