@@ -116,9 +116,9 @@ export function fadeRingsOf(outlines: readonly AreaOutline[]): LatLngTuple[][] {
  */
 export function unlockedAreaLayers(
   outlines: readonly AreaOutline[] | null,
+  renderer = svg(),
 ): Layer[] {
   if (!outlines) return [];
-  const renderer = svg();
   return [
     named(
       polygon(fadeRingsOf(outlines), {

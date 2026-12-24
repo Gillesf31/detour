@@ -760,6 +760,38 @@ describe('PlacesMap', () => {
       expect(shapes(element, 'region-border')).toEqual([]);
     });
 
+    it('replaces borders and shading without accumulating SVGs or moving the map', async () => {
+      const fixture = await render([lookout], 'en', [bromeMissisquoi]);
+      const element = fixture.nativeElement as HTMLElement;
+      zoomButton(element, 'Zoom in').click();
+      await fixture.whenStable();
+      const view = () => ({
+        pin: onScreen(element, pinNamed(element, lookout.title)),
+        zoom: Math.max(...tileZooms(element)),
+      });
+      const chosenView = view();
+      const moved = vi.fn();
+      fixture.componentInstance.viewChange.subscribe(moved);
+
+      expect(shapes(element, 'region-border')).toHaveLength(1);
+      for (const [outlines, borders, fades] of [
+        [[], 0, 1],
+        [null, 0, 0],
+        [[bromeMissisquoi], 1, 1],
+        [null, 0, 0],
+      ] as const) {
+        fixture.componentRef.setInput('unlockedBorders', outlines);
+        await fixture.whenStable();
+        expect(shapes(element, 'region-border')).toHaveLength(borders);
+        expect(shapes(element, 'outside-region')).toHaveLength(fades);
+        expect(view()).toEqual(chosenView);
+      }
+      expect(
+        element.querySelectorAll('.leaflet-overlay-pane svg'),
+      ).toHaveLength(1);
+      expect(moved).not.toHaveBeenCalled();
+    });
+
     it('draws each unlocked area with its own line, and cuts every part of them out of the fade', async () => {
       const memphremagog: AreaOutline = {
         name: 'Memphrémagog',

@@ -46,11 +46,12 @@ import { FAMILY_COLOUR } from '../family-colour';
 import { FAMILY_MARK } from '../family-mark';
 import type { VisitorPosition } from '../position/visitor-position';
 import type { ScreenArea } from '../screen-area';
+import { AreaLayer } from './area-layer';
 import { BASE_MAP, type BaseMapLayer } from './base-map';
 import { freeArea, overflow } from './framing';
 import type { AreaLabel, AreaOutline, MapView, PlacePin } from './map-types';
 import { centreOnTheGlobe, MAX_ZOOM, ZOOM_SNAP } from './map-view';
-import { frameOf, unlockedAreaLayers } from './region';
+import { frameOf } from './region';
 import { VisitorLayer } from './visitor-layer';
 import { zoomStepsOf } from './zoom-steps';
 
@@ -254,8 +255,8 @@ export class PlacesMap implements OnChanges {
   private readonly container =
     viewChild.required<ElementRef<HTMLElement>>('container');
   private readonly pinLayer = layerGroup();
-  private readonly areaLayer = layerGroup();
-  private readonly unlockedLayer = layerGroup();
+  private readonly labelLayer = layerGroup();
+  private areaLayer?: AreaLayer;
   /** One marker per place, kept while the places stay the same. */
   private readonly markers = computed(
     () => new Map(this.pins().map((pin) => [pin.id, this.placeMarker(pin)])),
@@ -296,8 +297,6 @@ export class PlacesMap implements OnChanges {
   protected readonly stack = signal<Stack | null>(null);
   /** Counts each time the map stops moving, to place the labels again. */
   private readonly moves = signal(0);
-  /** Where the map opens: all the unlocked areas together. */
-  private readonly frame = computed(() => frameOf(this.unlockedBorders()));
   protected readonly stackHeadingId = `dt-places-stack-${nextId++}`;
   protected readonly descriptionId = `dt-places-map-description-${nextId++}`;
   protected readonly mapButton = MAP_BUTTON;
@@ -389,11 +388,6 @@ export class PlacesMap implements OnChanges {
     });
 
     effect(() => this.baseLayer()?.paint(this.colorScheme()));
-    effect(() => {
-      this.unlockedLayer.clearLayers();
-      for (const layer of unlockedAreaLayers(this.unlockedBorders()))
-        this.unlockedLayer.addLayer(layer);
-    });
 
     // Places come first: a label that would cover a pin or a group, or a
     // more important label, steps aside until zooming makes room for it.
@@ -410,8 +404,8 @@ export class PlacesMap implements OnChanges {
       );
 
       // Every label goes on the map first, so they are all measured at once.
-      this.areaLayer.clearLayers();
-      for (const { marker } of labels) this.areaLayer.addLayer(marker);
+      this.labelLayer.clearLayers();
+      for (const { marker } of labels) this.labelLayer.addLayer(marker);
       const boxes = labels.map(({ area, marker }) => ({
         marker,
         kind: area.kind,
@@ -422,7 +416,7 @@ export class PlacesMap implements OnChanges {
       }));
       const shown = labelsThatFit(boxes, groups.map(tapArea));
       for (const { marker } of boxes.filter((box) => !shown.includes(box))) {
-        this.areaLayer.removeLayer(marker);
+        this.labelLayer.removeLayer(marker);
       }
     });
 
@@ -533,7 +527,9 @@ export class PlacesMap implements OnChanges {
         return x > 0 && y > HEADER_HEIGHT;
       };
       let waitingForRoom = !hasRoom();
-      const frame = untracked(this.frame);
+      // Only the opening view follows the borders. Later updates leave the visitor in place.
+      const outlines = this.unlockedBorders();
+      const frame = frameOf(outlines);
       leafletMap.fitBounds(frame, waitingForRoom ? undefined : REGION_FRAMING);
       this.zoom.set(leafletMap.getZoom());
       leafletMap
@@ -555,8 +551,9 @@ export class PlacesMap implements OnChanges {
         baseMap.addTo(leafletMap);
         this.baseLayer.set(baseMap);
       });
-      this.unlockedLayer.addTo(leafletMap);
-      this.areaLayer.addTo(leafletMap);
+      this.areaLayer = new AreaLayer(leafletMap);
+      this.areaLayer.show(outlines);
+      this.labelLayer.addTo(leafletMap);
       this.pinLayer.addTo(leafletMap);
       this.zoomBy = zoomStepsOf(leafletMap);
       this.leafletMap.set(leafletMap);
@@ -580,7 +577,8 @@ export class PlacesMap implements OnChanges {
     });
   }
 
-  ngOnChanges({ position }: SimpleChanges<PlacesMap>): void {
+  ngOnChanges({ unlockedBorders, position }: SimpleChanges<PlacesMap>): void {
+    if (unlockedBorders) this.areaLayer?.show(unlockedBorders.currentValue);
     if (position) this.visitorLayer?.show(position.currentValue);
   }
 
