@@ -1,0 +1,39 @@
+flowchart TD
+    accTitle: Choosing how to handle change in Angular
+    accDescr: Start with one-time work, events or state. Derive values when possible. Use a small effect when an imperative API must follow a signal.
+
+    start{{"Does this need to react to changes?"}}
+    start -->|No| once{"Need the rendered DOM?"}
+    once -->|No| read(["Use a plain value or read<br/>the signal once"])
+    once -->|Yes| init(["afterNextRender()<br/>Initialize a Leaflet map"])
+
+    start -->|Yes| trigger{"What drives the update?"}
+    trigger -->|Events| events{"Combine, debounce or<br/>cancel events?"}
+    events -->|No| handler(["Handle the event directly<br/>Refresh labels on moveend"])
+    events -->|Yes| stream(["RxJS / Observables"])
+
+    trigger -->|State| goal{"What do you need?"}
+    goal -->|Display a value| bind(["Bind it in the template"])
+    goal -->|Own independent state| source(["signal()"])
+    goal -->|Derive a value| sync{"Available synchronously?"}
+    sync -->|Yes| writable{"Can it be edited until<br/>its source changes?"}
+    writable -->|Yes| linked(["linkedSignal()"])
+    writable -->|No| computedValue(["computed()"])
+    sync -->|No| load{"What does the loader return?"}
+    load -->|Promise| resourceValue(["resource()"])
+    load -->|Observable| rx(["rxResource()"])
+
+    goal -->|Update an imperative API| follow{"Must it follow the signal<br/>outside a specific event?"}
+    follow -->|No| action(["Call the API in the handler"])
+    follow -->|Yes| dom{"Need the rendered DOM?"}
+    dom -->|Yes| measure(["afterRenderEffect()<br/>Measure a changed card"])
+    dom -->|No| paint(["effect()<br/>Apply the current map theme"])
+
+    classDef question fill:#efedff,stroke:#8358d4,color:#292342,stroke-width:2px
+    classDef choice fill:#ecfdf5,stroke:#16835b,color:#143c31
+    classDef imperative fill:#fff6e5,stroke:#bf791d,color:#563408
+    class start,once,trigger,events,goal,sync,writable,load,follow,dom question
+    class read,init,handler,stream,bind,source,linked,computedValue,resourceValue,rx,action choice
+    class measure,paint imperative
+    linkStyle 0,1,5,13,14,18,21 stroke:#bc3535,stroke-width:2px
+    linkStyle 2,3,6,11,12,19,20 stroke:#16835b,stroke-width:2px

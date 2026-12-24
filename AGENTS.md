@@ -33,7 +33,7 @@ Claude Code and Codex follow this file. If a skill is missing from the session, 
 ## Working rules
 
 - **TDD, red first.** Every change starts with a failing test at the lowest level that can prove it. Playwright covers only a journey's main path and what only a real browser shows (technical README, "TDD workflow").
-- **Use effects sparingly.** Prefer `computed()`, `linkedSignal()`, template bindings and explicit event handlers when they express the behaviour naturally. An effect can be useful for keeping an imperative API (such as Leaflet or a browser API) in sync with signals. Keep each effect small, focused and independent. Avoid using effects to copy state between signals or coordinate application behaviour. When several effects accumulate in one component, review its responsibilities.
+- **Use effects sparingly.** Prefer `computed()`, `linkedSignal()`, template bindings and explicit event handlers when they express the behaviour naturally. An effect can be useful for keeping an imperative API (such as Leaflet or a browser API) in sync with signals. Keep each effect small, focused and independent. Avoid using effects to copy state between signals or coordinate application behaviour. When several effects accumulate in one component, review its responsibilities. See the [Angular reactivity decision tree](docs/angular-reactivity.mmd).
 - **New screens go in a feature lib** (`libs/website/<scope>/feature-*`), never in the app or the shell.
 - **Fix a module-boundary error by moving code.** The tags in `eslint.config.mjs` are the architecture: keep them as they are.
 - **Stay in the roadmap step**: no visitor accounts, analytics or mobile app until the roadmap step that needs them (technical README, "MVP technical scope").
