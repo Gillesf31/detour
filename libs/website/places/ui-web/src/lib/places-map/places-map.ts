@@ -17,33 +17,19 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import type { ColorScheme } from '@detour/shared/theme';
-import {
-  groupPins,
-  labelsThatFit,
-  zoomStepsToSeparate,
-  type Box,
-  type CategoryFamily,
-  type PinGroup,
-  type PinPosition,
-} from '@detour/website/places/domain';
+import { labelsThatFit, type Box } from '@detour/website/places/domain';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   divIcon,
-  latLngBounds,
+  latLng,
   layerGroup,
   map,
   marker,
-  point,
   type FitBoundsOptions,
   type Map as LeafletMap,
-  type Marker,
-  type LatLng,
-  type LeafletKeyboardEvent,
   type Point,
   type ZoomAnimEvent,
 } from 'leaflet';
-import { FAMILY_COLOUR } from '../family-colour';
-import { FAMILY_MARK } from '../family-mark';
 import type { VisitorPosition } from '../position/visitor-position';
 import type { ScreenArea } from '../screen-area';
 import { AreaLayer } from './area-layer';
@@ -51,29 +37,13 @@ import { BASE_MAP, type BaseMapLayer } from './base-map';
 import { freeArea, overflow } from './framing';
 import type { AreaLabel, AreaOutline, MapView, PlacePin } from './map-types';
 import { centreOnTheGlobe, MAX_ZOOM, ZOOM_SNAP } from './map-view';
+import { PIN_HEIGHT, PinLayer, pinLayout, type Stack } from './pin-layer';
 import { frameOf } from './region';
 import { VisitorLayer } from './visitor-layer';
 import { zoomStepsOf } from './zoom-steps';
 
-// The pin's head is a circle of radius 7 around (12, 9): each family's icon
-// fits inside it, in on-primary like the plain pin's dot.
-/** A pin's outline, in a 24×24 box, its tip at the bottom middle. */
-export const PIN_HEAD =
-  'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z';
-const PLAIN_DOT = '<circle cx="12" cy="9" r="2.5" class="fill-on-primary" />';
+export { PIN_HEAD } from './pin-layer';
 
-function pinSvg(family: CategoryFamily | undefined): string {
-  const mark = family
-    ? `<path data-family="${family}" d="${FAMILY_MARK[family]}" class="fill-on-primary" />`
-    : PLAIN_DOT;
-  return `<svg viewBox="0 0 24 24" class="size-9 drop-shadow-md" aria-hidden="true">
-  <path fill="currentColor" d="${PIN_HEAD}" />
-  ${mark}
-</svg>`;
-}
-
-// Pins and groups share this square tap area, also what counts as too close.
-const PIN_HEIGHT = 44;
 const MARGIN = 16;
 // Tailwind's md: breakpoint. From there, details sit in a popup over the pin.
 const WIDE_SCREEN = '(min-width: 48rem)';
@@ -90,42 +60,6 @@ const TOP_CONTROLS_HEIGHT = 188;
 const REGION_FRAMING: FitBoundsOptions = {
   paddingTopLeft: [0, TOP_CONTROLS_HEIGHT],
 };
-
-/**
- * A pin in a 44×44 px touch target, named after its place, with the icon of
- * its family.
- */
-function pinIcon(title: string, family: CategoryFamily | undefined) {
-  const html = document.createElement('span');
-  html.className = 'block origin-bottom motion-safe:transition-transform';
-  html.innerHTML = pinSvg(family);
-  const name = document.createElement('span');
-  name.className = 'sr-only';
-  name.textContent = title;
-  html.append(name);
-
-  return divIcon({
-    html,
-    className: 'flex items-end justify-center',
-    iconSize: [PIN_HEIGHT, PIN_HEIGHT],
-    iconAnchor: [PIN_HEIGHT / 2, PIN_HEIGHT],
-  });
-}
-
-/** A round badge with the number of places, in the same tap area as a pin. */
-function groupIcon(count: number) {
-  const html = document.createElement('span');
-  html.className =
-    'flex size-9 items-center justify-center rounded-full bg-primary text-label text-on-primary shadow-md ring-2 ring-surface-raised hover:bg-primary-strong';
-  html.textContent = String(count);
-
-  return divIcon({
-    html,
-    className: 'flex items-center justify-center',
-    iconSize: [PIN_HEIGHT, PIN_HEIGHT],
-    iconAnchor: [PIN_HEIGHT / 2, PIN_HEIGHT],
-  });
-}
 
 /** An area's name then what Détour says about it, centred on its point. */
 function areaIcon(text: string) {
@@ -149,55 +83,7 @@ function labelBox({ x, y }: Point, label: HTMLElement): Box {
   };
 }
 
-/** The tap area of a pin or a group, which stands on its tip. */
-function tapArea({ x, y }: { x: number; y: number }): Box {
-  return {
-    left: x - PIN_HEIGHT / 2,
-    right: x + PIN_HEIGHT / 2,
-    top: y - PIN_HEIGHT,
-    bottom: y,
-  };
-}
-
-function onEnterOrSpace(action: () => void) {
-  return ({ originalEvent }: LeafletKeyboardEvent) => {
-    if (originalEvent.key === 'Enter' || originalEvent.key === ' ') {
-      originalEvent.preventDefault();
-      action();
-    }
-  };
-}
-
 let nextId = 0;
-
-/** Places too close to tap apart, even at the closest zoom, listed instead. */
-interface Stack {
-  latLng: LatLng;
-  pins: readonly PlacePin[];
-}
-
-// Each pin in its family's colour, primary green without one; accent rust
-// and a size up for the selected one only. The size goes on the icon:
-// Leaflet moves the pin itself with a transform, which a transition would
-// make lag behind the map.
-const PLAIN_PIN = ['text-primary', 'hover:text-primary-strong'];
-const SELECTED_PIN = ['text-accent'];
-
-function paint(
-  pin: Marker,
-  selected: boolean,
-  family: CategoryFamily | undefined,
-): void {
-  // Over the groups and pins that may sit around the open place.
-  pin.setZIndexOffset(selected ? 500 : 0);
-  const idle = family
-    ? [FAMILY_COLOUR[family], 'hover:brightness-90']
-    : PLAIN_PIN;
-  const element = pin.getElement();
-  element?.classList.remove(...(selected ? idle : SELECTED_PIN));
-  element?.classList.add(...(selected ? SELECTED_PIN : idle));
-  element?.firstElementChild?.classList.toggle('scale-125', selected);
-}
 
 /** A round button over the map, like the zoom buttons. */
 export const MAP_BUTTON =
@@ -254,14 +140,9 @@ export class PlacesMap implements OnChanges {
 
   private readonly container =
     viewChild.required<ElementRef<HTMLElement>>('container');
-  private readonly pinLayer = layerGroup();
+  private pinLayer?: PinLayer;
   private readonly labelLayer = layerGroup();
   private areaLayer?: AreaLayer;
-  /** One marker per place, kept while the places stay the same. */
-  private readonly markers = computed(
-    () => new Map(this.pins().map((pin) => [pin.id, this.placeMarker(pin)])),
-  );
-  private groupMarkers: Marker[] = [];
   private readonly leafletMap = signal<LeafletMap | undefined>(undefined);
   private readonly zoom = signal<number | undefined>(undefined);
   /**
@@ -272,9 +153,7 @@ export class PlacesMap implements OnChanges {
     const leafletMap = this.leafletMap();
     const zoom = this.zoom();
     if (!leafletMap || zoom === undefined) return undefined;
-    const positions = this.positions(leafletMap, zoom);
-    const groups = groupPins(positions, PIN_HEIGHT, this.selectedId());
-    return { leafletMap, zoom, positions, groups };
+    return pinLayout(leafletMap, zoom, this.pins(), this.selectedId());
   });
   /** One label per area around the region, in the language of the page. */
   private readonly areaMarkers = computed(() => {
@@ -313,9 +192,6 @@ export class PlacesMap implements OnChanges {
     viewChild.required<ElementRef<HTMLElement>>('details');
   private readonly wide = signal(false);
   private visitorLayer?: VisitorLayer;
-  /** The place to focus once a group opened from the keyboard splits. */
-  private focusNext?: string;
-
   constructor() {
     const destroyRef = inject(DestroyRef);
 
@@ -327,64 +203,10 @@ export class PlacesMap implements OnChanges {
       media.removeEventListener('change', followMedia),
     );
 
-    // Each place on its own pin, unless too close to others to tap apart at
-    // this zoom: then one group for them. A place that stays on its own keeps
-    // its marker, so a focused pin keeps focus; groups are drawn anew.
-    let drawn: Map<string, Marker> | undefined;
     effect(() => {
       const layout = this.layout();
-      const markers = this.markers();
       this.translation();
-      if (!layout) return;
-      const { leafletMap, zoom, positions, groups } = layout;
-
-      if (markers !== drawn) {
-        this.pinLayer.clearLayers();
-        drawn = markers;
-      }
-      for (const group of this.groupMarkers) this.pinLayer.removeLayer(group);
-      this.groupMarkers = [];
-
-      let focus: Marker | undefined;
-      for (const group of groups) {
-        if (group.ids.length === 1) {
-          const pin = markers.get(group.ids[0]);
-          if (pin) this.pinLayer.addLayer(pin);
-          if (group.ids[0] === this.focusNext) focus = pin;
-          continue;
-        }
-        for (const id of group.ids) {
-          const pin = markers.get(id);
-          if (pin) this.pinLayer.removeLayer(pin);
-        }
-        const groupPin = untracked(() =>
-          this.groupMarker(
-            group,
-            positions,
-            leafletMap.unproject([group.x, group.y], zoom),
-          ),
-        );
-        this.groupMarkers.push(groupPin);
-        this.pinLayer.addLayer(groupPin);
-        if (this.focusNext && group.ids.includes(this.focusNext)) {
-          focus = groupPin;
-        }
-      }
-
-      // After a group opened from the keyboard: its first place, or the
-      // smaller group it is still in.
-      if (this.focusNext) focus?.getElement()?.focus();
-      this.focusNext = undefined;
-    });
-
-    // Repaints in place rather than redrawing, so a focused pin keeps focus.
-    effect(() => {
-      const selectedId = this.selectedId();
-      const markers = this.markers();
-      for (const { id, family } of this.pins()) {
-        const pin = markers.get(id);
-        if (pin) paint(pin, id === selectedId, family);
-      }
+      if (layout) untracked(() => this.pinLayer?.show(layout));
     });
 
     // Places come first: a label that would cover a pin or a group, or a
@@ -394,8 +216,9 @@ export class PlacesMap implements OnChanges {
     effect(() => {
       const layout = this.layout();
       this.moves();
-      if (!layout) return;
-      const { leafletMap, zoom, groups } = layout;
+      const leafletMap = this.leafletMap();
+      if (!layout || !leafletMap) return;
+      const { zoom, occupied } = layout;
       const near = leafletMap.getBounds().pad(1);
       const labels = this.areaMarkers().filter(({ area }) =>
         near.contains([area.latitude, area.longitude]),
@@ -412,7 +235,7 @@ export class PlacesMap implements OnChanges {
           marker.getElement()?.firstElementChild as HTMLElement,
         ),
       }));
-      const shown = labelsThatFit(boxes, groups.map(tapArea));
+      const shown = labelsThatFit(boxes, occupied);
       for (const { marker } of boxes.filter((box) => !shown.includes(box))) {
         this.labelLayer.removeLayer(marker);
       }
@@ -425,7 +248,7 @@ export class PlacesMap implements OnChanges {
     // instead: a short jump, in a rare case.
     effect((onCleanup) => {
       const leafletMap = this.leafletMap();
-      const anchor = this.stack()?.latLng ?? this.selectedPin()?.getLatLng();
+      const anchor = this.stack()?.latLng ?? this.selectedPosition();
       const popup = this.details().nativeElement;
       if (!leafletMap || !anchor || !this.wide()) {
         popup.style.left = popup.style.top = '';
@@ -465,12 +288,12 @@ export class PlacesMap implements OnChanges {
     effect(() => {
       const leafletMap = this.leafletMap();
       const sheet = this.cardArea();
-      const pin = this.selectedPin();
+      const pin = this.selectedPosition();
       if (!leafletMap || !sheet || !pin || this.wide()) return;
 
       const mapArea = this.mapArea();
       const free = freeArea(mapArea, sheet);
-      const tip = leafletMap.latLngToContainerPoint(pin.getLatLng());
+      const tip = leafletMap.latLngToContainerPoint(pin);
       leafletMap.panBy([
         tip.x - ((free.left + free.right) / 2 - mapArea.left),
         tip.y - ((free.top + free.bottom) / 2 - mapArea.top + PIN_HEIGHT / 2),
@@ -553,7 +376,15 @@ export class PlacesMap implements OnChanges {
       this.areaLayer = new AreaLayer(leafletMap);
       this.areaLayer.show(outlines);
       this.labelLayer.addTo(leafletMap);
-      this.pinLayer.addTo(leafletMap);
+      this.pinLayer = new PinLayer(leafletMap, {
+        select: (id) => this.pinSelected.emit(id),
+        list: (stack) => this.stack.set(stack),
+        groupLabel: (names) =>
+          this.transloco.translate('map.group', {
+            count: names.length,
+            names: names.join(', '),
+          }),
+      });
       this.zoomBy = zoomStepsOf(leafletMap);
       this.leafletMap.set(leafletMap);
       this.visitorLayer = new VisitorLayer(leafletMap);
@@ -586,10 +417,11 @@ export class PlacesMap implements OnChanges {
     if (position) this.visitorLayer?.show(position.currentValue);
   }
 
-  private selectedPin(): Marker | undefined {
-    const selectedId = this.selectedId();
-    return selectedId ? this.markers().get(selectedId) : undefined;
-  }
+  private readonly selectedPosition = computed(() => {
+    const selected = this.selectedId();
+    const pin = this.pins().find((pin) => pin.id === selected);
+    return pin && latLng(pin.latitude, pin.longitude);
+  });
 
   /** One search at a time: taps while it searches change nothing. */
   protected askPosition(): void {
@@ -599,93 +431,6 @@ export class PlacesMap implements OnChanges {
   protected pick(id: string): void {
     this.stack.set(null);
     this.pinSelected.emit(id);
-  }
-
-  private placeMarker({
-    id,
-    latitude,
-    longitude,
-    title,
-    family,
-  }: PlacePin): Marker {
-    const pin = marker([latitude, longitude], {
-      icon: pinIcon(title, family),
-      title,
-    })
-      // Leaflet creates the pin's element only once it is on the map.
-      .on('add', () => paint(pin, id === untracked(this.selectedId), family))
-      .on('click', () => this.pinSelected.emit(id))
-      .on(
-        'keydown',
-        onEnterOrSpace(() => this.pinSelected.emit(id)),
-      );
-    return pin;
-  }
-
-  private groupMarker(
-    group: PinGroup,
-    positions: readonly PinPosition[],
-    latLng: LatLng,
-  ): Marker {
-    const pins = this.pins().filter(({ id }) => group.ids.includes(id));
-    const label = this.transloco.translate('map.group', {
-      count: pins.length,
-      names: pins.map(({ title }) => title).join(', '),
-    });
-    const members = positions.filter(({ id }) => group.ids.includes(id));
-    const bounds = latLngBounds(
-      pins.map(({ latitude, longitude }) => [latitude, longitude]),
-    );
-    // Zoom in until the places part, but keep them all on the map: those
-    // still too close then form a smaller group. List the ones that would
-    // still be one group at the closest zoom.
-    const open = (fromKeyboard: boolean) => {
-      const leafletMap = this.leafletMap();
-      if (!leafletMap) return;
-      const zoom = leafletMap.getZoom();
-      const closest = leafletMap.getMaxZoom();
-      const scale = 2 ** (closest - zoom);
-      const atClosest = members.map(({ id, x, y }) => ({
-        id,
-        x: x * scale,
-        y: y * scale,
-      }));
-      const target = Math.min(
-        zoom + zoomStepsToSeparate(members, PIN_HEIGHT),
-        leafletMap.getBoundsZoom(
-          bounds,
-          false,
-          point(2 * PIN_HEIGHT, 2 * PIN_HEIGHT),
-        ),
-        closest,
-      );
-      if (groupPins(atClosest, PIN_HEIGHT).length === 1 || target <= zoom) {
-        this.stack.set({ latLng, pins });
-        return;
-      }
-      if (fromKeyboard) this.focusNext = group.ids[0];
-      leafletMap.setView(bounds.getCenter(), target);
-    };
-
-    const groupPin = marker(latLng, {
-      icon: groupIcon(pins.length),
-      title: label,
-    })
-      .on('add', () => groupPin.getElement()?.setAttribute('aria-label', label))
-      .on('click', () => open(false))
-      .on(
-        'keydown',
-        onEnterOrSpace(() => open(true)),
-      );
-    return groupPin;
-  }
-
-  /** Where each pin's tip is at this zoom, in pixels that panning keeps. */
-  private positions(leafletMap: LeafletMap, zoom: number): PinPosition[] {
-    return this.pins().map(({ id, latitude, longitude }) => {
-      const { x, y } = leafletMap.project([latitude, longitude], zoom);
-      return { id, x, y };
-    });
   }
 
   private mapArea(): ScreenArea {

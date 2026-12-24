@@ -499,6 +499,35 @@ describe('PlacesMap', () => {
       expect(icon('Mont Pinacle lookout').classList).not.toContain('scale-125');
     });
 
+    it('keeps keyboard focus when selection supplies equivalent pins', async () => {
+      const fixture = await render([lookout, beach]);
+      const pin = pinNamed(fixture.nativeElement, beach.title);
+      pin.focus();
+      expect(document.activeElement).toBe(pin);
+
+      fixture.componentRef.setInput('pins', [{ ...lookout }, { ...beach }]);
+      fixture.componentRef.setInput('selectedId', beach.id);
+      await fixture.whenStable();
+
+      expect(pinNamed(fixture.nativeElement, beach.title)).toBe(pin);
+      expect(document.activeElement).toBe(pin);
+      expect(pin.classList).toContain('text-accent');
+      expect(pin.classList).not.toContain('text-primary');
+    });
+
+    it('restores tab order without moving focus when a filtered pin returns', async () => {
+      const fixture = await render([beach]);
+      const pin = pinNamed(fixture.nativeElement, beach.title);
+      pin.focus();
+
+      fixture.componentRef.setInput('pins', [lookout, beach]);
+      await fixture.whenStable();
+
+      const first = pinNamed(fixture.nativeElement, lookout.title);
+      expect(first.nextElementSibling).toBe(pin);
+      expect(document.activeElement).toBe(pin);
+    });
+
     it('moves the accent without redrawing pins, so focus stays put', async () => {
       const fixture = await render([lookout, beach]);
       const element = fixture.nativeElement as HTMLElement;
