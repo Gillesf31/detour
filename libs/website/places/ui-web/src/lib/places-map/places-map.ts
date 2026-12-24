@@ -17,14 +17,10 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import type { ColorScheme } from '@detour/shared/theme';
-import { labelsThatFit, type Box } from '@detour/website/places/domain';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
-  divIcon,
   latLng,
-  layerGroup,
   map,
-  marker,
   type FitBoundsOptions,
   type Map as LeafletMap,
   type Point,
@@ -35,6 +31,7 @@ import type { ScreenArea } from '../screen-area';
 import { AreaLayer } from './area-layer';
 import { BASE_MAP, type BaseMapLayer } from './base-map';
 import { freeArea, overflow } from './framing';
+import { areaMarkers, LabelLayer } from './label-layer';
 import type { AreaLabel, AreaOutline, MapView, PlacePin } from './map-types';
 import { centreOnTheGlobe, MAX_ZOOM, ZOOM_SNAP } from './map-view';
 import { PIN_HEIGHT, PinLayer, pinLayout, type Stack } from './pin-layer';
@@ -60,28 +57,6 @@ const TOP_CONTROLS_HEIGHT = 188;
 const REGION_FRAMING: FitBoundsOptions = {
   paddingTopLeft: [0, TOP_CONTROLS_HEIGHT],
 };
-
-/** An area's name then what Détour says about it, centred on its point. */
-function areaIcon(text: string) {
-  const html = document.createElement('span');
-  html.className =
-    'block w-max -translate-x-1/2 -translate-y-1/2 rounded-full bg-surface-raised/80 px-2 text-caption text-ink-muted';
-  html.textContent = text;
-
-  return divIcon({ html, className: '', iconSize: [0, 0] });
-}
-
-/** The room a label takes on screen, centred on its point. */
-function labelBox({ x, y }: Point, label: HTMLElement): Box {
-  const halfWidth = label.offsetWidth / 2;
-  const halfHeight = label.offsetHeight / 2;
-  return {
-    left: x - halfWidth,
-    right: x + halfWidth,
-    top: y - halfHeight,
-    bottom: y + halfHeight,
-  };
-}
 
 let nextId = 0;
 
@@ -141,7 +116,7 @@ export class PlacesMap implements OnChanges {
   private readonly container =
     viewChild.required<ElementRef<HTMLElement>>('container');
   private pinLayer?: PinLayer;
-  private readonly labelLayer = layerGroup();
+  private labelLayer?: LabelLayer;
   private areaLayer?: AreaLayer;
   private readonly leafletMap = signal<LeafletMap | undefined>(undefined);
   private readonly zoom = signal<number | undefined>(undefined);
@@ -158,24 +133,12 @@ export class PlacesMap implements OnChanges {
   /** One label per area around the region, in the language of the page. */
   private readonly areaMarkers = computed(() => {
     this.translation();
-    return this.areas().map((area) => {
-      const message = this.transloco.translate(`map.areas.${area.kind}`);
-      const icon = areaIcon(`${area.name} · ${message}`);
-      // Screen readers hear the map's description instead, and there is
-      // nothing to do with a label: no Tab stop, nothing read out.
-      const label = marker([area.latitude, area.longitude], {
-        icon,
-        keyboard: false,
-      }).on('add', () =>
-        label.getElement()?.setAttribute('aria-hidden', 'true'),
-      );
-      return { area, marker: label };
-    });
+    return areaMarkers(this.areas(), (kind) =>
+      this.transloco.translate(`map.areas.${kind}`),
+    );
   });
   /** The places of a group no zoom can pull apart, once it is tapped. */
   protected readonly stack = signal<Stack | null>(null);
-  /** Counts each time the map stops moving, to place the labels again. */
-  private readonly moves = signal(0);
   protected readonly stackHeadingId = `dt-places-stack-${nextId++}`;
   protected readonly descriptionId = `dt-places-map-description-${nextId++}`;
   protected readonly mapButton = MAP_BUTTON;
@@ -209,36 +172,9 @@ export class PlacesMap implements OnChanges {
       if (layout) untracked(() => this.pinLayer?.show(layout));
     });
 
-    // Places come first: a label that would cover a pin or a group, or a
-    // more important label, steps aside until zooming makes room for it.
-    // Only the labels near where the map looks, a screen's width and height
-    // around it: placed again each time the map stops moving.
     effect(() => {
       const layout = this.layout();
-      this.moves();
-      const leafletMap = this.leafletMap();
-      if (!layout || !leafletMap) return;
-      const { zoom, occupied } = layout;
-      const near = leafletMap.getBounds().pad(1);
-      const labels = this.areaMarkers().filter(({ area }) =>
-        near.contains([area.latitude, area.longitude]),
-      );
-
-      // Every label goes on the map first, so they are all measured at once.
-      this.labelLayer.clearLayers();
-      for (const { marker } of labels) this.labelLayer.addLayer(marker);
-      const boxes = labels.map(({ area, marker }) => ({
-        marker,
-        kind: area.kind,
-        ...labelBox(
-          leafletMap.project([area.latitude, area.longitude], zoom),
-          marker.getElement()?.firstElementChild as HTMLElement,
-        ),
-      }));
-      const shown = labelsThatFit(boxes, occupied);
-      for (const { marker } of boxes.filter((box) => !shown.includes(box))) {
-        this.labelLayer.removeLayer(marker);
-      }
+      if (layout) this.labelLayer?.show(this.areaMarkers(), layout);
     });
 
     // Wide screens: the details, or the list of a stack, ride along with
@@ -358,7 +294,7 @@ export class PlacesMap implements OnChanges {
         .on('zoomstart click', () => this.stack.set(null))
         .on('click', () => this.mapClicked.emit())
         .on('moveend', () => {
-          this.moves.update((count) => count + 1);
+          this.labelLayer?.refresh();
           this.viewChange.emit({
             ...centreOnTheGlobe(leafletMap),
             zoom: leafletMap.getZoom(),
@@ -375,7 +311,7 @@ export class PlacesMap implements OnChanges {
       });
       this.areaLayer = new AreaLayer(leafletMap);
       this.areaLayer.show(outlines);
-      this.labelLayer.addTo(leafletMap);
+      this.labelLayer = new LabelLayer(leafletMap);
       this.pinLayer = new PinLayer(leafletMap, {
         select: (id) => this.pinSelected.emit(id),
         list: (stack) => this.stack.set(stack),

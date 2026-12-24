@@ -1534,6 +1534,39 @@ describe('PlacesMap', () => {
       ].find((marker) => marker.textContent?.trim() === text);
     }
 
+    it('refreshes nearby labels before reporting a pan and keeps the same group', async () => {
+      const north = {
+        ...rouville,
+        name: 'Kativik',
+        latitude: 58.1,
+        longitude: -68.4,
+      };
+      const fixture = await renderWithAreas(
+        [rouville, north],
+        [beach, { ...beach, id: 'shop', title: 'Shop' }],
+      );
+      const element = fixture.nativeElement as HTMLElement;
+      const group = () =>
+        element.querySelector('.leaflet-marker-pane [role="button"]');
+      const original = group();
+      expect(original).not.toBeNull();
+      const atMoveEnd: string[][] = [];
+      fixture.componentInstance.viewChange.subscribe(() => {
+        atMoveEnd.push(
+          labelTexts(element).filter((text) => text.includes(' · ')),
+        );
+      });
+
+      fixture.componentRef.setInput('position', {
+        latitude: north.latitude,
+        longitude: north.longitude,
+      });
+      await fixture.whenStable();
+
+      expect(atMoveEnd).toEqual([['Kativik · Coming soon to Détour']]);
+      expect(group()).toBe(original);
+    });
+
     it('shows only the labels near where the map looks, and those it reaches once it stops moving', async () => {
       const kativik: AreaLabel = {
         name: 'Administration régionale Kativik',
