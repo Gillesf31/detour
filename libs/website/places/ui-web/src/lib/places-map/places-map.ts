@@ -6,7 +6,6 @@ import {
   effect,
   ElementRef,
   inject,
-  InjectionToken,
   input,
   output,
   PendingTasks,
@@ -20,15 +19,12 @@ import {
   groupPins,
   labelsThatFit,
   zoomStepsToSeparate,
-  type AreaKind,
   type Box,
   type CategoryFamily,
   type PinGroup,
   type PinPosition,
 } from '@detour/website/places/domain';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { FAMILY_COLOUR } from '../family-colour';
-import { zoomStepsOf } from './zoom-steps';
 import {
   divIcon,
   latLngBounds,
@@ -36,125 +32,24 @@ import {
   map,
   marker,
   point,
-  polygon,
-  svg,
   type FitBoundsOptions,
-  type Layer,
   type Map as LeafletMap,
   type Marker,
   type LatLng,
-  type LatLngBounds,
-  type LatLngTuple,
   type LeafletKeyboardEvent,
   type Point,
   type ZoomAnimEvent,
 } from 'leaflet';
+import { FAMILY_COLOUR } from '../family-colour';
 import { FAMILY_MARK } from '../family-mark';
 import type { VisitorPosition } from '../position/visitor-position';
 import type { ScreenArea } from '../screen-area';
-import region from './brome-missisquoi.json';
+import { BASE_MAP, type BaseMapLayer } from './base-map';
 import { freeArea, overflow } from './framing';
-import { libertyStyle } from './liberty-style';
-
-/** The border of Brome-Missisquoi, from OpenStreetMap. */
-const BORDER = region.border.map(([lat, lng]): LatLngTuple => [lat, lng]);
-/** The region, for a map to frame. */
-export const BROME_MISSISQUOI = latLngBounds(BORDER);
-const WORLD: LatLngTuple[] = [
-  [-90, -180],
-  [90, -180],
-  [90, 180],
-  [-90, 180],
-];
-
-/**
- * Draws the land, roads, water and names under the pins, and fires `load`
- * once they show. `paint` redraws them in the light or dark colours.
- */
-export interface BaseMapLayer extends Layer {
-  paint(scheme: ColorScheme): void;
-}
-
-/** Makes the base map, in the colours of the page's theme. */
-export type BaseMap = (scheme: ColorScheme) => Promise<BaseMapLayer>;
-
-/** The Détour forest vector map, unless a test swaps in a stand-in. */
-export const BASE_MAP = new InjectionToken<BaseMap>('BASE_MAP', {
-  providedIn: 'root',
-  // MapLibre's chunk and the style it draws download side by side.
-  factory: () => async (scheme) => {
-    const [{ detourForestLayer }, liberty] = await Promise.all([
-      import('./detour-forest-layer'),
-      libertyStyle(),
-    ]);
-    return detourForestLayer(liberty, scheme);
-  },
-});
-
-/** What the map needs to draw one place: plain data, no domain types. */
-export interface PlacePin {
-  id: string;
-  latitude: number;
-  longitude: number;
-  title: string;
-  /** Gives the pin its colour and icon; a plain pin without one. */
-  family?: CategoryFamily;
-}
-
-export type { VisitorPosition } from '../position/visitor-position';
-
-/** Where the map looks: its centre and zoom. Plain data. */
-export interface MapView {
-  latitude: number;
-  longitude: number;
-  zoom: number;
-}
-
-/**
- * Where a map looks, on the globe: Leaflet's centre goes on round the world
- * as the map is dragged (a longitude of -432), so it is wrapped back, and
- * kept exactly as it is when already on the globe.
- */
-export function centreOnTheGlobe(leafletMap: LeafletMap): {
-  latitude: number;
-  longitude: number;
-} {
-  const centre = leafletMap.getCenter();
-  const { lat, lng } =
-    Math.abs(centre.lng) > 180 ? leafletMap.wrapLatLng(centre) : centre;
-  return { latitude: lat, longitude: lng };
-}
-
-/**
- * An unlocked area, for the map to cut out of the fade and outline: its
- * parts, each an outer ring and the rings of its holes, every point
- * `[longitude, latitude]` as GeoJSON writes it. Plain data.
- */
-export interface AreaOutline {
-  name: string;
-  polygons: readonly (readonly (readonly (readonly number[])[])[])[];
-}
-
-/**
- * The box around the unlocked areas, for the map to open on; Brome-Missisquoi's
- * when the page carries no borders (a page rendered by `nx serve`).
- */
-export function frameOf(outlines: readonly AreaOutline[] | null): LatLngBounds {
-  const points = (outlines ?? []).flatMap(({ polygons }) =>
-    polygons.flatMap(([outer]) =>
-      outer.map(([longitude, latitude]): LatLngTuple => [latitude, longitude]),
-    ),
-  );
-  return points.length ? latLngBounds(points) : BROME_MISSISQUOI;
-}
-
-/** What the map needs to label one area around the region: plain data. */
-export interface AreaLabel {
-  name: string;
-  kind: AreaKind;
-  latitude: number;
-  longitude: number;
-}
+import type { AreaLabel, AreaOutline, MapView, PlacePin } from './map-types';
+import { centreOnTheGlobe, MAX_ZOOM, ZOOM_SNAP } from './map-view';
+import { frameOf, unlockedAreaLayers } from './region';
+import { zoomStepsOf } from './zoom-steps';
 
 // The pin's head is a circle of radius 7 around (12, 9): each family's icon
 // fits inside it, in on-primary like the plain pin's dot.
@@ -175,11 +70,7 @@ function pinSvg(family: CategoryFamily | undefined): string {
 
 // Pins and groups share this square tap area, also what counts as too close.
 const PIN_HEIGHT = 44;
-// The closest zoom: street level, enough to tell neighbouring places apart.
-export const MAX_ZOOM = 18;
 const MARGIN = 16;
-// Fine enough steps for the region to fill the map on any screen.
-export const ZOOM_SNAP = 0.1;
 // Tailwind's md: breakpoint. From there, details sit in a popup over the pin.
 const WIDE_SCREEN = '(min-width: 48rem)';
 // How far the popup's bottom sits above the pin's tip: -mt-14 below.
@@ -288,129 +179,6 @@ function tapArea({ x, y }: { x: number; y: number }): Box {
   };
 }
 
-/**
- * The region's border, and a faded mask over the rest of the world: drawn
- * over the base map and under the pins, letting taps through.
- */
-export function regionLayers(): Layer[] {
-  const renderer = svg();
-  const named = <T extends Layer & { getElement(): Element | undefined }>(
-    layer: T,
-    testId: string,
-  ) =>
-    layer.on('add', () =>
-      layer.getElement()?.setAttribute('data-testid', testId),
-    );
-  return [
-    named(
-      polygon([WORLD, BORDER], {
-        renderer,
-        interactive: false,
-        stroke: false,
-        fillOpacity: 1,
-        fillRule: 'evenodd',
-        className: 'fill-surface/60',
-      }),
-      'outside-region',
-    ),
-    named(
-      polygon(BORDER, {
-        renderer,
-        interactive: false,
-        fill: false,
-        weight: 2,
-        opacity: 1,
-        className: 'stroke-primary/60',
-      }),
-      'region-border',
-    ),
-  ];
-}
-
-/** A ring of `[longitude, latitude]` points, as Leaflet takes it. */
-const latLngsOf = (ring: readonly (readonly number[])[]): LatLngTuple[] =>
-  ring.map(([longitude, latitude]) => [latitude, longitude]);
-
-/** Twice a ring's area, positive when it turns anticlockwise on the globe. */
-function turning(ring: readonly LatLngTuple[]): number {
-  return ring.reduce((sum, [latitude, longitude], i) => {
-    const [nextLatitude, nextLongitude] = ring[(i + 1) % ring.length];
-    return sum + longitude * nextLatitude - nextLongitude * latitude;
-  }, 0);
-}
-
-/** The ring turning one way round, or the other. */
-const turned = (ring: LatLngTuple[], anticlockwise: boolean) =>
-  turning(ring) > 0 === anticlockwise ? ring : [...ring].reverse();
-
-/**
- * The rings of the fade, filled by winding (`nonzero`): the world one way
- * round, each unlocked area's outer rings the other way, which clears them,
- * and their holes the world's way again. A locked enclave stays faded, and
- * an unlocked area in another's hole stays clear.
- */
-export function fadeRingsOf(outlines: readonly AreaOutline[]): LatLngTuple[][] {
-  const world = turning(WORLD) > 0;
-  return [
-    WORLD,
-    ...outlines.flatMap(({ polygons }) =>
-      polygons.flatMap((polygon) =>
-        polygon.map((ring, i) =>
-          turned(latLngsOf(ring), i === 0 ? !world : world),
-        ),
-      ),
-    ),
-  ];
-}
-
-/**
- * The unlocked areas' borders, each with its own line, and a faded mask over
- * the rest of the world: drawn over the base map and under the pins,
- * letting taps through. Nothing while the unlocked areas are not known.
- */
-export function unlockedAreaLayers(
-  outlines: readonly AreaOutline[] | null,
-): Layer[] {
-  if (!outlines) return [];
-  const renderer = svg();
-  const named = <T extends Layer & { getElement(): Element | undefined }>(
-    layer: T,
-    testId: string,
-  ) =>
-    layer.on('add', () =>
-      layer.getElement()?.setAttribute('data-testid', testId),
-    );
-  return [
-    named(
-      polygon(fadeRingsOf(outlines), {
-        renderer,
-        interactive: false,
-        stroke: false,
-        fillOpacity: 1,
-        fillRule: 'nonzero',
-        className: 'fill-surface/60',
-      }),
-      'outside-region',
-    ),
-    ...outlines.map(({ polygons }) =>
-      named(
-        polygon(
-          polygons.map((parts) => parts.map(latLngsOf)),
-          {
-            renderer,
-            interactive: false,
-            fill: false,
-            weight: 2,
-            opacity: 1,
-            className: 'stroke-primary/60',
-          },
-        ),
-        'region-border',
-      ),
-    ),
-  ];
-}
-
 function onEnterOrSpace(action: () => void) {
   return ({ originalEvent }: LeafletKeyboardEvent) => {
     if (originalEvent.key === 'Enter' || originalEvent.key === ' ') {
@@ -466,161 +234,7 @@ export const MAP_BUTTON =
   // up there). The host clips them where the map ends, as the map clips its
   // panes.
   host: { class: 'relative block overflow-clip' },
-  template: `<div
-      #container
-      role="region"
-      [attr.aria-label]="
-        (unlockedText() ? 'map.label' : 'map.labelAnywhere')
-          | transloco: { areas: unlockedText() }
-      "
-      [attr.aria-describedby]="descriptionId"
-      class="isolate size-full"
-    ></div>
-    <p [id]="descriptionId" class="sr-only">
-      {{
-        'map.areas.description'
-          | transloco
-            : {
-                areas: unlockedText() ?? ('areas.none' | transloco),
-                names: comingSoonNames().join(', '),
-              }
-      }}
-    </p>
-    <div
-      class="no-page-zoom absolute top-19 right-4 flex flex-col gap-2 md:top-23 md:right-6"
-    >
-      <button
-        type="button"
-        [class]="mapButton"
-        [attr.aria-label]="'map.zoomIn' | transloco"
-        (click)="zoomBy?.(1)"
-      >
-        <svg viewBox="0 0 24 24" class="size-5" aria-hidden="true">
-          <path
-            d="M12 5v14M5 12h14"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-          />
-        </svg>
-      </button>
-      <button
-        type="button"
-        [class]="mapButton"
-        [attr.aria-label]="'map.zoomOut' | transloco"
-        (click)="zoomBy?.(-1)"
-      >
-        <svg viewBox="0 0 24 24" class="size-5" aria-hidden="true">
-          <path
-            d="M5 12h14"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-          />
-        </svg>
-      </button>
-      @if (locatable()) {
-        <button
-          type="button"
-          [class]="mapButton"
-          [attr.aria-label]="'map.position.show' | transloco"
-          (click)="askPosition()"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            [class]="locating() ? 'size-5 motion-safe:animate-pulse' : 'size-5'"
-            aria-hidden="true"
-          >
-            <circle
-              cx="12"
-              cy="12"
-              r="7"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            />
-            <circle cx="12" cy="12" r="3" fill="currentColor" />
-            <path
-              d="M12 2v3M12 19v3M2 12h3M19 12h3"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-            />
-          </svg>
-        </button>
-      }
-    </div>
-    @if (locating()) {
-      <p role="status" class="sr-only">
-        {{ 'map.position.finding' | transloco }}
-      </p>
-    }
-    @if (loading()) {
-      <p
-        role="status"
-        class="no-page-zoom absolute inset-x-0 top-45 mx-auto w-fit rounded-full md:top-49 bg-surface-raised px-4 py-2 text-body-sm text-ink-muted shadow-md"
-      >
-        {{ 'map.loading' | transloco }}
-      </p>
-    }
-    <p
-      data-testid="map-credits"
-      class="no-page-zoom absolute right-0 bottom-0 rounded-tl-md bg-surface-raised/80 px-2 text-caption text-ink-muted *:underline"
-      [innerHTML]="'map.attribution' | transloco"
-    ></p>
-    <!-- Details of the selected place: over the page on phones, a popup
-      over the pin on wide screens, placed at the pin's tip and lifted above
-      it. While Leaflet eases a zoom (250ms), the popup glides along with the
-      pins: ease-out is close to Leaflet's own curve. -->
-    <div
-      #details
-      class="md:absolute md:z-7 md:-mt-14 md:-translate-x-1/2 md:-translate-y-full md:data-zooming:transition-all md:data-zooming:duration-250 md:data-zooming:ease-out"
-    >
-      @if (stack(); as list) {
-        <div
-          role="dialog"
-          [attr.aria-labelledby]="stackHeadingId"
-          class="no-page-zoom fixed inset-x-0 bottom-0 z-10 rounded-t-md bg-surface-raised p-4 font-sans shadow-lg md:relative md:inset-auto md:w-72 md:rounded-md"
-        >
-          <div class="flex items-center gap-2">
-            <h2 [id]="stackHeadingId" class="flex-1 text-heading text-ink">
-              {{ 'map.stack.title' | transloco: { count: list.pins.length } }}
-            </h2>
-            <button
-              type="button"
-              [attr.aria-label]="'map.stack.close' | transloco"
-              class="flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-primary-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-primary"
-              (click)="stack.set(null)"
-            >
-              <svg viewBox="0 0 24 24" class="size-6" aria-hidden="true">
-                <path
-                  d="M6 6l12 12M18 6L6 18"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                />
-              </svg>
-            </button>
-          </div>
-          <ul class="mt-2 flex flex-col gap-1">
-            @for (pin of list.pins; track pin.id) {
-              <li>
-                <button
-                  type="button"
-                  class="min-h-11 w-full rounded-md px-3 text-left text-body text-ink hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
-                  (click)="pick(pin.id)"
-                >
-                  {{ pin.title }}
-                </button>
-              </li>
-            }
-          </ul>
-        </div>
-      }
-      <div [class.hidden]="stack()">
-        <ng-content />
-      </div>
-    </div>`,
+  templateUrl: './places-map.html',
 })
 export class PlacesMap {
   readonly pins = input<readonly PlacePin[]>([]);

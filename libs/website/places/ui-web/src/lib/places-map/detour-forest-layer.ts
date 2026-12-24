@@ -6,7 +6,7 @@ import {
   DETOUR_FOREST,
   DETOUR_NIGHT,
 } from './detour-forest-style';
-import type { BaseMapLayer } from './places-map';
+import type { BaseMapLayer } from './base-map';
 
 const PALETTES = { light: DETOUR_FOREST, dark: DETOUR_NIGHT };
 

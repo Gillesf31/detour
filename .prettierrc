@@ -1,3 +1,9 @@
 {
-  "singleQuote": true
+  "singleQuote": true,
+  "overrides": [
+    {
+      "files": "libs/website/**/*.html",
+      "options": { "parser": "angular" }
+    }
+  ]
 }

@@ -9,20 +9,15 @@ import {
   latLng,
   layerGroup,
   tileLayer,
+  type LatLngTuple,
   type Layer,
 } from 'leaflet';
 import { FakeResizeObserver } from '../../testing/fake-resize-observer';
 import region from './brome-missisquoi.json';
-import {
-  BASE_MAP,
-  PlacesMap,
-  type AreaLabel,
-  type BaseMapLayer,
-  type MapView,
-  type PlacePin,
-  type AreaOutline,
-  fadeRingsOf,
-} from './places-map';
+import { BASE_MAP, type BaseMapLayer } from './base-map';
+import type { AreaLabel, AreaOutline, MapView, PlacePin } from './map-types';
+import { PlacesMap } from './places-map';
+import { fadeRingsOf } from './region';
 
 /** A layer standing in for the base map, recording how it is painted. */
 function baseMapLayer(layer: Layer = layerGroup()): BaseMapLayer & {
@@ -130,9 +125,9 @@ describe('PlacesMap', () => {
   // closely, and a zoom eases in.
   function withBrowser3d() {
     const any3d = Browser.any3d;
-    Browser.any3d = true;
+    Object.assign(Browser, { any3d: true });
     onTestFinished(() => {
-      Browser.any3d = any3d;
+      Object.assign(Browser, { any3d });
     });
   }
 
@@ -802,7 +797,7 @@ describe('PlacesMap', () => {
     describe('which land the fade covers', () => {
       /** How many times the fade's rings wind round a point: 0 is clear. */
       function windingAt(
-        rings: readonly (readonly [number, number])[][],
+        rings: readonly (readonly LatLngTuple[])[],
         [latitude, longitude]: readonly [number, number],
       ): number {
         let winding = 0;

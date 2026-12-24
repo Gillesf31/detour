@@ -1,0 +1,155 @@
+<div
+  #container
+  role="region"
+  [attr.aria-label]="
+    (unlockedText() ? 'map.label' : 'map.labelAnywhere')
+      | transloco: { areas: unlockedText() }
+  "
+  [attr.aria-describedby]="descriptionId"
+  class="isolate size-full"
+></div>
+<p [id]="descriptionId" class="sr-only">
+  {{
+    'map.areas.description'
+      | transloco
+        : {
+            areas: unlockedText() ?? ('areas.none' | transloco),
+            names: comingSoonNames().join(', '),
+          }
+  }}
+</p>
+<div
+  class="no-page-zoom absolute top-19 right-4 flex flex-col gap-2 md:top-23 md:right-6"
+>
+  <button
+    type="button"
+    [class]="mapButton"
+    [attr.aria-label]="'map.zoomIn' | transloco"
+    (click)="zoomBy?.(1)"
+  >
+    <svg viewBox="0 0 24 24" class="size-5" aria-hidden="true">
+      <path
+        d="M12 5v14M5 12h14"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+      />
+    </svg>
+  </button>
+  <button
+    type="button"
+    [class]="mapButton"
+    [attr.aria-label]="'map.zoomOut' | transloco"
+    (click)="zoomBy?.(-1)"
+  >
+    <svg viewBox="0 0 24 24" class="size-5" aria-hidden="true">
+      <path
+        d="M5 12h14"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+      />
+    </svg>
+  </button>
+  @if (locatable()) {
+    <button
+      type="button"
+      [class]="mapButton"
+      [attr.aria-label]="'map.position.show' | transloco"
+      (click)="askPosition()"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        [class]="locating() ? 'size-5 motion-safe:animate-pulse' : 'size-5'"
+        aria-hidden="true"
+      >
+        <circle
+          cx="12"
+          cy="12"
+          r="7"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        />
+        <circle cx="12" cy="12" r="3" fill="currentColor" />
+        <path
+          d="M12 2v3M12 19v3M2 12h3M19 12h3"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+      </svg>
+    </button>
+  }
+</div>
+@if (locating()) {
+  <p role="status" class="sr-only">
+    {{ 'map.position.finding' | transloco }}
+  </p>
+}
+@if (loading()) {
+  <p
+    role="status"
+    class="no-page-zoom absolute inset-x-0 top-45 mx-auto w-fit rounded-full md:top-49 bg-surface-raised px-4 py-2 text-body-sm text-ink-muted shadow-md"
+  >
+    {{ 'map.loading' | transloco }}
+  </p>
+}
+<p
+  data-testid="map-credits"
+  class="no-page-zoom absolute right-0 bottom-0 rounded-tl-md bg-surface-raised/80 px-2 text-caption text-ink-muted *:underline"
+  [innerHTML]="'map.attribution' | transloco"
+></p>
+<!-- Details of the selected place: over the page on phones, a popup
+  over the pin on wide screens, placed at the pin's tip and lifted above
+  it. While Leaflet eases a zoom (250ms), the popup glides along with the
+  pins: ease-out is close to Leaflet's own curve. -->
+<div
+  #details
+  class="md:absolute md:z-7 md:-mt-14 md:-translate-x-1/2 md:-translate-y-full md:data-zooming:transition-all md:data-zooming:duration-250 md:data-zooming:ease-out"
+>
+  @if (stack(); as list) {
+    <div
+      role="dialog"
+      [attr.aria-labelledby]="stackHeadingId"
+      class="no-page-zoom fixed inset-x-0 bottom-0 z-10 rounded-t-md bg-surface-raised p-4 font-sans shadow-lg md:relative md:inset-auto md:w-72 md:rounded-md"
+    >
+      <div class="flex items-center gap-2">
+        <h2 [id]="stackHeadingId" class="flex-1 text-heading text-ink">
+          {{ 'map.stack.title' | transloco: { count: list.pins.length } }}
+        </h2>
+        <button
+          type="button"
+          [attr.aria-label]="'map.stack.close' | transloco"
+          class="flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-primary-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-primary"
+          (click)="stack.set(null)"
+        >
+          <svg viewBox="0 0 24 24" class="size-6" aria-hidden="true">
+            <path
+              d="M6 6l12 12M18 6L6 18"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+          </svg>
+        </button>
+      </div>
+      <ul class="mt-2 flex flex-col gap-1">
+        @for (pin of list.pins; track pin.id) {
+          <li>
+            <button
+              type="button"
+              class="min-h-11 w-full rounded-md px-3 text-left text-body text-ink hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+              (click)="pick(pin.id)"
+            >
+              {{ pin.title }}
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+  <div [class.hidden]="stack()">
+    <ng-content />
+  </div>
+</div>

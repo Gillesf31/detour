@@ -5,14 +5,9 @@ import {
   type StoryObj,
 } from '@storybook/angular';
 import { rectangle, svg } from 'leaflet';
-import {
-  BASE_MAP,
-  PlacesMap,
-  type AreaLabel,
-  type BaseMap,
-  type BaseMapLayer,
-  type PlacePin,
-} from './places-map';
+import { BASE_MAP, type BaseMap, type BaseMapLayer } from './base-map';
+import type { AreaLabel, PlacePin } from './map-types';
+import { PlacesMap } from './places-map';
 
 /**
  * Stands in for the Détour forest base map, with no network at all: the
