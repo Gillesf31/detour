@@ -170,6 +170,14 @@ Dependabot, GitHub's own tool, does two things:
 - **Left to `nx migrate`**: new major versions of Angular and Nx, and new minor or major versions of TypeScript. `nx migrate` also updates the code, which Dependabot does not. A security update may still propose one, except for `@angular-devkit/architect`: fix its alerts by hand if they need the next Angular major.
 - **Checks**: Nx Cloud CI runs on these pull requests like on any other. Merging one is a push to `main`: it deploys if it affects the website.
 
+### Automatic merges
+
+Every hour, [Dependency updates](../.github/workflows/dependencies.yml) checks open Dependabot pull requests against `main`. It squash-merges at most one signed, single-commit npm update per run. Only `package.json` and `pnpm-lock.yaml` may change. Nx Cloud must report success on that commit, GitHub must report a clean merge and the other checks must have finished without failure. The merge request names the checked commit so a new push gets checked again.
+
+The [script](../.github/dependencies.mjs) reads the signed commit message for patch and minor updates. In a group, every update must qualify. Major upgrades, GitHub Actions, standalone Angular and TypeScript updates, and unrecognized messages stay open for review. Keep Angular packages on compatible versions when handling individual security fixes.
+
+Run `node .github/dependencies.mjs` to list eligible PRs without merging or start Dependency updates from the Actions tab to merge one. The workflow runs its policy tests and reads only the code on `main`.
+
 ## Watch a push to `main`
 
 First the pipeline, then the deploy.
