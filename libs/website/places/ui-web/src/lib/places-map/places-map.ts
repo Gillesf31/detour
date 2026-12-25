@@ -18,34 +18,18 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import type { ColorScheme } from '@detour/shared/theme';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import {
-  latLng,
-  map,
-  type FitBoundsOptions,
-  type Map as LeafletMap,
-} from 'leaflet';
 import type { VisitorPosition } from '../position/visitor-position';
 import type { ScreenArea } from '../screen-area';
-import { AreaLayer } from './area-layer';
-import { BASE_MAP, type BaseMapLayer } from './base-map';
-import { HEADER_HEIGHT, TOP_CONTROLS_HEIGHT } from './framing';
-import { areaMarkers, LabelLayer } from './label-layer';
+import { BASE_MAP } from './base-map';
+import { areaMarkers } from './label-layer';
 import type { AreaLabel, AreaOutline, MapView, PlacePin } from './map-types';
-import { centreOnTheGlobe, MAX_ZOOM, ZOOM_SNAP } from './map-view';
-import { PinLayer, pinLayout, type Stack } from './pin-layer';
-import { PopupLayer } from './popup-layer';
-import { frameOf } from './region';
-import { VisitorLayer } from './visitor-layer';
-import { zoomStepsOf } from './zoom-steps';
+import type { Stack } from './pin-layer';
+import { PlacesMapController } from './places-map-controller';
 
 export { PIN_HEAD } from './pin-layer';
 
 // Tailwind's md: breakpoint. From there, details sit in a popup over the pin.
 const WIDE_SCREEN = '(min-width: 48rem)';
-const REGION_FRAMING: FitBoundsOptions = {
-  paddingTopLeft: [0, TOP_CONTROLS_HEIGHT],
-};
-
 let nextId = 0;
 
 /** A round button over the map, like the zoom buttons. */
@@ -103,21 +87,13 @@ export class PlacesMap implements OnChanges {
 
   private readonly container =
     viewChild.required<ElementRef<HTMLElement>>('container');
-  private pinLayer?: PinLayer;
-  private labelLayer?: LabelLayer;
-  private areaLayer?: AreaLayer;
-  private readonly leafletMap = signal<LeafletMap | undefined>(undefined);
-  private readonly zoom = signal<number | undefined>(undefined);
-  /**
-   * Where each place's pin is at this zoom, and the markers they make: a
-   * place on its own, or a group of places too close to tap apart.
-   */
-  private readonly layout = computed(() => {
-    const leafletMap = this.leafletMap();
-    const zoom = this.zoom();
-    if (!leafletMap || zoom === undefined) return undefined;
-    return pinLayout(leafletMap, zoom, this.pins(), this.selectedId());
-  });
+  private readonly controller = signal<PlacesMapController | undefined>(
+    undefined,
+  );
+  private readonly zoom = signal(0);
+  private readonly layout = computed(() =>
+    this.controller()?.layout(this.zoom(), this.pins(), this.selectedId()),
+  );
   /** One label per area around the region, in the language of the page. */
   private readonly areaMarkers = computed(() => {
     this.translation();
@@ -135,15 +111,13 @@ export class PlacesMap implements OnChanges {
   /** Until the base map shows its land, roads and names. */
   protected readonly loading = signal(true);
   private readonly baseMap = inject(BASE_MAP);
-  private baseLayer?: BaseMapLayer;
   private readonly pendingTasks = inject(PendingTasks);
   private readonly transloco = inject(TranslocoService);
   private readonly translation = toSignal(this.transloco.selectTranslation());
   private readonly details =
     viewChild.required<ElementRef<HTMLElement>>('details');
   private readonly wide = signal(false);
-  private readonly popupLayer = signal<PopupLayer | undefined>(undefined);
-  private visitorLayer?: VisitorLayer;
+
   constructor() {
     const destroyRef = inject(DestroyRef);
 
@@ -158,102 +132,52 @@ export class PlacesMap implements OnChanges {
     effect(() => {
       const layout = this.layout();
       this.translation();
-      if (layout) untracked(() => this.pinLayer?.show(layout));
+      if (layout) untracked(() => this.controller()?.pins.show(layout));
     });
 
     effect(() => {
       const layout = this.layout();
-      if (layout) this.labelLayer?.show(this.areaMarkers(), layout);
+      if (layout) this.controller()?.labels.show(this.areaMarkers(), layout);
     });
 
     effect(() => {
-      this.popupLayer()?.show({
-        wide: this.wide(),
-        pin: this.selectedPin(),
-        stack: this.stack()?.latLng,
-        cardArea: this.cardArea(),
-      });
+      this.controller()?.showPopup(
+        this.wide(),
+        this.selectedPin(),
+        this.stack(),
+        this.cardArea(),
+      );
     });
 
     afterNextRender(() => {
-      const container = this.container().nativeElement;
-      // Zoom buttons and credits are drawn above, in the design system.
-      const leafletMap = map(container, {
-        zoomControl: false,
-        attributionControl: false,
-        maxZoom: MAX_ZOOM,
-        zoomSnap: ZOOM_SNAP,
-      });
-      // A map started without room (hidden tab or pane, or no taller than
-      // the header) fits the region at zoom 0, as the header's room would
-      // zoom it to street level; fit it again the first time it gets room.
-      const hasRoom = () => {
-        const { x, y } = leafletMap.getSize();
-        return x > 0 && y > HEADER_HEIGHT;
-      };
-      let waitingForRoom = !hasRoom();
-      // Only the opening view follows the borders. Later updates leave the visitor in place.
-      const outlines = this.unlockedBorders();
-      const frame = frameOf(outlines);
-      leafletMap.fitBounds(frame, waitingForRoom ? undefined : REGION_FRAMING);
-      this.zoom.set(leafletMap.getZoom());
-      leafletMap
-        .on('zoomend', () => this.zoom.set(leafletMap.getZoom()))
-        .on('zoomstart click', () => this.stack.set(null))
-        .on('click', () => this.mapClicked.emit())
-        .on('moveend', () => {
-          this.labelLayer?.refresh();
-          this.viewChange.emit({
-            ...centreOnTheGlobe(leafletMap),
-            zoom: leafletMap.getZoom(),
-          });
-        });
-      const drawn = () => this.loading.set(false);
+      const controller = new PlacesMapController(
+        this.container().nativeElement,
+        this.details().nativeElement,
+        this.unlockedBorders(),
+        this.cardArea(),
+        {
+          zoomed: (zoom) => this.zoom.set(zoom),
+          moved: (view) => this.viewChange.emit(view),
+          clicked: () => this.mapClicked.emit(),
+          close: () => this.stack.set(null),
+          drawn: () => this.loading.set(false),
+          select: (id) => this.pinSelected.emit(id),
+          list: (stack) => this.stack.set(stack),
+          groupLabel: (names) =>
+            this.transloco.translate('map.group', {
+              count: names.length,
+              names: names.join(', '),
+            }),
+        },
+      );
+      destroyRef.onDestroy(() => controller.destroy());
+      this.zoomBy = controller.zoomBy;
+      this.controller.set(controller);
+      controller.visitor.show(this.position());
       this.pendingTasks.run(async () => {
         const layer = await this.baseMap(this.colorScheme());
-        if (destroyRef.destroyed) return;
-        this.baseLayer = layer;
-        layer.once('load', drawn).addTo(leafletMap);
-        // The theme may have changed while the map and style downloaded.
-        layer.paint(this.colorScheme());
-      });
-      this.areaLayer = new AreaLayer(leafletMap);
-      this.areaLayer.show(outlines);
-      const popup = new PopupLayer(
-        leafletMap,
-        this.details().nativeElement,
-        this.cardArea(),
-      );
-      this.popupLayer.set(popup);
-      this.labelLayer = new LabelLayer(leafletMap);
-      this.pinLayer = new PinLayer(leafletMap, {
-        select: (id) => this.pinSelected.emit(id),
-        list: (stack) => this.stack.set(stack),
-        groupLabel: (names) =>
-          this.transloco.translate('map.group', {
-            count: names.length,
-            names: names.join(', '),
-          }),
-      });
-      this.zoomBy = zoomStepsOf(leafletMap);
-      this.leafletMap.set(leafletMap);
-      this.visitorLayer = new VisitorLayer(leafletMap);
-      this.visitorLayer.show(this.position());
-
-      const observer = new ResizeObserver(() => {
-        leafletMap.invalidateSize();
-        if (waitingForRoom && hasRoom()) {
-          waitingForRoom = false;
-          leafletMap.fitBounds(frame, REGION_FRAMING);
-        }
-      });
-      observer.observe(container);
-
-      destroyRef.onDestroy(() => {
-        popup.destroy();
-        observer.disconnect();
-        this.baseLayer?.off('load', drawn);
-        leafletMap.remove();
+        if (!destroyRef.destroyed)
+          controller.addBase(layer, this.colorScheme());
       });
     });
   }
@@ -263,16 +187,17 @@ export class PlacesMap implements OnChanges {
     unlockedBorders,
     position,
   }: SimpleChanges<PlacesMap>): void {
-    if (colorScheme) this.baseLayer?.paint(colorScheme.currentValue);
-    if (unlockedBorders) this.areaLayer?.show(unlockedBorders.currentValue);
-    if (position) this.visitorLayer?.show(position.currentValue);
+    const controller = this.controller();
+    if (!controller) return;
+    if (colorScheme) controller.paint(colorScheme.currentValue);
+    if (unlockedBorders) controller.areas.show(unlockedBorders.currentValue);
+    if (position) controller.visitor.show(position.currentValue);
   }
 
-  private readonly selectedPin = computed(() => {
+  private selectedPin(): PlacePin | undefined {
     const selected = this.selectedId();
-    const pin = this.pins().find((pin) => pin.id === selected);
-    return pin && { id: pin.id, position: latLng(pin.latitude, pin.longitude) };
-  });
+    return this.pins().find((pin) => pin.id === selected);
+  }
 
   /** One search at a time: taps while it searches change nothing. */
   protected askPosition(): void {

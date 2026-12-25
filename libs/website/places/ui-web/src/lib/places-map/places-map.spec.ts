@@ -53,12 +53,12 @@ const other: PlacePin = {
 
 @Component({
   imports: [PlacesMap],
-  template: `<dt-places-map [pins]="pins" [selectedId]="selectedId()">
+  template: `<dt-places-map [pins]="pins()" [selectedId]="selectedId()">
     <p id="details">Details</p>
   </dt-places-map>`,
 })
 class MapWithDetails {
-  readonly pins = [holder, other];
+  readonly pins = signal([holder, other]);
   readonly selectedId = signal<string | null>(null);
 }
 
@@ -1397,6 +1397,19 @@ describe('PlacesMap', () => {
       expect(element.querySelector('.leaflet-container #details')).toBeNull();
     });
 
+    it('does not report a view during animated pan teardown', async () => {
+      const fixture = await render();
+      const emit = vi.spyOn(fixture.componentInstance.viewChange, 'emit');
+      const warn = vi.spyOn(console, 'warn');
+      const pan = vi.spyOn(LeafletMap.prototype, 'panBy');
+      panLeft(fixture.nativeElement);
+      expect(pan).toHaveBeenCalledOnce();
+      fixture.destroy();
+
+      expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('NG0953'));
+      expect(emit).not.toHaveBeenCalled();
+    });
+
     it('keeps them on the selected place as the map pans', async () => {
       onScreensThatAreWide(true);
       const fixture = await renderWithDetails();
@@ -1467,6 +1480,26 @@ describe('PlacesMap', () => {
 
       expect(gliding).not.toEqual(before);
       expect(popupSpot(element)).toEqual(gliding);
+    });
+
+    it('keeps the popup on a pin edited in place in a new array', async () => {
+      onScreensThatAreWide(true);
+      const place = { ...holder };
+      const fixture = await renderWithDetails();
+      fixture.componentInstance.pins.set([place]);
+      fixture.componentInstance.selectedId.set(place.id);
+      await fixture.whenStable();
+
+      const element = fixture.nativeElement as HTMLElement;
+      const before = popupSpot(element);
+      place.latitude += 0.1;
+      fixture.componentInstance.pins.set([place]);
+      await fixture.whenStable();
+
+      expect(popupSpot(element)).not.toEqual(before);
+      expect(popupSpot(element)).toEqual(
+        onScreen(element, pinNamed(element, place.title)),
+      );
     });
 
     it('recentres on a different place at the same coordinates with the same phone sheet', async () => {
@@ -2013,8 +2046,9 @@ describe('PlacesMap', () => {
     });
 
     it('can be zoomed out far past them, as anywhere else', async () => {
+      const fit = vi.spyOn(LeafletMap.prototype, 'fitBounds');
       const fixture = await render();
-      const leafletMap = fixture.componentInstance['leafletMap']();
+      const leafletMap = fit.mock.contexts[0] as LeafletMap;
       const opening = leafletMap?.getZoom() ?? 0;
 
       for (let step = 0; step < 6; step++) {
@@ -2026,8 +2060,9 @@ describe('PlacesMap', () => {
     });
 
     it('can be dragged far from them, as anywhere else', async () => {
+      const fit = vi.spyOn(LeafletMap.prototype, 'fitBounds');
       const fixture = await render();
-      const leafletMap = fixture.componentInstance['leafletMap']();
+      const leafletMap = fit.mock.contexts[0] as LeafletMap;
 
       leafletMap?.panTo([45.1, -80], { animate: false });
       await fixture.whenStable();
