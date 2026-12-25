@@ -23,37 +23,25 @@ import {
   map,
   type FitBoundsOptions,
   type Map as LeafletMap,
-  type Point,
-  type ZoomAnimEvent,
 } from 'leaflet';
 import type { VisitorPosition } from '../position/visitor-position';
 import type { ScreenArea } from '../screen-area';
 import { AreaLayer } from './area-layer';
 import { BASE_MAP, type BaseMapLayer } from './base-map';
-import { freeArea, overflow } from './framing';
+import { HEADER_HEIGHT, TOP_CONTROLS_HEIGHT } from './framing';
 import { areaMarkers, LabelLayer } from './label-layer';
 import type { AreaLabel, AreaOutline, MapView, PlacePin } from './map-types';
 import { centreOnTheGlobe, MAX_ZOOM, ZOOM_SNAP } from './map-view';
-import { PIN_HEIGHT, PinLayer, pinLayout, type Stack } from './pin-layer';
+import { PinLayer, pinLayout, type Stack } from './pin-layer';
+import { PopupLayer } from './popup-layer';
 import { frameOf } from './region';
 import { VisitorLayer } from './visitor-layer';
 import { zoomStepsOf } from './zoom-steps';
 
 export { PIN_HEAD } from './pin-layer';
 
-const MARGIN = 16;
 // Tailwind's md: breakpoint. From there, details sit in a popup over the pin.
 const WIDE_SCREEN = '(min-width: 48rem)';
-// How far the popup's bottom sits above the pin's tip: -mt-14 below.
-const POPUP_LIFT = 56;
-// The page floats its title and menu button over the map's top edge:
-// 44px pills in a 24px gutter on wide screens.
-const HEADER_HEIGHT = 68;
-// Then the search bar, beside the zoom buttons (top-19 md:top-23), and the
-// filter chips under it: 44px pills, the chips ending 188px down on wide
-// screens. The region and cards keep clear of them; on a screen too short for
-// a whole card under them, the card may rise over them, but not over the header.
-const TOP_CONTROLS_HEIGHT = 188;
 const REGION_FRAMING: FitBoundsOptions = {
   paddingTopLeft: [0, TOP_CONTROLS_HEIGHT],
 };
@@ -154,6 +142,7 @@ export class PlacesMap implements OnChanges {
   private readonly details =
     viewChild.required<ElementRef<HTMLElement>>('details');
   private readonly wide = signal(false);
+  private readonly popupLayer = signal<PopupLayer | undefined>(undefined);
   private visitorLayer?: VisitorLayer;
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -177,94 +166,13 @@ export class PlacesMap implements OnChanges {
       if (layout) this.labelLayer?.show(this.areaMarkers(), layout);
     });
 
-    // Wide screens: the details, or the list of a stack, ride along with
-    // their pin: kept on its tip as the map moves, and gliding to where it
-    // will be while Leaflet eases a zoom. A zoom that closes a stack's list
-    // over a selected place lands that place's card on its pin at the end
-    // instead: a short jump, in a rare case.
-    effect((onCleanup) => {
-      const leafletMap = this.leafletMap();
-      const anchor = this.stack()?.latLng ?? this.selectedPosition();
-      const popup = this.details().nativeElement;
-      if (!leafletMap || !anchor || !this.wide()) {
-        popup.style.left = popup.style.top = '';
-        return;
-      }
-      const placeAt = ({ x, y }: Point) => {
-        popup.style.left = `${x}px`;
-        popup.style.top = `${y}px`;
-      };
-      const follow = () => placeAt(leafletMap.latLngToContainerPoint(anchor));
-      const glide = ({ center, zoom }: ZoomAnimEvent) => {
-        popup.dataset['zooming'] = '';
-        placeAt(
-          leafletMap
-            .project(anchor, zoom)
-            .subtract(leafletMap.project(center, zoom))
-            .add(leafletMap.getSize().divideBy(2))
-            .round(),
-        );
-      };
-      const land = () => delete popup.dataset['zooming'];
-      follow();
-      leafletMap
-        .on('move zoom viewreset resize', follow)
-        .on('zoomanim', glide)
-        .on('zoomend', land);
-      onCleanup(() => {
-        land();
-        leafletMap
-          .off('move zoom viewreset resize', follow)
-          .off('zoomanim', glide)
-          .off('zoomend', land);
+    effect(() => {
+      this.popupLayer()?.show({
+        wide: this.wide(),
+        pin: this.selectedPin(),
+        stack: this.stack()?.latLng,
+        cardArea: this.cardArea(),
       });
-    });
-    // Phones: the picked pin goes to the middle of the map left uncovered by
-    // the card, or of the whole map behind a card filling the screen.
-    effect(() => {
-      const leafletMap = this.leafletMap();
-      const sheet = this.cardArea();
-      const pin = this.selectedPosition();
-      if (!leafletMap || !sheet || !pin || this.wide()) return;
-
-      const mapArea = this.mapArea();
-      const free = freeArea(mapArea, sheet);
-      const tip = leafletMap.latLngToContainerPoint(pin);
-      leafletMap.panBy([
-        tip.x - ((free.left + free.right) / 2 - mapArea.left),
-        tip.y - ((free.top + free.bottom) / 2 - mapArea.top + PIN_HEIGHT / 2),
-      ]);
-    });
-
-    // Wide screens: pan just enough to show the whole popup and its pin.
-    // Only on a new card area: the popup moves with the map, so the area
-    // it had before the selection changed says nothing about the new one.
-    // The popup's box is read off its wrapper, which rides with the map but
-    // not with the card's easing in: the card's own box may still be scaled
-    // down, and there may be little room to spare.
-    effect(() => {
-      const shown = this.cardArea();
-      const leafletMap = untracked(this.leafletMap);
-      if (!shown || !leafletMap || !untracked(this.wide)) return;
-
-      const mapArea = this.mapArea();
-      const popup = this.details().nativeElement.getBoundingClientRect();
-      const room = mapArea.bottom - mapArea.top - 2 * MARGIN;
-      const clearance = Math.max(
-        HEADER_HEIGHT,
-        Math.min(TOP_CONTROLS_HEIGHT, room - popup.height - POPUP_LIFT),
-      );
-      const { x, y } = overflow(
-        { ...mapArea, top: mapArea.top + clearance },
-        {
-          top: popup.top,
-          right: popup.right,
-          bottom: popup.bottom + POPUP_LIFT,
-          left: popup.left,
-        },
-        MARGIN,
-      );
-      if (x || y) leafletMap.panBy([x, y]);
     });
 
     afterNextRender(() => {
@@ -311,6 +219,12 @@ export class PlacesMap implements OnChanges {
       });
       this.areaLayer = new AreaLayer(leafletMap);
       this.areaLayer.show(outlines);
+      const popup = new PopupLayer(
+        leafletMap,
+        this.details().nativeElement,
+        this.cardArea(),
+      );
+      this.popupLayer.set(popup);
       this.labelLayer = new LabelLayer(leafletMap);
       this.pinLayer = new PinLayer(leafletMap, {
         select: (id) => this.pinSelected.emit(id),
@@ -336,6 +250,7 @@ export class PlacesMap implements OnChanges {
       observer.observe(container);
 
       destroyRef.onDestroy(() => {
+        popup.destroy();
         observer.disconnect();
         this.baseLayer?.off('load', drawn);
         leafletMap.remove();
@@ -353,10 +268,10 @@ export class PlacesMap implements OnChanges {
     if (position) this.visitorLayer?.show(position.currentValue);
   }
 
-  private readonly selectedPosition = computed(() => {
+  private readonly selectedPin = computed(() => {
     const selected = this.selectedId();
     const pin = this.pins().find((pin) => pin.id === selected);
-    return pin && latLng(pin.latitude, pin.longitude);
+    return pin && { id: pin.id, position: latLng(pin.latitude, pin.longitude) };
   });
 
   /** One search at a time: taps while it searches change nothing. */
@@ -367,11 +282,5 @@ export class PlacesMap implements OnChanges {
   protected pick(id: string): void {
     this.stack.set(null);
     this.pinSelected.emit(id);
-  }
-
-  private mapArea(): ScreenArea {
-    const { top, right, bottom, left } =
-      this.container().nativeElement.getBoundingClientRect();
-    return { top, right, bottom, left };
   }
 }

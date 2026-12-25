@@ -1,5 +1,14 @@
 import type { ScreenArea } from '../screen-area';
 
+// The page floats its title and menu button over the map's top edge:
+// 44px pills in a 24px gutter on wide screens.
+export const HEADER_HEIGHT = 68;
+// Then the search bar, beside the zoom buttons (top-19 md:top-23), and the
+// filter chips under it: 44px pills, the chips ending 188px down on wide
+// screens. The region and cards keep clear of them; on a screen too short for
+// a whole card under them, the card may rise over them, but not over the header.
+export const TOP_CONTROLS_HEIGHT = 188;
+
 /**
  * The part of the map left uncovered by something over it, such as a bottom
  * sheet: the free strip beside the obstacle with the most room. The whole

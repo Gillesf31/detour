@@ -8,6 +8,7 @@ import {
   CRS,
   latLng,
   layerGroup,
+  Map as LeafletMap,
   tileLayer,
   type LatLngTuple,
   type Layer,
@@ -1466,6 +1467,68 @@ describe('PlacesMap', () => {
 
       expect(gliding).not.toEqual(before);
       expect(popupSpot(element)).toEqual(gliding);
+    });
+
+    it('recentres on a different place at the same coordinates with the same phone sheet', async () => {
+      onScreensThatAreWide(false);
+      const fixture = await render([
+        holder,
+        { ...holder, id: other.id, title: other.title },
+      ]);
+      const pan = vi.spyOn(LeafletMap.prototype, 'panBy').mockReturnThis();
+      fixture.componentRef.setInput('selectedId', holder.id);
+      fixture.componentRef.setInput('cardArea', {
+        top: 400,
+        left: 0,
+        right: 800,
+        bottom: 600,
+      });
+      await fixture.whenStable();
+      pan.mockClear();
+
+      fixture.componentRef.setInput('selectedId', other.id);
+      await fixture.whenStable();
+
+      expect(pan).toHaveBeenCalledTimes(1);
+    });
+
+    it('waits for a new desktop measurement when a card area predates the map', async () => {
+      onScreensThatAreWide(true);
+      await TestBed.configureTestingModule({
+        imports: [PlacesMap],
+        providers: [provideI18nTesting('en'), baseMapStandIn],
+      }).compileComponents();
+      const fixture = TestBed.createComponent(PlacesMap);
+      const pan = vi.spyOn(LeafletMap.prototype, 'panBy').mockReturnThis();
+      const card = { top: 0, left: 0, right: 200, bottom: 300 };
+      fixture.componentRef.setInput('pins', [holder]);
+      fixture.componentRef.setInput('selectedId', holder.id);
+      fixture.componentRef.setInput('cardArea', card);
+      await fixture.whenStable();
+      expect(pan).not.toHaveBeenCalled();
+
+      fixture.componentRef.setInput('cardArea', { ...card });
+      await fixture.whenStable();
+      expect(pan).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores a late desktop card measurement when there is no selected pin', async () => {
+      onScreensThatAreWide(true);
+      const fixture = await render([holder]);
+      fixture.componentRef.setInput('selectedId', holder.id);
+      await fixture.whenStable();
+      const pan = vi.spyOn(LeafletMap.prototype, 'panBy');
+      fixture.componentRef.setInput('selectedId', null);
+      await fixture.whenStable();
+      fixture.componentRef.setInput('cardArea', {
+        top: 0,
+        left: 0,
+        right: 200,
+        bottom: 300,
+      });
+      await fixture.whenStable();
+
+      expect(pan).not.toHaveBeenCalled();
     });
 
     it('moves them to the next place picked', async () => {
