@@ -101,7 +101,9 @@ Détour sends the conversation to Anthropic’s Claude outside Canada and keeps 
 
 I started Détour to show how I design, build and ship software. I also wanted to answer a question for myself. Could I move quickly with AI while holding a small product to the same engineering standards I’d expect on a much larger project?
 
-At first glance, Détour might look overengineered for a map of places to visit. I think the fairest way to judge that is to look at what happens when I need to make a change. If I can change how search works and test it without loading a map or starting a server, the time I spent separating those pieces pays off.
+When people talk about keeping software simple, I think it helps to ask two questions. How easy is the code to understand the first time you read it? How easy will it be for the team to change it a year from now?
+
+Hexagonal architecture can look like overkill at first. It takes time to learn how the pieces fit together. What I value about it is that clear boundaries can make it easier to see where a change belongs, what it might affect and how to test it. That’s the kind of simplicity I’m aiming for when I design software for the long term.
 
 For me, overengineering starts when I add complexity for a problem I can only imagine, like building a feature nobody needs and then having to maintain it. The real test of this experiment is whether I can still move quickly as Détour grows.
 
