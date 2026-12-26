@@ -99,7 +99,15 @@ Détour sends the conversation to Anthropic’s Claude outside Canada and keeps 
 
 ## Why this repository exists
 
-Détour is a personal project, public to be read. The repository aims to show how a small product can be built with the care of a large one:
+I started Détour to show how I design, build and ship software. I also wanted to answer a question for myself. Could I move quickly with AI while holding a small product to the same engineering standards I’d expect on a much larger project?
+
+At first glance, Détour might look overengineered for a map of places to visit. I think the fairest way to judge that is to look at what happens when I need to make a change. If I can change how search works and test it without loading a map or starting a server, the time I spent separating those pieces pays off.
+
+For me, overengineering starts when I add complexity for a problem I can only imagine, like building a feature nobody needs and then having to maintain it. The real test of this experiment is whether I can still move quickly as Détour grows.
+
+I wouldn’t make the same choices on every project. For me, good engineering judgment means understanding how the team works today and what we want the product to become over the long term. I’m always happy to discuss the trade-offs and hear what you’d do differently.
+
+Here’s how that plays out in practice.
 
 - **A real product, shipped in small steps.** Each step of the roadmap delivers something people use, then the next step is chosen from what was learned. The first four of five steps are online, two of them in part.
 - **Software craftsmanship.** Test-driven development, a hexagonal architecture with the business rules at its centre, and boundaries a linter enforces.
