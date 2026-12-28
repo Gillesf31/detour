@@ -10,8 +10,7 @@ The AWS pieces the published website needs, in `ca-central-1`. What we host and 
 - `cms.tf`: Directus on an EC2 instance, its data volume, Elastic IP, security group, IAM role and secrets (SSM). `cms/` holds what cloud-init puts on the instance: the Compose file added to `../cms/compose.yaml` (Caddy, the data volume) and the Caddyfile.
 - `outputs.tf`: what the Publish workflow needs, and the addresses of the website and Directus.
 - `tests/`, `bootstrap/tests/`: `terraform test` suites. They mock AWS (`tests/mocks/`), so they need no AWS account and create nothing.
-
-Built so far: the website at `detour.quebec`, the deploy role, and Directus on EC2 at `cms.detour.quebec`. Not yet: backups.
+- `backups.tf` configures snapshots, nightly archives and retention. See [Directus backups and restore rehearsal](backups.md) for rollout and recovery.
 
 ## Check the configuration
 
@@ -19,6 +18,7 @@ From the repository root, test first like the rest of the code. GitHub Actions r
 
 ```bash
 node --test "infra/**/*.test.mjs"
+python3 -B infra/cms/backup_test.py
 terraform fmt -check -recursive infra
 terraform -chdir=infra init -backend=false
 terraform -chdir=infra test
@@ -113,7 +113,7 @@ A change to `cms/extensions/suggest/package.json` alone starts no release: start
 
 ### Replace the instance
 
-The instance is replaced, not changed: when its cloud-init changes, and to take a new Amazon Linux release, with `terraform -chdir=infra apply -replace=aws_instance.cms`. Terraform stops the old instance, moves the data volume and the Elastic IP to the new one, which finds Directus as it was. If a plan ever says it will destroy `aws_ebs_volume.cms_data`, stop: that is the only copy of the content until backups exist.
+The instance is replaced, not changed: when its cloud-init changes, and to take a new Amazon Linux release, with `terraform -chdir=infra apply -replace=aws_instance.cms`. Terraform stops the old instance, moves the data volume and the Elastic IP to the new one, which finds Directus as it was. If a plan ever says it will destroy `aws_ebs_volume.cms_data`, stop. Keep its `prevent_destroy` protection and verify the latest backups before maintenance.
 
 ## Try the website before Directus is hosted
 

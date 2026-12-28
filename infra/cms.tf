@@ -244,7 +244,14 @@ resource "aws_ebs_volume" "cms_data" {
   type              = "gp3"
   size              = 10
   encrypted         = true
-  tags              = { Name = "detour-cms-data" }
+  tags = {
+    Name   = "detour-cms-data"
+    Backup = "detour-cms-daily"
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 resource "aws_volume_attachment" "cms_data" {

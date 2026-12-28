@@ -50,3 +50,15 @@ mock_resource "aws_acm_certificate" {
     ]
   }
 }
+
+mock_resource "aws_iam_role" {
+  defaults = {
+    arn = "arn:aws:iam::111122223333:role/detour-test"
+  }
+}
+
+mock_resource "aws_ssm_document" {
+  defaults = {
+    latest_version = "1"
+  }
+}

@@ -23,8 +23,8 @@ flowchart LR
     eip["Elastic IP"] --> ec2["EC2 t4g.small<br/>Caddy + Directus in Docker"]
     ec2 --- ebs["EBS data volume<br/>SQLite, photos"]
     ssm["SSM Parameter Store<br/>Directus's secrets"] -->|"read through<br/>the instance's IAM role"| ec2
-    ebs -.->|"daily snapshots<br/>(Data Lifecycle Manager)"| snapshots["EBS snapshots"]
-    ec2 -.->|nightly copy| backups["S3 backups bucket"]
+    ebs -->|"daily snapshots<br/>(Data Lifecycle Manager)"| snapshots["EBS snapshots"]
+    ec2 -->|nightly copy| backups["S3 backups bucket"]
     cdn["CloudFront<br/>+ CloudFront Function"] -->|Origin Access Control| site["S3 website bucket"]
     role["IAM role<br/>trusts GitHub's OIDC provider"]
     releases["S3 releases bucket<br/>the compiled app of each release<br/>and the /suggest endpoint"]
@@ -40,7 +40,7 @@ flowchart LR
   role -->|invalidation| cdn
 ```
 
-Dotted lines are not built yet: backups. Everything but CloudFront, a global service, runs in `ca-central-1`.
+Everything but CloudFront, a global service, runs in `ca-central-1`.
 
 1. A content manager saves a place in Directus.
 2. The "Rebuild the website" Flow calls GitHub's `repository_dispatch` API.
@@ -49,7 +49,7 @@ Dotted lines are not built yet: backups. Everything but CloudFront, a global ser
 
 A push to `main` that changes the website's code first compiles the app and keeps it in the releases bucket (the workflow's `release` job), then does steps 3 and 4. See the technical README, "Place data".
 
-All four steps are in place. The website is at `https://detour.quebec` (`www.` sends there) and Directus at `https://cms.detour.quebec`. Backups are missing.
+All four steps are in place. The website is at `https://detour.quebec` (`www.` sends there) and Directus at `https://cms.detour.quebec`. The [recovery procedure](../infra/backups.md) explains how to verify backups after applying Terraform.
 
 ## Users in Canada
 
@@ -69,7 +69,7 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 | Directus server | EC2 + EBS                                         | Where 1 to 3 content managers edit places and upload photos        | In `infra/cms.tf`, applied                               |
 | Domain and DNS  | GoDaddy (registrar) + Route 53                    | Public addresses: the site, and `cms.` for Directus                | `detour.quebec`, in `infra/domain.tf`                    |
 | TLS             | ACM (website), Let's Encrypt via Caddy (Directus) | HTTPS for both addresses, renewed automatically                    | ACM, in `infra/domain.tf`; Caddy, in `infra/cms.tf`      |
-| Backups         | EBS snapshots + S3                                | The SQLite file and the photos are the only copy of the content    | None                                                     |
+| Backups         | EBS snapshots + S3                                | Recover the database and photos after loss or deletion             | In `infra/backups.tf`, applied                           |
 | Secrets         | SSM Parameter Store, IAM, GitHub secrets          | Settings and tokens the pieces use to talk to each other           | Directus's in `infra/cms.tf`; GitHub secrets set by hand |
 | Deploy step     | IAM role for GitHub (OIDC)                        | Keeps each release's build, and puts each publish on the website   | In `publish.yml` and `infra/deploy.tf`, applied          |
 | Kept builds     | S3                                                | The compiled app of each release, which every publish renders with | In `infra/releases.tf`, applied                          |
@@ -99,9 +99,10 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 
 ## Backups
 
-- **Daily EBS snapshots** with Data Lifecycle Manager, kept 14 days: restores the whole server in one step.
-- **Nightly copy to S3**: a cron job on the instance runs `sqlite3 .backup` (a consistent copy while Directus runs) and syncs it with `uploads/` to a versioned backups bucket in `ca-central-1`. A lifecycle rule deletes copies after 30 days. The instance role may only write to that bucket.
-- **Restore**: tried once before launch, then once a year, on a new instance.
+- Data Lifecycle Manager starts a daily snapshot of the encrypted data disk at 05:00 UTC and retains snapshots for 14 days. Terraform refuses plans that destroy or replace the protected disk while its lifecycle rule is present.
+- At 07:00 UTC, Systems Manager runs an online SQLite backup on the CMS host and checks the uploads while copying them. Each successful run writes one complete archive as a new version in a private Montréal bucket. The host can write that key but cannot read or delete backups.
+- At 08:00 UTC, a separate Systems Manager automation removes versions aged 14 days or more. It always keeps the current version. A long outage can therefore extend personal data retention beyond 14 days. After a verified replacement, normal expiry resumes.
+- Follow the [restore rehearsal](../infra/backups.md) after setup and annually. Keep the rehearsal private, compare totals and samples, then immediately remove the temporary server and data. A passing sample can miss damage elsewhere.
 
 ## Deploying the website
 
@@ -119,11 +120,11 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 
 Terraform creates and changes the infrastructure, which changes rarely; the Publish workflow deploys the website, which changes on every edit. It lives in `infra/` at the root, not an Nx project, like `cms/`. How to test and apply it is in [infra/README.md](../infra/README.md).
 
-- **Built so far**: the state bucket, the website bucket, the releases bucket, CloudFront and its function, the Route 53 zone and records, the ACM certificate, the GitHub OIDC provider, the deploy role, and the EC2 instance with everything around it but backups. The rest of "What it creates" below comes with backups.
+- **Built so far**: the state bucket, the website bucket, the releases bucket, CloudFront and its function, the Route 53 zone and records, the ACM certificate, the GitHub OIDC provider, the deploy role, the EC2 instance and its backup configuration.
 - **Providers**: `aws` (default region `ca-central-1`), its `us-east-1` alias for the CloudFront certificate, and `random` for Directus's generated secrets. Later, `github` for the repository's Actions secrets and variables (`DIRECTUS_URL`, the deploy role's ARN) and the customized `sub` claim.
 - **State**: an S3 backend in `ca-central-1` with `use_lockfile = true` (Terraform 1.10 or later), so no DynamoDB table. The state bucket, `detour-terraform-state-<account id>`, versioned, is created once by a small bootstrap configuration (`infra/bootstrap/`). State is never committed.
 - **Tests**: `terraform test` suites check the rules that matter (the buckets are never public, only the distribution reads the website bucket, the deploy role trusts only `main` and can only deploy, missing files serve the app shell, caching). They mock the AWS provider, so they run offline, with no AWS account, on every change to `infra/` (`.github/workflows/infra.yml`). The clean-URL function has its own Node tests, the same cases as `tools/site/serve.mjs`.
-- **What it creates**: the Route 53 zone and records, the ACM certificate, the website bucket, the releases bucket and its lifecycle, CloudFront and its function, the EC2 instance with its security group, Elastic IP, IAM role and cloud-init, the backups bucket and its lifecycle, the Data Lifecycle Manager policy, the SSM parameters (generated, or set by hand for the GitHub token and the Turnstile secret key), the GitHub OIDC provider and deploy role.
+- **What it creates**: the Route 53 zone and records, the ACM certificate, the website bucket, the releases bucket and its lifecycle, CloudFront and its function, the EC2 instance with its security group, Elastic IP, IAM role and cloud-init, the versioned backups bucket and its Systems Manager schedules, the Data Lifecycle Manager policy, the SSM parameters (generated, or set by hand for the GitHub token and the Turnstile secret key), the GitHub OIDC provider and deploy role.
 - **Who runs it**: one person, from their machine, signed in with `aws login` as an IAM user with administrator rights and MFA. One account needs no IAM Identity Center or SSO profile. A plan-on-pull-request workflow can come later.
 
 ## Cost

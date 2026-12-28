@@ -142,7 +142,7 @@ The split has a cost in `publish.yml`: Nx Cloud CI does not cancel a push's run 
 | Configured in | `.github/workflows/*.yml`                                   | `.nx/pipelines/ci.yaml`, `nxCloudId` in `nx.json`, and the workspace on [cloud.nx.app](https://cloud.nx.app)                              |
 | Shows         | Each job's log, artifacts                                   | Each CI run's jobs, steps and tasks, timings, cache hits and misses                                                                       |
 
-`infra.yml` checks `infra/` (format, the clean-URL function's tests, `terraform validate` and `terraform test`, offline), only when a change touches it.
+`infra.yml` checks `infra/` (format, the clean-URL function's tests, the Directus backup and restore tests, `terraform validate` and `terraform test`, offline), only when a change touches it.
 
 Why we use Nx Cloud on top of `nx affected`: `affected` skips the projects a change does not touch, but it reruns every task of a touched project, even when that exact task already ran elsewhere. Nx Cloud shares results between runs and machines, so a task whose inputs have not changed is replayed: rerunning a failed run, the run on `main` after a pull request is squash-merged (same files, new commit), or a branch pushed again after a rebase. The remote cache would work the same from GitHub Actions; running CI on Nx Cloud CI is also a way to learn the tool on a real workspace.
 
