@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { test } from 'node:test';
 
 const workflow = (name) =>
@@ -44,7 +45,7 @@ const nextPages = pages.replace('/lieux/a', '/lieux/b');
 function runCheck(input, response, next = response, expected = next) {
   const script = workflow('live-check').split('run: |\n')[1];
   return spawnSync(
-    'bash',
+    '/bin/bash',
     [
       '-eo',
       'pipefail',
@@ -63,7 +64,8 @@ function runCheck(input, response, next = response, expected = next) {
     {
       encoding: 'utf8',
       env: {
-        ...process.env,
+        // The test needs only Node. Other runner utilities may be absent on Nx Cloud.
+        PATH: dirname(process.execPath),
         GITHUB_EVENT_NAME: 'schedule',
         LIVE_PAGES: input,
         RESPONSE: response,
@@ -87,7 +89,13 @@ test('a scheduled check retries with a new snapshot if a deployment overlaps', (
 });
 
 test('missing or invalid expectations stop the check before Playwright', () => {
-  for (const response of ['', 'invalid', '{}']) {
+  for (const response of [
+    '',
+    'invalid',
+    '{}',
+    pages.replace('/en', '/other'),
+    pages.replace('/fr/lieux/a', '/other'),
+  ]) {
     const result = runCheck('', response);
     assert.notEqual(result.status, 0);
     assert.equal(result.stdout, '');

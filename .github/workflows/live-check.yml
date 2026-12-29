@@ -33,7 +33,15 @@ jobs:
         run: |
           fetch_pages() {
             curl -fsS https://detour.quebec/data/live-pages.json |
-              jq -ce 'select(length == 3 and has("/fr") and has("/en") and any(keys[]; startswith("/fr/lieux/")))'
+              node -e '
+                const pages = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+                const paths = Object.keys(pages);
+                if (paths.length !== 3 || !paths.includes("/fr") || !paths.includes("/en") ||
+                    !paths.some(path => path.startsWith("/fr/lieux/"))) {
+                  throw new Error("Expected both home pages and one published place");
+                }
+                console.log(JSON.stringify(pages));
+              '
           }
           check_pages() {
             LIVE_PAGES="$1" pnpm exec playwright test --config apps/website-e2e/live --timeout 60000 --reporter=list
