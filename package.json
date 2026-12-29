@@ -15,8 +15,8 @@
     }
   },
   "devDependencies": {
-    "@analogjs/vite-plugin-angular": "3.2.0",
-    "@analogjs/vitest-angular": "3.2.0",
+    "@analogjs/vite-plugin-angular": "3.2.1",
+    "@analogjs/vitest-angular": "3.2.1",
     "@angular-devkit/architect": "~0.2203.2",
     "@angular-devkit/build-angular": "~22.3.2",
     "@angular-devkit/core": "~22.3.2",
@@ -71,7 +71,7 @@
     "tsx": "4.23.15",
     "typescript": "~6.0.3",
     "typescript-eslint": "8.75.0",
-    "vite": "^8.4.5",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "dependencies": {
