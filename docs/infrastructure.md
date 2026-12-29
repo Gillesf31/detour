@@ -8,14 +8,15 @@ Everything runs on AWS, in the `ca-central-1` region (Montreal). The website is 
 
 ## How it fits together
 
-Visitors reach CloudFront, and Directus at one address only: their browser sends a suggested place to `POST /suggest` (CORS allows the site's pages only). Otherwise Directus is used by content managers and read by the build, never by visitors' browsers.
+CloudFront serves the pages, place data and photos. The browser connects to Directus to send a suggestion (`POST /suggest`). Invited testers also use `POST /chat/access` to check their code and `POST /chat` to ask for an itinerary. The website's Content Security Policy allows the Directus origin for these requests.
 
 ```mermaid
 flowchart LR
   editor["Content manager"] -->|HTTPS| eip
   admin["Admin"] -->|Systems Manager<br/>Session Manager| ec2
   visitor["Visitor"] -->|HTTPS| cdn
-  visitor -->|"POST /suggest only"| eip
+  visitor -->|"POST /suggest"| eip
+  visitor -->|"Testers: POST /chat/access and /chat"| eip
 
   subgraph aws["AWS"]
     dns["Route 53<br/>detour.quebec"] --> eip
@@ -84,7 +85,7 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 - **Domain**: `detour.quebec` stays registered at GoDaddy, whose name servers point at the Route 53 zone, so every record is in Terraform. The site is at the apex; `www.` is an alias of the same distribution, and the clean-URL function sends it to the same page on the apex (301).
 - **Certificate**: one ACM certificate for the apex and `www.`, validated through DNS records in the zone, so ACM renews it on its own. CloudFront only takes ACM certificates from `us-east-1`, so a second `aws` provider is aliased to that region for this one certificate.
 - **Caching**: CloudFront keeps every file until the next deploy, which invalidates `/*`, well within the 1,000 free paths a month. Browsers keep hashed files (`*.js`, `*.css`, `media/*`) for a year, and check everything else again on every visit (`Cache-Control: no-cache`): HTML files, `sitemap.xml`, photos and `maplibre-gl-worker.mjs`, whose name has no hash. Two response headers policies set this, so the deploy is a plain sync.
-- **Security headers** tell browsers to use HTTPS for a year on this host. Cross-origin requests send at most the site's origin as the referrer. The Content Security Policy allows the map services, the hosted Directus and Cloudflare Turnstile. Angular and the map need inline styles. Only the reviewed [inline scripts](../tools/site/inline-scripts.json) may run inline. The renderer checks their hashes on every page and the app shell before upload. See [how to change the policy](../infra/README.md#website-security-headers).
+- **Security headers** on pages tell browsers to use HTTPS for a year on this host. Cross-origin requests send at most the site's origin as the referrer. CloudFront has enforced the Content Security Policy since 29 December 2026, after a report-only trial on the map, place photos, suggestions and private chat. It allows the map services, the hosted Directus and Cloudflare Turnstile. Angular and the map need inline styles. Only the reviewed [inline scripts](../tools/site/inline-scripts.json) may run inline. The renderer checks their hashes on every page and the app shell before upload. See [how to change the policy](../infra/README.md#website-security-headers).
 
 ## Directus: EC2
 
