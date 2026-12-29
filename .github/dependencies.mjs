@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
 
 // Use Dependabot's signed message. PR titles and descriptions are editable.
 function routineUpdate(message) {
@@ -17,7 +18,7 @@ function routineUpdate(message) {
     );
   }
   const group =
-    /^build\(deps(?:-dev)?\): bump the [\w-]+ group with (\d+) updates$/.exec(
+    /^build\(deps(?:-dev)?\): bump the [\w-]+ group(?: across 1 directory)? with (\d+) updates$/.exec(
       subject,
     );
   if (!group) return false;
@@ -33,18 +34,28 @@ function routineUpdate(message) {
   );
 }
 
-export function eligible(pr, head) {
+function signedDependencyUpdate(pr, head) {
   return (
     pr.author.login === 'app/dependabot' &&
     !pr.isCrossRepository &&
     pr.baseRefName === 'main' &&
     !pr.isDraft &&
     pr.reviewDecision !== 'CHANGES_REQUESTED' &&
-    pr.mergeStateStatus === 'CLEAN' &&
     pr.files.length > 0 &&
     pr.files.every((file) =>
       ['package.json', 'pnpm-lock.yaml'].includes(file.path),
     ) &&
+    head.author?.user?.login === 'dependabot[bot]' &&
+    head.signature?.isValid === true &&
+    head.signature.wasSignedByGitHub &&
+    head.signature.signer?.login === 'web-flow'
+  );
+}
+
+export function eligible(pr, head) {
+  return (
+    signedDependencyUpdate(pr, head) &&
+    pr.mergeStateStatus === 'CLEAN' &&
     pr.statusCheckRollup.every((check) =>
       check.context
         ? check.state === 'SUCCESS'
@@ -54,10 +65,6 @@ export function eligible(pr, head) {
     pr.statusCheckRollup.some(
       (check) => check.context === 'Nx Cloud: CI' && check.state === 'SUCCESS',
     ) &&
-    head.author?.user?.login === 'dependabot[bot]' &&
-    head.signature?.isValid === true &&
-    head.signature.wasSignedByGitHub &&
-    head.signature.signer?.login === 'web-flow' &&
     routineUpdate(head.message)
   );
 }
@@ -66,7 +73,7 @@ function gh(...args) {
   return JSON.parse(execFileSync('gh', args, { encoding: 'utf8' }));
 }
 
-export function processUpdates(gh, merge) {
+export async function processUpdates(gh, action, wait = delay) {
   const repo = 'repos/{owner}/{repo}';
   const fields =
     'number,headRefOid,author,isCrossRepository,baseRefName,isDraft,reviewDecision,mergeStateStatus,files,statusCheckRollup,commits';
@@ -82,7 +89,22 @@ export function processUpdates(gh, merge) {
     '--json',
     'number',
   )) {
-    const pr = gh('pr', 'view', String(number), '--json', fields);
+    const view = () => gh('pr', 'view', String(number), '--json', fields);
+    let pr = view();
+    if (action === '--refresh') {
+      // The first read can start GitHub's mergeability calculation.
+      for (
+        let retry = 0;
+        pr.mergeStateStatus === 'UNKNOWN' && retry < 2;
+        retry++
+      ) {
+        await wait(2000);
+        pr = view();
+      }
+      if (pr.mergeStateStatus === 'UNKNOWN')
+        console.log('Merge state still unknown for PR #' + number);
+      if (pr.mergeStateStatus !== 'DIRTY') continue;
+    }
     if (pr.author.login !== 'app/dependabot' || pr.commits.length !== 1)
       continue;
     const head = gh(
@@ -97,6 +119,25 @@ export function processUpdates(gh, merge) {
       '-f',
       'query=query($owner:String!,$name:String!,$oid:GitObjectID!){repository(owner:$owner,name:$name){object(oid:$oid){... on Commit {author{user{login}} message signature{isValid wasSignedByGitHub signer{login}}}}}}',
     ).data.repository.object;
+    if (action === '--refresh') {
+      if (!signedDependencyUpdate(pr, head)) continue;
+      // One job covers the whole npm entry. Dependabot signs the new
+      // commits and their pushes start fresh CI, including on grouped PRs.
+      const job = gh(
+        'api',
+        '--method',
+        'POST',
+        '-H',
+        'X-GitHub-Api-Version: 2026-03-10',
+        repo + '/dependabot/updates',
+        '-f',
+        'package_ecosystem=npm',
+        '-f',
+        'directory=/',
+      );
+      console.log('Conflict on PR #' + number + ', requested ' + job.html_url);
+      return;
+    }
     if (!eligible(pr, head)) continue;
     const statuses = gh(
       'api',
@@ -108,7 +149,7 @@ export function processUpdates(gh, merge) {
     if (nx?.creator?.login !== 'nx-cloud[bot]' || nx.state !== 'success')
       continue;
     console.log('Eligible PR #' + pr.number);
-    if (merge) {
+    if (action === '--merge') {
       const result = gh(
         'api',
         '--method',
@@ -130,4 +171,4 @@ export function processUpdates(gh, merge) {
   }
 }
 
-if (import.meta.main) processUpdates(gh, process.argv.includes('--merge'));
+if (import.meta.main) await processUpdates(gh, process.argv[2]);

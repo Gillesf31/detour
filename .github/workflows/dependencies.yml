@@ -3,7 +3,13 @@ name: Dependency updates
 on:
   schedule:
     - cron: '23 * * * *'
+    - cron: '53 13 * * *'
   workflow_dispatch:
+    inputs:
+      refresh:
+        description: Ask Dependabot to refresh conflicting npm updates instead of merging
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -27,6 +33,13 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: node --test .github/dependencies.test.mjs
-      - run: node .github/dependencies.mjs --merge
+      - name: Refresh conflicts
+        if: github.event.schedule == '53 13 * * *' || inputs.refresh
+        run: node .github/dependencies.mjs --refresh
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Merge one checked update
+        if: github.event.schedule != '53 13 * * *' && !inputs.refresh
+        run: node .github/dependencies.mjs --merge
         env:
           GH_TOKEN: ${{ github.token }}

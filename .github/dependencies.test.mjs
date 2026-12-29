@@ -75,12 +75,26 @@ test('leaves majors, isolated Angular packages and unknown updates for review', 
   const group =
     'build(deps): bump the angular group with 2 updates\n\n---\nupdated-dependencies:\n- dependency-name: a\n  update-type: version-update:semver-minor\n- dependency-name: b\n  update-type: version-update:semver-patch\n...';
   assert.ok(accepts(group));
+  const directoryGroup = group.replace(
+    'angular group',
+    'vite group across 1 directory',
+  );
+  assert.ok(accepts(directoryGroup));
+  assert.equal(accepts(directoryGroup.replace('patch', 'major')), false);
+  assert.equal(
+    accepts(directoryGroup.replace('2 updates', '3 updates')),
+    false,
+  );
+  assert.equal(
+    accepts(directoryGroup.replace('1 directory', '2 directories')),
+    false,
+  );
   assert.equal(accepts(group.replace('name: a', 'name: typescript')), false);
   assert.equal(accepts(group.replace('patch', 'major')), false);
   assert.equal(accepts(group.replace('patch', 'unknown')), false);
 });
 
-test('only merges one checked SHA, skipping extra commits and untrusted statuses', () => {
+test('only merges one checked SHA, skipping extra commits and untrusted statuses', async () => {
   const merges = [];
   const mock = (...args) => {
     if (args[1] === 'view')
@@ -111,10 +125,83 @@ test('only merges one checked SHA, skipping extra commits and untrusted statuses
     merges.push(args);
     return { merged: true, sha: 'result' };
   };
-  processUpdates(mock, false);
+  await processUpdates(mock);
   assert.equal(merges.length, 0);
-  processUpdates(mock, true);
+  await processUpdates(mock, '--merge');
   assert.equal(merges.length, 1);
   assert.ok(merges[0].includes('sha=head3'));
   assert.ok(merges[0].includes('repos/{owner}/{repo}/pulls/3/merge'));
+});
+
+test('refreshes the npm entry once for conflicting bot PRs, separately from merging', async () => {
+  const dirty = {
+    ...pr,
+    mergeStateStatus: 'DIRTY',
+    commits: [{}],
+    statusCheckRollup: [{ context: 'Nx Cloud: CI', state: 'FAILURE' }],
+  };
+  const changes = [];
+  const pulls = [
+    {
+      ...dirty,
+      mergeStateStatus: 'CLEAN',
+      statusCheckRollup: pr.statusCheckRollup,
+    },
+    { ...dirty, mergeStateStatus: 'UNSTABLE' },
+    { ...dirty, isDraft: true },
+    { ...dirty, isCrossRepository: true },
+    { ...dirty, reviewDecision: 'CHANGES_REQUESTED' },
+    { ...dirty, commits: [{}, {}] },
+    { ...dirty, files: [{ path: '.github/workflows/docs.yml' }] },
+    { ...dirty, headRefOid: 'unsigned' },
+  ];
+  const mock = (...args) => {
+    if (args[1] === 'list') return pulls.map((_, number) => ({ number }));
+    if (args[1] === 'view')
+      return { ...pulls[args[2]], number: Number(args[2]) };
+    if (args[1] === 'graphql') {
+      const object = args.includes('oid=unsigned')
+        ? { ...commit, signature: null }
+        : commit;
+      return { data: { repository: { object } } };
+    }
+    if (args[1].endsWith('/statuses')) return [];
+    changes.push(args);
+    return { html_url: 'job' };
+  };
+  await processUpdates(mock, '--refresh');
+  assert.deepEqual(changes, []);
+  pulls.push(dirty, dirty);
+  await processUpdates(mock);
+  await processUpdates(mock, '--merge');
+  assert.deepEqual(changes, []);
+  await processUpdates(mock, '--refresh');
+  assert.equal(changes.length, 1);
+  assert.ok(changes[0].includes('POST'));
+  assert.ok(changes[0].includes('repos/{owner}/{repo}/dependabot/updates'));
+  assert.ok(changes[0].includes('package_ecosystem=npm'));
+  assert.ok(changes[0].includes('directory=/'));
+});
+
+test('waits briefly for a conflict but never refreshes an unknown merge state', async () => {
+  for (const resolved of ['DIRTY', 'UNKNOWN']) {
+    let views = 0;
+    let updates = 0;
+    const mock = (...args) => {
+      if (args[1] === 'list') return [{ number: 1 }];
+      if (args[1] === 'view')
+        return {
+          ...pr,
+          commits: [{}],
+          mergeStateStatus: ++views === 1 ? 'UNKNOWN' : resolved,
+        };
+      if (args[1] === 'graphql')
+        return { data: { repository: { object: commit } } };
+      updates++;
+      return { html_url: 'job' };
+    };
+    await processUpdates(mock, '--refresh', (ms) => assert.equal(ms, 2000));
+    assert.equal(views, resolved === 'DIRTY' ? 2 : 3);
+    assert.equal(updates, resolved === 'DIRTY' ? 1 : 0);
+  }
 });

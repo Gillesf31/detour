@@ -114,6 +114,8 @@ On CI the map is drawn in software and each test takes several seconds:
 - The phone project runs at 1× pixel density. The Pixel 7's 2.625× made software drawing about seven times the work, and every phone test twice as slow.
 - `playwright.config.mts` gives each assertion 15 s instead of 5 s and each test 90 s instead of 30 s, and prints one line per test, then each failure in full.
 
+The Playwright plugin has `installBrowsers: false` in `nx.json`. This keeps the existing browser setup and prevents Nx 24.2 from creating a root project for `playwright-install`. A docs-only change must still affect no project.
+
 ### When an e2e test fails on CI
 
 Open the run from the status's "Details" link: each test file's task has its log, with every failure in full. Nx Cloud also keeps a failed task's output files, the Playwright report and each failed test's trace among them. To read them, take the run id from the "Details" link of the `checks / affected …` status (`https://cloud.nx.app/runs/<run id>`), then, from the repository root:
@@ -183,7 +185,9 @@ Every hour, [Dependency updates](../.github/workflows/dependencies.yml) checks o
 
 The [script](../.github/dependencies.mjs) reads the signed commit message for patch and minor updates. In a group, every update must qualify. Major upgrades, GitHub Actions, standalone Angular and TypeScript updates, and unrecognized messages stay open for review. Keep Angular packages on compatible versions when handling individual security fixes.
 
-Run `node .github/dependencies.mjs` to list eligible PRs without merging or start Dependency updates from the Actions tab to merge one. The workflow runs its policy tests and reads only the code on `main`.
+At 13:53 UTC each day, the workflow checks for npm pull requests that conflict with `main`. If it finds a signed, single-commit Dependabot update that changes only the dependency files, it asks [Dependabot to check the root npm entry](https://docs.github.com/en/rest/dependabot/updates) once. This can refresh other npm pull requests and propose new updates too. Dependabot signs the replacement commits and their pushes start fresh CI. This run never merges. A failed test alone does not request a refresh.
+
+Run `node .github/dependencies.mjs` to list eligible PRs without merging. In the Actions tab, start Dependency updates to merge one or select **Refresh** to check for conflicts instead. Follow the job link in the refresh log to see what Dependabot did. The workflow runs its policy tests and reads only the code on `main`.
 
 ## Watch a push to `main`
 
