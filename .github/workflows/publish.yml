@@ -268,7 +268,7 @@ jobs:
         run: |
           node --input-type=module >> "$GITHUB_OUTPUT" <<'NODE'
           import { createHash } from 'node:crypto';
-          import { readFileSync } from 'node:fs';
+          import { readFileSync, writeFileSync } from 'node:fs';
           const read = path => readFileSync(`kept/browser${path}`, 'utf8');
           const [place] = JSON.parse(read('/data/places.json'));
           if (!place) throw new Error('No published place to check under /fr/lieux/');
@@ -281,6 +281,7 @@ jobs:
               sha256: createHash('sha256').update(html).digest('hex'),
             };
           }
+          writeFileSync('kept/browser/data/live-pages.json', JSON.stringify(pages));
           console.log(`pages=${JSON.stringify(pages)}`);
           NODE
       # Uploads new and changed files first, then deletes the ones the site
@@ -324,18 +325,6 @@ jobs:
     if: ${{ !cancelled() && needs.publish.result == 'success' }}
     permissions:
       contents: read
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile --ignore-scripts
-      - run: pnpm exec playwright install --with-deps --only-shell chromium
-      - name: Check both home pages and one place
-        env:
-          LIVE_PAGES: ${{ needs.publish.outputs.pages }}
-        run: pnpm exec playwright test --config apps/website-e2e/live --timeout 60000 --reporter=list
+    uses: ./.github/workflows/live-check.yml
+    with:
+      pages: ${{ needs.publish.outputs.pages }}

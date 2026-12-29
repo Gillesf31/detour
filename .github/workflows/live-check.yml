@@ -1,0 +1,52 @@
+name: Check the live site
+
+on:
+  schedule:
+    - cron: '0 7,19 * * *'
+      timezone: America/Toronto
+  workflow_call:
+    inputs:
+      pages:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - name: Check both home pages and one place
+        env:
+          LIVE_PAGES: ${{ inputs.pages }}
+        shell: bash
+        run: |
+          fetch_pages() {
+            curl -fsS https://detour.quebec/data/live-pages.json |
+              jq -ce 'select(length == 3 and has("/fr") and has("/en") and any(keys[]; startswith("/fr/lieux/")))'
+          }
+          check_pages() {
+            LIVE_PAGES="$1" pnpm exec playwright test --config apps/website-e2e/live --timeout 60000 --reporter=list
+          }
+
+          if [[ -n "$LIVE_PAGES" || "$GITHUB_EVENT_NAME" != schedule ]]; then
+            check_pages "$LIVE_PAGES"
+          else
+            LIVE_PAGES=$(fetch_pages)
+            if ! check_pages "$LIVE_PAGES"; then
+              # A deployment may have replaced the pages during the check.
+              latest=$(fetch_pages)
+              [[ "$latest" != "$LIVE_PAGES" ]] || exit 1
+              check_pages "$latest"
+            fi
+          fi

@@ -46,6 +46,12 @@ Example: a docs-only push passes the checks and starts Publish. Publish's `check
 
 What Publish does once started (the kept build, the places, the deploy) is in the [technical README](technical-readme.md), "Rebuild on publish".
 
+## Live site checks
+
+[Check the live site](../.github/workflows/live-check.yml) runs after each deployment and at 7 a.m. and 7 p.m. Québec time (`America/Toronto`) every day. GitHub may queue a run past its scheduled time. Scheduled runs have read-only access and deploy nothing.
+
+Before uploading the site, Publish records the rendered titles and HTML checksums for `/fr`, `/en` and one published place in `/data/live-pages.json`. It passes the same values directly to the post-deploy check. Scheduled runs fetch that file from detour.quebec. Playwright opens each page in Chromium and names the failing path in the Actions log.
+
 ## How GitHub and Nx Cloud talk to each other
 
 Everything goes through the **Nx Cloud GitHub App**, installed on `Gillesf31/detour`. The repository it watches is chosen in the Nx Cloud workspace's settings, under Version control.
