@@ -1,3 +1,9 @@
+variable "csp_report_only" {
+  description = "Log website policy violations in the browser without blocking resources during a rollout."
+  type        = bool
+  default     = false
+}
+
 variable "github_repository" {
   description = "The GitHub repository (owner/name) whose Publish workflow Directus starts."
   type        = string

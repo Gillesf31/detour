@@ -266,3 +266,42 @@ test('renders the About page with its translated title and publishes no About te
   );
   assert.equal(existsSync(join(site, 'data', 'about.json')), false);
 });
+
+test('refuses a page with an inline script that CloudFront would block', async () => {
+  const { build, placesFile } = keptBuild([
+    { id: 'new-script', name: '<script>start()</script>' },
+  ]);
+
+  await assert.rejects(
+    renderSite(build, placesFile),
+    /\/fr\/lieux\/new-script.*sha256-/,
+  );
+});
+
+test('checks the app shell too, ignoring JSON data and external scripts', async () => {
+  const { build, placesFile, site } = keptBuild([]);
+  const shell = join(site, 'index.csr.html');
+  const data = '<script type="application/json">{"name":"Détour"}</script>';
+  const app = '<script type="module" src="main.js"></script>';
+  writeFileSync(shell, `<html><head>${data}${app}</head></html>`);
+  await renderSite(build, placesFile);
+
+  writeFileSync(shell, '<html><head><script>start()</script></head></html>');
+  await assert.rejects(renderSite(build, placesFile), /app shell.*sha256-/);
+});
+
+test('rejects inline event handlers without mistaking quoted text for one', async () => {
+  const { build, placesFile, site } = keptBuild([]);
+  const shell = join(site, 'index.csr.html');
+  writeFileSync(
+    shell,
+    '<html><head></head><body title="Test onload= text"></body></html>',
+  );
+  await renderSite(build, placesFile);
+
+  writeFileSync(
+    shell,
+    `<html><head><link rel="stylesheet" media="print" onload="this.media='all'"></head></html>`,
+  );
+  await assert.rejects(renderSite(build, placesFile), /app shell.*onload/);
+});

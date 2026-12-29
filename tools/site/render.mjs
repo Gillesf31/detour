@@ -27,6 +27,7 @@
 // It replaces the pages of an earlier render, and its photos when given a
 // photos folder. It stops at the first page the app does not answer with the
 // page itself, and names it.
+import { createHash } from 'node:crypto';
 import {
   copyFileSync,
   cpSync,
@@ -40,6 +41,8 @@ import {
 } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { parse } from 'parse5';
+import scripts from './inline-scripts.json' with { type: 'json' };
 import { isListed, pageLinks, sitemapXml } from './sitemap.mjs';
 
 /** Renders every page of `places`; resolves to how many it wrote. */
@@ -61,7 +64,7 @@ export async function renderSite(
   );
 
   const paths = await pagesOf(places);
-  const carrying = withHeadTag(await unlockedAreasTagOf(places));
+  const areas = await unlockedAreasTagOf(places);
   // The pages of an earlier render: a place taken off the website leaves none.
   for (const folder of new Set(paths.map((path) => path.split('/')[1]))) {
     if (folder) rmSync(join(site, folder), { recursive: true, force: true });
@@ -72,7 +75,7 @@ export async function renderSite(
       render(path, places, about),
     );
     mkdirSync(join(site, path), { recursive: true });
-    writeFileSync(join(site, path, 'index.html'), carrying(html, path));
+    writeFileSync(join(site, path, 'index.html'), pageHtml(html, path, areas));
     if (isListed(html)) pages.push(links);
   }
   for (const folder of photos && existsSync(photos)
@@ -96,17 +99,48 @@ export async function renderSite(
   writeFileSync(join(site, 'sitemap.xml'), sitemapXml(pages));
   writeFileSync(
     join(site, 'index.html'),
-    carrying(readFileSync(join(site, 'index.csr.html'), 'utf8'), 'app shell'),
+    pageHtml(
+      readFileSync(join(site, 'index.csr.html'), 'utf8'),
+      'app shell',
+      areas,
+    ),
   );
   return paths.length;
 }
 
-/** Puts a tag at the end of a page's <head>; `what` names the page if it has none. */
-function withHeadTag(tag) {
-  return (html, what) => {
-    if (!html.includes('</head>')) throw new Error(`${what}: no </head>`);
-    return html.replace('</head>', `${tag}</head>`);
-  };
+/** Add the areas and check the final HTML, including the app shell. */
+function pageHtml(html, path, areas) {
+  if (!html.includes('</head>')) throw new Error(`${path}: no </head>`);
+  const page = html.replace('</head>', () => `${areas}</head>`);
+  checkInlineScripts(parse(page), path);
+  return page;
+}
+
+const allowedHashes = new Set(Object.values(scripts));
+
+// Catch changes to Angular's generated scripts before publishing under the CloudFront policy.
+function checkInlineScripts(node, path) {
+  const handler = node.attrs?.find(({ name }) => name.startsWith('on'));
+  if (handler) {
+    throw new Error(
+      `${path}: the website policy blocks inline ${handler.name} handlers`,
+    );
+  }
+  if (node.tagName === 'script') {
+    const type = node.attrs.find(({ name }) => name === 'type')?.value;
+    if (/^application\/(ld\+)?json$/i.test(type)) return;
+    const source = node.childNodes.map((child) => child.value).join('');
+    if (!source) return;
+    const hash =
+      'sha256-' + createHash('sha256').update(source).digest('base64');
+    if (!allowedHashes.has(hash)) {
+      throw new Error(
+        `${path}: inline script ${hash} is missing from tools/site/inline-scripts.json. Review it before updating CloudFront.`,
+      );
+    }
+    return;
+  }
+  for (const child of node.childNodes ?? []) checkInlineScripts(child, path);
 }
 
 /** The page's HTML and the links in its <head>, or an error that names the page. */

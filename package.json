@@ -63,6 +63,7 @@
     "lint-staged": "17.6.0",
     "marked": "18.1.1",
     "nx": "24.2.1",
+    "parse5": "8.1.1",
     "postcss": "^8.5.35",
     "prettier": "~3.6.2",
     "storybook": "10.6.10",

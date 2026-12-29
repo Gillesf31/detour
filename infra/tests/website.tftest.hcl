@@ -66,7 +66,7 @@ run "caching" {
   command = apply
 
   assert {
-    condition     = one(one(aws_cloudfront_response_headers_policy.short_cache.custom_headers_config).items).value == "no-cache"
+    condition     = anytrue([for h in one(aws_cloudfront_response_headers_policy.short_cache.custom_headers_config).items : h.header == "Cache-Control" && h.value == "no-cache" && h.override])
     error_message = "Pages, the sitemap and photos must be checked again on every visit."
   }
 
@@ -90,5 +90,65 @@ run "caching" {
       "media/*" = aws_cloudfront_response_headers_policy.long_cache.id
     }
     error_message = "Only the hashed files (JS, CSS, media/) are kept for a year."
+  }
+}
+
+run "report_only" {
+  command = plan
+
+  variables {
+    csp_report_only = true
+  }
+
+  assert {
+    condition     = length(aws_cloudfront_response_headers_policy.short_cache.security_headers_config[0].content_security_policy) == 0
+    error_message = "Report-only mode must not also enforce the policy."
+  }
+
+  assert {
+    condition = { for h in one(aws_cloudfront_response_headers_policy.short_cache.custom_headers_config).items : h.header => h.value } == {
+      "Cache-Control"                       = "no-cache"
+      "Content-Security-Policy-Report-Only" = local.website_csp
+    }
+    error_message = "During rollout the same policy must only report, with caching unchanged."
+  }
+}
+
+run "page_security" {
+  command = plan
+
+  assert {
+    condition = try(
+      aws_cloudfront_response_headers_policy.short_cache.security_headers_config[0].strict_transport_security[0].access_control_max_age_sec == 31536000 &&
+      aws_cloudfront_response_headers_policy.short_cache.security_headers_config[0].strict_transport_security[0].override &&
+      aws_cloudfront_response_headers_policy.short_cache.security_headers_config[0].referrer_policy[0].referrer_policy == "strict-origin-when-cross-origin" &&
+      aws_cloudfront_response_headers_policy.short_cache.security_headers_config[0].referrer_policy[0].override, false
+    )
+    error_message = "Pages must require HTTPS for a year and keep the full referrer on site."
+  }
+
+  assert {
+    condition = (
+      one(aws_cloudfront_response_headers_policy.short_cache.security_headers_config[0].content_security_policy) == {
+        content_security_policy = local.website_csp
+        override                = true
+      } && length(one(aws_cloudfront_response_headers_policy.short_cache.custom_headers_config).items) == 1
+    )
+    error_message = "Enforce the policy through the security settings and keep Cache-Control as the only custom header."
+  }
+
+  assert {
+    condition = alltrue([
+      contains(split("; ", local.website_csp), "default-src 'self'"),
+      contains(split("; ", local.website_csp), "worker-src 'self'"),
+      contains(split("; ", local.website_csp), "style-src 'self' 'unsafe-inline'"),
+      contains(split("; ", local.website_csp), "connect-src 'self' https://cms.detour.quebec https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/"),
+      contains(split("; ", local.website_csp), "img-src 'self' data: blob: https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/"),
+      contains(split("; ", local.website_csp), "object-src 'none'"),
+      contains(split("; ", local.website_csp), "frame-ancestors 'none'"),
+      contains(split("; ", local.website_csp), "frame-src https://challenges.cloudflare.com"),
+      can(regex("(^|; )script-src 'self' https://challenges.cloudflare.com( 'sha256-[A-Za-z0-9+/]{43}=')+;", local.website_csp)),
+    ])
+    error_message = "Restrict scripts and allow the sources the map, suggestions and chat need."
   }
 }

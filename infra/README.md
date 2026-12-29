@@ -3,7 +3,7 @@
 The AWS pieces the published website needs, in `ca-central-1`. What we host and why is in [docs/infrastructure.md](../docs/infrastructure.md). Terraform creates and changes the infrastructure; the Publish workflow (`.github/workflows/publish.yml`) deploys each build: after a place changes in Directus, after a push to `main` that affects the `website` project passes CI, or by hand. Not an Nx project, like `cms/`.
 
 - `bootstrap/`: the bucket that holds the state of everything else. Applied once, by hand.
-- `website.tf`: the private website bucket, CloudFront, its clean-URL function (`website/clean-urls.js`) and browser caching.
+- `website.tf`: the private website bucket, CloudFront, its clean-URL function (`website/clean-urls.js`), browser caching and [security headers](#website-security-headers).
 - `domain.tf`: the Route 53 zone for `detour.quebec`, the website's ACM certificate (in `us-east-1`, which CloudFront requires) and the records: the apex and `www.` to CloudFront, `cms.` to Directus.
 - `deploy.tf`: GitHub's OIDC provider and the role the Publish workflow takes to deploy.
 - `releases.tf`: the private bucket where the Publish workflow keeps the compiled app of each release, so a place edit compiles nothing.
@@ -139,6 +139,16 @@ For an account applied before `releases.tf` existed. Do it before the Publish wo
 ## Change the infrastructure
 
 Add or change a `terraform test` assertion first, watch it fail, then change the configuration. Then `terraform -chdir=infra plan -out=detour.tfplan`, read what it changes, and apply that plan. Plans (`*.tfplan`) and state files are never committed; the lock files (`.terraform.lock.hcl`) are.
+
+## Website security headers
+
+The short-cache policy covers HTML, including the app shell used by the private chat. Terraform applies the headers independently of a website release. Check that the plan updates only that policy in place.
+
+1. For the first rollout, plan with `-var=csp_report_only=true` and apply the saved plan. Check the response to `/fr` for `Strict-Transport-Security`, `Referrer-Policy`, `Cache-Control: no-cache` and `Content-Security-Policy-Report-Only`. Violations appear in the browser console. The site collects no reports.
+2. On phone and desktop, load the map, zoom, open a place with photos, send a suggestion and ask a question with a tester code. Check for policy violations, including on a direct visit to `/fr/itineraire`.
+3. Once those checks pass, plan again without the override and apply. Verify that `Content-Security-Policy` replaces the report-only header and repeat the checks. To recover from unexpected blocking, reapply in report-only mode while investigating.
+
+An Angular upgrade or a template change can change an inline script. If rendering stops with a hash, inspect the script on the named page. For an intended change, add its hash to [inline-scripts.json](../tools/site/inline-scripts.json) alongside the current hashes. Apply the expanded policy before pushing the build. Keep old hashes while a release using them can still be restored. The renderer checks against the file packed with the release, so it cannot detect an unapplied Terraform change.
 
 ## Private itinerary trial
 

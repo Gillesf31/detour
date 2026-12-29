@@ -356,6 +356,9 @@ importers:
       nx:
         specifier: 24.2.1
         version: 24.2.1(typescript@6.0.3)
+      parse5:
+        specifier: 8.1.1
+        version: 8.1.1
       postcss:
         specifier: ^8.5.35
         version: 8.5.35

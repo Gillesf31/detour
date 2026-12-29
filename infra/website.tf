@@ -65,14 +65,60 @@ resource "aws_cloudfront_response_headers_policy" "long_cache" {
   }
 }
 
+# Pages, including the app shell, use the short cache policy. The renderer
+# checks the same hashes before it publishes. Angular and Leaflet set styles
+# at runtime. Turnstile loads a script and a frame on the suggestion page.
+locals {
+  inline_scripts = jsondecode(file("${path.module}/../tools/site/inline-scripts.json"))
+  website_csp = join("; ", [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+    "form-action 'self'",
+    "script-src 'self' https://challenges.cloudflare.com ${join(" ", formatlist("'%s'", values(local.inline_scripts)))}",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/",
+    "connect-src 'self' https://cms.${var.domain} https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/",
+    "worker-src 'self'",
+    "frame-src https://challenges.cloudflare.com",
+  ])
+}
+
 resource "aws_cloudfront_response_headers_policy" "short_cache" {
   name = "detour-short-cache"
+
+  security_headers_config {
+    strict_transport_security {
+      access_control_max_age_sec = 31536000
+      override                   = true
+    }
+    referrer_policy {
+      referrer_policy = "strict-origin-when-cross-origin"
+      override        = true
+    }
+    dynamic "content_security_policy" {
+      for_each = var.csp_report_only ? [] : [local.website_csp]
+      content {
+        content_security_policy = content_security_policy.value
+        override                = true
+      }
+    }
+  }
 
   custom_headers_config {
     items {
       header   = "Cache-Control"
       value    = "no-cache"
       override = true
+    }
+    dynamic "items" {
+      for_each = var.csp_report_only ? [local.website_csp] : []
+      content {
+        header   = "Content-Security-Policy-Report-Only"
+        value    = items.value
+        override = true
+      }
     }
   }
 }
