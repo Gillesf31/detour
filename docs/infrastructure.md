@@ -45,11 +45,12 @@ Everything but CloudFront, a global service, runs in `ca-central-1`.
 1. A content manager saves a place in Directus.
 2. The "Rebuild the website" Flow calls GitHub's `repository_dispatch` API.
 3. `publish.yml` signs in to AWS with OIDC, takes the last release's kept build from the releases bucket (the compiled app and the scripts a publish runs), pulls the published places and their photos from Directus, and renders the pages. It compiles and installs nothing.
-4. It syncs the build's `browser/` folder to the website bucket and invalidates CloudFront's cache.
+4. It checks that the rendered files include both home pages and at least one place before upload. It syncs the build's `browser/` folder to the website bucket and invalidates CloudFront's cache.
+5. A separate Playwright job opens `/fr`, `/en` and the first published place’s French page on detour.quebec in Chromium. Each must return HTTP 200 without redirecting, match the uploaded HTML and show the title rendered for that deploy. A missing page can return the app shell with HTTP 200. Playwright retries failed checks for up to 45 seconds while the cache clears. A failure turns Publish red and names the page. The uploaded files stay in place.
 
-A push to `main` that changes the website's code first compiles the app and keeps it in the releases bucket (the workflow's `release` job), then does steps 3 and 4. See the technical README, "Place data".
+A push to `main` that changes the website's code first compiles the app and keeps it in the releases bucket (the workflow's `release` job), then does steps 3 through 5. See the technical README, "Place data".
 
-All four steps are in place. The website is at `https://detour.quebec` (`www.` sends there) and Directus at `https://cms.detour.quebec`. The [recovery procedure](../infra/backups.md) explains how to verify backups after applying Terraform.
+The website is at `https://detour.quebec` (`www.` sends there) and Directus at `https://cms.detour.quebec`. The [recovery procedure](../infra/backups.md) explains how to verify backups after applying Terraform.
 
 ## Users in Canada
 

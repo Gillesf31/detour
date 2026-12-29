@@ -37,6 +37,7 @@ flowchart TD
     end
 
     publish --> live["detour.quebec updated"]
+    live --> smoke["smoke job<br/>Playwright checks both home pages<br/>and one place in Chromium"]
 ```
 
 A pull request runs the `checks` job only. The pipeline's `publish` job runs only for a push to `main` whose checks all pass.

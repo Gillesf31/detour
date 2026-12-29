@@ -1,11 +1,12 @@
-# Publishes the website, in two jobs (docs/content-publish-plan.md):
+# Publishes the website, then checks it in Chromium (docs/content-publish-plan.md):
 # - `release` compiles the app once per code change and keeps the build;
 # - `publish` renders the pages with the kept build and the places published
 #   in Directus, and deploys them. It compiles and installs nothing.
+# - `smoke` opens the live pages in Chromium after every deploy.
 # Started by a repository_dispatch, of one of four types:
 # - `places-published`: Directus's "Rebuild the website" Flow, whenever what
-#   is published changes, never for a draft. Only `publish` runs, with the
-#   last release's code, never main's head.
+#   is published changes, never for a draft. The `publish` job deploys the
+#   last release's code, then `smoke` checks the live site.
 # - `flags-published`: Directus's "Publish the flags" Flow, whenever a feature
 #   flag changes (docs/feature-flags-plan.md). The same as a place edit.
 # - `about-published`: Directus's "Publish the About page" Flow, whenever the
@@ -185,6 +186,8 @@ jobs:
           aws s3 cp cms/extensions/chat/package.json "s3://$RELEASES_BUCKET/cms-extensions/chat/package.json"
 
   publish:
+    outputs:
+      pages: ${{ steps.pages.outputs.pages }}
     name: Render the pages and deploy
     needs: release
     # A place, flag or About edit publishes with no release to wait for, so
@@ -259,6 +262,27 @@ jobs:
             about=about.json
           fi
           node kept/tools/render.mjs kept places/places.json places/photos $flags $about 2>&1 | tee -a publish.log
+      # Use the same snapshot as the deploy, including for older kept builds.
+      - name: Read titles and checksums before uploading the site
+        id: pages
+        run: |
+          node --input-type=module >> "$GITHUB_OUTPUT" <<'NODE'
+          import { createHash } from 'node:crypto';
+          import { readFileSync } from 'node:fs';
+          const read = path => readFileSync(`kept/browser${path}`, 'utf8');
+          const [place] = JSON.parse(read('/data/places.json'));
+          if (!place) throw new Error('No published place to check under /fr/lieux/');
+
+          const pages = {};
+          for (const path of ['/fr', '/en', `/fr/lieux/${place.id}`]) {
+            const html = read(`${path}/index.html`);
+            pages[path] = {
+              title: html.match(/<title>.*?<\/title>/is)?.[0] ?? '',
+              sha256: createHash('sha256').update(html).digest('hex'),
+            };
+          }
+          console.log(`pages=${JSON.stringify(pages)}`);
+          NODE
       # Uploads new and changed files first, then deletes the ones the site
       # no longer has, so a site with no page must never get this far: one
       # check a line, since a failed `a && b` does not stop the step. The
@@ -288,3 +312,30 @@ jobs:
           if [ -f kept/tools/report-failure.mjs ]; then
             node kept/tools/report-failure.mjs publish.log
           fi
+
+  smoke:
+    name: Check the live site in Chromium
+    needs: publish
+    # A newer deployment replaces the files the previous check expects.
+    concurrency:
+      group: live-site-check
+      cancel-in-progress: true
+    # Directus publishes skip the release job.
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - name: Check both home pages and one place
+        env:
+          LIVE_PAGES: ${{ needs.publish.outputs.pages }}
+        run: pnpm exec playwright test --config apps/website-e2e/live --timeout 60000 --reporter=list
