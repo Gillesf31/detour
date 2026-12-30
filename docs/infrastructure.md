@@ -107,6 +107,13 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 - At 08:00 UTC, a separate Systems Manager automation removes versions aged 14 days or more. It always keeps the current version. A long outage can therefore extend personal data retention beyond 14 days. After a verified replacement, normal expiry resumes.
 - Follow the [restore rehearsal](../infra/backups.md) after setup and annually. Keep the rehearsal private, compare totals and samples, then immediately remove the temporary server and data. A passing sample can miss damage elsewhere.
 
+## Directus alerts
+
+After the owner [confirms the email subscription](../infra/README.md#directus-alerts), Amazon SNS delivers two kinds of notice.
+
+- CloudWatch watches the Directus EC2 instance. Two failed one-minute status checks trigger an email. EventBridge sends a recovery notice only when the alarm returns from ALARM to OK. Missing samples preserve the alarm state. This checks the host. A stopped instance or an application failure with healthy EC2 checks can go unnoticed.
+- At 09:00 UTC every day, Systems Manager checks the disk snapshot and archive independently of the host. One email names every backup missing that day or any check that could not be completed. Each missed day generates an alert. A successful or late backup sends no recovery email.
+
 ## Deploying the website
 
 `publish.yml` deploys in two jobs: `release` keeps the compiled app of each code change, and `publish` renders the pages with it and puts them on the website.
@@ -155,7 +162,3 @@ AWS has no hard spending cap, and billing data arrives 8 to 24 hours late, so th
 - **Cost Anomaly Detection**: the per-service monitor, with a daily email for any anomaly of 5 USD or more. That catches a service that should not be there (for example instances started with a leaked key) or a traffic flood on CloudFront.
 - **Free Tier usage alerts** are on in Billing preferences.
 - **Access**: the root user has MFA and no access keys and is kept for account-level tasks. IAM access to Billing is on, so the IAM user sees costs, budgets and anomalies. Day-to-day access uses `aws login` sessions, not stored keys.
-
-## Open questions
-
-- Who gets an alert when Directus is down or a backup fails (a CloudWatch alarm on the instance's status check, sent by email)?

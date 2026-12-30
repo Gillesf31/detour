@@ -161,5 +161,129 @@ class RetentionTest(unittest.TestCase):
             self.expire_versions([])
 
 
+class BackupAlertTest(unittest.TestCase):
+    def setUp(self):
+        self.deadline = datetime.datetime(2026, 12, 28, 9, tzinfo=datetime.timezone.utc)
+        self.s3, self.ec2, self.sns = Mock(), Mock(), Mock()
+        self.snapshot = dict(
+            State="completed",
+            StartTime=self.deadline.replace(hour=5),
+            CompletionTime=self.deadline.replace(hour=6),
+        )
+        self.archive = dict(
+            Key="directus.tar",
+            VersionId="v1",
+            Size=123,
+            LastModified=self.deadline.replace(hour=8, minute=59),
+        )
+        self.snapshots = [self.snapshot]
+        self.archives = [self.archive]
+        self.ec2.get_paginator.return_value.paginate.return_value = [
+            {},
+            {"Snapshots": self.snapshots},
+        ]
+        self.s3.get_paginator.return_value.paginate.return_value = [
+            {},
+            {"Versions": self.archives},
+        ]
+
+    def check(self, day=28, hour=9):
+        from backup_alerts import check_backups
+
+        self.sns.reset_mock()
+        check_backups(
+            self.s3,
+            self.ec2,
+            self.sns,
+            dict(
+                bucket="bucket",
+                key="directus.tar",
+                volume="vol-1",
+                policy="policy-1",
+                topic="owner",
+            ),
+            self.deadline.replace(day=day, hour=hour, minute=5),
+        )
+
+    def message(self):
+        self.sns.publish.assert_called_once()
+        args = self.sns.publish.call_args.kwargs
+        self.assertEqual(args["TopicArn"], "owner")
+        return args["Message"]
+
+    def test_manual_run_before_deadline_stays_silent(self):
+        self.archives.clear()
+        self.snapshots.clear()
+        self.check(hour=3)
+        self.sns.publish.assert_not_called()
+
+    def test_success_and_scope(self):
+        self.check()
+        self.sns.publish.assert_not_called()
+        self.ec2.get_paginator.return_value.paginate.assert_called_once_with(
+            OwnerIds=["self"],
+            Filters=[
+                {"Name": "volume-id", "Values": ["vol-1"]},
+                {"Name": "tag:aws:dlm:lifecycle-policy-id", "Values": ["policy-1"]},
+            ],
+        )
+        self.s3.get_paginator.return_value.paginate.assert_called_once_with(
+            Bucket="bucket", Prefix="directus.tar"
+        )
+
+    def test_snapshot_only(self):
+        for change in [
+            dict(State="pending"),
+            dict(State="error"),
+            dict(StartTime=self.deadline.replace(day=27)),
+            dict(CompletionTime=self.deadline.replace(minute=1)),
+        ]:
+            self.snapshots[:] = [dict(self.snapshot, **change)]
+            self.check()
+            self.assertIn("EBS", self.message())
+            self.assertNotIn("S3", self.message())
+
+    def test_archive_only(self):
+        for change in [
+            dict(Key="directus.tar.old"),
+            dict(VersionId="null"),
+            dict(Size=0),
+            dict(LastModified=self.deadline.replace(hour=6)),
+            dict(LastModified=self.deadline.replace(minute=1)),
+        ]:
+            self.archives[:] = [dict(self.archive, **change)]
+            self.check()
+            self.assertIn("S3", self.message())
+            self.assertNotIn("EBS", self.message())
+
+    def test_each_missed_day_then_silent_success(self):
+        self.snapshots.clear()
+        self.archives.clear()
+        for day in [28, 29]:
+            self.check(day)
+            for detail in ["EBS", "S3", f"2026-12-{day}", "09:00 UTC"]:
+                self.assertIn(detail, self.message())
+        self.snapshots.append(
+            dict(
+                self.snapshot,
+                StartTime=self.deadline.replace(day=30, hour=5),
+                CompletionTime=self.deadline.replace(day=30),
+            )
+        )
+        self.archives.append(
+            dict(self.archive, LastModified=self.deadline.replace(day=30))
+        )
+        self.check(30)
+        self.sns.publish.assert_not_called()
+
+    def test_inspection_failure_does_not_hide_other_miss(self):
+        self.ec2.get_paginator.side_effect = RuntimeError("private details")
+        self.archives.clear()
+        self.check()
+        self.assertIn("Could not verify EBS", self.message())
+        self.assertIn("Missing S3", self.message())
+        self.assertNotIn("private details", self.message())
+
+
 if __name__ == "__main__":
     unittest.main()

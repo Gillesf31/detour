@@ -62,3 +62,9 @@ mock_resource "aws_ssm_document" {
     latest_version = "1"
   }
 }
+
+mock_resource "aws_sns_topic" {
+  defaults = {
+    arn = "arn:aws:sns:ca-central-1:111122223333:detour-directus-alerts"
+  }
+}

@@ -127,9 +127,8 @@ resource "aws_ssm_association" "backup" {
 
 # S3 noncurrent-version lifecycle rules measure from replacement, not
 # capture. A separate SSM runbook expires by capture date even after gaps.
-resource "aws_iam_role" "retention" {
-  name = "detour-cms-retention"
-  assume_role_policy = jsonencode({
+locals {
+  automation_trust = jsonencode({
     Version = "2012-10-17"
     Statement = [{
       Effect    = "Allow"
@@ -141,6 +140,11 @@ resource "aws_iam_role" "retention" {
       }
     }]
   })
+}
+
+resource "aws_iam_role" "retention" {
+  name               = "detour-cms-retention"
+  assume_role_policy = local.automation_trust
 }
 
 resource "aws_iam_role_policy" "retention" {

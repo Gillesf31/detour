@@ -140,6 +140,15 @@ For an account applied before `releases.tf` existed. Do it before the Publish wo
 
 Add or change a `terraform test` assertion first, watch it fail, then change the configuration. Then `terraform -chdir=infra plan -out=detour.tfplan`, read what it changes, and apply that plan. Plans (`*.tfplan`) and state files are never committed; the lock files (`.terraform.lock.hcl`) are.
 
+## Directus alerts
+
+1. Check that the private `cms_admin_email` in `terraform.tfvars` belongs to the site owner. The subscription in `alerts.tf` uses this address. Follow the [operator setup](backups.md#operator-terminal) and plan as above. The initial rollout should only add alert resources.
+2. After applying, open the AWS subscription email for `detour-directus-alerts` and choose **Confirm subscription**. Verify in SNS that the subscription has an ARN. While it is pending, no alerts reach the owner. Confirm again after an address change.
+3. In Montréal, check the CloudWatch alarm `detour-directus-instance-status` and both EventBridge rules. To test delivery with the owner expecting test emails, start with a healthy instance and an OK alarm. Temporarily set the alarm state to ALARM with a test reason. Check for a failure email, then a recovery email when real healthy samples restore OK. Leave the instance running.
+4. After 09:00 UTC, check the State Manager association for `Detour-CheckDirectusBackups`. Inspect the Automation step output for an empty `problems` list on a healthy day. Running it manually repeats the check and can resend alerts. A failed automation or SNS delivery needs separate investigation.
+
+For a snapshot alert, check the data volume's DLM policy and completed snapshots started since 05:00 UTC. For an archive alert, check the 07:00 UTC capture and nonempty versions of `directus.tar` created since then. Both must finish by 09:00 UTC. A verification error means AWS could not establish the result. Inspect the automation role and API errors before assuming data loss. Follow [backup checks and recovery](backups.md#roll-out-and-check-the-first-night).
+
 ## Website security headers
 
 The short-cache policy covers HTML, including the app shell used by the private chat. Terraform applies the headers independently of a website release. Check that the plan updates only that policy in place.
