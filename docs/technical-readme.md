@@ -517,6 +517,28 @@ UI strings go through [Transloco](https://jsverse.gitbook.io/transloco), not `@a
 - **Tests**: `apps/website-e2e/src/seo.spec.ts` opens each page with JavaScript off and checks language, title, description, heading, the plain link to the other language (in the HTML although the menu that holds it is closed), canonical, `hreflang` and the sitemap. `pnpm nx run site-tools:site:test` runs the unit tests of `tools/site`.
 - **Not yet**: the map page lists no place as text, so a crawler finds the places through the sitemap rather than a link (R7's internal links); structured data (R5); `robots.txt`, which waits for the AI crawler policy (R7); `lastmod` in the sitemap and a "last updated" date (R3). A renamed place id loses its address (R2 wants a permanent redirect).
 
+## Browser security checks
+
+These Chrome DevTools screenshots show how the browser applied Détour’s [security headers](../infra/README.md#website-security-headers) on the live site on 29 December 2026. To check the headers themselves, open **Network**, reload the page, select the page document and expand **Response headers**.
+
+### Content Security Policy blocks an unapproved inline script
+
+On `/en`, a test script tried to set the tab title to “This script ran”. Chrome reported “The action has been blocked.” The final `true` confirms that the title still matched the original. The red message is the expected result of this deliberate test. An ordinary visit should produce no policy violations.
+
+![Chrome blocks the test script and confirms the original title is unchanged](images/security-script.png)
+
+### HSTS upgrades an insecure link
+
+After visiting Détour over HTTPS, enable **Keep log** in Network and open `http://detour.quebec/en`. Select the first document request. Chrome shows `307 Internal Redirect`, the HTTPS destination and `HSTS` as the reason. The browser upgrades the address before sending the request. The policy lasts one year from the last time the browser received the header over HTTPS.
+
+![Chrome upgrades the HTTP address to HTTPS internally and identifies HSTS as the reason](images/security-https.png)
+
+### Referrer Policy limits what the map provider receives
+
+Open `/fr` and filter Network by `domain:tiles.openfreemap.org`. Select the map style request and expand **Request headers**. With `strict-origin-when-cross-origin`, the `Referer` field contains only `https://detour.quebec/`. The browser omits the page path and any query string. This limits the referring address only. The provider still receives the map request itself.
+
+![Chrome shows the French page in the address bar and only the site origin in the Referer sent to OpenFreeMap](images/security-referrer.png)
+
 ## TDD workflow
 
 1. Start from the behaviour in the functional README. If it is a new user journey, write its main path as one failing end-to-end test (Playwright), for example "clicking a pin shows the place's name, description and photo".

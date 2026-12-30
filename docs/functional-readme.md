@@ -445,6 +445,14 @@ The website is available in French and English, as the region is home to both co
 - The names of the areas around the region stay as written in both languages; only their message changes, for example "Rouville · Bientôt sur Détour" and "Rouville · Coming soon to Détour".
 - Search engines and AI assistants find both versions and know they are the same page in two languages.
 
+## Security and privacy
+
+Visitors don’t need to turn anything on. Their browser applies these protections when they open Détour.
+
+- **A secure connection.** After a secure visit, the browser remembers for a year to use an encrypted connection to Détour, even when someone follows an old link that starts with `http://`.
+- **Protection against unwanted code.** Détour tells the browser which code may run on the page. For example, if someone slips an unapproved script into the page to change the title of the browser tab, the browser blocks it.
+- **Less information shared with the map provider.** When the browser asks for the map, it identifies Détour as the site that sent the request. It leaves out the rest of the page address, including the name of any place the visitor is viewing.
+
 ## Roadmap
 
 The project is built in small steps. Each step delivers something people can use, and we decide the next one based on what we learn.
