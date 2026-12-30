@@ -40,7 +40,7 @@
     "@nx/vite": "24.2.1",
     "@nx/vitest": "24.2.1",
     "@nx/web": "24.2.1",
-    "@oxc-project/runtime": "^0.115.0",
+    "@oxc-project/runtime": "^0.164.0",
     "@playwright/test": "^1.37.0",
     "@schematics/angular": "~22.3.2",
     "@storybook/angular": "11.1.0",
