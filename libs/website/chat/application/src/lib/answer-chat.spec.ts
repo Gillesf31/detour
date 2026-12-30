@@ -73,6 +73,7 @@ function answerChatWith({
     },
   };
   const answerChat = new AnswerChat({
+    daily: { take: async () => true },
     flags,
     published,
     provider: provider ?? aiProvider,

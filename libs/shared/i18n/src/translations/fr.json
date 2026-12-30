@@ -267,6 +267,7 @@
     "planning": "Je prépare votre itinéraire…",
     "coming": "Je cherche des lieux pour votre journée…",
     "noAnswer": "Pas de réponse pour l’instant. Réessayez dans un moment.",
+    "dailyLimit": "Vous avez atteint la limite de 50 messages pour aujourd’hui. Réessayez après minuit, heure de Montréal.",
     "overBudget": "La limite de ce mois-ci est atteinte. Revenez le mois prochain.",
     "messageTooLong": "Ce message est trop long. Raccourcissez-le à 500 caractères.",
     "conversationFull": "Cette conversation a atteint sa limite de 10 messages.",

@@ -162,5 +162,6 @@ export class DirectusChatBox implements ChatBox {
 const LIMITS: readonly ChatLimit[] = [
   'messageTooLong',
   'conversationFull',
+  'dailyLimit',
   'overBudget',
 ];

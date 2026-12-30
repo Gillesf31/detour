@@ -24,7 +24,7 @@ export interface ChatBox {
 }
 
 /** Why /chat answers no message: trying the same one again will not help. */
-export type ChatLimit = MessageLimit | 'overBudget';
+export type ChatLimit = MessageLimit | 'overBudget' | 'dailyLimit';
 
 /** The chat reached one of its limits. */
 export class ChatLimitReached extends Error {

@@ -42,6 +42,7 @@ Each new word fades in over 150 milliseconds. When several words arrive together
 | ------------ | ---------------------------- | -------------------------------------------------------------------------------- |
 | Length       | 500 characters a message     | The field stops there, and counts down the last ones                             |
 | Conversation | 10 messages from the visitor | "This conversation has reached its 10 messages." and a "New conversation" button |
+| Daily        | 50 attempts per tester code  | The question stays editable. Try again at midnight Montréal time.                |
 | Spending     | US$5 a month, for everyone   | "This month's limit is reached. Come back next month."                           |
 | Waiting      | 20 seconds                   | "No answer for now. Try again in a moment.", with the message back in the field  |
 
@@ -51,7 +52,7 @@ A message cost less than US$0.001 in our tries.
 
 - The answers come from Claude, an AI made by Anthropic. What visitors write leaves Canada. The page says both, and asks them to leave out personal details.
 - Anthropic receives the conversation, the published places and the date. We send it no name, account or address of the visitor.
-- Détour saves nothing visitors write. The page holds the conversation until it is reloaded. Directus stores only what the month's answers cost in all.
+- Détour saves nothing visitors write. The page holds the conversation until it is reloaded. Directus keeps the monthly cost and each tester slot’s most recent Montréal date and attempt count. It stores neither tester codes nor questions in these totals.
 - The [privacy assessment](ai-chat-privacy.md) covers the two-person trial ([#14](https://github.com/Gillesf31/detour/issues/14)).
 
 ## Part 2: how it is built
@@ -70,6 +71,7 @@ sequenceDiagram
   Note over D: checks the 500 characters and 10 messages
   D->>DB: published places, in that language
   D->>DB: set US$0.02 aside in the month's total
+  D->>DB: count the attempt for a verified tester unless already at 50 today
   D-->>P: status (planning)
   D->>A: instructions, date, places, conversation
   A-->>D: place ids first, then the sentence
@@ -233,6 +235,7 @@ Most of the wait is the AI thinking before its first word. The words themselves 
 | 200    | server-sent events                                   | Answered                                                  |
 | 400    | `turnedDown`, `messageTooLong` or `conversationFull` | Not a chat request, or past a limit                       |
 | 403    | `refused`                                            | No verified code and no public access                     |
+| 429    | `dailyLimit`                                         | The tester has sent 50 requests today in Montréal         |
 | 429    | `overBudget`                                         | The month's US$5 are spent                                |
 | 503    | `unavailable`                                        | Cannot read the places or reserve spending, or no API key |
 
@@ -241,6 +244,10 @@ After streaming starts the HTTP status is already 200. Provider failures and tim
 ### How the US$5 hold
 
 A message's cost is known only after the answer. So `AnswerChat` sets US$0.02 aside before asking, more than a message can cost, and replaces it with the real cost after. Two messages sent together cannot pass the limit, and one that is cut off stays counted as US$0.02. If the total cannot be read or saved, the AI is not asked.
+
+After reserving the monthly amount, the endpoint counts an attempt in `chat_daily_usage` before calling Anthropic. A timeout counts. An earlier refusal does not. If the count cannot be read or saved, the endpoint releases the reservation and returns 503. A daily refusal also releases the reservation. The page keeps the draft for retry. The counter uses Montréal calendar days (`America/Toronto`). As with monthly spending, one Directus process serializes the updates.
+
+The [Anthropic Default workspace](https://platform.claude.com/spending/spend-limits?workspace=default) emails its admins at US$4 and US$5 of monthly workspace spend. These alerts use actual provider spending. Détour may stop just below US$5 because it reserves two cents per call.
 
 The prepaid credit at Anthropic is the second limit: keep its automatic reload off.
 
@@ -276,7 +283,7 @@ Follow "The AI chat" in [cms/README.md](../cms/README.md): build the endpoint, p
 ## Known limits
 
 - The spending total is right only while a single Directus runs, as today.
-- Nothing yet limits how many conversations one person starts: only the monthly amount stops a script.
+- Testers can start new conversations, but the same daily allowance applies across conversations and devices.
 - Every published place goes in each request. This is to be looked at again when the map has many more.
 - A place published minutes ago can be proposed before the page knows it. Its card is then left out.
 
@@ -286,4 +293,4 @@ On 17 December 2026 we verified both codes on the hosted site, one in each langu
 
 ## What is left
 
-[#15](https://github.com/Gillesf31/detour/issues/15) adds the daily tester limit and provider spending alert.
+[#15](https://github.com/Gillesf31/detour/issues/15) covers the daily tester limit and provider spending alerts.

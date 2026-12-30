@@ -1,5 +1,7 @@
 import {
   chatIsOn,
+  DAILY_MESSAGES,
+  dayInMontreal,
   limitPassedBy,
   type MessageLimit,
   MONTHLY_BUDGET_USD,
@@ -14,10 +16,18 @@ import type { ChatFlags } from './chat-flags';
 import type { ChatSpending } from './chat-spending';
 import type { PlaceToSuggest, PublishedPlaces } from './published-places';
 
+export type Tester = 'owner' | 'guest';
+
+export interface DailyUsage {
+  /** Atomically count one attempt unless the tester has reached the limit. */
+  take(tester: Tester, day: string, limit: number): Promise<boolean>;
+}
+
 export interface AnswerChatPorts {
+  readonly daily: DailyUsage;
   readonly flags: ChatFlags;
   readonly published: PublishedPlaces;
-  readonly provider: AiProvider;
+  readonly provider: AiProvider | undefined;
   readonly spending: ChatSpending;
   readonly now: () => Date;
 }
@@ -30,8 +40,8 @@ export type ChatAnswer =
   | { readonly kind: 'refused' }
   /** The visitor's messages pass a limit. */
   | { readonly kind: MessageLimit }
-  /** The chat spent its budget for the month. */
-  | { readonly kind: 'overBudget' }
+  /** The shared monthly budget or the tester’s daily allowance is exhausted. */
+  | { readonly kind: 'overBudget' | 'dailyLimit' }
   | {
       readonly kind: 'answered';
       /** The AI's words above the places, in the page's language. */
@@ -57,7 +67,7 @@ export class AnswerChat {
     request: ChatRequest,
     onSentence?: OnSentence,
     onPlanning?: () => void,
-    verifiedTester = false,
+    verifiedTester?: Tester,
   ): Promise<ChatAnswer> {
     if (!verifiedTester && !chatIsOn(await this.flagsOrNone())) {
       return { kind: 'refused' };
@@ -88,9 +98,10 @@ export class AnswerChat {
         }
       },
       onPlanning,
+      verifiedTester,
     );
-    if (answer === 'overBudget') {
-      return { kind: 'overBudget' };
+    if (typeof answer === 'string') {
+      return { kind: answer };
     }
     const { reply } = answer;
     if (!reply) {
@@ -114,8 +125,10 @@ export class AnswerChat {
     places: readonly PlaceToSuggest[],
     onDraft: (draft: AiReply) => void,
     onPlanning?: () => void,
-  ): Promise<AiAnswer | 'overBudget'> {
+    tester?: Tester,
+  ): Promise<AiAnswer | 'overBudget' | 'dailyLimit'> {
     const { provider, spending, now } = this.ports;
+    if (!provider) throw new Error('No AI provider is set up');
     const month = monthOf(now());
     if (!(await spending.reserve(month, RESERVED_USD, MONTHLY_BUDGET_USD))) {
       return 'overBudget';
@@ -125,6 +138,17 @@ export class AnswerChat {
       spending.add(month, costUsd - RESERVED_USD).catch(() => undefined);
     let answer: AiAnswer;
     try {
+      if (
+        tester &&
+        !(await this.ports.daily.take(
+          tester,
+          dayInMontreal(now()),
+          DAILY_MESSAGES,
+        ))
+      ) {
+        await settle(0);
+        return 'dailyLimit';
+      }
       onPlanning?.();
       answer = await provider.answer(request, places, onDraft);
     } catch (error) {

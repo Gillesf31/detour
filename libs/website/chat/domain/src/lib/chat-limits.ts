@@ -4,6 +4,19 @@ export const MAX_MESSAGE_CHARACTERS = 500;
 /** How many messages a visitor can send in one conversation. */
 export const MAX_MESSAGES = 10;
 
+export const DAILY_MESSAGES = 50;
+
+const montrealDay = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Toronto',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+export function dayInMontreal(date: Date): string {
+  return montrealDay.format(date);
+}
+
 /** A limit on what a visitor sends. */
 export type MessageLimit = 'messageTooLong' | 'conversationFull';
 

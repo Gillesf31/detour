@@ -431,6 +431,16 @@ describe('ChatPage', () => {
   it.each([
     [
       'en',
+      'dailyLimit',
+      'You’ve reached 50 messages today. Try again after midnight Montréal time.',
+    ],
+    [
+      'fr',
+      'dailyLimit',
+      'Vous avez atteint la limite de 50 messages pour aujourd’hui. Réessayez après minuit, heure de Montréal.',
+    ],
+    [
+      'en',
       'overBudget',
       'This month’s limit is reached. Come back next month.',
     ],
@@ -465,6 +475,25 @@ describe('ChatPage', () => {
       expect(page.field().value).toBe('a walk');
     },
   );
+
+  it('lets the tester edit and retry a daily refusal on the same page', async () => {
+    const chat = new FakeChat();
+    const page = await setUp(chat);
+    await page.ask('a walk');
+    chat.fail(new ChatLimitReached('dailyLimit'));
+    await settle(page.fixture);
+
+    expect(page.field().disabled).toBe(false);
+    expect(page.field().readOnly).toBe(false);
+    await page.ask('a walk near Sutton');
+    expect(chat.asked[1]?.conversation).toEqual([
+      { from: 'visitor', text: 'a walk near Sutton' },
+    ]);
+    chat.answer(lookout);
+    await settle(page.fixture);
+    expect(page.element.querySelector('[role="alert"]')).toBeNull();
+    expect(exchanges(page.element)).toHaveLength(1);
+  });
 
   it.each([
     ['en', 480, undefined],

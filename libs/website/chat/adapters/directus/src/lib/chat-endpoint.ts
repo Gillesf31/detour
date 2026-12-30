@@ -4,7 +4,9 @@ import {
   type AiProvider,
   type ChatAnswer,
   type OnSentence,
+  type Tester,
 } from '@detour/website/chat/application';
+import { DirectusDailyUsage } from './directus-daily-usage';
 import { readChatRequest } from './chat-request';
 import { DirectusChatFlags } from './directus-chat-flags';
 import {
@@ -88,17 +90,13 @@ function refusal(outcome: Exclude<Outcome, { kind: 'answered' }>) {
       return { status: 400, body: { error: outcome.kind } };
     case 'refused':
       return { status: 403, body: { error: 'refused' } };
+    case 'dailyLimit':
     case 'overBudget':
-      return { status: 429, body: { error: 'overBudget' } };
+      return { status: 429, body: { error: outcome.kind } };
     case 'unavailable':
       return { status: 503, body: { error: 'unavailable' } };
   }
 }
-
-/** Stands in for an AI provider that is not set up: every call fails. */
-const NO_PROVIDER: AiProvider = {
-  answer: () => Promise.reject(new Error('No AI provider is set up')),
-};
 
 /** How long the AI provider has to answer before the visitor gets an error. */
 const TIME_LIMIT_MS = 20_000;
@@ -164,22 +162,23 @@ export function chatEndpoint(options: {
       const answerChat = new AnswerChat({
         flags: new DirectusChatFlags(itemsOf('feature_flags')),
         published: new DirectusPublishedPlaces(itemsOf('places')),
+        daily: new DirectusDailyUsage(itemsOf('chat_daily_usage')),
         spending: new DirectusChatSpending(itemsOf('chat_spending')),
         now: options.now,
-        provider: withTimeLimit(options.provider ?? NO_PROVIDER, TIME_LIMIT_MS),
+        provider:
+          options.provider && withTimeLimit(options.provider, TIME_LIMIT_MS),
       });
 
       // The two independent SSM secrets are loaded at service start.
       // Never accept an empty value or a provisioning placeholder.
-      function verified(body: unknown): boolean {
+      function verified(body: unknown): Tester | undefined {
         if (!body || typeof body !== 'object' || !('code' in body))
-          return false;
+          return undefined;
         const code = body.code;
-        return (
-          typeof code === 'string' &&
-          /^[a-f0-9]{32}$/.test(code) &&
-          (code === env['CHAT_CODE_OWNER'] || code === env['CHAT_CODE_GUEST'])
-        );
+        if (typeof code !== 'string' || !/^[a-f0-9]{32}$/.test(code))
+          return undefined;
+        if (code === env['CHAT_CODE_OWNER']) return 'owner';
+        return code === env['CHAT_CODE_GUEST'] ? 'guest' : undefined;
       }
 
       router.post('/access', async ({ body }, response) => {

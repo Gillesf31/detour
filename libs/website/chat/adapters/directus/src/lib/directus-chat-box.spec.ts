@@ -247,6 +247,7 @@ describe('DirectusChatBox', () => {
   });
 
   it.each([
+    [429, 'dailyLimit'],
     [429, 'overBudget'],
     [400, 'messageTooLong'],
     [400, 'conversationFull'],

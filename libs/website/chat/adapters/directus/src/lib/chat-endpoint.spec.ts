@@ -58,6 +58,7 @@ const onTheMap = [
  * the chat spent, by month.
  */
 function directusWith({
+  now = () => new Date('2026-12-16T12:00:00Z'),
   env = {},
   flags = chatOn,
   places = onTheMap,
@@ -67,10 +68,11 @@ function directusWith({
   spent = [],
   writes = [],
 }: {
+  now?: () => Date;
   env?: Record<string, string>;
   flags?: readonly Row[];
   places?: readonly Row[];
-  outOfReach?: 'feature_flags' | 'places';
+  outOfReach?: 'feature_flags' | 'places' | 'chat_daily_usage' | 'dailyWrite';
   reply?: AiReply;
   provider?: 'set up' | 'none' | 'fails' | 'never answers' | 'stops halfway';
   spent?: readonly Row[];
@@ -79,6 +81,7 @@ function directusWith({
 } = {}) {
   const asked: ChatRequest[] = [];
   const offered: (readonly string[])[] = [];
+  const usage = new Map<unknown, Row>();
   const spending = new Map(spent.map(({ month, usd }) => [month, usd]));
   const read: { collection: string; options: unknown }[] = [];
   const routes = new Map<string, ChatRoute>();
@@ -110,10 +113,16 @@ function directusWith({
           private readonly options: unknown,
         ) {}
 
-        async readByQuery(query: { filter?: { status?: { _eq?: string } } }) {
+        async readByQuery(query: {
+          filter?: { tester?: { _eq: string }; status?: { _eq?: string } };
+        }) {
           read.push({ collection: this.collection, options: this.options });
           if (this.collection === outOfReach) {
             throw new Error(`${outOfReach} is out of reach at /var/directus`);
+          }
+          if (this.collection === 'chat_daily_usage') {
+            const row = usage.get(query.filter?.tester?._eq);
+            return row ? [row] : [];
           }
           if (this.collection === 'chat_spending') {
             return [...spending].map(([month, usd]) => ({ month, usd }));
@@ -124,11 +133,22 @@ function directusWith({
           );
         }
 
-        async createOne({ month, usd }: Row) {
+        async createOne(row: Row) {
+          if (
+            this.collection === 'chat_daily_usage' &&
+            outOfReach === 'dailyWrite'
+          )
+            throw new Error('Cannot save');
+          if (this.collection === 'chat_daily_usage')
+            return usage.set(row['tester'], row);
+          const { month, usd } = row;
           this.save(month, usd);
         }
 
-        async updateOne(month: string, { usd }: Row) {
+        async updateOne(month: string, row: Row) {
+          if (this.collection === 'chat_daily_usage')
+            return usage.set(month, row);
+          const { usd } = row;
           this.save(month, usd);
         }
 
@@ -149,7 +169,7 @@ function directusWith({
     },
   };
   const endpoint = chatEndpoint({
-    now: () => new Date('2026-12-16T12:00:00Z'),
+    now,
     provider:
       provider === 'none'
         ? undefined
@@ -191,7 +211,7 @@ function directusWith({
     return answer;
   }
 
-  return { endpoint, post, asked, offered, spending, read };
+  return { endpoint, post, usage, asked, offered, spending, read };
 }
 
 const refused = { status: 403, body: { error: 'refused' } };
@@ -209,6 +229,78 @@ function stream(...events: string[]) {
 }
 
 describe('chatEndpoint', () => {
+  it('allows only one last attempt across simultaneous requests, independently per code until Montréal midnight', async () => {
+    const code = 'a'.repeat(32);
+    const guest = 'b'.repeat(32);
+    let now = new Date('2026-07-02T03:59:59Z');
+    const trial = directusWith({
+      flags: [],
+      env: { CHAT_CODE_OWNER: code, CHAT_CODE_GUEST: guest },
+      now: () => now,
+    });
+    const ask = () => trial.post({ ...aWalk, code });
+    for (let i = 0; i < 49; i++) await ask();
+    const replies = await Promise.all([ask(), ask()]);
+    expect(replies.map((r) => r.status).sort()).toEqual([200, 429]);
+    expect(await ask()).toEqual({ status: 429, body: { error: 'dailyLimit' } });
+    expect(trial.asked).toHaveLength(50);
+    expect((await trial.post({ ...aWalk, code: guest })).status).toBe(200);
+    now = new Date('2026-07-02T04:00:00Z');
+    expect((await ask()).status).toBe(200);
+  });
+
+  it.each(['chat_daily_usage', 'dailyWrite'] as const)(
+    'releases the monthly reservation without dispatch when %s fails',
+    async (outOfReach) => {
+      const code = 'a'.repeat(32);
+      const trial = directusWith({
+        env: { CHAT_CODE_OWNER: code },
+        outOfReach,
+      });
+      expect(await trial.post({ ...aWalk, code })).toEqual(unavailable);
+      expect(trial.asked).toEqual([]);
+      expect(trial.spending.get('2026-12')).toBe(0);
+    },
+  );
+
+  it('counts a timeout but no earlier refusal, even at the winter date boundary', async () => {
+    vi.useFakeTimers();
+    try {
+      const code = 'a'.repeat(32);
+      const trial = directusWith({
+        env: { CHAT_CODE_GUEST: code },
+        provider: 'never answers',
+        now: () => new Date('2026-12-31T04:55:00Z'),
+      });
+      trial.usage.set('guest', { day: '2026-12-30', attempts: 49 });
+      await trial.post({
+        ...aWalk,
+        code,
+        conversation: [{ from: 'visitor', text: 'a'.repeat(501) }],
+      });
+      const pending = trial.post({ ...aWalk, code });
+      await vi.advanceTimersByTimeAsync(21000);
+      expect(await pending).toEqual(stream(planning, failed));
+      expect(await trial.post({ ...aWalk, code })).toEqual({
+        status: 429,
+        body: { error: 'dailyLimit' },
+      });
+      expect(trial.asked).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not use a daily attempt if no provider is configured', async () => {
+    const code = 'a'.repeat(32);
+    const trial = directusWith({
+      env: { CHAT_CODE_OWNER: code },
+      provider: 'none',
+    });
+    expect(await trial.post({ ...aWalk, code })).toEqual(unavailable);
+    expect(trial.usage.size).toBe(0);
+  });
+
   it('checks each private code before opening and on each message without passing it to Claude', async () => {
     const code = 'a'.repeat(32);
     const guest = 'b'.repeat(32);

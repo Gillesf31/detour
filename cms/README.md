@@ -3,7 +3,7 @@
 Content managers add and edit places in [Directus](https://directus.io) 12, self-hosted: one Docker container, its data in a SQLite file (`database/`) and its photos in `uploads/`. The model and how the website reads it are in "Place data" in the [technical README](../docs/technical-readme.md).
 
 - `compose.yaml`: the Directus container, pinned to one version.
-- `schema/schema.json`: the places model (`languages`, `places`, `places_translations`, `places_photos`, `places_photos_translations`), the visitors' `suggestions` and private `messages`, the website's `feature_flags`, what the AI chat spent each month (`chat_spending`) and the About entry (`about`), a Directus schema snapshot.
+- `schema/schema.json`: the places model (`languages`, `places`, `places_translations`, `places_photos`, `places_photos_translations`), the visitors' `suggestions` and private `messages`, the website's `feature_flags`, what the AI chat spent each month (`chat_spending`), each tester slot’s latest day and attempt count (`chat_daily_usage`) and the About entry (`about`), a Directus schema snapshot.
 - `extensions/suggest/`: the `/suggest` endpoint the website sends suggestions to (see "Suggestions from visitors"). Its code is in `libs/website/suggestions/adapters/directus`; `index.js` is built, never committed.
 - `move-photos.mjs`: moves an instance made when places had a single photo to the current model (see "Several photos per place").
 - `setup.mjs`: what a snapshot does not hold: the `fr` and `en` languages, the "Content manager" role, the "Website build" user and its token, the "Places editor" user and its token (see "Enter places with Claude"), the "Rebuild the website", "Publish the flags" and "Publish the About page" Flows, and the feature flags the website reads (see "Feature flags"). Safe to run again: it only adds what is missing, and makes a Flow again when its steps have changed.
@@ -128,6 +128,8 @@ On an existing local instance, build `pnpm nx build-extension website-shell` fro
 The release job keeps the extension under `cms-extensions/contact/`. For hosted rollout, follow the [Directus setup and extension update guide](../infra/README.md), apply the schema, rerun setup and restart Directus to load the new bundle. Leave the switch off until the team has confirmed who replies, the mailbox and any additional privacy requirements.
 
 ## The AI chat
+
+Apply the schema before deploying the chat extension for #15. The endpoint creates the owner and guest rows on first use. Rotating a code retains that slot’s count until midnight in Montréal. No permission on `chat_daily_usage` is needed for visitors or editors.
 
 The `/chat` endpoint (`extensions/chat/`, code in `libs/website/chat/adapters/directus`) plans a day from the published places with Claude Haiku 5.5, at Anthropic ([docs/ai-chat-plan.md](../docs/ai-chat-plan.md)). The hosted instance accepts [invited testers](../infra/README.md#private-itinerary-trial) while public access stays off. To try it on a local Directus, from the repository's root:
 
