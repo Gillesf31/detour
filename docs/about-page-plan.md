@@ -4,7 +4,7 @@ Visitors get an About page that says why Détour exists, links to the GitHub rep
 
 Decided in a workshop on 6 December 2026 ([issue #5](https://github.com/Gillesf31/detour/issues/5)). It ships behind the first release flag, `about`, which finishes the [feature flags plan](feature-flags-plan.md) ([issue #3](https://github.com/Gillesf31/detour/issues/3)); see "What this changes in the feature flags plan" below.
 
-Split into three issues on 6 December 2026: the menu ([#6](https://github.com/Gillesf31/detour/issues/6), live with no flag, rules 1 and 2), the About page ([#5](https://github.com/Gillesf31/detour/issues/5), behind `about`, rules 3, 4 and 6) and the contact form ([#7](https://github.com/Gillesf31/detour/issues/7), behind its own release flag `contact`, rule 5). Until #7, the About page's way to reach the team is the GitHub link.
+Split into three issues on 6 December 2026: the menu ([#6](https://github.com/Gillesf31/detour/issues/6), live with no flag, rules 1 and 2), the About page ([#5](https://github.com/Gillesf31/detour/issues/5), behind `about`, rules 3, 4 and 6) and the contact form ([#7](https://github.com/Gillesf31/detour/issues/7), behind its own release flag `contact`, rule 5). The GitHub link remains available with either setting.
 
 **Built so far:** the menu with the language and theme switches (part 1, #6), the `about` release flag (part 2): `aboutIsOn` in `libs/website/about/domain`, turned on by `nx serve` only; and the page (part 3), at `/en/about` and `/fr/a-propos`, with its title and GitHub link from the translation files, listed last in the menu once `flags.json` says `about` is on. And the About entry in Directus (part 4): the `about` singleton with `title_fr`, `body_fr`, `title_en` and `body_en`, the "Publish the About page" Flow (`about-published`, which `publish.yml` answers like a place edit), and the `about` row in `feature_flags`, off (`cms/README.md`, "The About page"). And the publish (part 5): while `about` is on, it pulls the entry and refuses a missing language (`aboutTextOf` in `about/domain`, `pull-about` in `about/adapters/directus`), with a notice to whoever saved; it publishes the text as `data/about.json`, prerenders `/en/about` and `/fr/a-propos` with it and lists them in the sitemap. While `about` is off it reads nothing, and the published site has no About page, file or sitemap entry. The page's title and text come from Directus (the browser reads `data/about.json` before the page shows); without them, as in `nx serve`, it shows its title from the translation files. What is left: the PO writes both texts in the hosted Directus and switches `about` on.
 
@@ -74,6 +74,8 @@ Examples:
 - She has reached the form's daily limit (for example 3). She is told she can write again tomorrow, and her text is kept.
 - "Sending…" is showing and she taps Send again. Nothing more is sent.
 
+**Decisions for #7, 30 December 2026.** The form stops at 2,000 characters and shows the count below 20 remaining. A reply address can have up to 254 characters and needs a dotted domain. Plus addresses are welcome. Both fields survive a language change. Each IP address has three successful sends per rolling 24 hours, independently of suggestions. The endpoint refuses submissions as soon as a manager switches contact off. An open form explains that and keeps both fields. Show the short email sentence and the Turnstile disclosure with its privacy link. Confirm the mailbox, handling of spam and any further privacy requirements before public activation.
+
 ### 6. Leaving About keeps the visitor's place and their message
 
 A "Back to the map" arrow at the top left goes back to the map where it was, like the suggestion page. The message and email are kept while the visitor moves around the site, and gone when the page reloads.
@@ -112,15 +114,15 @@ Examples:
 ## Open questions
 
 1. The addresses `/fr/a-propos` and `/en/about` and the menu label "À propos" were built as assumed (part 3, 8 December 2026); they can still change while `about` is off. The form's wording was assumed, never confirmed.
-2. The daily limit (3?) and the longest message (2,000 characters?) are example values. The email field's longest value is not set.
+2. Answered for #7 in rule 5 above, including the email limit.
 3. Answered on 6 December 2026 (#6): the menu button sits in the top right corner on a phone and on a computer, and FR/EN, first left outside, moved into the menu the same day.
 4. Answered on 6 December 2026 (#6): the menu is in the header of every page, About included. On a phone, a place's page covers the header, as before.
 5. Answered with #6: Escape closes the menu and the focus goes back to its button, whose open or closed state is announced. It also closes when the visitor presses or moves the focus elsewhere.
-6. Whether the contact endpoint accepts messages while `about` is off.
-7. What counts as an invalid email address (`marie@`, spaces, no domain).
+6. Answered for #7. The endpoint requires `contact` to be on.
+7. Answered for #7. See the address rules in rule 5.
 8. Answered on 9 December 2026: a language is missing when its title is empty or its body has no visible text (empty paragraphs, line breaks and non-breaking spaces count as none), and an entry nobody saved misses both. The page keeps what the editor offers (paragraphs, line breaks, bold, italics and links), and its links look like the site's other links. The page's description for search engines stays in the translation files; only its title and text come from Directus.
 9. With `about` on, a browser that cannot read `flags.json` shows "page not found" over HTML that holds the text. Accepted as the release-flag fallback; to confirm.
-10. Whether switching FR/EN keeps a half-written message (assumed yes, as on the suggestion page).
+10. Answered for #7. Switching languages keeps the draft.
 11. Who answers messages and from which mailbox, and who deletes spam and unanswered ones, since nobody is alerted.
 12. Whether the form needs a privacy notice, or a link to one, under Law 25.
 

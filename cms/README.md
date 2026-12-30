@@ -3,7 +3,7 @@
 Content managers add and edit places in [Directus](https://directus.io) 12, self-hosted: one Docker container, its data in a SQLite file (`database/`) and its photos in `uploads/`. The model and how the website reads it are in "Place data" in the [technical README](../docs/technical-readme.md).
 
 - `compose.yaml`: the Directus container, pinned to one version.
-- `schema/schema.json`: the places model (`languages`, `places`, `places_translations`, `places_photos`, `places_photos_translations`), the visitors' `suggestions`, the website's `feature_flags`, what the AI chat spent each month (`chat_spending`) and the About entry (`about`), a Directus schema snapshot.
+- `schema/schema.json`: the places model (`languages`, `places`, `places_translations`, `places_photos`, `places_photos_translations`), the visitors' `suggestions` and private `messages`, the website's `feature_flags`, what the AI chat spent each month (`chat_spending`) and the About entry (`about`), a Directus schema snapshot.
 - `extensions/suggest/`: the `/suggest` endpoint the website sends suggestions to (see "Suggestions from visitors"). Its code is in `libs/website/suggestions/adapters/directus`; `index.js` is built, never committed.
 - `move-photos.mjs`: moves an instance made when places had a single photo to the current model (see "Several photos per place").
 - `setup.mjs`: what a snapshot does not hold: the `fr` and `en` languages, the "Content manager" role, the "Website build" user and its token, the "Places editor" user and its token (see "Enter places with Claude"), the "Rebuild the website", "Publish the flags" and "Publish the About page" Flows, and the feature flags the website reads (see "Feature flags"). Safe to run again: it only adds what is missing, and makes a Flow again when its steps have changed.
@@ -17,7 +17,7 @@ Content managers add and edit places in [Directus](https://directus.io) 12, self
 From this folder, with Docker running:
 
 1. `cp .env.example .env`, then set a long random `SECRET`, the admin's email and password, `PUBLIC_URL` (the address people open Directus at), the rebuild settings (see "Rebuild the website on publish") and the suggestion settings (see "Suggestions from visitors").
-2. Build the `/suggest` endpoint from the repository's root, `pnpm nx build-extension suggestions-adapters-directus`, then `docker compose up -d` here, and wait until `curl http://localhost:8055/server/ping` answers `pong`.
+2. From the repository root, build both forms with `pnpm nx build-extension suggestions-adapters-directus` and `pnpm nx build-extension website-shell`, then `docker compose up -d` here, and wait until `curl http://localhost:8055/server/ping` answers `pong`.
 3. Apply the model: `docker compose exec directus node /directus/cli.js schema apply --yes /directus/schema/schema.json`
 4. `node --env-file=.env setup.mjs`. It prints the "Website build" token once: keep it for the build, as `DIRECTUS_TOKEN`.
 5. Open `PUBLIC_URL`, sign in as the admin, and invite each content manager with the "Content manager" role.
@@ -64,7 +64,7 @@ On an instance that already runs, the changed Flow arrives by running `setup.mjs
 
 ## Feature flags
 
-`feature_flags` holds the switches that turn a feature of the website on or off for every visitor ([docs/feature-flags-plan.md](../docs/feature-flags-plan.md)): one row per flag, with its `name` (the key the website knows it by), `enabled` (On or off) and a `description` of what it does. Content managers switch them, the product owner and manager included, through a content manager's login; only the admin adds or deletes one, together with the code that reads it. `setup.mjs` adds the flags the website reads, once, and never changes a row it finds: today `suggestions`, on, and `chat`, off (the AI chat, [docs/ai-chat-plan.md](../docs/ai-chat-plan.md)). Unlike the website, the `/chat` endpoint reads `chat` from `feature_flags` itself, at each request: switching it on in a local Directus lets the endpoint answer, with no publish.
+`feature_flags` holds the switches that turn a feature of the website on or off for every visitor ([docs/feature-flags-plan.md](../docs/feature-flags-plan.md)): one row per flag, with its `name` (the key the website knows it by), `enabled` (On or off) and a `description` of what it does. Content managers switch them, the product owner and manager included, through a content manager's login; only the admin adds or deletes one, together with the code that reads it. `setup.mjs` adds the flags the website reads, once, and never changes a row it finds: today `suggestions`, on, `contact`, off, and `chat`, off (the AI chat, [docs/ai-chat-plan.md](../docs/ai-chat-plan.md)). Unlike the website, the `/chat` endpoint reads `chat` from `feature_flags` itself, at each request: switching it on in a local Directus lets the endpoint answer, with no publish.
 
 The "Publish the flags" Flow asks GitHub for a publish, with `event_type` `flags-published`, whenever a flag is added, switched or deleted, through the same `PUBLISH_WEBHOOK_URL` and `PUBLISH_WEBHOOK_TOKEN` as "Rebuild the website". `check-flow.mjs` checks both Flows: it also adds a flag called `flow-check`, switches it, and deletes it. The Publish workflow answers it as it does a place edit: it pulls the flags with `tools/site/pull-flags.mjs` and publishes them as `data/flags.json`, under a minute later.
 
@@ -116,6 +116,16 @@ DIRECTUS_URL=http://localhost:8055 DIRECTUS_TOKEN=<website build token> pnpm nx 
 ## Licence
 
 Directus 12 is under the Monospace Sustainable Core License. Without a licence key, a self-hosted instance runs the free Core tier: 3 seats, 25 collections and 5 Flows. A seat is any user who can open the Directus app, the admin included. The "Website build" user has no app access and takes no seat. Custom permission rules (for example "only published places") are not part of Core, so the build user can read drafts too and `DirectusPlaceRepository` keeps only published places. The free [Open Innovation Grant](https://directus.com/oig) (under $5M revenue and under 50 employees) lifts these limits with a key.
+
+## Contact messages
+
+`POST /contact` accepts a message and reply address from About only while the `contact` flag is on. It uses the same Turnstile keys and CORS settings as suggestions. The three-message limit counts successful sends per address over 24 hours, in memory, separately from suggestions.
+
+Only content managers and administrators can read and delete **Messages**. Check the collection regularly, answer by email and delete the item. There is no alert. The collection stores a timestamp, message and reply address alongside the ID. Revision tracking is off. Normal database backups can still contain deleted items until those backups expire.
+
+On an existing local instance, build `pnpm nx build-extension website-shell` from the root, apply the schema and rerun setup (steps 3 and 4 above), then restart Directus. Switch `contact` on locally to test with `pnpm nx serve website`. The dev page shows the form regardless of the local Directus setting so you can also try a refusal.
+
+The release job keeps the extension under `cms-extensions/contact/`. For hosted rollout, follow the [Directus setup and extension update guide](../infra/README.md), apply the schema, rerun setup and restart Directus to load the new bundle. Leave the switch off until the team has confirmed who replies, the mailbox and any additional privacy requirements.
 
 ## The AI chat
 

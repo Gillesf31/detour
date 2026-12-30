@@ -358,7 +358,7 @@ The texts in this section are still to confirm.
 
 ### Turn a feature on or off
 
-Started ([feature-flags-plan.md](feature-flags-plan.md), issue #3). In the editing tool, "Feature flags" lists the switches, each with what it does. A content manager switches one on or off and saves: visitors see the change under a minute later. There are two switches today. Suggestions: when it is off, the map shows no "Suggest a place" button, and the suggestion page's address leads to the map. The chat that plans a day, not ready for visitors: it stays off on the live website, its page's address leads to the map, and no link leads to it. The product owner and the product manager use a content manager's login for now.
+Started ([feature-flags-plan.md](feature-flags-plan.md), issue #3). In the editing tool, "Feature flags" lists the switches, each with what it does. A content manager switches one on or off and saves: visitors see the change under a minute later. There are three switches. Contact lets visitors write to the team from About. Suggestions: when it is off, the map shows no "Suggest a place" button, and the suggestion page's address leads to the map. The chat that plans a day, not ready for visitors: it stays off on the live website, its page's address leads to the map, and no link leads to it. The product owner and the product manager use a content manager's login for now.
 
 - A new feature can be on the website but hidden until it is ready. The product owner, the product manager or a developer turns it on in the editing tool, and visitors see it under a minute later, with no new version of the website.
 - A feature is on or off for every visitor at once. A hidden feature is tried on a developer's computer, never on the live website.
@@ -366,10 +366,22 @@ Started ([feature-flags-plan.md](feature-flags-plan.md), issue #3). In the editi
 
 ### About Détour
 
-Built ([about-page-plan.md](about-page-plan.md), issue #5), live since 10 December 2026 (its switch was removed with issue #8). The menu lists "About" ("À propos" in French) last, which opens the About page at `/en/about` or `/fr/a-propos`: its title and text, written in French and English in the editing tool under "About", then a link to Détour's code on GitHub, the way to reach the team. The text can have paragraphs, bold, italics and links. A back arrow at the top left returns to the map. Search engines find the page in both languages.
+Built ([about-page-plan.md](about-page-plan.md), issue #5), live since 10 December 2026 (its switch was removed with issue #8). The menu lists "About" ("À propos" in French) last, which opens the About page at `/en/about` or `/fr/a-propos`: its title and text, written in French and English in the editing tool under "About", then a link to Détour's code on GitHub. The text can have paragraphs, bold, italics and links. A back arrow at the top left returns to the map. Search engines find the page in both languages.
 
 - **Both languages stay filled in.** The website is not updated when a language has no title or no text (a blank paragraph counts as none). Whoever saved gets a notice in the editing tool, for example "About page: the English text is missing". This holds for any save, a place included: fill in the missing language, save it, and the website updates.
 - **Editing the text** updates the page under a minute after saving.
+
+#### Contact the team
+
+When a content manager turns Contact on, visitors can write to the team under the GitHub link. When it is off, the link remains.
+
+- Write a message of up to 2,000 characters. The form stops there and counts down the last 19 characters.
+- Enter a reply address of up to 254 characters, such as `marie+ski@exemple.ca`. The part after @ must include a dot. The form says “We keep your email only to answer you.” Both fields are required. Send points to the first field that needs attention.
+- Visitors can switch languages or return to the map and come back without losing their draft. Reloading the page clears it.
+- While the button says “Sending…”, Cloudflare Turnstile checks for spam. Tapping again sends nothing more. A thank-you replaces the form once the message arrives.
+- People sharing an internet address can send three messages in 24 hours. Each message stops counting 24 hours after it was sent. Suggestions have their own limit.
+- If the connection drops, the limit is reached or a manager closes the form while it is open, the visitor sees an explanation and keeps both fields.
+- Content managers check **Messages** in Directus, reply by email and delete each message by hand after answering. There is no alert or automatic deletion.
 
 ### Share with others
 

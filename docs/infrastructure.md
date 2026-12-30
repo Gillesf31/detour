@@ -8,14 +8,14 @@ Everything runs on AWS, in the `ca-central-1` region (Montreal). The website is 
 
 ## How it fits together
 
-CloudFront serves the pages, place data and photos. The browser connects to Directus to send a suggestion (`POST /suggest`). Invited testers also use `POST /chat/access` to check their code and `POST /chat` to ask for an itinerary. The website's Content Security Policy allows the Directus origin for these requests.
+CloudFront serves the pages, place data and photos. The browser connects to Directus to send a suggestion (`POST /suggest`) or, when enabled, a private message (`POST /contact`). Invited testers also use `POST /chat/access` to check their code and `POST /chat` to ask for an itinerary. The website's Content Security Policy allows the Directus origin for these requests.
 
 ```mermaid
 flowchart LR
   editor["Content manager"] -->|HTTPS| eip
   admin["Admin"] -->|Systems Manager<br/>Session Manager| ec2
   visitor["Visitor"] -->|HTTPS| cdn
-  visitor -->|"POST /suggest"| eip
+  visitor -->|"POST /suggest or /contact"| eip
   visitor -->|"Testers: POST /chat/access and /chat"| eip
 
   subgraph aws["AWS"]
@@ -28,7 +28,7 @@ flowchart LR
     ec2 -->|nightly copy| backups["S3 backups bucket"]
     cdn["CloudFront<br/>+ CloudFront Function"] -->|Origin Access Control| site["S3 website bucket"]
     role["IAM role<br/>trusts GitHub's OIDC provider"]
-    releases["S3 releases bucket<br/>the compiled app of each release<br/>and the /suggest endpoint"]
+    releases["S3 releases bucket<br/>the compiled app of each release<br/>and Directus extensions"]
   end
 
   ec2 -->|"Rebuild the website" Flow<br/>repository_dispatch| gha["GitHub Actions<br/>publish.yml"]
@@ -60,6 +60,7 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 - **The website holds no personal information**: places, photos and UI text, the same for everyone. CloudFront serves it from edge locations in Montreal and Toronto.
 - **Directus holds personal information**: the content managers' names, emails and passwords today; suggestions, with their optional names and emails, from roadmap step 3, and visitors' reports from step 5. It and its backups stay in Montreal. From step 5, visitor accounts will be in Amazon Cognito and visitors' own data (favourites, badges, notification settings) in DynamoDB, both in `ca-central-1` (technical README, "How later steps plug in").
 - **Quebec's Law 25** asks for a privacy impact assessment before personal information leaves Quebec, other provinces included. Keeping Directus and its backups in `ca-central-1` avoids that step. This is our reading, not legal advice. For suggestions (roadmap step 3), our conclusion, accepted by the product owner on 23 November 2026: Cloudflare, in the United States, receives the visitor's address and browser details at each "Send", for the Turnstile check, and keeps nothing for us; Directus, in Montreal, saves what the visitor wrote and the pin, and no address. The line under "Send" names Cloudflare Turnstile and links to its privacy policy (`docs/suggestions-go-live-plan.md`, step 2). For the AI chat, not on the published site yet: since 17 December 2026 what visitors type goes to Claude Haiku 5.5 at Anthropic, outside Canada, stored in the United States and deleted within 30 days, except what breaks Anthropic's usage policy or the law requires it to keep. The product owner accepted this to try the chat while it is off for the public. The privacy impact assessment is written before testers get in (`docs/ai-chat-plan.md`, "The AI provider").
+- **Contact** uses the same Turnstile check as suggestions. Directus stores the message and reply address in Montreal. Content managers delete the item after replying. Earlier backups retain it until they expire. Confirm the mailbox and privacy review before enabling the form.
 - **GitHub's runners** (in the US) read only published places and photos from Directus, no personal information.
 - **The AWS account** (`004356954647`) is a standard one, made with "Sign up for AWS (advanced)". The newer "Sign up for AWS (new)" makes project accounts locked to one Region picked from the contact address, `us-east-2` for Canada, so it cannot host in Montreal.
 
@@ -97,7 +98,7 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 - **Rate limit**: Directus answers 429 past 50 requests a second from one address (`RATE_LIMITER_ENABLED` in `cms/compose.yaml`). It stops floods, and slows password guessing without stopping it. It counts the visitor's address that Caddy forwards (`IP_TRUST_PROXY=1` in cloud-init's `.env`); without it, Directus 12 would see every visitor as Caddy and limit them all together. The build reads photos one at a time, well under the limit. No WAF: it would cost more than the instance for the traffic we have.
 - **Admin access**: SSM Session Manager, so port 22 stays closed and there is no SSH key to keep. The instance requires IMDSv2, out of the containers' reach.
 - **Settings**: Directus's `SECRET`, admin password, webhook token and Turnstile secret key live in SSM Parameter Store (SecureString). Terraform generates the first two without keeping them in its state; the GitHub token and the Turnstile key are set by hand. A systemd service writes them into `.env` each time it starts Directus, through the instance's IAM role, which may read only these four.
-- **Extensions**: the `/suggest` endpoint is built by the Publish workflow's `release` job and kept in the releases bucket, under `cms-extensions/`. The same systemd service copies that folder onto the data volume before it starts Directus; the instance's role may read that folder and nothing else in the bucket. Not in cloud-init: EC2 caps it at 16 KB, and a change to it replaces the instance.
+- **Extensions**: the `/suggest`, `/contact` and `/chat` endpoints are built by the Publish workflow's `release` job and kept in the releases bucket, under `cms-extensions/`. The same systemd service copies that folder onto the data volume before it starts Directus; the instance's role may read that folder and nothing else in the bucket. Not in cloud-init: EC2 caps it at 16 KB, and a change to it replaces the instance.
 - **Setting up a new instance**: applying the model and `setup.mjs` stay manual steps, run once from an admin's machine against Directus's address (see `infra/README.md`).
 
 ## Backups

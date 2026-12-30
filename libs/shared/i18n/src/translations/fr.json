@@ -275,5 +275,31 @@
       "one": "Il reste {{count}} caractère",
       "other": "Il reste {{count}} caractères"
     }
+  },
+  "contact": {
+    "title": "Écrivez-nous",
+    "message": "Message",
+    "email": "Adresse courriel",
+    "privacy": "Nous gardons votre courriel uniquement pour vous répondre.",
+    "left": "Caractères restants · {{count}}",
+    "errors": {
+      "message": {
+        "missing": "Écrivez un message",
+        "tooLong": "Limitez votre message à 2 000 caractères"
+      },
+      "email": {
+        "missing": "Entrez votre adresse courriel",
+        "invalid": "Entrez une adresse courriel valide",
+        "tooLong": "Limitez votre adresse courriel à 254 caractères"
+      }
+    },
+    "send": "Envoyer",
+    "sending": "Envoi…",
+    "saved": "Merci ! Nous avons reçu votre message.",
+    "failed": "Nous n’avons pas pu envoyer votre message. Vérifiez votre connexion et réessayez.",
+    "tooMany": "Vous avez envoyé 3 messages en 24 heures. Vous pourrez nous écrire de nouveau demain.",
+    "disabled": "Le formulaire de contact est temporairement indisponible.",
+    "protected": "Protégé par Cloudflare Turnstile ·",
+    "policy": "Politique de confidentialité de Cloudflare"
   }
 }

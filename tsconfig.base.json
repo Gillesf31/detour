@@ -113,6 +113,9 @@
       ],
       "@detour/website/chat/data-access": [
         "./libs/website/chat/data-access/src/index.ts"
+      ],
+      "@detour/website/about/application": [
+        "./libs/website/about/application/src/index.ts"
       ]
     },
     "resolveJsonModule": true

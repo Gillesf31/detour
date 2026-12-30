@@ -52,8 +52,8 @@ FRESH=0
 [ -f database/data.db ] || FRESH=1
 
 step "2/6 Directus container"
-# Directus loads the /suggest endpoint when it starts; its bundle is built, never committed.
-(cd "$ROOT" && pnpm nx build-extension suggestions-adapters-directus)
+# Directus loads both form endpoints on startup.
+(cd "$ROOT" && pnpm nx build-extension suggestions-adapters-directus && pnpm nx build-extension website-shell)
 docker compose up -d
 for _ in $(seq 1 60); do
   [ "$(curl -s "$URL/server/ping" || true)" = pong ] && break

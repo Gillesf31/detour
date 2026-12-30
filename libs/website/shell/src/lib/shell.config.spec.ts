@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
-import { ABOUT_TEXT } from '@detour/website/about/data-access';
+import { ABOUT_TEXT, CONTACT_BOX } from '@detour/website/about/data-access';
 import { CHAT_BOX } from '@detour/website/chat/data-access';
 import {
   OFFERS_SUGGESTIONS,
@@ -155,6 +155,32 @@ describe('shellConfigWith', () => {
     };
     (window as unknown as Record<string, () => void>)[onload ?? '']();
   }
+
+  it('checks the visitor before posting to the contact endpoint', async () => {
+    TestBed.configureTestingModule({
+      providers: shellConfigWith(on).providers,
+    });
+    const fetch = vi.fn(async () =>
+      Response.json({ saved: true }, { status: 201 }),
+    );
+    vi.stubGlobal('fetch', fetch);
+    const message = { message: 'Hi', email: 'marie@example.com' };
+    const sending = TestBed.inject(CONTACT_BOX)?.send(message);
+    await vi.waitFor(() => cloudflareAnswers('contact-token'));
+    expect(await sending).toBe('saved');
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(
+      'https://cms.test/contact',
+      expect.objectContaining({
+        body: JSON.stringify({ ...message, token: 'contact-token' }),
+      }),
+    );
+  });
+  it('provides no contact box without a Directus address', () => {
+    TestBed.configureTestingModule({
+      providers: shellConfigWith(null).providers,
+    });
+    expect(TestBed.inject(CONTACT_BOX)).toBeNull();
+  });
 
   it('sends suggestions to Directus with a Turnstile token when suggestions are on', async () => {
     TestBed.configureTestingModule({

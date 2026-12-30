@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import {
   type ApplicationConfig,
   inject,
+  InjectionToken,
   provideBrowserGlobalErrorListeners,
   type Signal,
   signal,
@@ -12,7 +13,12 @@ import {
 } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
-import { ABOUT_TEXT, type AboutText } from '@detour/website/about/data-access';
+import { DirectusContactBox } from '@detour/website/about/adapters/directus';
+import {
+  ABOUT_TEXT,
+  CONTACT_BOX,
+  type AboutText,
+} from '@detour/website/about/data-access';
 import { DirectusChatBox } from '@detour/website/chat/adapters/directus';
 import { CHAT_BOX } from '@detour/website/chat/data-access';
 import { provideI18n } from '@detour/shared/i18n';
@@ -97,31 +103,42 @@ function offersSuggestionsOnceFlagsSay(): Signal<boolean> {
   return offered.asReadonly();
 }
 
-/**
- * Sends suggestions to Directus's /suggest, each with a fresh Turnstile
- * token. Nothing touches the page until the first send, so prerendering
- * builds it freely and Cloudflare's script loads on the suggestion page
- * only.
- */
-function suggestionBox(): DirectusSuggestionBox {
+// One script per page, one widget per form. A blocked script can be retried.
+const loadTurnstile = new InjectionToken<ReturnType<typeof turnstileScript>>(
+  'LoadTurnstile',
+  {
+    providedIn: 'root',
+    factory: () => {
+      const load = turnstileScript(inject(DOCUMENT));
+      let ready: ReturnType<typeof load> | undefined;
+      return () =>
+        (ready ??= load().catch((error) => {
+          ready = undefined;
+          throw error;
+        }));
+    },
+  },
+);
+
+function formOptions() {
   const settings = inject(SUGGESTION_SETTINGS);
   const document = inject(DOCUMENT);
-  if (!settings) throw new Error('Suggestions are off in this build');
+  if (!settings) throw new Error('No Directus in this build');
   let check: HTMLElement | undefined;
-  return new DirectusSuggestionBox({
+  return {
     url: settings.directusUrl,
     // Called on its own: a browser's fetch refuses to be anything's method.
-    fetch: (input, init) => fetch(input, init),
+    fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, init),
     freshToken: turnstileTokens({
       siteKey: settings.turnstileSiteKey,
-      loadScript: turnstileScript(document),
+      loadScript: inject(loadTurnstile),
       // Invisible with the site's key: an empty element at the page's end.
       container: () => {
         check ??= document.body.appendChild(document.createElement('div'));
         return check;
       },
     }),
-  });
+  };
 }
 
 /**
@@ -172,7 +189,15 @@ export function shellConfigWith(
             ? offersSuggestionsOnceFlagsSay()
             : signal(false).asReadonly(),
       },
-      { provide: SUGGESTION_BOX, useFactory: suggestionBox },
+      {
+        provide: SUGGESTION_BOX,
+        useFactory: () => new DirectusSuggestionBox(formOptions()),
+      },
+      {
+        provide: CONTACT_BOX,
+        useFactory: () =>
+          settings ? new DirectusContactBox(formOptions()) : null,
+      },
       { provide: CHAT_BOX, useFactory: chatBox },
     ],
   };

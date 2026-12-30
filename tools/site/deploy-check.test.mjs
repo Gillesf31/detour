@@ -94,3 +94,31 @@ test('Publish builds and keeps the chat endpoint with the site', async () => {
     true,
   );
 });
+
+test('Publish builds and keeps the contact endpoint with the site', async () => {
+  const { readFileSync } = await import('node:fs');
+  const workflow = readFileSync(
+    new URL('../../.github/workflows/publish.yml', import.meta.url),
+    'utf8',
+  );
+  assert.match(workflow, /pnpm nx build-extension website-shell/);
+  const setup = readFileSync(
+    new URL(
+      '../../.claude/skills/run-detour/scripts/start-cms.sh',
+      import.meta.url,
+    ),
+    'utf8',
+  );
+  assert.match(setup, /pnpm nx build-extension website-shell/);
+  for (const file of ['index.js', 'package.json']) {
+    assert.ok(
+      workflow.includes(
+        `cms/extensions/contact/${file} "s3://$RELEASES_BUCKET/cms-extensions/contact/${file}"`,
+      ),
+    );
+  }
+  assert.equal(
+    websiteIsAffected(changing('libs/website/shell/src/contact-extension.ts')),
+    true,
+  );
+});

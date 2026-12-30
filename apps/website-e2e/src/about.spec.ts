@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import { givenFlags } from './support/flags';
+import { standInForForm, TURNSTILE_TOKEN } from './support/forms';
 import { givenAboutText } from './support/about';
 import { recordMapTiles } from './support/map-tiles';
 import { mapSettled } from './support/places';
@@ -58,5 +60,28 @@ test(
     await expect(
       page.getByRole('link', { name: 'GitHub', exact: true }),
     ).toHaveAttribute('href', 'https://github.com/Gillesf31/detour/issues');
+  },
+);
+
+test(
+  'a visitor contacts the team from About',
+  { tag: '@phone-only' },
+  async ({ page }) => {
+    await givenFlags(page, { contact: true, suggestions: false });
+    const requests = await standInForForm(page, 'contact');
+    await page.goto('/en/about');
+    const message = 'Is Round Top open in winter?';
+    const email = 'marie@example.com';
+    await expect(page.getByLabel('Message', { exact: true })).toBeVisible();
+    await page.getByLabel('Message', { exact: true }).fill(message);
+    await page.getByLabel('Email address', { exact: true }).fill(email);
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(
+      page.getByText('Thanks! We received your message.'),
+    ).toBeVisible();
+    await expect(page.getByRole('textbox')).toHaveCount(0);
+    expect(requests.map((request) => request.postDataJSON())).toEqual([
+      { message, email, token: TURNSTILE_TOKEN },
+    ]);
   },
 );

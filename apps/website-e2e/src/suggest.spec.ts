@@ -1,13 +1,9 @@
+import { standInForForm, TURNSTILE_TOKEN } from './support/forms';
 import { test, expect, type Page } from '@playwright/test';
 import { givenFlags } from './support/flags';
 import { recordMapTiles } from './support/map-tiles';
 import { mapSettled } from './support/places';
-import {
-  pinMapOf,
-  standInForTheSuggestionBox,
-  TURNSTILE_TOKEN,
-  zoomInToTheStreets,
-} from './support/suggestions';
+import { pinMapOf, zoomInToTheStreets } from './support/suggestions';
 
 const THANKS =
   'Thanks! A content manager will review your suggestion before it shows on the map.';
@@ -15,7 +11,7 @@ const THANKS =
 /** From the map, the pill opens the suggestion page. */
 async function openTheSuggestionPage(page: Page) {
   await recordMapTiles(page);
-  const posted = await standInForTheSuggestionBox(page);
+  const posted = await standInForForm(page, 'suggest');
   await page.goto('/en');
   await mapSettled(page);
 

@@ -44,6 +44,9 @@ const contentManager = await policy(
     ...crud('directus_files'),
     read('languages'),
     read('directus_folders'),
+    // Contact messages are private. Managers delete them after replying.
+    read('messages'),
+    { collection: 'messages', action: 'delete', fields: ['*'] },
     // Visitors' suggestions arrive through the /suggest endpoint, never from
     // here: content managers review them, mark them added or declined, and
     // delete spam. What the visitor wrote is read-only in the app (the
@@ -248,6 +251,12 @@ for (const featureFlag of [
     enabled: true,
     description:
       'Visitors can suggest a place from the map. Turn it off in an emergency, for example if spam gets through: the "Suggest a place" button and the suggestion page disappear.',
+  },
+  {
+    name: 'contact',
+    enabled: false,
+    description:
+      'Show the contact form on About and accept messages. Keep off until the team is ready to reply.',
   },
   {
     name: 'chat',
