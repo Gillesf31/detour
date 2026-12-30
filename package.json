@@ -85,7 +85,7 @@
     "@angular/router": "~22.3.4",
     "@angular/ssr": "~22.3.2",
     "@anthropic-ai/sdk": "1.21.0",
-    "@jsverse/transloco": "8.4.0",
+    "@jsverse/transloco": "8.4.1",
     "@maplibre/maplibre-gl-leaflet": "0.1.4",
     "eventsource-parser": "3.1.1",
     "leaflet": "^1.9.4",
