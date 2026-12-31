@@ -1,3 +1,4 @@
+import { standInForEmail } from './support/accounts';
 import { expect, test } from '@playwright/test';
 import { standInForTheChat } from './support/chat';
 import { givenFlags } from './support/flags';
@@ -10,12 +11,24 @@ test('the chat proposes places of the map in order, and a card opens its place',
   page,
 }) => {
   await recordMapTiles(page);
-  await givenFlags(page, { chat: true });
+  await givenFlags(page, { chat: true, accounts: true });
+  const code = 'a'.repeat(32);
+  await page.route('**/chat/access', (route) =>
+    route.fulfill({
+      headers: {
+        'access-control-allow-origin': '*',
+        'access-control-allow-headers': 'content-type',
+      },
+      json: { allowed: true },
+    }),
+  );
   const posted = await standInForTheChat(page, {
     sentence: 'Climb Round Top, then take in the view of Mont Pinacle.',
     stops: ['round-top', 'mont-pinacle-lookout'],
   });
-  await page.goto('/en/itinerary');
+  await page.goto('/en/itinerary/test');
+  await page.getByLabel('Tester code').fill(code);
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
 
   await expect(
     page.getByRole('heading', { level: 1, name: 'Plan your day' }),
@@ -30,6 +43,7 @@ test('the chat proposes places of the map in order, and a card opens its place',
     'View of Mont Pinacle',
   ]);
   expect(posted[0]?.postDataJSON()).toEqual({
+    code,
     locale: 'en',
     conversation: [{ from: 'visitor', text: SUTTON }],
   });
@@ -39,7 +53,7 @@ test('the chat proposes places of the map in order, and a card opens its place',
 
   // Coming back from the place keeps the conversation; a reload starts over.
   await page.goBack();
-  await expect(page).toHaveURL('/en/itinerary');
+  await expect(page).toHaveURL('/en/itinerary/test');
   await expect(page.getByText(SUTTON)).toBeVisible();
   await page.reload();
   await expect(page.getByLabel('Describe the day you want')).toBeVisible();
@@ -48,7 +62,7 @@ test('the chat proposes places of the map in order, and a card opens its place',
 
 test('the title of the chat page shows below the top bar', async ({ page }) => {
   await recordMapTiles(page);
-  await givenFlags(page, { chat: true });
+  await givenFlags(page, { chat: true, accounts: true });
   await page.goto('/en/itinerary');
 
   const title = page.getByRole('heading', { level: 1, name: 'Plan your day' });
@@ -65,7 +79,7 @@ test(
   { tag: '@phone-only' },
   async ({ page }) => {
     await recordMapTiles(page);
-    await givenFlags(page, { chat: true });
+    await givenFlags(page, { chat: true, accounts: true });
     await page.goto('/en');
     await mapSettled(page);
     await page.getByRole('button', { name: 'Menu' }).click();
@@ -109,4 +123,49 @@ test('a tester enters a code once and returns to a private chat @phone-only', as
   await expect(page.getByRole('link', { name: /Sommet Rond/i })).toBeVisible();
   expect(checks).toEqual([code, code]);
   expect(messages[0].postDataJSON().code).toBe(code);
+});
+
+test('a paid visitor signs in to plan a day in French @phone-only', async ({
+  page,
+}) => {
+  await givenFlags(page, { accounts: true, chat: true });
+  await standInForEmail(page);
+  await page.route('**/chat/visitor/access', (route) =>
+    route.fulfill({
+      headers: {
+        'access-control-allow-origin': '*',
+        'access-control-allow-headers': 'content-type',
+      },
+      json: { allowed: true },
+    }),
+  );
+  const posted = await standInForTheChat(
+    page,
+    { stops: ['round-top'] },
+    'visitor',
+  );
+  await page.goto('/fr/itineraire');
+  await expect(page.getByText(/accès payant/i)).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Explorer la carte gratuite' }),
+  ).toHaveAttribute('href', '/fr');
+  await page.getByRole('button', { name: 'Continuer par courriel' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Adresse courriel').fill('marie@example.com');
+  await dialog.getByRole('button', { name: 'Envoyer le code' }).click();
+  await dialog.getByLabel('Code de vérification').fill('123456');
+  await dialog.getByRole('button', { name: 'Vérifier le code' }).click();
+  await expect(page).toHaveURL('/fr/itineraire');
+  await expect(
+    page.getByLabel('Décrivez la journée que vous voulez'),
+  ).toBeFocused();
+  const question = 'Une randonnée près de Sutton';
+  await page.getByLabel('Décrivez la journée que vous voulez').fill(question);
+  await page.getByRole('button', { name: 'Envoyer', exact: true }).click();
+  await expect(page.getByRole('link', { name: /Sommet Rond/i })).toBeVisible();
+  expect(posted[0].postDataJSON()).toEqual({
+    accessToken: 'test-access',
+    locale: 'fr',
+    conversation: [{ from: 'visitor', text: question }],
+  });
 });

@@ -1,5 +1,6 @@
 import {
   afterNextRender,
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -8,12 +9,18 @@ import {
   inject,
   Injector,
   signal,
+  resource,
   viewChild,
 } from '@angular/core';
 import { injectActiveLanguage } from '@detour/shared/i18n';
 import { showPageHead } from '@detour/shared/page-head';
-import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
-import { CHAT_BOX, chatIsOn } from '@detour/website/chat/data-access';
+import { NgComponentOutlet } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import {
+  CHAT_ACCOUNT,
+  CHAT_BOX,
+  type ChatAccount,
+} from '@detour/website/chat/data-access';
 import {
   ChatAccessRefused,
   AskTheChat,
@@ -46,14 +53,58 @@ const SEND =
 @Component({
   selector: 'dt-chat-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChatThread, TranslocoPipe],
+  imports: [ChatThread, TranslocoPipe, NgComponentOutlet, RouterLink],
   template: `
     <main
       class="mx-auto flex max-w-2xl flex-col gap-6 px-4 pt-19 pb-6 md:pt-23"
     >
       <h1 class="text-title text-ink">{{ 'chat.title' | transloco }}</h1>
-      @if (access() === 'checking') {
-        <p role="status">{{ 'chat.checking' | transloco }}</p>
+      @if (account() && access() !== 'open') {
+        <section class="flex flex-col gap-4 text-body text-ink">
+          @if (access() === 'signIn') {
+            <p>{{ 'chat.paidIntroduction' | transloco }}</p>
+            <ng-container
+              *ngComponentOutlet="
+                invitation();
+                inputs: { forSuggestion: false }
+              "
+            />
+            @if (expired()) {
+              <p role="alert">{{ 'chat.expired' | transloco }}</p>
+            }
+          } @else if (access() === 'paymentRequired') {
+            <p #accessMessage tabindex="-1" role="status">
+              {{ 'chat.paymentRequired' | transloco }}
+            </p>
+          } @else if (access() === 'checking') {
+            <p role="status">{{ 'chat.checkingAccess' | transloco }}</p>
+          } @else {
+            <p #accessMessage tabindex="-1" role="alert">
+              {{ 'chat.accessUnavailable' | transloco }}
+            </p>
+            @if (visitor()) {
+              <button
+                type="button"
+                [class]="sendClass"
+                (click)="visitorCheck.reload()"
+              >
+                {{ 'chat.retry' | transloco }}
+              </button>
+            }
+          }
+          <a
+            class="inline-flex min-h-11 items-center self-start text-label text-primary underline hover:text-primary-strong focus-visible:outline-2 focus-visible:outline-primary"
+            [routerLink]="['/', language()]"
+            >{{ 'chat.freeMap' | transloco }}</a
+          >
+        </section>
+      } @else if (access() === 'checking') {
+        <p role="status">
+          {{
+            (account() === undefined ? 'chat.checkingAccess' : 'chat.checking')
+              | transloco
+          }}
+        </p>
       } @else if (access() !== 'open') {
         <form
           class="flex flex-col gap-2"
@@ -154,7 +205,7 @@ const SEND =
 export class ChatPage {
   protected readonly conversation = inject(ChatConversation);
   private readonly askTheChat = inject(AskTheChat);
-  private readonly language = injectActiveLanguage();
+  protected readonly language = injectActiveLanguage();
 
   /** The map's places, once they have arrived: until then, no answer shows. */
   protected readonly places = signal<readonly Place[] | undefined>(undefined);
@@ -189,6 +240,8 @@ export class ChatPage {
     return count < FEW_LEFT ? { count, plural } : undefined;
   });
   private readonly field = viewChild<ElementRef<HTMLInputElement>>('field');
+  private readonly accessMessage =
+    viewChild<ElementRef<HTMLElement>>('accessMessage');
   private readonly injector = inject(Injector);
 
   protected readonly fieldClass = FIELD;
@@ -198,13 +251,63 @@ export class ChatPage {
   private readonly state = signal<
     'checking' | 'open' | 'enter' | 'invalid' | 'unavailable'
   >('checking');
+  protected readonly account = signal<
+    ChatAccount | 'unavailable' | null | undefined
+  >(undefined);
+  private readonly availableAccount = computed(() => {
+    const account = this.account();
+    return account === 'unavailable' ? null : account;
+  });
+  protected readonly invitation = computed(
+    () => this.availableAccount()?.invitation ?? null,
+  );
+  protected readonly expired = computed(
+    () => this.availableAccount()?.session() === 'expired',
+  );
+  protected readonly visitor = computed(() => {
+    const session = this.availableAccount()?.session();
+    return session && session !== 'expired' ? session : undefined;
+  });
+
+  protected readonly visitorCheck = resource({
+    params: this.visitor,
+    loader: async ({
+      params,
+      abortSignal,
+    }): Promise<'open' | 'paymentRequired' | 'unavailable'> => {
+      try {
+        await this.box.checkVisitor(params.accessToken, abortSignal);
+        if (abortSignal.aborted || params !== this.visitor())
+          return 'unavailable';
+        this.visit = this.conversation.forAccess(params.key);
+        return 'open';
+      } catch (error) {
+        if (abortSignal.aborted || params !== this.visitor())
+          return 'unavailable';
+        if (error instanceof ChatAccessRefused) {
+          if (error.reason === 'signInRequired')
+            this.availableAccount()?.expire(params.accessToken);
+          if (error.reason === 'paymentRequired') return 'paymentRequired';
+        }
+        return 'unavailable';
+      }
+    },
+  });
   protected readonly access = computed(() => {
-    const state = this.state();
-    return state === 'open' &&
-      this.visit &&
-      !this.conversation.isCurrent(this.visit)
-      ? 'invalid'
-      : state;
+    const account = this.account();
+    if (account === undefined) return 'checking';
+    if (account === 'unavailable') return 'unavailable';
+    if (account && !this.visitor()) return 'signIn';
+    if (account && this.visitorCheck.isLoading()) return 'checking';
+    const state = account
+      ? (this.visitorCheck.value() ?? 'checking')
+      : this.state();
+    if (
+      state === 'open' &&
+      (!this.visit || !this.conversation.isCurrent(this.visit))
+    )
+      return account ? 'unavailable' : 'invalid';
+    return state;
   });
   protected lastCode = '';
   private readonly verification = new AbortController();
@@ -226,7 +329,7 @@ export class ChatPage {
       return;
     }
     this.verifiedCode = code;
-    this.visit = this.conversation.forTester(code);
+    this.visit = this.conversation.forAccess(code);
     this.lastCode = '';
     try {
       localStorage.setItem('detour.chat.code', code);
@@ -251,14 +354,29 @@ export class ChatPage {
   }
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.verification.abort());
-    inject(FLAGS_FILE).then((flags) => {
-      if (this.verification.signal.aborted) return;
-      if (chatIsOn(flags)) {
-        this.visit = this.conversation.forTester();
-        this.state.set('open');
+    // Sign-in and Retry remove the focused button. Respect anyone who has
+    // already moved to the map link or another control during the check.
+    let focusResult = false;
+    afterRenderEffect(() => {
+      const state = this.access();
+      if (state === 'signIn' || this.visitorCheck.status() === 'reloading') {
+        focusResult = true;
         return;
       }
+      if (!focusResult || state === 'checking') return;
+      focusResult = false;
+      const target = (this.field() ?? this.accessMessage())?.nativeElement;
+      if (
+        target &&
+        target.ownerDocument.activeElement === target.ownerDocument.body
+      )
+        target.focus();
+    });
+    inject(DestroyRef).onDestroy(() => this.verification.abort());
+    inject(CHAT_ACCOUNT).then((account) => {
+      if (this.verification.signal.aborted) return;
+      this.account.set(account);
+      if (account !== null) return;
       let saved;
       try {
         saved = localStorage.getItem('detour.chat.code')?.trim();
@@ -297,8 +415,15 @@ export class ChatPage {
   protected async send(event: Event): Promise<void> {
     event.preventDefault();
     const visit = this.visit;
-    if (!visit || !this.conversation.isCurrent(visit)) return;
-    const current = () => this.conversation.isCurrent(visit);
+    const visitor = this.visitor();
+    const credentials = visitor
+      ? { accessToken: visitor.accessToken }
+      : this.verifiedCode
+        ? { code: this.verifiedCode }
+        : null;
+    if (!visit || !credentials || this.access() !== 'open') return;
+    const current = () =>
+      this.conversation.isCurrent(visit) && this.visitor() === visitor;
     const question = this.conversation.question().trim();
     if (!question || this.waiting() || this.placesFailed()) return;
     // In the conversation at once, as in any chat.
@@ -315,6 +440,7 @@ export class ChatPage {
       : undefined;
     try {
       const exchanges = await this.askTheChat.execute(
+        credentials,
         this.conversation.exchanges(),
         this.language(),
         question,
@@ -330,7 +456,18 @@ export class ChatPage {
     } catch (error) {
       if (!current()) return;
       if (error instanceof ChatAccessRefused) {
-        this.refuse();
+        if (!visitor) this.refuse();
+        else {
+          this.conversation.reset();
+          if (error.reason === 'signInRequired')
+            this.availableAccount()?.expire(visitor.accessToken);
+          else
+            this.visitorCheck.set(
+              error.reason === 'paymentRequired'
+                ? 'paymentRequired'
+                : 'unavailable',
+            );
+        }
         return;
       }
       // No answer: the message goes back in the field, to send again.

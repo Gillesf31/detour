@@ -21,6 +21,14 @@ The trial tests whether Claude can plan a day using only published Détour place
 | A provider or foreign authority accesses a message   | Minimize the information sent, avoid identifying examples and verify the applicable contractual protections.                                                          | Foreign access laws and provider exceptions can allow disclosure or longer retention.            |
 | A support request or incident exposes a conversation | Never request codes or transcripts in a ticket. Record the approximate time and symptom. Disable affected access, investigate logs and follow the incident procedure. | Without stored conversations Détour cannot retrieve a specific exchange for the tester.          |
 
+## Visitor access in development
+
+The private trial remains limited to two people. The visitor path in [#56](https://github.com/Gillesf31/detour/issues/56) adds an access check before the message field opens and on each send. The visitor signs in by email with Cognito. The browser holds the session in memory and sends an access token to Directus in the request body. Directus verifies the token and uses the account ID for the payment decision. The actual payment check always declines. There is no payment provider or purchase record yet.
+
+The account ID, email, token, payment decision and tester code stay out of the AI request. A visitor could still type personal details into a question. Keep the warning visible, keep credentials and messages out of logs, and keep conversations separate across accounts and trial access. Automated tests use fictional data and simulated paid access.
+
+Before any visitor rollout, reassess identity and payment processing, data locations, retention, logging and the provider terms with the payment service selected for [#16](https://github.com/Gillesf31/detour/issues/16).
+
 ## Trial scope
 
 Keep the trial to two people using fictional examples. Leave the public flag off and revoke both codes when testing ends. This note records the precautions for the trial and does not establish legal compliance. Before expanding access, review the actual processing jurisdictions, provider terms, logging and applicable obligations under the [Québec private-sector privacy act, sections 3.3 and 17](https://www.legisquebec.gouv.qc.ca/fr/pdf/lc/P-39.1.pdf).

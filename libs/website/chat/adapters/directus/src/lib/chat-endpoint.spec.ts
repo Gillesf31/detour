@@ -29,7 +29,10 @@ interface Row {
   readonly [field: string]: unknown;
 }
 
-const chatOn = [{ name: 'chat', enabled: true }];
+const chatOn = [
+  { name: 'chat', enabled: true },
+  { name: 'accounts', enabled: true },
+];
 const placeRow = (id: string, status: string): Row => ({
   id,
   status,
@@ -61,6 +64,8 @@ function directusWith({
   now = () => new Date('2026-12-16T12:00:00Z'),
   env = {},
   flags = chatOn,
+  verifyVisitor = async (token) => (token === 'valid' ? 'marie' : null),
+  hasPaidAccess = async (id) => id === 'marie',
   places = onTheMap,
   outOfReach,
   reply = { sentence: 'Climb Round Top.', placeIds: ['round-top'] },
@@ -71,6 +76,8 @@ function directusWith({
   now?: () => Date;
   env?: Record<string, string>;
   flags?: readonly Row[];
+  verifyVisitor?: (token: string) => Promise<string | null>;
+  hasPaidAccess?: (id: string) => Promise<boolean>;
   places?: readonly Row[];
   outOfReach?: 'feature_flags' | 'places' | 'chat_daily_usage' | 'dailyWrite';
   reply?: AiReply;
@@ -139,15 +146,19 @@ function directusWith({
             outOfReach === 'dailyWrite'
           )
             throw new Error('Cannot save');
-          if (this.collection === 'chat_daily_usage')
-            return usage.set(row['tester'], row);
+          if (this.collection === 'chat_daily_usage') {
+            usage.set(row['tester'], row);
+            return;
+          }
           const { month, usd } = row;
           this.save(month, usd);
         }
 
         async updateOne(month: string, row: Row) {
-          if (this.collection === 'chat_daily_usage')
-            return usage.set(month, row);
+          if (this.collection === 'chat_daily_usage') {
+            usage.set(month, row);
+            return;
+          }
           const { usd } = row;
           this.save(month, usd);
         }
@@ -169,6 +180,15 @@ function directusWith({
     },
   };
   const endpoint = chatEndpoint({
+    visitorVerifier: () => verifyVisitor,
+    hasPaidAccess,
+    visitorChatEnabled: (flags) =>
+      !!flags &&
+      typeof flags === 'object' &&
+      'accounts' in flags &&
+      flags.accounts === true &&
+      'chat' in flags &&
+      flags.chat === true,
     now,
     provider:
       provider === 'none'
@@ -211,7 +231,9 @@ function directusWith({
     return answer;
   }
 
-  return { endpoint, post, usage, asked, offered, spending, read };
+  const asVisitor = (body: object) =>
+    post({ ...body, accessToken: 'valid' }, '/visitor');
+  return { endpoint, asVisitor, post, usage, asked, offered, spending, read };
 }
 
 const refused = { status: 403, body: { error: 'refused' } };
@@ -229,6 +251,74 @@ function stream(...events: string[]) {
 }
 
 describe('chatEndpoint', () => {
+  it('never accepts anonymous messages, invented payment or mixed credentials on either route', async () => {
+    const code = 'a'.repeat(32);
+    const cms = directusWith({
+      env: { CHAT_CODE_OWNER: code },
+      hasPaidAccess: async () => false,
+    });
+    const claimed = { ...aWalk, paid: true, accountId: 'marie' };
+    expect(await cms.post(claimed)).toEqual(refused);
+    expect(await cms.post({ ...claimed, accessToken: 'valid' })).toEqual(
+      refused,
+    );
+    for (const path of ['/visitor/access', '/visitor']) {
+      for (const accessToken of [undefined, 42, '', 'expired']) {
+        expect(await cms.post({ ...claimed, accessToken }, path)).toEqual({
+          status: 401,
+          body: { error: 'signInRequired' },
+        });
+      }
+      expect(
+        await cms.post({ ...claimed, accessToken: 'valid' }, path),
+      ).toEqual({ status: 403, body: { error: 'paymentRequired' } });
+      expect(await cms.post({ ...claimed, code }, path)).toEqual(refused);
+    }
+    expect(await cms.post({ ...aWalk, code, accessToken: 'valid' })).toEqual(
+      refused,
+    );
+    expect(cms.asked).toEqual([]);
+    expect(cms.spending.size).toBe(0);
+    expect(cms.usage.size).toBe(0);
+    expect((await cms.post({ ...aWalk, code })).status).toBe(200);
+  });
+  it('verifies the visitor again on each send and keeps account data out of the conversation', async () => {
+    const verifyVisitor = vi
+      .fn()
+      .mockResolvedValueOnce('marie')
+      .mockResolvedValueOnce('marie')
+      .mockResolvedValue(null);
+    const cms = directusWith({ verifyVisitor });
+    expect(await cms.post({ accessToken: 'valid' }, '/visitor/access')).toEqual(
+      { status: 200, body: { allowed: true } },
+    );
+    expect(
+      (
+        await cms.asVisitor({
+          ...aWalk,
+          email: 'test@example.com',
+          paid: true,
+          accountId: 'james',
+        })
+      ).status,
+    ).toBe(200);
+    expect((await cms.asVisitor(aWalk)).status).toBe(401);
+    expect(verifyVisitor.mock.calls).toEqual([['valid'], ['valid'], ['valid']]);
+    expect(cms.asked).toEqual([aWalk]);
+    expect(cms.usage.size).toBe(0);
+  });
+  it('refuses entry and messages when payment verification is unavailable', async () => {
+    const cms = directusWith({
+      hasPaidAccess: async () => {
+        throw new Error('offline');
+      },
+    });
+    expect(await cms.post({ accessToken: 'valid' }, '/visitor/access')).toEqual(
+      unavailable,
+    );
+    expect(await cms.asVisitor(aWalk)).toEqual(unavailable);
+    expect(cms.asked).toEqual([]);
+  });
   it('allows only one last attempt across simultaneous requests, independently per code until Montréal midnight', async () => {
     const code = 'a'.repeat(32);
     const guest = 'b'.repeat(32);
@@ -341,7 +431,7 @@ describe('chatEndpoint', () => {
       },
     });
 
-    const answer = await directus.post(aWalk);
+    const answer = await directus.asVisitor(aWalk);
 
     expect(directus.endpoint.id).toBe('chat');
     expect(answer).toEqual(
@@ -364,7 +454,7 @@ describe('chatEndpoint', () => {
       reply: { sentence: 'Have a coffee there.', placeIds: ['draft-cafe'] },
     });
 
-    expect(await directus.post(aWalk)).toEqual(
+    expect(await directus.asVisitor(aWalk)).toEqual(
       stream(planning, 'event: places\ndata: {"stops":[]}\n\n', done),
     );
   });
@@ -373,7 +463,7 @@ describe('chatEndpoint', () => {
     const directus = directusWith({
       writes: ['Climb', 'Climb', 'Climb Round'],
     });
-    expect(await directus.post(aWalk)).toEqual(
+    expect(await directus.asVisitor(aWalk)).toEqual(
       stream(
         planning,
         'event: text-delta\ndata: {"text":"Climb"}\n\n',
@@ -387,7 +477,7 @@ describe('chatEndpoint', () => {
 
   it('finishes an empty catalogue without planning or spending', async () => {
     const directus = directusWith({ places: [] });
-    expect(await directus.post(aWalk)).toEqual(
+    expect(await directus.asVisitor(aWalk)).toEqual(
       stream('event: places\ndata: {"stops":[]}\n\n', done),
     );
     expect(directus.asked).toEqual([]);
@@ -399,7 +489,7 @@ describe('chatEndpoint', () => {
       writes: ['Climb'],
       reply: { sentence: 'Walk', placeIds: ['round-top'] },
     });
-    expect(await directus.post(aWalk)).toEqual(
+    expect(await directus.asVisitor(aWalk)).toEqual(
       stream(planning, 'event: text-delta\ndata: {"text":"Climb"}\n\n', failed),
     );
   });
@@ -409,7 +499,7 @@ describe('chatEndpoint', () => {
       writes: ['Climb'],
       provider: 'stops halfway',
     });
-    expect(await directus.post(aWalk)).toEqual(
+    expect(await directus.asVisitor(aWalk)).toEqual(
       stream(planning, 'event: text-delta\ndata: {"text":"Climb"}\n\n', failed),
     );
   });
@@ -417,7 +507,7 @@ describe('chatEndpoint', () => {
   it('reads the flags, the spending and the places with its own access', async () => {
     const directus = directusWith();
 
-    await directus.post(aWalk);
+    await directus.asVisitor(aWalk);
 
     const ownAccess = { schema, accountability: null };
     expect(directus.read).toEqual([
@@ -431,7 +521,7 @@ describe('chatEndpoint', () => {
   it('answers 429 without asking the AI provider once the month’s budget is spent', async () => {
     const directus = directusWith({ spent: [{ month: '2026-12', usd: 5 }] });
 
-    expect(await directus.post(aWalk)).toEqual({
+    expect(await directus.asVisitor(aWalk)).toEqual({
       status: 429,
       body: { error: 'overBudget' },
     });
@@ -442,13 +532,13 @@ describe('chatEndpoint', () => {
     const directus = directusWith();
 
     expect(
-      await directus.post({
+      await directus.asVisitor({
         locale: 'en',
         conversation: [{ from: 'visitor', text: 'a'.repeat(25_000) }],
       }),
     ).toEqual({ status: 400, body: { error: 'messageTooLong' } });
     expect(
-      await directus.post({
+      await directus.asVisitor({
         locale: 'en',
         conversation: Array(11).fill({ from: 'visitor', text: 'a walk' }),
       }),
@@ -457,6 +547,8 @@ describe('chatEndpoint', () => {
   });
 
   it.each([
+    ['only chat is on', { flags: [{ name: 'chat', enabled: true }] }],
+    ['only accounts are on', { flags: [{ name: 'accounts', enabled: true }] }],
     ['chat is off', { flags: [{ name: 'chat', enabled: false }] }],
     [
       'Directus has no chat flag',
@@ -468,7 +560,7 @@ describe('chatEndpoint', () => {
     async (_, given) => {
       const directus = directusWith(given);
 
-      const answer = await directus.post(aWalk);
+      const answer = await directus.asVisitor(aWalk);
 
       expect(answer).toEqual(refused);
       expect(directus.asked).toEqual([]);
@@ -482,13 +574,13 @@ describe('chatEndpoint', () => {
       provider: 'none',
     });
 
-    expect(await directus.post(aWalk)).toEqual(refused);
+    expect(await directus.asVisitor(aWalk)).toEqual(refused);
   });
 
   it('answers 503 without asking the AI provider when the places cannot be read', async () => {
     const directus = directusWith({ outOfReach: 'places' });
 
-    expect(await directus.post(aWalk)).toEqual(unavailable);
+    expect(await directus.asVisitor(aWalk)).toEqual(unavailable);
     expect(directus.asked).toEqual([]);
   });
 
@@ -497,7 +589,7 @@ describe('chatEndpoint', () => {
     try {
       const directus = directusWith({ provider: 'fails' });
 
-      expect(await directus.post(aWalk)).toEqual(stream(planning, failed));
+      expect(await directus.asVisitor(aWalk)).toEqual(stream(planning, failed));
       expect(vi.getTimerCount()).toBe(0);
     } finally {
       vi.useRealTimers();
@@ -511,7 +603,7 @@ describe('chatEndpoint', () => {
     it('waits for it for 20 s, then streams an error with no places and leaves US$0.02 counted, as it may be billed', async () => {
       const directus = directusWith({ provider: 'never answers' });
       let answer: Answer | undefined;
-      void directus.post(aWalk).then((posted) => (answer = posted));
+      void directus.asVisitor(aWalk).then((posted) => (answer = posted));
 
       await vi.advanceTimersByTimeAsync(19_999);
       expect(answer).toBeUndefined();
@@ -528,7 +620,7 @@ describe('chatEndpoint', () => {
         writes: ['Climb'],
         provider: 'never answers',
       });
-      const answer = directus.post(aWalk);
+      const answer = directus.asVisitor(aWalk);
 
       await vi.advanceTimersByTimeAsync(22_000);
 
@@ -547,13 +639,13 @@ describe('chatEndpoint', () => {
   it('answers 503 while chat is on but no AI provider is set up', async () => {
     const directus = directusWith({ provider: 'none' });
 
-    expect(await directus.post(aWalk)).toEqual(unavailable);
+    expect(await directus.asVisitor(aWalk)).toEqual(unavailable);
   });
 
   it('turns down a body that is not a chat request, without asking the AI provider', async () => {
     const directus = directusWith();
 
-    const answer = await directus.post({ locale: 'en' });
+    const answer = await directus.asVisitor({ locale: 'en' });
 
     expect(answer).toEqual({ status: 400, body: { error: 'turnedDown' } });
     expect(directus.asked).toEqual([]);

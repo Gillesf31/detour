@@ -66,37 +66,52 @@ const headers = { 'Content-Type': 'text/event-stream; charset=utf-8' };
 describe('DirectusChatBox', () => {
   it('treats unrelated 403s as temporary failures', async () => {
     const box = boxAnswering(403, { error: 'proxy' });
-    for (const request of [() => box.checkCode('test'), () => box.ask(aWalk)]) {
+    for (const request of [
+      () => box.checkCode('test'),
+      () => box.ask(aWalk, { code: 'secret' }),
+    ]) {
       const result = request();
       await expect(result).rejects.toThrow();
       await expect(result).rejects.not.toBeInstanceOf(ChatAccessRefused);
     }
   });
-  it('sends only a verified code and forgets it on a refused recheck', async () => {
+  it('keeps private and visitor checks and sends on their own routes', async () => {
     const posted: Posted[] = [];
     const box = new DirectusChatBox({
       url: URL,
-      fetch: (input, init) => {
-        if (posted.length === 0)
-          return fakeDirectus(posted, 200, '{"allowed":true}')(input, init);
-        if (posted.length === 1)
-          return fakeDirectus(posted, 200, places + done)(input, init);
-        return fakeDirectus(posted, 403, { error: 'refused' })(input, init);
-      },
+      fetch: (input, init) =>
+        fakeDirectus(
+          posted,
+          200,
+          String(input).endsWith('/access')
+            ? '{"allowed":true}'
+            : places + done,
+        )(input, init),
     });
     await box.checkCode('secret');
-    await box.ask(aWalk);
-    await expect(box.checkCode('secret')).rejects.toBeInstanceOf(
-      ChatAccessRefused,
-    );
-    await expect(box.ask(aWalk)).rejects.toBeInstanceOf(ChatAccessRefused);
+    await box.ask(aWalk, { code: 'secret' });
+    await box.checkVisitor('token');
+    await box.ask(aWalk, { accessToken: 'token' });
     expect(posted.map((p) => [p.url, p.body])).toEqual([
       [URL + '/chat/access', { code: 'secret' }],
       [URL + '/chat', { ...aWalk, code: 'secret' }],
-      [URL + '/chat/access', { code: 'secret' }],
-      [URL + '/chat', aWalk],
+      [URL + '/chat/visitor/access', { accessToken: 'token' }],
+      [URL + '/chat/visitor', { ...aWalk, accessToken: 'token' }],
     ]);
   });
+  it.each([
+    [401, 'signInRequired'],
+    [403, 'paymentRequired'],
+  ] as const)(
+    'explains an access refusal on entry and send (%i)',
+    async (status, reason) => {
+      const box = boxAnswering(status, { error: reason });
+      await expect(box.checkVisitor('token')).rejects.toMatchObject({ reason });
+      await expect(
+        box.ask(aWalk, { accessToken: 'token' }),
+      ).rejects.toMatchObject({ reason });
+    },
+  );
 
   it('posts the conversation to the Directus endpoint and gives its answer', async () => {
     const posted: Posted[] = [];
@@ -108,7 +123,7 @@ describe('DirectusChatBox', () => {
       posted,
     );
 
-    expect(await box.ask(aWalk)).toEqual({
+    expect(await box.ask(aWalk, { code: 'secret' })).toEqual({
       sentence: 'Climb Round Top.',
       stops: ['round-top'],
     });
@@ -120,7 +135,7 @@ describe('DirectusChatBox', () => {
           'Content-Type': 'application/json',
           Accept: 'text/event-stream',
         },
-        body: aWalk,
+        body: { ...aWalk, code: 'secret' },
       },
     ]);
   });
@@ -157,6 +172,7 @@ describe('DirectusChatBox', () => {
     const planning = vi.fn();
     const reply = await box.ask(
       aWalk,
+      { code: 'secret' },
       (sentence) => written.push(sentence),
       planning,
     );
@@ -173,7 +189,9 @@ describe('DirectusChatBox', () => {
     async (sameChunk) => {
       const answer = climb + places + done;
       const chunks = sameChunk ? [answer + climb] : [answer, climb];
-      expect(await boxStreaming(...chunks).ask(aWalk)).toEqual({
+      expect(
+        await boxStreaming(...chunks).ask(aWalk, { code: 'secret' }),
+      ).toEqual({
         sentence: 'Climb',
         stops: ['round-top'],
       });
@@ -193,7 +211,9 @@ describe('DirectusChatBox', () => {
     let reply: unknown;
 
     const firstWords = new Promise((resolve) => {
-      void box.ask(aWalk, resolve).then((whole) => (reply = whole));
+      void box
+        .ask(aWalk, { code: 'secret' }, resolve)
+        .then((whole) => (reply = whole));
     });
     send(climb);
 
@@ -224,13 +244,16 @@ describe('DirectusChatBox', () => {
     ],
     ['has a truncated final event', places + done.trimEnd()],
   ])('rejects an answer that %s', async (_, end) => {
-    await expect(boxStreaming(climb, end).ask(aWalk)).rejects.toThrow();
+    await expect(
+      boxStreaming(climb, end).ask(aWalk, { code: 'secret' }),
+    ).rejects.toThrow();
   });
 
   it('gives an answer where no place fits, with no sentence', async () => {
     expect(
       await boxStreaming('event: places\ndata: {"stops":[]}\n\n' + done).ask(
         aWalk,
+        { code: 'secret' },
       ),
     ).toEqual({ stops: [] });
   });
@@ -240,7 +263,7 @@ describe('DirectusChatBox', () => {
     [403, { error: 'refused' }],
     [503, { error: 'unavailable' }],
   ])('rejects when the endpoint gives no answer (%i)', async (status, body) => {
-    const asked = boxAnswering(status, body).ask(aWalk);
+    const asked = boxAnswering(status, body).ask(aWalk, { code: 'secret' });
 
     await expect(asked).rejects.toThrow();
     await expect(asked).rejects.not.toBeInstanceOf(ChatLimitReached);
@@ -254,7 +277,9 @@ describe('DirectusChatBox', () => {
   ])(
     'rejects with the limit the chat reached (%i, %s)',
     async (status, limit) => {
-      const asked = boxAnswering(status, { error: limit }).ask(aWalk);
+      const asked = boxAnswering(status, { error: limit }).ask(aWalk, {
+        code: 'secret',
+      });
 
       await expect(asked).rejects.toBeInstanceOf(ChatLimitReached);
       await expect(asked).rejects.toMatchObject({ limit });
@@ -265,7 +290,7 @@ describe('DirectusChatBox', () => {
     ['Directus’s own rate limit', { errors: [{ message: 'Too many' }] }],
     ['no reason', null],
   ])('takes a 429 with %s for no answer, to try again', async (_, body) => {
-    const asked = boxAnswering(429, body).ask(aWalk);
+    const asked = boxAnswering(429, body).ask(aWalk, { code: 'secret' });
 
     await expect(asked).rejects.toThrow();
     await expect(asked).rejects.not.toBeInstanceOf(ChatLimitReached);
@@ -277,6 +302,6 @@ describe('DirectusChatBox', () => {
       fetch: fakeDirectus([], 200, { stops: [] }),
     });
 
-    await expect(box.ask(aWalk)).rejects.toThrow();
+    await expect(box.ask(aWalk, { code: 'secret' })).rejects.toThrow();
   });
 });

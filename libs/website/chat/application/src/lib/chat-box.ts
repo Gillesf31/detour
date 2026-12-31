@@ -18,6 +18,7 @@ export interface ChatReply {
 export interface ChatBox {
   ask(
     request: ChatRequest,
+    credentials: ChatCredentials,
     onSentence?: OnSentence,
     onPlanning?: () => void,
   ): Promise<ChatReply>;
@@ -34,9 +35,22 @@ export class ChatLimitReached extends Error {
   }
 }
 
-/** The server explicitly rejected the tester code. */
-export class ChatAccessRefused extends Error {}
+export type ChatCredentials =
+  | { readonly code: string }
+  | { readonly accessToken: string };
 
-export interface TesterAccess {
+export class ChatAccessRefused extends Error {
+  constructor(
+    readonly reason:
+      | 'signInRequired'
+      | 'paymentRequired'
+      | 'refused' = 'refused',
+  ) {
+    super(reason);
+  }
+}
+
+export interface ChatAccessChecks {
+  checkVisitor(accessToken: string, signal?: AbortSignal): Promise<void>;
   checkCode(code: string, signal?: AbortSignal): Promise<void>;
 }

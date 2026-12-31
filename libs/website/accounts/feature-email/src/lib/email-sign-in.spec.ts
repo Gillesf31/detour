@@ -67,6 +67,20 @@ describe('the optional email invitation', () => {
     };
   }
 
+  it.each(['fr', 'en'] as const)(
+    'keeps suggestion advice out of other invitations in %s',
+    async (language) => {
+      const { root, fixture, visitor } = await render(language);
+      fixture.componentRef.setInput('forSuggestion', false);
+      await fixture.whenStable();
+      expect(root.textContent).not.toContain('suggestion');
+      visitor.signIn(signedIn());
+      visitor.expire('access');
+      await fixture.whenStable();
+      expect(root.textContent).not.toContain('suggestion');
+    },
+  );
+
   it.each([
     [
       'en',

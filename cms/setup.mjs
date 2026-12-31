@@ -256,7 +256,7 @@ for (const featureFlag of [
     name: 'accounts',
     enabled: false,
     description:
-      'Offer email sign-in on the suggestion form. Keep off on the published website during development.',
+      'Offer email sign-in on the suggestion form. When chat is also on, the itinerary page shows the paid access requirement. Keep off on the published site during development.',
   },
   {
     name: 'contact',
@@ -268,7 +268,7 @@ for (const featureFlag of [
     name: 'chat',
     enabled: false,
     description:
-      "The AI chat that plans a day from the map's places. Not ready for visitors: keep it off on the published site. While it is off, the chat refuses every message without asking the AI.",
+      'With accounts on, show the itinerary page for visitors. Sending messages requires paid access. Invited testers can still use their code at the trial link. Keep off on the published site during development.',
   },
 ]) {
   await once('/items/feature_flags', { name: featureFlag.name }, () =>

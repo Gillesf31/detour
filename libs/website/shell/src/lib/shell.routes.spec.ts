@@ -96,10 +96,24 @@ describe('shellRoutesWith', () => {
     },
   );
 
-  it.each(['/en/itinerary', '/fr/itineraire'])(
-    'opens the chat page at its word in each language once flags.json turns the chat on (%s)',
+  it.each(['/en/itinerary/test', '/fr/itineraire/test'])(
+    'keeps the private trial at %s even with visitor chat enabled',
     async (url) => {
-      const harness = await open(url, on, { chat: true });
+      const harness = await open(url, on, { chat: true, accounts: true });
+      expect(TestBed.inject(Router).url).toBe(url);
+      expect(
+        harness.routeNativeElement?.querySelector('#chat-code'),
+      ).toBeTruthy();
+      expect(
+        harness.routeNativeElement?.querySelector('#chat-question'),
+      ).toBeNull();
+    },
+  );
+
+  it.each(['/en/itinerary', '/fr/itineraire'])(
+    'keeps the itinerary page available in each language (%s)',
+    async (url) => {
+      const harness = await open(url, on, { chat: true, accounts: true });
 
       expect(TestBed.inject(Router).url).toBe(url);
       expect(harness.routeNativeElement?.tagName).toBe('DT-CHAT-PAGE');
@@ -107,6 +121,8 @@ describe('shellRoutesWith', () => {
   );
 
   it.each([
+    ['only chat is on', { chat: true }],
+    ['only accounts are on', { accounts: true }],
     ['turns it off', { chat: false }],
     ['says nothing of it', {}],
     ['cannot be read', undefined],

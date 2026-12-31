@@ -4,6 +4,7 @@ import {
   DestroyRef,
   ElementRef,
   inject,
+  input,
   Injector,
   signal,
   viewChild,
@@ -22,6 +23,7 @@ import { CurrentVisitor, SESSION } from '@detour/website/accounts/data-access';
   templateUrl: './email-sign-in.html',
 })
 export class EmailSignIn {
+  readonly forSuggestion = input(true);
   protected readonly visitor = inject(CurrentVisitor);
   private readonly session = inject(SESSION);
   private readonly injector = inject(Injector);
@@ -83,7 +85,7 @@ export class EmailSignIn {
       }
       this.cancel();
       this.visitor.signIn(visitor);
-      // The button that opened the dialog is gone. Keep keyboard users above Send.
+      // The button that opened the dialog is gone. Focus the sign-in confirmation.
       afterNextRender(() => this.indicator()?.nativeElement.focus(), {
         injector: this.injector,
       });

@@ -8,9 +8,13 @@ This page explains the chat as it is built today. The first part is for everyone
 
 ## Part 1: what it does
 
+### Visitor access in development
+
+Planning a day with AI requires paid access. With both Accounts and Chat enabled in a test, the itinerary page explains this beside “Continue with email” and offers the free map. Signing in keeps the page in the same language. Without confirmed paid access the visitor sees the explanation and map link, with no message field. Only automated tests simulate payment. Purchasing access comes later in [#16](https://github.com/Gillesf31/detour/issues/16).
+
 ### Private testing
 
-The two invitation addresses are `/fr/itineraire` and `/en/itinerary`. There is no public link. With public chat off, enter your code and tap Continue. The site checks the code before showing the chat. Use your own device. The browser remembers your code and checks it automatically when you return. Clear the site’s data to forget it.
+Testers have an unlisted invitation address in each language. It contains no code. When either Accounts or Chat is off, the original addresses `/fr/itineraire` and `/en/itinerary` also lead to the private trial. Enter your code and tap Continue. The site checks the code before showing the chat. Use your own device. The browser remembers your code and checks it automatically when you return. Clear the site’s data to forget it.
 
 If your code stops working, the next check clears the code, draft and conversation and shows the same message as a typing mistake. A temporary connection problem lets you retry.
 
@@ -65,13 +69,20 @@ sequenceDiagram
   participant D as /chat (Directus)
   participant DB as Directus data
   participant A as Claude Haiku 5.5 (Anthropic)
-  P->>D: page language + whole conversation
-  D->>D: check the tester code
-  D->>DB: without a valid code, is the chat flag on?
+  P->>D: language, conversation and one credential
+  alt Trial
+    D->>D: verify tester code
+  else Visitor
+    D->>DB: are accounts and chat both on?
+    D->>D: verify session and require confirmed payment
+  end
+  Note over D: stop here if access is refused
   Note over D: checks the 500 characters and 10 messages
   D->>DB: published places, in that language
   D->>DB: set US$0.02 aside in the month's total
-  D->>DB: count the attempt for a verified tester unless already at 50 today
+  opt Private trial
+    D->>DB: count the attempt unless already at 50 today
+  end
   D-->>P: status (planning)
   D->>A: instructions, date, places, conversation
   A-->>D: place ids first, then the sentence
@@ -230,14 +241,16 @@ Most of the wait is the AI thinking before its first word. The words themselves 
 
 ### What `/chat` answers
 
-| Status | Body                                                 | When                                                      |
-| ------ | ---------------------------------------------------- | --------------------------------------------------------- |
-| 200    | server-sent events                                   | Answered                                                  |
-| 400    | `turnedDown`, `messageTooLong` or `conversationFull` | Not a chat request, or past a limit                       |
-| 403    | `refused`                                            | No verified code and no public access                     |
-| 429    | `dailyLimit`                                         | The tester has sent 50 requests today in Montréal         |
-| 429    | `overBudget`                                         | The month's US$5 are spent                                |
-| 503    | `unavailable`                                        | Cannot read the places or reserve spending, or no API key |
+| Status | Body                                                 | When                                                       |
+| ------ | ---------------------------------------------------- | ---------------------------------------------------------- |
+| 200    | server-sent events                                   | Answered                                                   |
+| 400    | `turnedDown`, `messageTooLong` or `conversationFull` | Not a chat request, or past a limit                        |
+| 401    | `signInRequired`                                     | Missing or invalid visitor session                         |
+| 403    | `paymentRequired`                                    | Visitor payment unconfirmed                                |
+| 403    | `refused`                                            | Invalid tester code, mixed credentials or visitor mode off |
+| 429    | `dailyLimit`                                         | The tester has sent 50 requests today in Montréal          |
+| 429    | `overBudget`                                         | The month's US$5 are spent                                 |
+| 503    | `unavailable`                                        | Cannot read the places or reserve spending, or no API key  |
 
 After streaming starts the HTTP status is already 200. Provider failures and timeouts then end the stream with `event: error` and `data: {"error":"unavailable"}`.
 
@@ -245,7 +258,7 @@ After streaming starts the HTTP status is already 200. Provider failures and tim
 
 A message's cost is known only after the answer. So `AnswerChat` sets US$0.02 aside before asking, more than a message can cost, and replaces it with the real cost after. Two messages sent together cannot pass the limit, and one that is cut off stays counted as US$0.02. If the total cannot be read or saved, the AI is not asked.
 
-After reserving the monthly amount, the endpoint counts an attempt in `chat_daily_usage` before calling Anthropic. A timeout counts. An earlier refusal does not. If the count cannot be read or saved, the endpoint releases the reservation and returns 503. A daily refusal also releases the reservation. The page keeps the draft for retry. The counter uses Montréal calendar days (`America/Toronto`). As with monthly spending, one Directus process serializes the updates.
+For trial messages, after reserving the monthly amount the endpoint counts an attempt in `chat_daily_usage` before calling Anthropic. A timeout counts. An earlier refusal does not. If the count cannot be read or saved, the endpoint releases the reservation and returns 503. A daily refusal also releases the reservation. The page keeps the draft for retry. The counter uses Montréal calendar days (`America/Toronto`). As with monthly spending, one Directus process serializes the updates.
 
 The [Anthropic Default workspace](https://platform.claude.com/spending/spend-limits?workspace=default) emails its admins at US$4 and US$5 of monthly workspace spend. These alerts use actual provider spending. Détour may stop just below US$5 because it reserves two cents per call.
 
@@ -253,7 +266,14 @@ The prepaid credit at Anthropic is the second limit: keep its automatic reload o
 
 ### The switch
 
-The page reads `flags.json`. Unless public chat is on, it verifies a code with `POST /chat/access` before opening. A check costs nothing. Each `POST /chat` verifies the code independently before passing only the conversation and locale to the chat. Without a valid code, Directus requires its own public flag to be on. Changing browser flags cannot grant access. See the [deployment and revocation steps](../infra/README.md#private-itinerary-trial). Nothing links to the page, and it asks search engines not to list it.
+The page reads `flags.json`. Both switches must be explicitly on for visitor mode. Missing account settings in that mode keep the field hidden. The separate trial route always requires a code. Each mode uses its own routes and rechecks access on every message.
+
+| Mode          | Check on entry              | Send                 | Required proof                                                                            |
+| ------------- | --------------------------- | -------------------- | ----------------------------------------------------------------------------------------- |
+| Private trial | `POST /chat/access`         | `POST /chat`         | A valid personal tester code                                                              |
+| Visitor       | `POST /chat/visitor/access` | `POST /chat/visitor` | Both live Directus switches, verified access token and payment confirmed for that account |
+
+`libs/website/shell/src/chat-extension.ts` supplies the Cognito verifier and denies visitor access until a payment service exists. A check costs nothing. Refusals happen before reading places, counting attempts or reserving money. Both modes pass only the conversation and language to the provider along with the usual planning context. Switching accounts or modes starts a separate conversation. If verification fails, the page never tries a saved tester code in visitor mode. See the [trial setup and revocation steps](../infra/README.md#private-itinerary-trial).
 
 ### How it is tested
 
@@ -268,7 +288,7 @@ No test calls the real AI. How good its answers are was checked by hand, with th
 
 ### Try it
 
-Follow "The AI chat" in [cms/README.md](../cms/README.md): build the endpoint, put an API key in `cms/chat.env` (never committed), restart Directus, switch the flag on, then open `http://localhost:4200/fr/itineraire`.
+See [the local chat setup](../cms/README.md#the-ai-chat) to try the tester flow. The French visitor journey runs with simulated sign-in, payment and AI responses in `apps/website-e2e/src/chat.spec.ts`.
 
 ## How we got here
 
@@ -293,4 +313,4 @@ On 17 December 2026 we verified both codes on the hosted site, one in each langu
 
 ## What is left
 
-[#15](https://github.com/Gillesf31/detour/issues/15) covers the daily tester limit and provider spending alerts.
+[#16](https://github.com/Gillesf31/detour/issues/16) covers payment verification, pricing, paid visitor limits and public launch.

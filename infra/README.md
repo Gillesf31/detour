@@ -161,7 +161,9 @@ An Angular upgrade or a template change can change an inline script. If renderin
 
 ## Private itinerary trial
 
-Keep the Directus flag `chat` off. Turning it on allows requests without codes. Publish builds both Directus extensions and puts them under `cms-extensions/`. The existing website CORS origin covers both JSON POST routes.
+Keep `chat` and `accounts` off on the published site. Publish puts the extensions under `cms-extensions/`. Directus loads them on restart. Older versions can accept messages without a code when `chat` is on.
+
+Share `/fr/itineraire/test` or `/en/itinerary/test` with invited testers. Send each code separately. The updated `/chat` endpoint always checks the code. When both switches are on, the regular itinerary pages offer email sign-in and `/chat/visitor` requires a verified session and confirmed payment. Visitor messages stay blocked until [#16](https://github.com/Gillesf31/detour/issues/16) can confirm payment.
 
 1. Review the Terraform plan under “Replace the instance”. The changed cloud-init replaces the CMS instance. Protect the data volume and take a backup before the change. Verify the existing schema includes `chat_spending` or apply the reviewed schema change before testing.
 2. The three new SecureStrings under `/detour/directus/` start as `set-by-hand`. Set `anthropic-api-key` privately. Limit access to the [two-person trial](../docs/ai-chat-privacy.md).

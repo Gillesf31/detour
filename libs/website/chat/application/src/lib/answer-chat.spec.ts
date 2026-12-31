@@ -1,10 +1,10 @@
 import type { AiAnswer, AiProvider } from './ai-provider';
 import type { ChatRequest } from './chat-request';
 import { AnswerChat } from './answer-chat';
-import type { ChatFlags } from './chat-flags';
 import type { ChatSpending } from './chat-spending';
 import type { PlaceToSuggest, PublishedPlaces } from './published-places';
 
+const visitor = { accessToken: 'valid' };
 const aWalk: ChatRequest = {
   locale: 'en',
   conversation: [{ from: 'visitor', text: 'a walk' }],
@@ -40,7 +40,9 @@ const outOfReach = () => Promise.reject(new Error('Out of reach'));
  * reserved as it was asked, and the total of the month.
  */
 function answerChatWith({
-  flags = { read: async () => ({ chat: true }) },
+  visitorChatEnabled = async () => true,
+  verifyVisitor = async (token) => (token === 'valid' ? 'marie' : null),
+  hasPaidAccess = async () => true,
   published = { inLanguage: async (locale) => onTheMap[locale] },
   reply = { sentence: 'Climb Round Top.', placeIds: ['round-top'] },
   costUsd = 0.002,
@@ -48,7 +50,9 @@ function answerChatWith({
   spending = {},
   provider,
 }: {
-  flags?: ChatFlags;
+  visitorChatEnabled?: () => Promise<boolean>;
+  verifyVisitor?: (token: string) => Promise<string | null>;
+  hasPaidAccess?: (id: string) => Promise<boolean>;
   published?: PublishedPlaces;
   reply?: AiAnswer['reply'] | 'unusable';
   costUsd?: number | 'unknown';
@@ -74,7 +78,9 @@ function answerChatWith({
   };
   const answerChat = new AnswerChat({
     daily: { take: async () => true },
-    flags,
+    visitorChatEnabled,
+    verifyVisitor,
+    hasPaidAccess,
     published,
     provider: provider ?? aiProvider,
     spending: {
@@ -104,7 +110,7 @@ describe('AnswerChat', () => {
       },
     });
 
-    const answer = await answerChat.execute(aWalk);
+    const answer = await answerChat.execute(visitor, aWalk);
 
     expect(answer).toEqual({
       kind: 'answered',
@@ -119,7 +125,7 @@ describe('AnswerChat', () => {
       const { answerChat, asked } = answerChatWith();
       const request = { ...aWalk, locale };
 
-      await answerChat.execute(request);
+      await answerChat.execute(visitor, request);
 
       expect(asked).toEqual([{ request, places: onTheMap[locale] }]);
     },
@@ -130,7 +136,7 @@ describe('AnswerChat', () => {
       reply: { sentence: 'Have a coffee there.', placeIds: ['made-up-cafe'] },
     });
 
-    expect(await answerChat.execute(aWalk)).toEqual({
+    expect(await answerChat.execute(visitor, aWalk)).toEqual({
       kind: 'answered',
       stops: [],
     });
@@ -142,7 +148,7 @@ describe('AnswerChat', () => {
       costUsd: 0.003,
     });
 
-    await answerChat.execute(aWalk);
+    await answerChat.execute(visitor, aWalk);
 
     expect(totalWhenAsked).toEqual([1.02]);
     expect(total()).toBeCloseTo(1.003, 8);
@@ -154,7 +160,7 @@ describe('AnswerChat', () => {
       costUsd: 0.003,
     });
 
-    await expect(answerChat.execute(aWalk)).rejects.toThrow();
+    await expect(answerChat.execute(visitor, aWalk)).rejects.toThrow();
     expect(total()).toBeCloseTo(0.003, 8);
   });
 
@@ -164,7 +170,7 @@ describe('AnswerChat', () => {
       costUsd: 'unknown',
     });
 
-    await expect(answerChat.execute(aWalk)).rejects.toThrow();
+    await expect(answerChat.execute(visitor, aWalk)).rejects.toThrow();
     expect(total()).toBe(0.02);
   });
 
@@ -173,7 +179,9 @@ describe('AnswerChat', () => {
       provider: { answer: outOfReach },
     });
 
-    await expect(answerChat.execute(aWalk)).rejects.toThrow('Out of reach');
+    await expect(answerChat.execute(visitor, aWalk)).rejects.toThrow(
+      'Out of reach',
+    );
     expect(total()).toBe(0);
   });
 
@@ -182,7 +190,9 @@ describe('AnswerChat', () => {
     async (spent) => {
       const { answerChat, asked, total } = answerChatWith({ spent });
 
-      expect(await answerChat.execute(aWalk)).toEqual({ kind: 'overBudget' });
+      expect(await answerChat.execute(visitor, aWalk)).toEqual({
+        kind: 'overBudget',
+      });
       expect(asked).toEqual([]);
       expect(total()).toBe(spent);
     },
@@ -192,9 +202,9 @@ describe('AnswerChat', () => {
     const { answerChat, asked } = answerChatWith({ spent: 4.97 });
 
     const answers = await Promise.all([
-      answerChat.execute(aWalk),
-      answerChat.execute(aWalk),
-      answerChat.execute(aWalk),
+      answerChat.execute(visitor, aWalk),
+      answerChat.execute(visitor, aWalk),
+      answerChat.execute(visitor, aWalk),
     ]);
 
     expect(answers.map(({ kind }) => kind)).toEqual([
@@ -221,7 +231,9 @@ describe('AnswerChat', () => {
     async (kind, conversation) => {
       const { answerChat, asked, total } = answerChatWith();
 
-      expect(await answerChat.execute({ locale: 'en', conversation })).toEqual({
+      expect(
+        await answerChat.execute(visitor, { locale: 'en', conversation }),
+      ).toEqual({
         kind,
       });
       expect(asked).toEqual([]);
@@ -244,7 +256,9 @@ describe('AnswerChat', () => {
     });
     const written: string[] = [];
 
-    await answerChat.execute(aWalk, (sentence) => written.push(sentence));
+    await answerChat.execute(visitor, aWalk, (sentence) =>
+      written.push(sentence),
+    );
 
     expect(written).toEqual(['Climb', 'Climb Round Top.']);
   });
@@ -261,7 +275,9 @@ describe('AnswerChat', () => {
     });
     const written: string[] = [];
 
-    await answerChat.execute(aWalk, (sentence) => written.push(sentence));
+    await answerChat.execute(visitor, aWalk, (sentence) =>
+      written.push(sentence),
+    );
 
     expect(written).toEqual([]);
   });
@@ -274,7 +290,7 @@ describe('AnswerChat', () => {
     ]).flat();
 
     expect(
-      await answerChat.execute({
+      await answerChat.execute(visitor, {
         locale: 'en',
         conversation: [...earlier, { from: 'visitor', text: 'a walk' }],
       }),
@@ -286,7 +302,9 @@ describe('AnswerChat', () => {
       spending: { reserve: outOfReach },
     });
 
-    await expect(answerChat.execute(aWalk)).rejects.toThrow('Out of reach');
+    await expect(answerChat.execute(visitor, aWalk)).rejects.toThrow(
+      'Out of reach',
+    );
     expect(asked).toEqual([]);
   });
 
@@ -295,7 +313,7 @@ describe('AnswerChat', () => {
       spending: { add: outOfReach },
     });
 
-    expect(await answerChat.execute(aWalk)).toMatchObject({
+    expect(await answerChat.execute(visitor, aWalk)).toMatchObject({
       kind: 'answered',
       stops: ['round-top'],
     });
@@ -307,39 +325,70 @@ describe('AnswerChat', () => {
       published: { inLanguage: async () => [] },
     });
 
-    expect(await answerChat.execute(aWalk)).toEqual({
+    expect(await answerChat.execute(visitor, aWalk)).toEqual({
       kind: 'answered',
       stops: [],
     });
     expect(asked).toEqual([]);
   });
 
-  it.each([
-    ['off', { chat: false }],
-    ['not named', {}],
-  ])(
-    'refuses without asking the AI provider while the chat is %s',
-    async (_, flags) => {
-      const { answerChat, asked } = answerChatWith({
-        flags: { read: async () => flags },
+  it.each([async () => false, outOfReach])(
+    'refuses visitors when both switches cannot be confirmed',
+    async (visitorChatEnabled) => {
+      const { answerChat, asked } = answerChatWith({ visitorChatEnabled });
+      expect(await answerChat.execute(visitor, aWalk)).toEqual({
+        kind: 'refused',
       });
-
-      const answer = await answerChat.execute(aWalk);
-
-      expect(answer).toEqual({ kind: 'refused' });
       expect(asked).toEqual([]);
     },
   );
 
-  it('refuses without asking the AI provider when the flags cannot be read', async () => {
-    const { answerChat, asked } = answerChatWith({
-      flags: { read: outOfReach },
+  it('requires a verified session and a separate payment check before reading places or spending', async () => {
+    const inLanguage = vi.fn(async () => onTheMap.en);
+    const hasPaidAccess = vi.fn(async () => false);
+    const { answerChat, asked, total } = answerChatWith({
+      published: { inLanguage },
+      hasPaidAccess,
     });
-
-    const answer = await answerChat.execute(aWalk);
-
-    expect(answer).toEqual({ kind: 'refused' });
+    expect(await answerChat.execute({ accessToken: 'expired' }, aWalk)).toEqual(
+      { kind: 'signInRequired' },
+    );
+    expect(hasPaidAccess).not.toHaveBeenCalled();
+    expect(await answerChat.execute(visitor, aWalk)).toEqual({
+      kind: 'paymentRequired',
+    });
+    expect(hasPaidAccess).toHaveBeenCalledExactlyOnceWith('marie');
+    expect(inLanguage).not.toHaveBeenCalled();
     expect(asked).toEqual([]);
+    expect(total()).toBe(0);
+  });
+
+  it('rechecks payment between a successful visit and each message', async () => {
+    const hasPaidAccess = vi
+      .fn()
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(true)
+      .mockResolvedValue(false);
+    const { answerChat, asked } = answerChatWith({ hasPaidAccess });
+    expect(await answerChat.checkVisitor('valid')).toBe('allowed');
+    expect(await answerChat.execute(visitor, aWalk)).toMatchObject({
+      kind: 'answered',
+    });
+    expect(await answerChat.execute(visitor, aWalk)).toEqual({
+      kind: 'paymentRequired',
+    });
+    expect(asked).toHaveLength(1);
+  });
+
+  it('keeps the verified tester trial independent of payment and visitor settings', async () => {
+    const { answerChat } = answerChatWith({
+      visitorChatEnabled: outOfReach,
+      verifyVisitor: outOfReach,
+      hasPaidAccess: outOfReach,
+    });
+    expect(await answerChat.execute('guest', aWalk)).toMatchObject({
+      kind: 'answered',
+    });
   });
 
   it('rejects without asking the AI provider when the published places cannot be read', async () => {
@@ -347,7 +396,9 @@ describe('AnswerChat', () => {
       published: { inLanguage: outOfReach },
     });
 
-    await expect(answerChat.execute(aWalk)).rejects.toThrow('Out of reach');
+    await expect(answerChat.execute(visitor, aWalk)).rejects.toThrow(
+      'Out of reach',
+    );
     expect(asked).toEqual([]);
   });
 });

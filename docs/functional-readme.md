@@ -370,7 +370,7 @@ In development, off on the published site. Browsing the map or opening a place n
 
 ### Turn a feature on or off
 
-Started ([feature-flags-plan.md](feature-flags-plan.md), issue #3). In the editing tool, "Feature flags" lists the switches, each with what it does. A content manager switches one on or off and saves: visitors see the change under a minute later. The new Accounts switch controls the optional invitation on the suggestion form during development. It stays off on the published site. Contact lets visitors write to the team from About. Suggestions: when it is off, the map shows no "Suggest a place" button, and the suggestion page's address leads to the map. The chat that plans a day, not ready for visitors: it stays off on the live website, its page's address leads to the map, and no link leads to it. The product owner and the product manager use a content manager's login for now.
+Started ([feature-flags-plan.md](feature-flags-plan.md), issue #3). In the editing tool, "Feature flags" lists the switches, each with what it does. A content manager switches one on or off and saves: visitors see the change under a minute later. Accounts controls the optional invitation on the suggestion form. Accounts and Chat both stay off on the published site. Contact lets visitors write to the team from About. Suggestions: when it is off, the map shows no "Suggest a place" button, and the suggestion page's address leads to the map. Only invited testers can use the itinerary chat today. They need a personal code. No link on the site leads to the trial. The product owner and the product manager use a content manager's login for now.
 
 - A new feature can be on the website but hidden until it is ready. The product owner, the product manager or a developer turns it on in the editing tool, and visitors see it under a minute later, with no new version of the website.
 - A feature is on or off for every visitor at once. A hidden feature is tried on a developer's computer, never on the live website.
@@ -549,6 +549,8 @@ Worth it once the map has enough places to need sorting, which suggestions bring
 ### Step 5: Social features
 
 In progress. The first step is [optional email sign-in](#optional-sign-in-while-suggesting-a-place).
+
+**Planning a day with AI will require paid access.** The map stays free. In testing, the itinerary page explains the cost requirement before offering email sign-in. Visitors can go straight to the map in their language. After sign-in, anyone without paid access stays on the itinerary page with the explanation and map link. They cannot send a message. There is no way to buy access yet. Invited testers use a separate private invitation and their personal code.
 
 - Create an account and sign in, to find favourites and suggestions on any device.
 - Save favourite places.

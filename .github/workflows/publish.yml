@@ -154,7 +154,7 @@ jobs:
       # releases bucket each time Directus starts (infra/cms/cloud-init.yaml).
       - run: pnpm nx build-extension suggestions-adapters-directus
       - run: pnpm nx build-extension website-shell
-      - run: pnpm nx build-extension chat-adapters-directus
+      - run: pnpm nx build-chat-extension website-shell
       # Browser files, server bundle and scripts, with the commit they were
       # built from.
       - name: Pack the build

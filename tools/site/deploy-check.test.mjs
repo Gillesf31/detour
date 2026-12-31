@@ -79,7 +79,7 @@ test('Publish builds and keeps the chat endpoint with the site', async () => {
     new URL('../../.github/workflows/publish.yml', import.meta.url),
     'utf8',
   );
-  assert.match(workflow, /pnpm nx build-extension chat-adapters-directus/);
+  assert.match(workflow, /pnpm nx build-chat-extension website-shell/);
   for (const file of ['index.js', 'package.json']) {
     assert.ok(
       workflow.includes(
@@ -88,9 +88,7 @@ test('Publish builds and keeps the chat endpoint with the site', async () => {
     );
   }
   assert.equal(
-    websiteIsAffected(
-      changing('libs/website/chat/adapters/directus/src/extension.ts'),
-    ),
+    websiteIsAffected(changing('libs/website/shell/src/chat-extension.ts')),
     true,
   );
 });

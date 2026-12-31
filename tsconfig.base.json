@@ -105,11 +105,20 @@
       "@detour/website/chat/application": [
         "./libs/website/chat/application/src/index.ts"
       ],
+      "@detour/website/chat/adapters/directus/server": [
+        "./libs/website/chat/adapters/directus/src/server.ts"
+      ],
+      "@detour/website/suggestions/adapters/directus/server": [
+        "./libs/website/suggestions/adapters/directus/src/lib/cognito-contributor.ts"
+      ],
       "@detour/website/chat/adapters/directus": [
         "./libs/website/chat/adapters/directus/src/index.ts"
       ],
       "@detour/website/chat/feature-chat": [
         "./libs/website/chat/feature-chat/src/index.ts"
+      ],
+      "@detour/website/chat/data-access/flags": [
+        "./libs/website/chat/data-access/src/flags.ts"
       ],
       "@detour/website/chat/data-access": [
         "./libs/website/chat/data-access/src/index.ts"
@@ -125,6 +134,9 @@
       ],
       "@detour/website/accounts/adapters/cognito": [
         "./libs/website/accounts/adapters/cognito/src/index.ts"
+      ],
+      "@detour/website/accounts/data-access/flags": [
+        "./libs/website/accounts/data-access/src/flags.ts"
       ],
       "@detour/website/accounts/data-access": [
         "./libs/website/accounts/data-access/src/index.ts"

@@ -112,6 +112,7 @@ describe('readChatRequest', () => {
     });
 
     await askTheChat.execute(
+      { code: 'test' },
       [
         { question: 'a museum', reply: { stops: [] } },
         {

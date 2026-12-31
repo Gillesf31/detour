@@ -1,5 +1,6 @@
 import {
   AnswerChat,
+  type AnswerChatPorts,
   type AiAnswer,
   type AiProvider,
   type ChatAnswer,
@@ -88,6 +89,10 @@ function refusal(outcome: Exclude<Outcome, { kind: 'answered' }>) {
     case 'messageTooLong':
     case 'conversationFull':
       return { status: 400, body: { error: outcome.kind } };
+    case 'signInRequired':
+      return { status: 401, body: { error: outcome.kind } };
+    case 'paymentRequired':
+      return { status: 403, body: { error: outcome.kind } };
     case 'refused':
       return { status: 403, body: { error: 'refused' } };
     case 'dailyLimit':
@@ -128,18 +133,22 @@ function withTimeLimit(provider: AiProvider, ms: number): AiProvider {
   };
 }
 
-/**
- * The `/chat` endpoint, a Directus endpoint extension: `POST /chat` receives
- * a visitor's whole conversation and asks the AI provider for a day out,
- * through `AnswerChat`, keeping only the places published in `places`. It
- * streams progress, new text and validated places as server-sent events. It reads the `chat` flag from `feature_flags` itself
- * at each request, with its own access, and requires a tester code while it is not on,
- * whatever the page believed (docs/ai-chat-plan.md, decision 5). An AI
- * provider that fails or takes over 20 s gives an error and no places. It
- * saves nothing of what visitors write (decision 10), only what the month's
- * answers cost, and answers 429 once that reaches the budget (decision 7).
- */
+function visitorCredentials(body: unknown) {
+  if (body && typeof body === 'object' && 'code' in body) return undefined;
+  const accessToken =
+    body && typeof body === 'object' && 'accessToken' in body
+      ? body.accessToken
+      : undefined;
+  return { accessToken: typeof accessToken === 'string' ? accessToken : '' };
+}
+
+/** The private trial and paid visitors use separate routes and share the monthly budget. */
 export function chatEndpoint(options: {
+  readonly visitorChatEnabled: (flags: unknown) => boolean;
+  readonly visitorVerifier: (
+    env: EndpointContext['env'],
+  ) => AnswerChatPorts['verifyVisitor'];
+  readonly hasPaidAccess: AnswerChatPorts['hasPaidAccess'];
   readonly provider: AiProvider | undefined;
   readonly now: () => Date;
 }): Endpoint {
@@ -159,8 +168,12 @@ export function chatEndpoint(options: {
           updateOne: async (key, row) => (await service()).updateOne(key, row),
         };
       };
+      const flags = new DirectusChatFlags(itemsOf('feature_flags'));
       const answerChat = new AnswerChat({
-        flags: new DirectusChatFlags(itemsOf('feature_flags')),
+        visitorChatEnabled: async () =>
+          options.visitorChatEnabled(await flags.read()),
+        verifyVisitor: options.visitorVerifier(env),
+        hasPaidAccess: options.hasPaidAccess,
         published: new DirectusPublishedPlaces(itemsOf('places')),
         daily: new DirectusDailyUsage(itemsOf('chat_daily_usage')),
         spending: new DirectusChatSpending(itemsOf('chat_spending')),
@@ -172,7 +185,12 @@ export function chatEndpoint(options: {
       // The two independent SSM secrets are loaded at service start.
       // Never accept an empty value or a provisioning placeholder.
       function verified(body: unknown): Tester | undefined {
-        if (!body || typeof body !== 'object' || !('code' in body))
+        if (
+          !body ||
+          typeof body !== 'object' ||
+          !('code' in body) ||
+          'accessToken' in body
+        )
           return undefined;
         const code = body.code;
         if (typeof code !== 'string' || !/^[a-f0-9]{32}$/.test(code))
@@ -186,53 +204,80 @@ export function chatEndpoint(options: {
         else response.status(403).json({ error: 'refused' });
       });
 
-      router.post('/', async (request, response) => {
-        let streaming = false;
-        let sent = '';
-        const start = () => {
-          streaming = true;
-          response.status(200);
-          response.setHeader(
-            'Content-Type',
-            'text/event-stream; charset=utf-8',
-          );
-          response.setHeader('Cache-Control', 'no-cache, no-transform');
-          response.setHeader('X-Accel-Buffering', 'no');
-        };
-        const planning = () => {
-          start();
-          response.write(event('status', { phase: 'planning' }));
-        };
-        const writeNewText = (sentence: string) => {
-          if (!sentence.startsWith(sent) || sentence === sent) return;
-          response.write(
-            event('text-delta', { text: sentence.slice(sent.length) }),
-          );
-          sent = sentence;
-        };
-        const outcome = await outcomeOf(request, writeNewText, planning);
-        if (outcome.kind !== 'answered') {
-          if (streaming) {
-            response.end(event('error', { error: 'unavailable' }));
-          } else {
-            const { status, body } = refusal(outcome);
-            response.status(status).json(body);
+      router.post('/visitor/access', async ({ body }, response) => {
+        try {
+          const visitor = visitorCredentials(body);
+          const kind = visitor
+            ? await answerChat.checkVisitor(visitor.accessToken)
+            : 'refused';
+          if (kind === 'allowed') response.status(200).json({ allowed: true });
+          else {
+            const denied = refusal({ kind });
+            response.status(denied.status).json(denied.body);
           }
-          return;
+        } catch {
+          response.status(503).json({ error: 'unavailable' });
         }
-        // An empty catalogue needs no provider call or planning status.
-        if (!streaming) start();
-        const sentence = outcome.sentence ?? '';
-        if (!sentence.startsWith(sent)) {
-          response.end(event('error', { error: 'unavailable' }));
-          return;
-        }
-        writeNewText(sentence);
-        response.write(event('places', { stops: outcome.stops }));
-        response.end(event('done', {}));
       });
 
+      router.post('/', send('trial'));
+      router.post('/visitor', send('visitor'));
+
+      function send(mode: 'trial' | 'visitor'): ChatRoute {
+        return async (request, response) => {
+          let streaming = false;
+          let sent = '';
+          const start = () => {
+            streaming = true;
+            response.status(200);
+            response.setHeader(
+              'Content-Type',
+              'text/event-stream; charset=utf-8',
+            );
+            response.setHeader('Cache-Control', 'no-cache, no-transform');
+            response.setHeader('X-Accel-Buffering', 'no');
+          };
+          const planning = () => {
+            start();
+            response.write(event('status', { phase: 'planning' }));
+          };
+          const writeNewText = (sentence: string) => {
+            if (!sentence.startsWith(sent) || sentence === sent) return;
+            response.write(
+              event('text-delta', { text: sentence.slice(sent.length) }),
+            );
+            sent = sentence;
+          };
+          const outcome = await outcomeOf(
+            mode,
+            request,
+            writeNewText,
+            planning,
+          );
+          if (outcome.kind !== 'answered') {
+            if (streaming) {
+              response.end(event('error', { error: 'unavailable' }));
+            } else {
+              const { status, body } = refusal(outcome);
+              response.status(status).json(body);
+            }
+            return;
+          }
+          // An empty catalogue needs no provider call or planning status.
+          if (!streaming) start();
+          const sentence = outcome.sentence ?? '';
+          if (!sentence.startsWith(sent)) {
+            response.end(event('error', { error: 'unavailable' }));
+            return;
+          }
+          writeNewText(sentence);
+          response.write(event('places', { stops: outcome.stops }));
+          response.end(event('done', {}));
+        };
+      }
+
       async function outcomeOf(
+        mode: 'trial' | 'visitor',
         request: EndpointRequest,
         onSentence: OnSentence,
         onPlanning: () => void,
@@ -242,11 +287,15 @@ export function chatEndpoint(options: {
           return { kind: 'turnedDown' };
         }
         try {
+          const { body } = request;
+          const access =
+            mode === 'trial' ? verified(body) : visitorCredentials(body);
+          if (!access) return { kind: 'refused' };
           return await answerChat.execute(
+            access,
             read,
             onSentence,
             options.provider ? onPlanning : undefined,
-            verified(request.body),
           );
         } catch {
           return { kind: 'unavailable' };

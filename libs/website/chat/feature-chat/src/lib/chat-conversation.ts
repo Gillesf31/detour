@@ -17,16 +17,16 @@ export interface PendingExchange {
  */
 @Injectable({ providedIn: 'root' })
 export class ChatConversation {
-  private tester?: string;
+  private owner?: string | symbol;
   private readonly visit = signal(Symbol());
 
-  forTester(code?: string): symbol {
-    if (code !== this.tester) this.reset(code);
+  forAccess(key: string | symbol): symbol {
+    if (key !== this.owner) this.reset(key);
     return this.visit();
   }
 
-  reset(code?: string): void {
-    this.tester = code;
+  reset(key?: string | symbol): void {
+    this.owner = key;
     this.visit.set(Symbol());
     this.startOver();
     this.question.set('');

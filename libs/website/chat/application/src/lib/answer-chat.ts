@@ -1,5 +1,4 @@
 import {
-  chatIsOn,
   DAILY_MESSAGES,
   dayInMontreal,
   limitPassedBy,
@@ -12,7 +11,6 @@ import {
 import type { AiAnswer, AiProvider, AiReply } from './ai-provider';
 import type { OnSentence } from './chat-box';
 import type { ChatRequest } from './chat-request';
-import type { ChatFlags } from './chat-flags';
 import type { ChatSpending } from './chat-spending';
 import type { PlaceToSuggest, PublishedPlaces } from './published-places';
 
@@ -23,9 +21,17 @@ export interface DailyUsage {
   take(tester: Tester, day: string, limit: number): Promise<boolean>;
 }
 
+export type VisitorAccess =
+  | 'allowed'
+  | 'refused'
+  | 'signInRequired'
+  | 'paymentRequired';
+
 export interface AnswerChatPorts {
   readonly daily: DailyUsage;
-  readonly flags: ChatFlags;
+  readonly visitorChatEnabled: () => Promise<boolean>;
+  readonly verifyVisitor: (accessToken: string) => Promise<string | null>;
+  readonly hasPaidAccess: (accountId: string) => Promise<boolean>;
   readonly published: PublishedPlaces;
   readonly provider: AiProvider | undefined;
   readonly spending: ChatSpending;
@@ -37,7 +43,7 @@ export interface AnswerChatPorts {
  * places, in the order to visit them; none means none fits.
  */
 export type ChatAnswer =
-  | { readonly kind: 'refused' }
+  | { readonly kind: Exclude<VisitorAccess, 'allowed'> }
   /** The visitor's messages pass a limit. */
   | { readonly kind: MessageLimit }
   /** The shared monthly budget or the tester’s daily allowance is exhausted. */
@@ -50,7 +56,7 @@ export type ChatAnswer =
     };
 
 /**
- * With the public flag off, only a verified tester can ask. Check access
+ * Only a verified tester or a paid visitor can ask. Check access
  * and message limits before spending anything. Keep only
  * the published places the AI proposed (decision 1). It rejects when the
  * published places, the spending or the AI provider cannot be reached: with
@@ -59,18 +65,31 @@ export type ChatAnswer =
 export class AnswerChat {
   constructor(private readonly ports: AnswerChatPorts) {}
 
+  /** Check on entry and again for every message. No client claim grants payment. */
+  async checkVisitor(accessToken: string): Promise<VisitorAccess> {
+    if (!(await this.ports.visitorChatEnabled().catch(() => false)))
+      return 'refused';
+    if (!accessToken.trim()) return 'signInRequired';
+    const id = await this.ports.verifyVisitor(accessToken);
+    if (!id) return 'signInRequired';
+    return (await this.ports.hasPaidAccess(id)) === true
+      ? 'allowed'
+      : 'paymentRequired';
+  }
+
   /**
    * `onSentence` gets the AI's words as it writes them, once it chose a
    * published place: they never announce an answer that has none.
    */
   async execute(
+    access: Tester | { readonly accessToken: string },
     request: ChatRequest,
     onSentence?: OnSentence,
     onPlanning?: () => void,
-    verifiedTester?: Tester,
   ): Promise<ChatAnswer> {
-    if (!verifiedTester && !chatIsOn(await this.flagsOrNone())) {
-      return { kind: 'refused' };
+    if (typeof access !== 'string') {
+      const kind = await this.checkVisitor(access.accessToken);
+      if (kind !== 'allowed') return { kind };
     }
     const passed = limitPassedBy(
       request.conversation.flatMap((message) =>
@@ -98,7 +117,7 @@ export class AnswerChat {
         }
       },
       onPlanning,
-      verifiedTester,
+      typeof access === 'string' ? access : undefined,
     );
     if (typeof answer === 'string') {
       return { kind: answer };
@@ -159,10 +178,5 @@ export class AnswerChat {
       await settle(answer.costUsd);
     }
     return answer;
-  }
-
-  /** The flags, or none when they cannot be read: the chat is then off. */
-  private flagsOrNone(): Promise<unknown> {
-    return this.ports.flags.read().catch(() => undefined);
   }
 }

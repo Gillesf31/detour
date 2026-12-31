@@ -1,5 +1,5 @@
-import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
-import { CHAT_BOX } from '@detour/website/chat/data-access';
+import { Component, input, signal } from '@angular/core';
+import { CHAT_ACCOUNT, CHAT_BOX } from '@detour/website/chat/data-access';
 import { ChatAccessRefused } from '@detour/website/chat/application';
 import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
@@ -10,6 +10,7 @@ import { PageHead, SITE_URL } from '@detour/shared/page-head';
 import {
   AskTheChat,
   ChatLimitReached,
+  type ChatCredentials,
   type ChatReply,
   type ChatRequest,
 } from '@detour/website/chat/application';
@@ -21,6 +22,7 @@ import {
   ListPlaces,
   type PlaceRepository,
 } from '@detour/website/places/application';
+import { ChatConversation } from '../chat-conversation';
 import { ChatPage } from './chat-page';
 
 const lookout: ChatReply = {
@@ -29,8 +31,26 @@ const lookout: ChatReply = {
 };
 const beach: ChatReply = { sentence: 'Then cool off.', stops: ['test-beach'] };
 
+@Component({ template: '<button>Sign in</button>' })
+class FakeInvitation {
+  readonly forSuggestion = input(true);
+}
+
 /** /chat as the page reaches it: it answers `replies` in turn, or fails. */
 class FakeChat {
+  readonly credentials: ChatCredentials[] = [];
+  readonly session = signal<
+    { key: symbol; accessToken: string } | 'expired' | null
+  >({ key: Symbol(), accessToken: 'visitor-token' });
+  readonly checkVisitor = vi
+    .fn<(token: string) => Promise<void>>()
+    .mockResolvedValue(undefined);
+  readonly account = {
+    invitation: FakeInvitation,
+    session: this.session,
+    expire: () => this.session.set('expired'),
+  };
+
   readonly asked: ChatRequest[] = [];
   private readonly waiting: {
     answer: (reply: ChatReply) => void;
@@ -46,10 +66,12 @@ class FakeChat {
 
   ask = (
     request: ChatRequest,
+    credentials: ChatCredentials,
     write?: (sentence: string) => void,
     planning?: () => void,
   ): Promise<ChatReply> => {
     this.asked.push(request);
+    this.credentials.push(credentials);
     const reply = this.replies.shift();
     if (reply) return Promise.resolve(reply);
     return new Promise((answer, fail) =>
@@ -81,6 +103,8 @@ async function setUp(
   chat: FakeChat,
   {
     privateChat = false,
+    conversation = new ChatConversation(),
+    account = Promise.resolve(privateChat ? null : chat.account),
     language = 'en' as Language,
     places = new InMemoryPlaceRepository(placeFixtures) as PlaceRepository,
   } = {},
@@ -91,9 +115,10 @@ async function setUp(
       provideI18nTesting(language),
       provideRouter([]),
       {
-        provide: FLAGS_FILE,
-        useValue: Promise.resolve({ chat: !privateChat }),
+        provide: CHAT_ACCOUNT,
+        useValue: account,
       },
+      { provide: ChatConversation, useValue: conversation },
       { provide: CHAT_BOX, useValue: chat },
       { provide: SITE_URL, useValue: 'https://detour.test' },
       { provide: AskTheChat, useValue: new AskTheChat(chat) },
@@ -666,6 +691,156 @@ describe('ChatPage', () => {
     await settle(page.fixture);
     expect(exchanges(page.element)).toEqual([
       'a walk Climb for the view. 1 Lookout Test lookout A view to test.',
+    ]);
+  });
+});
+
+describe('visitor chat', () => {
+  afterEach(() => localStorage.clear());
+
+  it.each([
+    ['fr', 'accès payant', 'Explorer la carte gratuite'],
+    ['en', 'paid access', 'Explore the free map'],
+  ] as const)(
+    'explains payment in %s before and after sign-in and ignores remembered tester codes',
+    async (language, words, link) => {
+      localStorage.setItem('detour.chat.code', 'saved');
+      const chat = new FakeChat();
+      chat.session.set(null);
+      const page = await setUp(chat, { language });
+      const checkClosed = () => {
+        expect(textsOf(page.element)).toContain(words);
+        const map = page.element.querySelector('a');
+        expect(map?.getAttribute('href')).toBe('/' + language);
+        expect(map?.textContent?.trim()).toBe(link);
+        expect(page.field()).toBeNull();
+        expect(page.element.querySelector('#chat-code')).toBeNull();
+      };
+      checkClosed();
+      expect(textsOf(page.element)).toContain('Sign in');
+      expect(chat.checkVisitor).not.toHaveBeenCalled();
+      chat.checkVisitor.mockRejectedValueOnce(
+        new ChatAccessRefused('paymentRequired'),
+      );
+      chat.session.set({ key: Symbol(), accessToken: 'unpaid' });
+      await settle(page.fixture);
+      checkClosed();
+      expect(document.activeElement).toBe(
+        page.element.querySelector('[role="status"]'),
+      );
+      expect(chat.checkVisitor).toHaveBeenCalledWith(
+        'unpaid',
+        expect.anything(),
+      );
+      expect(chat.checkCode).not.toHaveBeenCalled();
+      expect(localStorage.getItem('detour.chat.code')).toBe('saved');
+      expect(chat.asked).toEqual([]);
+    },
+  );
+
+  it('does not suggest a tester code while account settings are loading', async () => {
+    const page = await setUp(new FakeChat(), {
+      account: new Promise(() => undefined),
+    });
+    expect(textsOf(page.element)).toContain('Checking your access');
+    expect(page.element.querySelector('input')).toBeNull();
+  });
+
+  it('expires the session if the server rejects it on entry', async () => {
+    const chat = new FakeChat();
+    chat.checkVisitor.mockRejectedValueOnce(
+      new ChatAccessRefused('signInRequired'),
+    );
+    const page = await setUp(chat);
+    expect(textsOf(page.element)).toContain('Your session expired');
+    expect(page.field()).toBeNull();
+    expect(chat.checkCode).not.toHaveBeenCalled();
+  });
+
+  it('keeps a private conversation out of visitor messages on the same device', async () => {
+    localStorage.setItem('detour.chat.code', 'saved');
+    const chat = new FakeChat([lookout, beach]);
+    const conversation = new ChatConversation();
+    const trial = await setUp(chat, { privateChat: true, conversation });
+    await trial.ask('Private walk');
+    trial.fixture.destroy();
+    TestBed.resetTestingModule();
+    const paid = await setUp(chat, { conversation });
+    expect(exchanges(paid.element)).toEqual([]);
+    await paid.ask('My swim');
+    expect(chat.credentials).toEqual([
+      { code: 'saved' },
+      { accessToken: 'visitor-token' },
+    ]);
+    expect(chat.asked.at(-1)?.conversation).toEqual([
+      { from: 'visitor', text: 'My swim' },
+    ]);
+  });
+
+  it('retries an unavailable check without sending a question', async () => {
+    const chat = new FakeChat();
+    chat.checkVisitor.mockRejectedValueOnce(new Error('offline'));
+    const page = await setUp(chat);
+    expect(page.field()).toBeNull();
+    expect(textsOf(page.element)).toContain('Retry');
+    let allow!: () => void;
+    chat.checkVisitor.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          allow = resolve;
+        }),
+    );
+    page.element.querySelector('button')?.click();
+    page.fixture.detectChanges();
+    await vi.waitFor(() => expect(chat.checkVisitor).toHaveBeenCalledTimes(2));
+    page.fixture.detectChanges();
+    expect(textsOf(page.element)).toContain('Checking your access');
+    expect(page.element.querySelector('[role="alert"]')).toBeNull();
+    allow();
+    await settle(page.fixture);
+    expect(page.field()).toBeTruthy();
+    expect(chat.asked).toEqual([]);
+  });
+
+  it.each(['signInRequired', 'paymentRequired'] as const)(
+    'closes a conversation on %s without resending or entering the trial',
+    async (reason) => {
+      const chat = new FakeChat([lookout]);
+      const page = await setUp(chat);
+      await page.ask('A walk');
+      await page.ask('And coffee');
+      chat.fail(new ChatAccessRefused(reason));
+      await settle(page.fixture);
+      expect(page.field()).toBeNull();
+      expect(textsOf(page.element)).toContain(
+        reason === 'signInRequired' ? 'Sign in' : 'paid access',
+      );
+      expect(textsOf(page.element)).not.toContain('A walk');
+      expect(chat.credentials).toEqual([
+        { accessToken: 'visitor-token' },
+        { accessToken: 'visitor-token' },
+      ]);
+      expect(chat.checkCode).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps a late answer and a draft out of the next account', async () => {
+    const chat = new FakeChat([lookout]);
+    const page = await setUp(chat);
+    await page.ask('Private walk');
+    await page.ask('Private follow-up');
+    chat.session.set(null);
+    await settle(page.fixture);
+    expect(page.field()).toBeNull();
+    chat.session.set({ key: Symbol(), accessToken: 'other' });
+    await settle(page.fixture);
+    chat.answer(beach);
+    await settle(page.fixture);
+    expect(exchanges(page.element)).toEqual([]);
+    expect(page.field().value).toBe('');
+    await page.ask('New visit');
+    expect(chat.asked.at(-1)?.conversation).toEqual([
+      { from: 'visitor', text: 'New visit' },
     ]);
   });
 });

@@ -198,7 +198,7 @@
       "email": "Entrez une adresse courriel valide.",
       "code": "Vérifiez le code ou demandez-en un nouveau.",
       "restart": "Pour terminer la connexion, demandez un nouveau code.",
-      "unavailable": "Une erreur est survenue. Réessayez ou annulez pour revenir à votre suggestion."
+      "unavailable": "Une erreur est survenue. Réessayez ou annulez."
     },
     "continue": "Continuer par courriel"
   },
@@ -276,6 +276,12 @@
     }
   },
   "chat": {
+    "paidIntroduction": "Pour planifier votre journée avec l’IA, il vous faut un accès payant. Connectez-vous pour vérifier votre accès.",
+    "paymentRequired": "Connexion réussie. Pour planifier votre journée avec l’IA, il vous faut un accès payant.",
+    "expired": "Votre session a expiré. Reconnectez-vous pour vérifier votre accès.",
+    "checkingAccess": "Vérification de votre accès…",
+    "accessUnavailable": "Impossible de vérifier votre accès pour le moment.",
+    "freeMap": "Explorer la carte gratuite",
     "code": "Code d’accès",
     "continue": "Continuer",
     "checking": "Vérification du code…",

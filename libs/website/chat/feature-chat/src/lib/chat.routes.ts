@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import type { Route } from '@angular/router';
 import { AskTheChat } from '@detour/website/chat/application';
-import { CHAT_BOX } from '@detour/website/chat/data-access';
+import { CHAT_ACCOUNT, CHAT_BOX } from '@detour/website/chat/data-access';
 import { ListPlaces } from '@detour/website/places/application';
 import { PLACE_REPOSITORY } from '@detour/website/places/data-access';
 import { ChatPage } from './chat-page/chat-page';
@@ -11,19 +11,24 @@ import { ChatPage } from './chat-page/chat-page';
  * provides `AskTheChat` from the `CHAT_BOX` token and `ListPlaces` from the
  * places the map shows.
  */
+const providers = [
+  {
+    provide: AskTheChat,
+    useFactory: () => new AskTheChat(inject(CHAT_BOX)),
+  },
+  {
+    provide: ListPlaces,
+    useFactory: () => new ListPlaces(inject(PLACE_REPOSITORY)),
+  },
+];
 export const chatRoutes: Route[] = [
   {
-    path: '',
+    path: 'test',
     component: ChatPage,
     providers: [
-      {
-        provide: AskTheChat,
-        useFactory: () => new AskTheChat(inject(CHAT_BOX)),
-      },
-      {
-        provide: ListPlaces,
-        useFactory: () => new ListPlaces(inject(PLACE_REPOSITORY)),
-      },
+      ...providers,
+      { provide: CHAT_ACCOUNT, useValue: Promise.resolve(null) },
     ],
   },
+  { path: '', component: ChatPage, providers },
 ];

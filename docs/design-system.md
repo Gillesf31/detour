@@ -162,7 +162,7 @@ No new token.
 
 ## Chat answer
 
-The AI chat's answer (docs/ai-chat-plan.md). No approved mockup yet: it reuses the card and pill shapes.
+The itinerary page reuses the card and pill shapes. Before sign-in, explain that chat requires paid access above the email invitation. Keep the free map link below, in `text-label` and `primary`, underlined with a 44px tap target. Without paid access, keep the explanation and map link visible and hide the message field. Tester codes belong on the private screen.
 
 - **The thread**: each message the visitor sent, then its answer, `space-4` below; exchanges are `space-6` apart, the newest last. The visitor's message sits on the right, at most 4/5 of the width, in a `rounded-md` `primary-soft` box with `space-4` side and `space-2` top and bottom padding, in `text-body` `ink`.
 - **No answer**: under the field, in `text-body-sm` `font-semibold` `ink`, like a form's problem; the message stays in the field.

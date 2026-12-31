@@ -1,11 +1,26 @@
-import { InjectionToken } from '@angular/core';
-import type { ChatBox, TesterAccess } from '@detour/website/chat/application';
+import { InjectionToken, type Signal, type Type } from '@angular/core';
+import type {
+  ChatBox,
+  ChatAccessChecks,
+} from '@detour/website/chat/application';
 
 /** Binds the ChatBox port to an adapter, in the shell's shell.config.ts. */
-export const CHAT_BOX = new InjectionToken<ChatBox & TesterAccess>('ChatBox');
+export const CHAT_BOX = new InjectionToken<ChatBox & ChatAccessChecks>(
+  'ChatBox',
+);
 
-/**
- * For the shell, which may not import a domain lib: whether flags.json
- * turns the chat on (the `chat` release flag).
- */
-export { chatIsOn } from '@detour/website/chat/domain';
+export interface ChatAccount {
+  readonly invitation: Type<unknown>;
+  readonly session: Signal<
+    { readonly key: symbol; readonly accessToken: string } | 'expired' | null
+  >;
+  expire(accessToken: string): void;
+}
+
+/** A private trial has no account. Missing visitor settings must never select the trial. */
+export const CHAT_ACCOUNT = new InjectionToken<
+  Promise<ChatAccount | 'unavailable' | null>
+>('ChatAccount', {
+  providedIn: 'root',
+  factory: () => Promise.resolve(null),
+});

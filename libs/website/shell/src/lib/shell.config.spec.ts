@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { CurrentVisitor } from '@detour/website/accounts/data-access';
 import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
 import { ABOUT_TEXT, CONTACT_BOX } from '@detour/website/about/data-access';
-import { CHAT_BOX } from '@detour/website/chat/data-access';
+import { CHAT_ACCOUNT, CHAT_BOX } from '@detour/website/chat/data-access';
 import {
   OFFERS_SUGGESTIONS,
   PLACE_REPOSITORY,
@@ -22,6 +22,48 @@ describe('shellConfig', () => {
     TestBed.configureTestingModule({ providers: shellConfig.providers }),
   );
   afterEach(() => vi.unstubAllGlobals());
+
+  it.each([{ accounts: true }, { chat: true }, {}])(
+    'keeps the trial independent of account settings with %j',
+    async (flags) => {
+      const fetch = vi.fn(async () => Response.json(flags));
+      vi.stubGlobal('fetch', fetch);
+      expect(await TestBed.inject(CHAT_ACCOUNT)).toBeNull();
+      expect(fetch).toHaveBeenCalledExactlyOnceWith('data/flags.json');
+    },
+  );
+  it('does not fall back to the private trial when both flags are on but settings are unavailable', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(Response.json({ accounts: true, chat: true }))
+        .mockResolvedValueOnce(new Response(null, { status: 404 })),
+    );
+    expect(await TestBed.inject(CHAT_ACCOUNT)).toBe('unavailable');
+  });
+  it('offers a shared sign-in to chat without turning a session into paid access', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(Response.json({ accounts: true, chat: true }))
+        .mockResolvedValueOnce(Response.json({ clientId: 'web' })),
+    );
+    const account = await TestBed.inject(CHAT_ACCOUNT);
+    if (!account || account === 'unavailable')
+      throw new Error('Missing chat invitation');
+    const visitor = TestBed.inject(CurrentVisitor);
+    expect(account.session()).toBeNull();
+    visitor.signIn({
+      accessToken: 'abc',
+      expiresIn: 60,
+      revoke: async () => undefined,
+    });
+    expect(account.session()).toMatchObject({ accessToken: 'abc' });
+    account.expire('abc');
+    expect(account.session()).toBe('expired');
+  });
 
   it('shares the current sign-in with the suggestion form only when available', async () => {
     vi.stubGlobal(
@@ -271,12 +313,17 @@ describe('shellConfigWith', () => {
       conversation: [{ from: 'visitor' as const, text: 'a walk' }],
     };
 
-    expect(await TestBed.inject(CHAT_BOX).ask(aWalk)).toEqual({
+    expect(
+      await TestBed.inject(CHAT_BOX).ask(aWalk, { code: 'guest' }),
+    ).toEqual({
       stops: ['round-top'],
     });
     expect(fetch).toHaveBeenCalledExactlyOnceWith(
       'https://cms.test/chat',
-      expect.objectContaining({ method: 'POST', body: JSON.stringify(aWalk) }),
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ ...aWalk, code: 'guest' }),
+      }),
     );
   });
 
@@ -286,10 +333,13 @@ describe('shellConfigWith', () => {
     });
 
     await expect(
-      TestBed.inject(CHAT_BOX).ask({
-        locale: 'en',
-        conversation: [{ from: 'visitor', text: 'a walk' }],
-      }),
+      TestBed.inject(CHAT_BOX).ask(
+        {
+          locale: 'en',
+          conversation: [{ from: 'visitor', text: 'a walk' }],
+        },
+        { code: 'guest' },
+      ),
     ).rejects.toThrow();
   });
 

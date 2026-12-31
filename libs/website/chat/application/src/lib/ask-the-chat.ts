@@ -1,5 +1,10 @@
 import type { Locale } from '@detour/website/places/domain';
-import type { ChatBox, ChatReply, OnSentence } from './chat-box';
+import type {
+  ChatBox,
+  ChatCredentials,
+  ChatReply,
+  OnSentence,
+} from './chat-box';
 import type { ChatMessage } from './chat-request';
 
 /** One message the visitor sent and what the chat answered. */
@@ -22,6 +27,7 @@ export class AskTheChat {
   constructor(private readonly box: ChatBox) {}
 
   async execute(
+    credentials: ChatCredentials,
     conversation: Conversation,
     locale: Locale,
     question: string,
@@ -36,6 +42,7 @@ export class AskTheChat {
           { from: 'visitor', text: question },
         ],
       },
+      credentials,
       onSentence,
       onPlanning,
     );

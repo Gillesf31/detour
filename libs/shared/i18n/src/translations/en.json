@@ -198,7 +198,7 @@
       "email": "Enter a valid email address.",
       "code": "Check the code or request a new one.",
       "restart": "To finish signing in, request a new code.",
-      "unavailable": "We couldn’t complete this step. Try again or cancel to return to your suggestion."
+      "unavailable": "We couldn’t complete this step. Try again or cancel."
     },
     "continue": "Continue with email"
   },
@@ -276,6 +276,12 @@
     }
   },
   "chat": {
+    "paidIntroduction": "Planning a day with AI requires paid access. Sign in to check your access.",
+    "paymentRequired": "You’re signed in. You need paid access to plan a day with AI.",
+    "expired": "Your session expired. Sign in again to check your access.",
+    "checkingAccess": "Checking your access…",
+    "accessUnavailable": "We couldn’t check your access right now.",
+    "freeMap": "Explore the free map",
     "code": "Tester code",
     "continue": "Continue",
     "checking": "Checking your code…",

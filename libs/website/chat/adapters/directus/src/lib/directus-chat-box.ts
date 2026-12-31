@@ -3,6 +3,8 @@ import {
   ChatAccessRefused,
   ChatLimitReached,
   type ChatBox,
+  type ChatCredentials,
+  type ChatAccessChecks,
   type ChatLimit,
   type ChatReply,
   type ChatRequest,
@@ -22,18 +24,27 @@ export interface DirectusChatBoxOptions {
  * or a build with no Directus to ask. It is `ChatLimitReached` when the
  * endpoint names a limit of the chat.
  */
-export class DirectusChatBox implements ChatBox {
+export class DirectusChatBox implements ChatBox, ChatAccessChecks {
   constructor(private readonly options: DirectusChatBoxOptions) {}
 
-  private code?: string;
+  checkCode(code: string, signal?: AbortSignal) {
+    return this.check({ code }, signal);
+  }
 
-  async checkCode(code: string, signal?: AbortSignal): Promise<void> {
+  checkVisitor(accessToken: string, signal?: AbortSignal) {
+    return this.check({ accessToken }, signal);
+  }
+
+  private async check(
+    credentials: ChatCredentials,
+    signal?: AbortSignal,
+  ): Promise<void> {
     const { url, fetch } = this.options;
     if (!url) throw new Error('Missing Directus URL');
-    const response = await fetch(url + '/chat/access', {
+    const response = await fetch(url + pathOf(credentials) + '/access', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code }),
+      body: JSON.stringify(credentials),
       signal: AbortSignal.any([
         AbortSignal.timeout(10000),
         ...(signal ? [signal] : []),
@@ -41,38 +52,31 @@ export class DirectusChatBox implements ChatBox {
     });
     const body = await response.json();
     signal?.throwIfAborted();
-    if (response.status === 403 && body?.error === 'refused') {
-      this.code = undefined;
-      throw new ChatAccessRefused();
-    }
+    checkRefusal(response.status, body?.error);
     if (!response.ok || body?.allowed !== true)
-      throw new Error('Cannot verify code');
-    this.code = code;
+      throw new Error('Cannot verify access');
   }
 
   async ask(
     request: ChatRequest,
+    credentials: ChatCredentials,
     onSentence?: OnSentence,
     onPlanning?: () => void,
   ): Promise<ChatReply> {
     // Called on its own: a browser's fetch refuses to be anything's method.
     const { url, fetch } = this.options;
     if (!url) throw new Error('This build has no Directus to ask');
-    const code = this.code;
-    const response = await fetch(`${url}/chat`, {
+    const response = await fetch(url + pathOf(credentials), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Accept: 'text/event-stream',
       },
-      body: JSON.stringify({ ...request, code }),
+      body: JSON.stringify({ ...request, ...credentials }),
     });
     if (!response.ok) {
       const error = (await response.json().catch(() => undefined))?.error;
-      if (response.status === 403 && error === 'refused') {
-        if (this.code === code) this.code = undefined;
-        throw new ChatAccessRefused();
-      }
+      checkRefusal(response.status, error);
       const limit = LIMITS.find((limit) => limit === error);
       if (limit) throw new ChatLimitReached(limit);
       throw new Error(`The chat gave no answer (${response.status})`);
@@ -165,3 +169,14 @@ const LIMITS: readonly ChatLimit[] = [
   'dailyLimit',
   'overBudget',
 ];
+
+function pathOf(credentials: ChatCredentials) {
+  return 'accessToken' in credentials ? '/chat/visitor' : '/chat';
+}
+
+function checkRefusal(status: number, error: unknown): void {
+  if (status === 401 && error === 'signInRequired')
+    throw new ChatAccessRefused(error);
+  if (status === 403 && (error === 'refused' || error === 'paymentRequired'))
+    throw new ChatAccessRefused(error);
+}

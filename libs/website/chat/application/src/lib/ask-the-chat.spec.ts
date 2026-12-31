@@ -26,7 +26,12 @@ describe('AskTheChat', () => {
   it('sends a first message alone, in the page language, and keeps its answer', async () => {
     const { box, asked } = boxAnswering(roundTop);
 
-    const conversation = await new AskTheChat(box).execute([], 'fr', 'a walk');
+    const conversation = await new AskTheChat(box).execute(
+      { accessToken: 'token' },
+      [],
+      'fr',
+      'a walk',
+    );
 
     expect(asked).toEqual([
       { locale: 'fr', conversation: [{ from: 'visitor', text: 'a walk' }] },
@@ -42,6 +47,7 @@ describe('AskTheChat', () => {
     const { box, asked } = boxAnswering(coffee);
 
     const conversation = await new AskTheChat(box).execute(
+      { accessToken: 'token' },
       aWalk,
       'en',
       'and a coffee',
@@ -62,6 +68,7 @@ describe('AskTheChat', () => {
     const { box, asked } = boxAnswering(roundTop);
 
     await new AskTheChat(box).execute(
+      { accessToken: 'token' },
       [{ question: 'a museum', reply: { stops: [] } }],
       'en',
       'a walk then',
@@ -72,7 +79,8 @@ describe('AskTheChat', () => {
 
   it('passes on the sentence as it is written', async () => {
     const box: ChatBox = {
-      ask: async (_request, onSentence) => {
+      ask: async (_request, credentials, onSentence) => {
+        expect(credentials).toEqual({ accessToken: 'token' });
         onSentence?.('Climb');
         onSentence?.('Climb Round Top.');
         return roundTop;
@@ -80,8 +88,12 @@ describe('AskTheChat', () => {
     };
     const written: string[] = [];
 
-    await new AskTheChat(box).execute([], 'en', 'a walk', (sentence) =>
-      written.push(sentence),
+    await new AskTheChat(box).execute(
+      { accessToken: 'token' },
+      [],
+      'en',
+      'a walk',
+      (sentence) => written.push(sentence),
     );
 
     expect(written).toEqual(['Climb', 'Climb Round Top.']);
@@ -92,7 +104,12 @@ describe('AskTheChat', () => {
     const before = structuredClone(aWalk);
 
     await expect(
-      new AskTheChat(box).execute(aWalk, 'en', 'and a coffee'),
+      new AskTheChat(box).execute(
+        { accessToken: 'token' },
+        aWalk,
+        'en',
+        'and a coffee',
+      ),
     ).rejects.toThrow('/chat is out of reach');
     expect(aWalk).toEqual(before);
   });

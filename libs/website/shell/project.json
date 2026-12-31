@@ -25,6 +25,17 @@
         ],
         "parallel": false
       }
+    },
+    "build-chat-extension": {
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/cms/extensions/chat/index.js"],
+      "options": {
+        "commands": [
+          "esbuild libs/website/shell/src/chat-extension.ts --bundle --loader:.md=text --platform=node --format=esm --target=node22 --tsconfig=tsconfig.base.json --outfile=cms/extensions/chat/index.js",
+          "node --input-type=module -e \"await import('./cms/extensions/chat/index.js')\""
+        ],
+        "parallel": false
+      }
     }
   }
 }

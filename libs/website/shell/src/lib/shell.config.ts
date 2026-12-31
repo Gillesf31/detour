@@ -1,6 +1,8 @@
 import { DOCUMENT } from '@angular/common';
 import {
   type ApplicationConfig,
+  computed,
+  Injector,
   inject,
   InjectionToken,
   provideBrowserGlobalErrorListeners,
@@ -25,7 +27,12 @@ import {
   type AboutText,
 } from '@detour/website/about/data-access';
 import { DirectusChatBox } from '@detour/website/chat/adapters/directus';
-import { CHAT_BOX } from '@detour/website/chat/data-access';
+import { visitorChatEnabled } from './visitor-chat';
+import {
+  CHAT_ACCOUNT,
+  CHAT_BOX,
+  type ChatAccount,
+} from '@detour/website/chat/data-access';
 import { provideI18n } from '@detour/shared/i18n';
 import { SITE_URL } from '@detour/shared/page-head';
 import {
@@ -46,7 +53,6 @@ import {
   SUGGESTION_BOX,
   SUGGESTION_SETTINGS,
   suggestionsAreOn,
-  type SuggestionAccount,
   type SuggestionSettings,
 } from '@detour/website/suggestions/data-access';
 import {
@@ -190,7 +196,12 @@ async function visitorSession() {
   }
 }
 
-async function suggestionAccount(): Promise<SuggestionAccount | null> {
+const emailInvitation = new InjectionToken('EmailInvitation', {
+  providedIn: 'root',
+  factory: loadInvitation,
+});
+
+async function loadInvitation() {
   const visitor = inject(CurrentVisitor);
   if (!(await inject(SESSION))) return null;
   try {
@@ -199,8 +210,13 @@ async function suggestionAccount(): Promise<SuggestionAccount | null> {
     );
     return {
       invitation: EmailSignIn,
-      session: visitor.session,
-      expire: (token) => visitor.expire(token),
+      session: computed(() => {
+        const session = visitor.session();
+        return session && session !== 'expired'
+          ? { key: Symbol(), accessToken: session.accessToken }
+          : session;
+      }),
+      expire: (token: string) => visitor.expire(token),
       dismissExpiry: () => {
         if (visitor.session() === 'expired') visitor.signOut();
       },
@@ -257,7 +273,15 @@ export function shellConfigWith(
       },
       { provide: CHAT_BOX, useFactory: chatBox },
       { provide: SESSION, useFactory: visitorSession },
-      { provide: SUGGESTION_ACCOUNT, useFactory: suggestionAccount },
+      { provide: SUGGESTION_ACCOUNT, useExisting: emailInvitation },
+      {
+        provide: CHAT_ACCOUNT,
+        useFactory: async (): Promise<ChatAccount | 'unavailable' | null> => {
+          const injector = inject(Injector);
+          if (!visitorChatEnabled(await inject(FLAGS_FILE))) return null;
+          return (await injector.get(emailInvitation)) ?? 'unavailable';
+        },
+      },
     ],
   };
 }
