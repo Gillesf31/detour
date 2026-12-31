@@ -4,7 +4,7 @@ Technical companion to [functional-readme.md](./functional-readme.md), which say
 
 ## Principles
 
-- **Small iterations.** Each roadmap step ships on its own. The website itself stays static, with no visitor accounts. Our server code runs in the self-hosted Directus where content managers edit places (the `/suggest` endpoint, see "How later steps plug in").
+- **Small iterations.** Each roadmap step ships on its own. The website stays static. Visitor sign-in is in development and stays off on the published site. Our server code runs in the self-hosted Directus where content managers edit places (the `/suggest` endpoint, see "How later steps plug in").
 - **TDD.** No production code without a failing test first (red, green, refactor).
 - **Hexagonal architecture.** The domain and use cases are plain TypeScript with no Angular, no ng-native and no HTTP. Everything else is an adapter plugged into a port.
 - **Responsive website only.** One mobile-first Angular website serves phones and computers. Native apps are not on the roadmap; they come back only if usage justifies them (see "Responsive website first").
@@ -212,6 +212,12 @@ libs/
       data-access/           ABOUT_TEXT and CONTACT_BOX               scope:about   type:data-access
       feature-about/         the About page                           scope:about   type:feature
       adapters/directus/     pull-about and the contact adapters     scope:about type:adapter
+    accounts/
+      domain/                the accounts release flag                scope:accounts type:domain
+      application/           Session port and email verification      scope:accounts type:application
+      adapters/cognito/      CognitoSession                            scope:accounts type:adapter
+      data-access/           SESSION and CurrentVisitor                scope:accounts type:data-access
+      feature-email/         email invitation and dialog               scope:accounts type:feature
     chat/
       domain/                the chat flag (chatIsOn), the stops rule (stopsOnTheMap), the message limits (limitPassedBy), the month's budget (MONTHLY_BUDGET_USD) scope:chat type:domain
       application/           AnswerChat + ports (ChatFlags, PublishedPlaces, ChatSpending, AiProvider); AskTheChat + ChatBox scope:chat type:application
@@ -246,12 +252,16 @@ flowchart LR
   places["scope:places<br/>libs/website/places/*"]
   suggestions["scope:suggestions<br/>libs/website/suggestions/*"]
   about["scope:about<br/>libs/website/about/*"]
+  accounts["scope:accounts<br/>libs/website/accounts/*"]
   chat["scope:chat<br/>libs/website/chat/*"]
   shared["scope:shared<br/>libs/shared/*"]
 
   website --> places
   website --> suggestions
   website --> about
+  website --> accounts
+  accounts --> accounts
+  accounts --> shared
   website --> chat
   website --> shared
   places --> shared
@@ -268,14 +278,15 @@ flowchart LR
   shared --> shared
 ```
 
-| Scope               | May depend on                                                                                     |
-| ------------------- | ------------------------------------------------------------------------------------------------- |
-| `scope:website`     | `scope:website`, `scope:places`, `scope:suggestions`, `scope:about`, `scope:chat`, `scope:shared` |
-| `scope:places`      | `scope:places`, `scope:shared`                                                                    |
-| `scope:suggestions` | `scope:suggestions`, `scope:places`, `scope:shared`                                               |
-| `scope:about`       | `scope:about`, `scope:shared`                                                                     |
-| `scope:chat`        | `scope:chat`, `scope:places`, `scope:shared`                                                      |
-| `scope:shared`      | `scope:shared`                                                                                    |
+| Scope               | May depend on                                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `scope:website`     | `scope:website`, `scope:places`, `scope:suggestions`, `scope:about`, `scope:chat`, `scope:accounts`, `scope:shared` |
+| `scope:places`      | `scope:places`, `scope:shared`                                                                                      |
+| `scope:suggestions` | `scope:suggestions`, `scope:places`, `scope:shared`                                                                 |
+| `scope:accounts`    | `scope:accounts`, `scope:shared`                                                                                    |
+| `scope:about`       | `scope:about`, `scope:shared`                                                                                       |
+| `scope:chat`        | `scope:chat`, `scope:places`, `scope:shared`                                                                        |
+| `scope:shared`      | `scope:shared`                                                                                                      |
 
 `scope:suggestions` depends on `scope:places` on purpose: a suggestion reuses a place's kind, coordinates and locale, and its page may reuse the places' map to drop a pin on. Places never depend on suggestions. `scope:chat` depends on `scope:places` for the same reason: the chat suggests only published places ([ai-chat-plan.md](ai-chat-plan.md), decision 1).
 
@@ -589,17 +600,27 @@ Included:
 
 Not included: visitor accounts, analytics, a service worker or offline use, mobile apps. The site is installable on a home screen (a manifest and icons only). Hosting for the website and for Directus is not chosen yet.
 
+## Email sign-in during development
+
+[Issue #54](https://github.com/Gillesf31/detour/issues/54) adds one optional entry point. The shell supplies the suggestion form’s `SUGGESTION_ACCOUNT` component only when the `accounts` release flag is explicitly on and `data/accounts.json` supplies a public client ID. If the flag, settings or component is unavailable, Send works as before. The map and place pages load neither the invitation nor the Cognito SDK.
+
+For local testing with a provisioned pool, put `{"clientId":"<public app client ID>"}` in the ignored `apps/website/public/data/accounts.json` and run `pnpm nx serve website`. The development build enables the flag. The release build excludes that file. Playwright provides the settings and intercepts Cognito requests, so its test never sends mail.
+
+The dialog keeps the suggestion in memory and uses the page language. [Cognito’s hosted registration requires a password](https://docs.aws.amazon.com/cognito/latest/developerguide/authentication-flow-things-to-know.html), so the email flow uses the user-pool API through the `Session` port. The shell loads the SDK on the first code request. A new address starts an unconfirmed registration. A [successful confirmation](https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_ConfirmSignUp.html) supplies a session for the first sign-in. An existing visitor gets an email challenge. An unfinished registration can request another confirmation code.
+
+The visitor’s session lives in memory until sign-out, token expiry or reload. Sign-out clears the local session immediately and asks Cognito to revoke the refresh token. The suggestion endpoint receives the same anonymous payload as before. Linking contributions is [#55](https://github.com/Gillesf31/detour/issues/55).
+
 ## How later steps plug in
 
 - **Step 2, share a place and get there**: no backend. Done: each place has its own route per language, prerendered once per place (`pagesOf`), with the place as text, its own head tags and preview tags (R1, R2, R9), and the sitemap lists them (see "Prerendering"). Still to do: structured data (R5). Sharing uses that URL, built from `SITE_URL` and never from the browser's address (`placeLinkTo`), after the place's name and why go (`sharedTextOf`): `navigator.share({ text })` on iOS, iPadOS and Android when the browser has it, `navigator.clipboard.writeText` everywhere else (`shareWayOn` in `places/domain`; the page reads the share menu after the first render, so the prerendered button copies). The card does the sharing and says how the copy went; "my position" asks the browser's geolocation only on a tap (`findPosition` in `PlacesMapPage`, `getCurrentPosition` once, with a 10-second timeout, and no port: the position never leaves the device); `PlacesMap` only draws the dot, in its own Leaflet pane under the markers, not interactive, and centres on it at the current zoom. Directions hand off to a navigation app with coordinates, never a search by name: the place's optional arrival point (in the domain, checked like `Coordinates`; `arrival_latitude` and `arrival_longitude` in Directus), else its own coordinates (`directionLinksTo` in `places/domain`; `deviceSystemOf` in `places/feature-map` recognises the device). The links depend on the operating system, not the screen width: Apple Maps and Google Maps on iOS and iPadOS, the system's standard link on Android, Google Maps in a new tab everywhere else. The prerendered page holds a real Google Maps link, so directions work before or without browser code. Tests can fix the links Détour builds, but only real devices prove which app they open. Clicks aren't counted (no analytics).
 - **Step 3, suggestions and moderation**: anonymous, with no visitor accounts and no auth port. Content managers review suggestions in Directus, which holds them, so no second backend is planned. The one piece of server code of ours is the `/suggest` endpoint below, an extension that runs inside Directus, and it stays that one endpoint, with no server or database of its own. It reads untrusted JSON, so it checks the shape of the request (texts are strings, coordinates numbers) before `createSuggestion` checks the rules. Add use cases (`SuggestPlace`, `ModerateSuggestion`); a suggestion carries an optional contributor (a name to credit and an email for the outcome) as a value object, so it can point at an account in step 5 without changing moderation. Suggestions are written at runtime, from the browser, so they go through one public address on Directus, `POST /suggest`: a Directus endpoint extension of ours that caps suggestions per visitor (5 in 24 hours, by their address, kept in memory only and forgotten after 24 hours), checks the suggestion with the domain rule, checks a [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) token with Cloudflare (the secret key stays on the server), and only then saves it as pending with its own access. The public policy gets no permission at all, and the build never reads `suggestions`. Why not a public create permission, tried on a local instance of Directus 12's Core tier: a public create permission on one collection works and field validation (`meta.validation`) applies to it, but field limits and presets on a permission are custom permission rules, refused (`RESOURCE_RESTRICTED`), so a visitor could write any field, a status included; and public photo uploads would need create on `directus_files` for every folder. Core allows endpoint extensions: `cms/check-suggest.mjs` checks the built one on a local instance. Turnstile shows Cloudflare (in the US) each visitor's address: our Law 25 conclusion is in infrastructure.md, "Users in Canada". The browser calls Directus from the site's address, so `compose.yaml` turns CORS on and `CORS_ORIGIN` in `.env` names that address; a JSON POST sends a preflight, which Directus answers. In the browser, the suggestion page (`suggestions/feature-suggest`, at `/fr/suggerer` and `/en/suggest`, reached from the map's "Suggest a place" pill) sends through `DirectusSuggestionBox`, which gets one token per send from Cloudflare's invisible check (`turnstileTokens` and `turnstileScript` in `suggestions/adapters/directus`: the script loads at the first send, only on that page; a failure, an ad blocker or 15 s without a token ends in "could not send"). The Directus address and the Turnstile site key come from the build (`define`, see "Hexagonal architecture", "Suggestion settings, per build"): local, dev and e2e builds point at the local Directus with Cloudflare's always-passing test key; the release build points at the hosted Directus with Détour's own widget (`docs/suggestions-go-live-plan.md`). Photos come in their own slice, through the same endpoint, with limits on count, size and type checked from the file's content, into a folder of their own.
 - **Step 4, filters and search**: new use cases over the same repository port. Places already carry a category and other ones (see "Place data"); a filter hides a family or single categories, matching a place on its main category only. Search over Détour's own places is built: the `suggestPlaces` domain rule and the `PlaceSearch` bar (see "Searching our places"). Still to do: the map search for towns and villages behind a port (Photon), and later a search that also matches the other categories (functional README, "Searching").
-- **Step 5, social features**: visitor accounts arrive here. Decided on 4 December 2026: **[Amazon Cognito](https://aws.amazon.com/cognito/)**, one user pool in `ca-central-1` on the Essentials plan, created with Terraform. It holds who a visitor is and how they sign in (email codes, passkeys, Google or Apple), on its managed sign-in page, and nothing else.
-  - **In the browser**: the site stays static. It signs in with the authorization code flow and PKCE, behind an auth port in a new `scope:accounts` (a `Session` port: sign in, sign out, the signed-in visitor) that the shell binds to a Cognito adapter, so no domain or application lib sees Cognito. Favourites, a contributor's own suggestions and reporting are new use cases behind it.
+- **Step 5, social features**: visitor accounts arrive here. Decided on 4 December 2026: **[Amazon Cognito](https://aws.amazon.com/cognito/)**, one user pool in `ca-central-1` on the Essentials plan, created with Terraform. It holds the visitor’s identity and sign-in methods. Email codes come first. Passkeys, Google and Apple follow separately.
+  - **In the browser**: the site stays static. The shell binds the `Session` port in `scope:accounts` to the Cognito adapter. The [email flow](#email-sign-in-during-development) runs on the suggestion page. The planned Google and Apple redirects use the authorization code flow with PKCE. Favourites, a contributor's own suggestions and reporting are new use cases behind it.
   - **Where visitor data goes, by who works on it**: Directus stays the content managers' tool, for content and moderation only. Decided on 4 December 2026, so that a visitor's own data does not depend on the CMS.
-    - **What content managers review stays in Directus**: suggestions and reports of a wrong place. A signed-in visitor's suggestion carries their Cognito user id as its contributor. They are sent, and a visitor's own ones read back with their status, through endpoint extensions like `/suggest` that check the visitor's Cognito token. Directus can't limit a visitor to their own rows with permissions: that is a custom permission rule, which the Core tier refuses.
+    - **What content managers review stays in Directus**: suggestions and reports of a wrong place. In #55, visitors will be able to choose whether a suggestion carries their verified Cognito user ID. They are sent, and a visitor's own ones read back with their status, through endpoint extensions like `/suggest` that check the visitor's Cognito token. Directus can't limit a visitor to their own rows with permissions: that is a custom permission rule, which the Core tier refuses.
     - **What only the visitor uses goes to a store of its own**: favourites, badges and notification settings, in a DynamoDB table in `ca-central-1`, behind an HTTP API (API Gateway and Lambda) whose Cognito authorizer checks the token before our code runs. Its Lambda handlers are driving adapters that call use cases in `accounts/application`, and the table is reached through a port, so the domain sees neither AWS nor Directus. Content managers never see this data, and it keeps working while Directus is down or being upgraded.
-  - **Emails and texts**: sign-in emails go through SES, since Cognito's built-in sender has a low daily limit. No text-message codes: SMS is billed per message through SNS.
+  - **Emails and texts**: the trial configuration uses Cognito’s built-in sender. For public access, plan on SES since Cognito's built-in sender has a low daily limit. No text-message codes: SMS is billed per message through SNS.
   - **Cost**: Essentials is free up to 10,000 monthly active users per AWS account, with no end date, then 0.015 USD per active user (Cognito's pricing page in December 2026, prices shown for US regions). A user counts as active in a month they sign up, sign in, reset a password or change their profile.
   - **Why Cognito**: the data stays in Canada (Law 25, infrastructure.md, "Users in Canada"), it lives in the AWS account and Terraform we already run, it gives passkeys and a managed sign-in page, and public sign-in stays off the small instance where content managers use Directus.
   - **Not chosen**: Directus's own users, the smallest step (visitor accounts with no app access use no seat), but no passkeys, public sign-in on the content managers' instance, and visitor data tied to the CMS. Favourites in Directus too, which would need no backend of our own, but would tie a visitor's own data to the content managers' tool, its downtime and its upgrades. Supabase, which has a Canada region but is a whole platform (database, storage, functions) where we need sign-in and one table, and pauses Free projects after a week with little activity. Auth0, Clerk or Firebase, hosted in the US, so a Law 25 assessment. Keycloak or Ory, self-hosted, too heavy for that instance.

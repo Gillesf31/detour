@@ -333,6 +333,15 @@ The optional email and name come in the next version, then photos.
 
 The texts in this section are still to confirm.
 
+#### Optional sign-in while suggesting a place
+
+In development, off on the published site. Browsing the map or opening a place never asks anyone to sign in.
+
+- Just above Send, visitors can choose “Continue with email” (“Continuer par courriel”). They can also press Send straight away.
+- Before they enter their email address, Détour explains that verifying it signs them in or creates an account if they are new. They enter one code from their email. They can request a new code or cancel.
+- The pin, the text and the chosen kind of place stay in the same form, in the same language. Signing in never sends the suggestion. In this first version, suggestions stay anonymous even after sign-in.
+- A signed-in visitor sees a confirmation above Send. Only the menu offers “Sign out” (“Se déconnecter”), including on the map after sending. Signing out leaves an unfinished suggestion in place. Reloading the page ends the visit and clears the draft.
+
 ### Add and edit places
 
 - A small team of content managers, one to three people, adds and edits the places in an online editing tool made for people without technical skills.
@@ -358,7 +367,7 @@ The texts in this section are still to confirm.
 
 ### Turn a feature on or off
 
-Started ([feature-flags-plan.md](feature-flags-plan.md), issue #3). In the editing tool, "Feature flags" lists the switches, each with what it does. A content manager switches one on or off and saves: visitors see the change under a minute later. There are three switches. Contact lets visitors write to the team from About. Suggestions: when it is off, the map shows no "Suggest a place" button, and the suggestion page's address leads to the map. The chat that plans a day, not ready for visitors: it stays off on the live website, its page's address leads to the map, and no link leads to it. The product owner and the product manager use a content manager's login for now.
+Started ([feature-flags-plan.md](feature-flags-plan.md), issue #3). In the editing tool, "Feature flags" lists the switches, each with what it does. A content manager switches one on or off and saves: visitors see the change under a minute later. The new Accounts switch controls the optional invitation on the suggestion form during development. It stays off on the published site. Contact lets visitors write to the team from About. Suggestions: when it is off, the map shows no "Suggest a place" button, and the suggestion page's address leads to the map. The chat that plans a day, not ready for visitors: it stays off on the live website, its page's address leads to the map, and no link leads to it. The product owner and the product manager use a content manager's login for now.
 
 - A new feature can be on the website but hidden until it is ready. The product owner, the product manager or a developer turns it on in the editing tool, and visitors see it under a minute later, with no new version of the website.
 - A feature is on or off for every visitor at once. A hidden feature is tried on a developer's computer, never on the live website.
@@ -536,7 +545,7 @@ Worth it once the map has enough places to need sorting, which suggestions bring
 
 ### Step 5: Social features
 
-Status: not started.
+In progress. The first step is [optional email sign-in](#optional-sign-in-while-suggesting-a-place).
 
 - Create an account and sign in, to find favourites and suggestions on any device.
 - Save favourite places.

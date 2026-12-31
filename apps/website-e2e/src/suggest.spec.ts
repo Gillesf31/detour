@@ -171,3 +171,77 @@ test(
     expect(errors).toEqual([]);
   },
 );
+
+test(
+  'a visitor signs in with one email code, keeps the draft and signs out from the map menu',
+  { tag: '@phone-only' },
+  async ({ page }) => {
+    await givenFlags(page, { accounts: true });
+    await page.route('**/data/accounts.json', (route) =>
+      route.fulfill({ json: { clientId: 'detourtest' } }),
+    );
+    const actions: string[] = [];
+    await page.route(
+      'https://cognito-idp.ca-central-1.amazonaws.com/**',
+      (route) => {
+        const request = route.request();
+        const action =
+          request.headers()['x-amz-target']?.split('.').pop() ?? '';
+        const answers: Record<string, unknown> = {
+          SignUp: { UserConfirmed: false, Session: 'pending-sign-up' },
+          ConfirmSignUp: { Session: 'confirmed-sign-up' },
+          InitiateAuth: {
+            AuthenticationResult: {
+              AccessToken: 'test-access',
+              ExpiresIn: 3600,
+              RefreshToken: 'test-refresh',
+            },
+          },
+          RevokeToken: {},
+        };
+        if (request.method() === 'OPTIONS')
+          return route.fulfill({
+            status: 204,
+            headers: {
+              'access-control-allow-origin': '*',
+              'access-control-allow-methods': 'POST',
+              'access-control-allow-headers': '*',
+            },
+          });
+        actions.push(action);
+        return route.fulfill({
+          json: answers[action],
+          headers: { 'access-control-allow-origin': '*' },
+        });
+      },
+    );
+    const posted = await openTheSuggestionPage(page);
+    await zoomInToTheStreets(page);
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await tellAboutThePlace(page);
+    await page
+      .getByRole('button', { name: 'Continue with email' })
+      .click({ timeout: 5000 });
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Email address').fill('marie@example.com');
+    await dialog.getByRole('button', { name: 'Send code' }).click();
+    await dialog.getByLabel('Verification code').fill('123456');
+    await dialog.getByRole('button', { name: 'Verify code' }).click();
+    await expect(page.getByText('Signed in', { exact: true })).toBeFocused();
+    expect(actions).toEqual(['SignUp', 'ConfirmSignUp', 'InitiateAuth']);
+    expect(posted).toHaveLength(0);
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(page.getByText(THANKS)).toBeVisible();
+    expect(posted.map((request) => request.postDataJSON())).toEqual([
+      sentInEnglish,
+    ]);
+    await page.getByRole('link', { name: 'Back to the map' }).last().click();
+    await expect(page).toHaveURL('/en');
+    const menu = page.getByRole('button', { name: 'Menu', exact: true });
+    await menu.click();
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await menu.click();
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
+  },
+);

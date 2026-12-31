@@ -31,9 +31,16 @@ for (const name of ['release', 'production']) {
   });
 }
 
-test('nx serve fixes its flags in memory: chat and contact', () => {
+test('nx serve fixes its flags in memory: chat, contact and accounts', () => {
   assert.deepEqual(
     JSON.parse(configurations.development.define?.DETOUR_FLAGS ?? 'null'),
-    { chat: true, contact: true },
+    { chat: true, contact: true, accounts: true },
   );
+});
+
+test('local Cognito settings are excluded from the published site', () => {
+  const assets = configurations.release.assets.find(
+    (asset) => asset.input === 'apps/website/public',
+  );
+  assert.ok(assets.ignore.includes('data/accounts.json'));
 });

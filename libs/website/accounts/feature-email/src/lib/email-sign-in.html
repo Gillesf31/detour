@@ -1,0 +1,142 @@
+@if (visitor.signedIn()) {
+  <p
+    #indicator
+    tabindex="-1"
+    role="status"
+    class="flex items-center gap-2 text-body-sm font-semibold text-primary"
+  >
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      class="size-5"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="m8 12 3 3 5-6" />
+    </svg>
+    {{ 'accounts.signedIn' | transloco }}
+  </p>
+} @else {
+  <div
+    class="flex flex-col gap-1 rounded-md bg-primary-soft px-4 py-3 text-primary"
+  >
+    <button
+      type="button"
+      class="flex min-h-11 items-center gap-3 text-left text-label hover:text-primary-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      (click)="open()"
+      aria-haspopup="dialog"
+    >
+      <svg
+        class="size-5 shrink-0"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <rect x="2" y="5" width="20" height="14" rx="3" />
+        <path d="m3 7 9 6 9-6" />
+      </svg>
+      <span class="flex-1">{{ 'accounts.continue' | transloco }}</span>
+      <svg
+        class="size-5 shrink-0"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="m9 6 6 6-6 6" />
+      </svg>
+    </button>
+    <p class="text-body-sm text-ink">{{ 'accounts.optional' | transloco }}</p>
+  </div>
+  <dialog
+    #dialog
+    aria-labelledby="account-title"
+    aria-describedby="account-explanation"
+    (cancel)="cancel()"
+    class="m-auto w-96 max-w-[calc(100%-2rem)] rounded-md bg-surface-raised p-6 text-ink shadow-md backdrop:bg-scrim/45"
+  >
+    <form (submit)="submit($event)" novalidate class="flex flex-col gap-4">
+      <h2 id="account-title" class="text-heading">
+        {{ (verify() ? 'accounts.check' : 'accounts.continue') | transloco }}
+      </h2>
+      <p id="account-explanation" class="text-body-sm wrap-anywhere">
+        @if (verify()) {
+          {{ 'accounts.sent' | transloco: { email: email() } }}
+        } @else {
+          {{ 'accounts.explain' | transloco }}
+        }
+      </p>
+      <div class="flex flex-col gap-2">
+        <label for="account-field" class="text-body-sm font-semibold">{{
+          (verify() ? 'accounts.code' : 'accounts.email') | transloco
+        }}</label>
+        <input
+          #field
+          id="account-field"
+          required
+          [type]="verify() ? 'text' : 'email'"
+          [attr.autocomplete]="verify() ? 'one-time-code' : 'email'"
+          [attr.inputmode]="verify() ? 'numeric' : 'email'"
+          [attr.pattern]="verify() ? '[0-9]+' : null"
+          [maxLength]="verify() ? 12 : 254"
+          [readOnly]="busy()"
+          [attr.aria-invalid]="error() ? 'true' : null"
+          [attr.aria-describedby]="error() ? 'account-error' : null"
+          (input)="error.set(null)"
+          class="h-11 w-full rounded-full border border-ink-muted bg-surface-raised px-4 text-body focus-visible:outline-2 focus-visible:outline-primary"
+        />
+        @if (error(); as problem) {
+          <p role="alert" id="account-error" class="text-body-sm font-semibold">
+            {{ 'accounts.errors.' + problem | transloco }}
+          </p>
+        }
+      </div>
+      <button
+        type="submit"
+        [disabled]="busy()"
+        class="min-h-11 rounded-md bg-primary px-4 py-2 text-label text-on-primary hover:bg-primary-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
+      >
+        {{
+          (busy()
+            ? 'accounts.wait'
+            : verify()
+              ? 'accounts.verify'
+              : 'accounts.send'
+          ) | transloco
+        }}
+      </button>
+      <div
+        class="flex items-center justify-between gap-2 text-body-sm text-primary"
+      >
+        <button
+          type="button"
+          (click)="cancel()"
+          class="min-h-11 underline hover:text-primary-strong"
+        >
+          {{ 'accounts.cancel' | transloco }}
+        </button>
+        @if (verify()) {
+          <button
+            type="button"
+            [disabled]="busy()"
+            (click)="sendCode()"
+            class="min-h-11 underline hover:text-primary-strong"
+          >
+            {{ 'accounts.resend' | transloco }}
+          </button>
+        }
+      </div>
+    </form>
+  </dialog>
+}

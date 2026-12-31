@@ -1,0 +1,129 @@
+import {
+  afterNextRender,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
+import {
+  InvalidCode,
+  NewCodeRequired,
+  type VerifyCode,
+} from '@detour/website/accounts/application';
+import { CurrentVisitor, SESSION } from '@detour/website/accounts/data-access';
+
+@Component({
+  selector: 'dt-email-sign-in',
+  imports: [TranslocoPipe],
+  templateUrl: './email-sign-in.html',
+})
+export class EmailSignIn {
+  protected readonly visitor = inject(CurrentVisitor);
+  private readonly session = inject(SESSION);
+  private readonly injector = inject(Injector);
+  private readonly destroyed = inject(DestroyRef);
+  private readonly dialog =
+    viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly indicator = viewChild<ElementRef<HTMLElement>>('indicator');
+  private readonly field =
+    viewChild.required<ElementRef<HTMLInputElement>>('field');
+  protected readonly email = signal('');
+  protected readonly verify = signal<VerifyCode | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly error = signal<
+    'email' | 'code' | 'restart' | 'unavailable' | null
+  >(null);
+  private attempt = 0;
+
+  protected open() {
+    this.dialog().nativeElement.showModal();
+    this.field().nativeElement.focus();
+  }
+
+  protected cancel() {
+    // A late response must not sign someone in after they cancelled.
+    this.attempt++;
+    this.dialog().nativeElement.close();
+    this.field().nativeElement.value = '';
+    this.email.set('');
+    this.verify.set(null);
+    this.error.set(null);
+    this.busy.set(false);
+  }
+
+  protected async submit(event: Event) {
+    event.preventDefault();
+    if (this.busy()) return;
+    const field = this.field().nativeElement;
+    const value = field.value.trim();
+    field.value = value;
+    const verify = this.verify();
+    if (!value || !field.validity.valid) {
+      this.error.set(verify ? 'code' : 'email');
+      field.focus();
+      return;
+    }
+    if (!verify) {
+      this.email.set(value);
+      return this.sendCode();
+    }
+
+    const attempt = ++this.attempt;
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      const visitor = await verify(value);
+      if (this.destroyed.destroyed || attempt !== this.attempt) {
+        void visitor.revoke().catch(() => undefined);
+        return;
+      }
+      this.cancel();
+      this.visitor.signIn(visitor);
+      // The button that opened the dialog is gone. Keep keyboard users above Send.
+      afterNextRender(() => this.indicator()?.nativeElement.focus(), {
+        injector: this.injector,
+      });
+    } catch (error) {
+      if (this.destroyed.destroyed || attempt !== this.attempt) return;
+      this.busy.set(false);
+      if (error instanceof NewCodeRequired) {
+        this.verify.set(null);
+        field.value = this.email();
+        this.error.set('restart');
+        afterNextRender(() => this.field().nativeElement.focus(), {
+          injector: this.injector,
+        });
+        return;
+      }
+      this.error.set(error instanceof InvalidCode ? 'code' : 'unavailable');
+      field.select();
+    }
+  }
+
+  protected async sendCode() {
+    if (this.busy()) return;
+    const attempt = ++this.attempt;
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      const session = await this.session;
+      if (!session || this.destroyed.destroyed || attempt !== this.attempt)
+        return;
+      const verify = await session.requestCode(this.email());
+      if (this.destroyed.destroyed || attempt !== this.attempt) return;
+      this.field().nativeElement.value = '';
+      this.verify.set(verify);
+      afterNextRender(() => this.field().nativeElement.focus(), {
+        injector: this.injector,
+      });
+    } catch {
+      if (attempt === this.attempt) this.error.set('unavailable');
+    } finally {
+      if (attempt === this.attempt) this.busy.set(false);
+    }
+  }
+}

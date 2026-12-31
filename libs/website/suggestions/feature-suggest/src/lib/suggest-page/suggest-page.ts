@@ -1,4 +1,9 @@
-import { DOCUMENT, Location } from '@angular/common';
+import {
+  AsyncPipe,
+  DOCUMENT,
+  Location,
+  NgComponentOutlet,
+} from '@angular/common';
 import {
   afterNextRender,
   Component,
@@ -30,6 +35,7 @@ import {
   type SuggestionField,
   type SuggestionProblem,
 } from '@detour/website/suggestions/domain';
+import { SUGGESTION_ACCOUNT } from '@detour/website/suggestions/data-access';
 import { Theme } from '@detour/shared/theme';
 import { CARRIED_UNLOCKED_BORDERS } from '@detour/website/places/data-access';
 import { PinPicker } from '@detour/website/suggestions/ui-web';
@@ -77,7 +83,14 @@ const fieldId = (field: SuggestionField) => `suggest-${field}`;
  */
 @Component({
   selector: 'dt-suggest-page',
-  imports: [PinPicker, RouterLink, SuggestTextField, TranslocoPipe],
+  imports: [
+    AsyncPipe,
+    NgComponentOutlet,
+    PinPicker,
+    RouterLink,
+    SuggestTextField,
+    TranslocoPipe,
+  ],
   host: { class: 'flex min-h-0 flex-1 flex-col overflow-y-auto' },
   // Clear of the header's pills, which float over the page: the back arrow
   // at the top left, then the page.
@@ -184,6 +197,7 @@ const fieldId = (field: SuggestionField) => `suggest-${field}`;
               </p>
             }
             <form
+              id="suggest-place"
               novalidate
               (submit)="send($event)"
               class="flex flex-col gap-4"
@@ -240,35 +254,37 @@ const fieldId = (field: SuggestionField) => `suggest-${field}`;
                   }
                 </select>
               </div>
-              <button type="submit" [class]="primaryButton">
-                {{
-                  (status() === 'sending' ? 'suggest.sending' : 'suggest.send')
-                    | transloco
-                }}
-              </button>
-              <!-- Cloudflare's check runs unseen at "Send": said here. -->
-              <p class="text-caption text-ink-muted">
-                {{ 'suggest.turnstile.protected' | transloco }} ·
-                <a
-                  href="https://www.cloudflare.com/privacypolicy/"
-                  target="_blank"
-                  rel="noopener"
-                  class="underline hover:text-ink focus-visible:outline-2 focus-visible:outline-primary"
-                  >{{ 'suggest.turnstile.policy' | transloco }}</a
-                >
-              </p>
-              @if (status() === 'notSent' || status() === 'tooMany') {
-                <p role="alert" class="text-body-sm text-ink">
-                  {{ 'suggest.' + status() | transloco }}
-                </p>
-              }
             </form>
+            <ng-container *ngComponentOutlet="account | async" />
+            <button type="submit" form="suggest-place" [class]="primaryButton">
+              {{
+                (status() === 'sending' ? 'suggest.sending' : 'suggest.send')
+                  | transloco
+              }}
+            </button>
+            <!-- Cloudflare's check runs unseen at "Send": said here. -->
+            <p class="text-caption text-ink-muted">
+              {{ 'suggest.turnstile.protected' | transloco }} ·
+              <a
+                href="https://www.cloudflare.com/privacypolicy/"
+                target="_blank"
+                rel="noopener"
+                class="underline hover:text-ink focus-visible:outline-2 focus-visible:outline-primary"
+                >{{ 'suggest.turnstile.policy' | transloco }}</a
+              >
+            </p>
+            @if (status() === 'notSent' || status() === 'tooMany') {
+              <p role="alert" class="text-body-sm text-ink">
+                {{ 'suggest.' + status() | transloco }}
+              </p>
+            }
           </section>
         }
       </div>
     }`,
 })
 export class SuggestPage {
+  protected readonly account = inject(SUGGESTION_ACCOUNT);
   private readonly document = inject(DOCUMENT);
   private readonly draft = inject(SuggestionDraft);
   private readonly location = inject(Location);

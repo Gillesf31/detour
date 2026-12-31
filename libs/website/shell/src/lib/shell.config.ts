@@ -12,6 +12,7 @@ import {
   withEventReplay,
 } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
+import { accountsAreOn, SESSION } from '@detour/website/accounts/data-access';
 import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
 import { DirectusContactBox } from '@detour/website/about/adapters/directus';
 import {
@@ -37,6 +38,7 @@ import {
   turnstileTokens,
 } from '@detour/website/suggestions/adapters/directus';
 import {
+  SUGGESTION_ACCOUNT,
   SUGGESTION_BOX,
   SUGGESTION_SETTINGS,
   suggestionsAreOn,
@@ -154,6 +156,45 @@ function chatBox(): DirectusChatBox {
   });
 }
 
+/** Requested only by the invitation. No settings read or SDK on ordinary map visits. */
+async function visitorSession() {
+  if (!accountsAreOn(await inject(FLAGS_FILE))) return null;
+  try {
+    const response = await fetch('data/accounts.json');
+    if (!response.ok) return null;
+    const settings: unknown = await response.json();
+    if (
+      !settings ||
+      typeof settings !== 'object' ||
+      !('clientId' in settings) ||
+      typeof settings.clientId !== 'string' ||
+      !settings.clientId.trim()
+    )
+      return null;
+    const clientId = settings.clientId;
+    return {
+      async requestCode(email: string) {
+        const { CognitoSession } = await import(
+          '@detour/website/accounts/adapters/cognito'
+        );
+        return new CognitoSession(clientId).requestCode(email);
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function suggestionAccount() {
+  if (!(await inject(SESSION))) return null;
+  try {
+    return (await import('@detour/website/accounts/feature-email')).EmailSignIn;
+  } catch {
+    // A missing lazy chunk must never prevent anonymous submissions.
+    return null;
+  }
+}
+
 /**
  * Everything the shell needs to run, for a build's suggestion settings:
  * router, translations, and each port bound to its adapter. With `null`,
@@ -199,6 +240,8 @@ export function shellConfigWith(
           settings ? new DirectusContactBox(formOptions()) : null,
       },
       { provide: CHAT_BOX, useFactory: chatBox },
+      { provide: SESSION, useFactory: visitorSession },
+      { provide: SUGGESTION_ACCOUNT, useFactory: suggestionAccount },
     ],
   };
 }

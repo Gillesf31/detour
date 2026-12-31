@@ -179,6 +179,28 @@
     "unusual": "Unusual place",
     "localFavourite": "Local favourite"
   },
+  "accounts": {
+    "optional": "Sign in or create an account. You can also send without one.",
+    "signedIn": "Signed in",
+    "signOut": "Sign out",
+    "check": "Check your email",
+    "sent": "Enter the code we sent to {{email}}.",
+    "explain": "We’ll email you a code. Verifying your email will sign you in or create an account if you’re new to Détour.",
+    "email": "Email address",
+    "code": "Verification code",
+    "send": "Send code",
+    "verify": "Verify code",
+    "cancel": "Cancel",
+    "resend": "Send a new code",
+    "wait": "Please wait…",
+    "errors": {
+      "email": "Enter a valid email address.",
+      "code": "Check the code or request a new one.",
+      "restart": "To finish signing in, request a new code.",
+      "unavailable": "We couldn’t complete this step. Try again or cancel to return to your suggestion."
+    },
+    "continue": "Continue with email"
+  },
   "suggest": {
     "where": {
       "title": "Where is it?"

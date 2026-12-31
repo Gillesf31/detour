@@ -84,7 +84,7 @@
             {
               "glob": "**/*",
               "input": "apps/website/public",
-              "ignore": ["places/**"]
+              "ignore": ["places/**", "data/accounts.json"]
             },
             {
               "glob": "maplibre-gl-worker.mjs",
@@ -102,7 +102,7 @@
           "sourceMap": true,
           "define": {
             "DETOUR_SUGGESTION_SETTINGS": "{\"directusUrl\": \"http://localhost:8055\", \"turnstileSiteKey\": \"1x00000000000000000000BB\"}",
-            "DETOUR_FLAGS": "{\"chat\": true, \"contact\": true}"
+            "DETOUR_FLAGS": "{\"chat\": true, \"contact\": true, \"accounts\": true}"
           }
         }
       }

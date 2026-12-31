@@ -25,6 +25,7 @@ export default [
                 'scope:suggestions',
                 'scope:about',
                 'scope:chat',
+                'scope:accounts',
                 'scope:shared',
               ],
             },
@@ -51,6 +52,10 @@ export default [
                 'scope:places',
                 'scope:shared',
               ],
+            },
+            {
+              sourceTag: 'scope:accounts',
+              onlyDependOnLibsWithTags: ['scope:accounts', 'scope:shared'],
             },
             {
               sourceTag: 'scope:about',

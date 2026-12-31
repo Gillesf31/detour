@@ -1,0 +1,9 @@
+{
+  "name": "accounts-feature-email",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/website/accounts/feature-email/src",
+  "prefix": "dt",
+  "projectType": "library",
+  "tags": ["scope:accounts", "type:feature"],
+  "targets": {}
+}

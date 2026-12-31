@@ -1,0 +1,8 @@
+{
+  "name": "accounts-application",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/website/accounts/application/src",
+  "projectType": "library",
+  "tags": ["scope:accounts", "type:application"],
+  "targets": {}
+}

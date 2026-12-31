@@ -7,6 +7,7 @@ import {
   PLACE_REPOSITORY,
 } from '@detour/website/places/data-access';
 import {
+  SUGGESTION_ACCOUNT,
   SUGGESTION_BOX,
   SUGGESTION_SETTINGS,
 } from '@detour/website/suggestions/data-access';
@@ -20,6 +21,23 @@ describe('shellConfig', () => {
     TestBed.configureTestingModule({ providers: shellConfig.providers }),
   );
   afterEach(() => vi.unstubAllGlobals());
+
+  it('does not load any account settings while accounts are off', async () => {
+    const fetch = vi.fn(async () => Response.json({ accounts: false }));
+    vi.stubGlobal('fetch', fetch);
+    expect(await TestBed.inject(SUGGESTION_ACCOUNT)).toBeNull();
+    expect(fetch).toHaveBeenCalledExactlyOnceWith('data/flags.json');
+  });
+
+  it('keeps suggestions available without the invitation when account settings are missing', async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ accounts: true }))
+      .mockResolvedValueOnce(new Response('not found', { status: 404 }));
+    vi.stubGlobal('fetch', fetch);
+    expect(await TestBed.inject(SUGGESTION_ACCOUNT)).toBeNull();
+    expect(fetch).toHaveBeenLastCalledWith('data/accounts.json');
+  });
 
   it('reads the places from the file published with the website', async () => {
     const fetch = vi.fn(async () => Response.json(placesFile));

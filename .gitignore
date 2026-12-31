@@ -34,6 +34,9 @@ vitest.config.*.timestamp*
 # IDE
 .idea/
 
+# Local visitor sign-in settings
+/apps/website/public/data/accounts.json
+
 # Directus (cms/): secrets, database and uploaded photos
 cms/.env
 cms/build.env

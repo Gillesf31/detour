@@ -15,6 +15,7 @@ import {
   pathInLanguage,
   segments,
 } from '@detour/shared/i18n';
+import { CurrentVisitor } from '@detour/website/accounts/data-access';
 import { Theme } from '@detour/shared/theme';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { injectCurrentUrl } from './current-url';
@@ -190,9 +191,31 @@ import { injectCurrentUrl } from './current-url';
         </svg>
         <span class="flex-1">{{ 'shell.about' | transloco }}</span>
       </a>
+      @if (visitor.signedIn()) {
+        <button
+          type="button"
+          (click)="visitor.signOut(); close()"
+          class="flex min-h-14 w-full items-center gap-3 rounded-md px-1 text-left text-body text-ink hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary md:min-h-11 md:px-2"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            class="size-5 shrink-0 text-primary"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M10 4H4v16h6m0-8h11m-5-5 5 5-5 5" />
+          </svg>
+          {{ 'accounts.signOut' | transloco }}
+        </button>
+      }
     </div>`,
 })
 export class SiteMenu {
+  protected readonly visitor = inject(CurrentVisitor);
   protected readonly theme = inject(Theme);
   /** Read by the header, which comes over the page while the menu is open. */
   readonly open = signal(false);

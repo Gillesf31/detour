@@ -1,3 +1,4 @@
+import { Component } from '@angular/core';
 import { Location } from '@angular/common';
 import { provideLocationMocks } from '@angular/common/testing';
 import { TestBed } from '@angular/core/testing';
@@ -8,7 +9,10 @@ import { provideI18nTesting } from '@detour/shared/i18n/testing';
 import { PageHead } from '@detour/shared/page-head';
 import { InMemorySuggestionBox } from '@detour/website/suggestions/adapters/testing';
 import { TooManySuggestions } from '@detour/website/suggestions/application';
-import { SUGGESTION_BOX } from '@detour/website/suggestions/data-access';
+import {
+  SUGGESTION_ACCOUNT,
+  SUGGESTION_BOX,
+} from '@detour/website/suggestions/data-access';
 import {
   createSuggestion,
   type Suggestion,
@@ -19,6 +23,9 @@ import { BASE_MAP } from '@detour/website/places/ui-web';
 import { tileLayer } from 'leaflet';
 import { suggestRoutes } from '../suggest.routes';
 import { SuggestionDraft } from '../suggestion-draft';
+
+@Component({ template: '<button type="button">Continue with email</button>' })
+class AccountInvitation {}
 
 describe('SuggestPage', () => {
   let box: InMemorySuggestionBox;
@@ -62,8 +69,10 @@ describe('SuggestPage', () => {
     {
       on,
       unlockedBorders = null,
+      offerAccount = false,
     }: {
       on: 'computer' | 'phone';
+      offerAccount?: boolean;
       unlockedBorders?: readonly AreaBorder[] | null;
     } = { on: 'computer' },
   ) {
@@ -77,6 +86,10 @@ describe('SuggestPage', () => {
         // buttons do.
         provideLocationMocks(),
         { provide: SUGGESTION_BOX, useValue: box },
+        {
+          provide: SUGGESTION_ACCOUNT,
+          useValue: Promise.resolve(offerAccount ? AccountInvitation : null),
+        },
         // jsdom has no WebGL for the vector base map.
         {
           provide: BASE_MAP,
@@ -416,6 +429,24 @@ describe('SuggestPage', () => {
     expect(field(element, 'More details (optional)').ariaInvalid).toBeNull();
     expect(document.activeElement).toBe(name);
     expect(box.sent).toEqual([]);
+  });
+
+  it('keeps anonymous sending one tap away just below the invitation', async () => {
+    const harness = await render('/en/suggest', {
+      on: 'computer',
+      offerAccount: true,
+    });
+    const element = elementOf(harness);
+    placePin(douglassBeach);
+    await writeAboutTheBeach(harness);
+    expect(buttons(element)).toEqual(['Continue with email', 'Send']);
+    expect(
+      fields(element)
+        .at(-1)
+        ?.compareDocumentPosition(button(element, 'Continue with email')),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    await press(harness, button(element, 'Send'));
+    expect(box.sent).toHaveLength(1);
   });
 
   it('sends what was written with the pin and thanks the visitor, with a way back to the map and to suggest another place', async () => {

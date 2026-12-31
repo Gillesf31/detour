@@ -116,6 +116,21 @@
       ],
       "@detour/website/about/application": [
         "./libs/website/about/application/src/index.ts"
+      ],
+      "@detour/website/accounts/domain": [
+        "./libs/website/accounts/domain/src/index.ts"
+      ],
+      "@detour/website/accounts/application": [
+        "./libs/website/accounts/application/src/index.ts"
+      ],
+      "@detour/website/accounts/adapters/cognito": [
+        "./libs/website/accounts/adapters/cognito/src/index.ts"
+      ],
+      "@detour/website/accounts/data-access": [
+        "./libs/website/accounts/data-access/src/index.ts"
+      ],
+      "@detour/website/accounts/feature-email": [
+        "./libs/website/accounts/feature-email/src/index.ts"
       ]
     },
     "resolveJsonModule": true

@@ -1,3 +1,4 @@
+import { CurrentVisitor } from '@detour/website/accounts/data-access';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
@@ -187,6 +188,34 @@ describe('Shell', () => {
       await fixture.whenStable();
       return { fixture, element };
     }
+
+    it.each([
+      ['/fr', 'Se déconnecter'],
+      ['/en', 'Sign out'],
+    ])(
+      'only offers sign-out to a signed-in visitor on %s',
+      async (url, label) => {
+        const { fixture, element } = await renderOpen(url);
+        const visitor = TestBed.inject(CurrentVisitor);
+        const signOut = () =>
+          [...(panel(element)?.querySelectorAll('button') ?? [])].find(
+            (b) => b.textContent?.trim() === label,
+          );
+        expect(signOut()).toBeUndefined();
+        visitor.signIn({
+          accessToken: 'access',
+          expiresIn: 300,
+          revoke: vi.fn().mockResolvedValue(undefined),
+        });
+        await fixture.whenStable();
+        expect(signOut()).toBeDefined();
+        signOut()?.click();
+        await fixture.whenStable();
+        expect(visitor.signedIn()).toBe(false);
+        expect(isOpen(element)).toBe(false);
+        expect(signOut()).toBeUndefined();
+      },
+    );
 
     it('is closed until its button is pressed, and says so', async () => {
       const fixture = await render('/en');

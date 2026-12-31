@@ -1,0 +1,9 @@
+{
+  "name": "accounts-data-access",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/website/accounts/data-access/src",
+  "prefix": "dt",
+  "projectType": "library",
+  "tags": ["scope:accounts", "type:data-access"],
+  "targets": {}
+}

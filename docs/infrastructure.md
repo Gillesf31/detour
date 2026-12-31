@@ -64,6 +64,16 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 - **GitHub's runners** (in the US) read only published places and photos from Directus, no personal information.
 - **The AWS account** (`004356954647`) is a standard one, made with "Sign up for AWS (advanced)". The newer "Sign up for AWS (new)" makes project accounts locked to one Region picked from the contact address, `us-east-2` for Canada, so it cannot host in Montreal.
 
+### Visitor sign-in in development
+
+[The account configuration](../infra/accounts.tf) defines one Essentials user pool in Montréal and a public browser client. The application asks only for email codes. The user pool retains [Cognito’s required password factor](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_cognito.AllowedFirstAuthFactors.html). No password is set by Détour. The `accounts_client_id` output is the public ID for [local testing](technical-readme.md#email-sign-in-during-development).
+
+Terraform creates neither resource by default. Reserve `visitor_accounts_trial` for dedicated test addresses. The website’s `accounts` flag hides the invitation, but it cannot restrict what a public client can do directly with Cognito.
+
+If you provision the trial, keep `visitor_accounts_trial = true` in the untracked `infra/terraform.tfvars` for as long as the pool exists. To retire it, first set the pool’s `deletion_protection` to `"INACTIVE"` in Terraform and apply that change while the trial is still enabled. Only then set the trial variable to `false`, review the planned removal of the client and pool, and apply it. Restore the protection setting for future pools.
+
+Before opening registration to visitors or linking any personal data, ensure that a password supplied before email verification cannot later be used to access the account. Verify this with a dedicated test account in the trial pool. Also check real email delivery for new and returning visitors and for an interrupted registration. The release excludes local settings. Public sign-in will need a published client ID and the regional Cognito endpoint in the website’s `connect-src` policy.
+
 ## What we need
 
 | Component       | AWS service                                       | What it does                                                       | Today                                                    |

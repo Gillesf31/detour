@@ -253,6 +253,12 @@ for (const featureFlag of [
       'Visitors can suggest a place from the map. Turn it off in an emergency, for example if spam gets through: the "Suggest a place" button and the suggestion page disappear.',
   },
   {
+    name: 'accounts',
+    enabled: false,
+    description:
+      'Offer email sign-in on the suggestion form. Keep off on the published website during development.',
+  },
+  {
     name: 'contact',
     enabled: false,
     description:

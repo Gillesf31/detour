@@ -1,0 +1,8 @@
+{
+  "name": "accounts-adapters-cognito",
+  "$schema": "../../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/website/accounts/adapters/cognito/src",
+  "projectType": "library",
+  "tags": ["scope:accounts", "type:adapter"],
+  "targets": {}
+}

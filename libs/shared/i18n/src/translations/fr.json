@@ -179,6 +179,28 @@
     "unusual": "Lieu insolite",
     "localFavourite": "Coup de cœur local"
   },
+  "accounts": {
+    "optional": "Connectez-vous ou créez un compte. Vous pouvez aussi envoyer votre suggestion sans compte.",
+    "signedIn": "Connexion réussie",
+    "signOut": "Se déconnecter",
+    "check": "Consultez vos courriels",
+    "sent": "Entrez le code envoyé à {{email}}.",
+    "explain": "Nous vous enverrons un code par courriel. Entrez-le pour vous connecter ou créer un compte si vous n’en avez pas encore.",
+    "email": "Adresse courriel",
+    "code": "Code de vérification",
+    "send": "Envoyer le code",
+    "verify": "Vérifier le code",
+    "cancel": "Annuler",
+    "resend": "Envoyer un nouveau code",
+    "wait": "Un instant…",
+    "errors": {
+      "email": "Entrez une adresse courriel valide.",
+      "code": "Vérifiez le code ou demandez-en un nouveau.",
+      "restart": "Pour terminer la connexion, demandez un nouveau code.",
+      "unavailable": "Une erreur est survenue. Réessayez ou annulez pour revenir à votre suggestion."
+    },
+    "continue": "Continuer par courriel"
+  },
   "suggest": {
     "where": {
       "title": "Où est-ce ?"

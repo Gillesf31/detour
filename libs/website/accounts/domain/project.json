@@ -1,0 +1,8 @@
+{
+  "name": "accounts-domain",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/website/accounts/domain/src",
+  "projectType": "library",
+  "tags": ["scope:accounts", "type:domain"],
+  "targets": {}
+}
