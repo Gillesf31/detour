@@ -1,4 +1,7 @@
-import { TooManySuggestions } from '@detour/website/suggestions/application';
+import {
+  SignInRequired,
+  TooManySuggestions,
+} from '@detour/website/suggestions/application';
 import { createSuggestion } from '@detour/website/suggestions/domain';
 import { DirectusSuggestionBox } from './directus-suggestion-box';
 import { toSuggestionRequest } from './suggestion-request';
@@ -52,6 +55,49 @@ function freshTokens(): () => Promise<string> {
 }
 
 describe('DirectusSuggestionBox', () => {
+  it('sends proof only on the linked route and keeps the next anonymous request unchanged', async () => {
+    const posted: Posted[] = [];
+    const box = new DirectusSuggestionBox({
+      url: URL,
+      fetch: fakeDirectus(posted, 201, { saved: true, linked: true }),
+      freshToken: freshTokens(),
+    });
+    await box.send(beach, 'proof');
+    await box.send(beach);
+    expect(posted.map(({ url, body }) => [url, body])).toEqual([
+      [
+        URL + '/suggest/linked',
+        { suggestion: beach, token: 'token-1', accessToken: 'proof' },
+      ],
+      [URL + '/suggest', { suggestion: beach, token: 'token-2' }],
+    ]);
+  });
+
+  it.each([{ saved: true }, { saved: false, linked: true }])(
+    'only confirms a saved link the server acknowledged (%j)',
+    async (answer) => {
+      const box = new DirectusSuggestionBox({
+        url: URL,
+        fetch: fakeDirectus([], 201, answer),
+        freshToken: freshTokens(),
+      });
+      await expect(box.send(beach, 'proof')).rejects.toThrow();
+    },
+  );
+
+  it('asks the visitor to choose how to retry a rejected sign-in', async () => {
+    const posted: Posted[] = [];
+    const box = new DirectusSuggestionBox({
+      url: URL,
+      fetch: fakeDirectus(posted, 401, { error: 'signInRequired' }),
+      freshToken: freshTokens(),
+    });
+    await expect(box.send(beach, 'expired')).rejects.toBeInstanceOf(
+      SignInRequired,
+    );
+    expect(posted).toHaveLength(1);
+  });
+
   it('posts each suggestion to the Directus endpoint, with a fresh token each time', async () => {
     const posted: Posted[] = [];
     const box = new DirectusSuggestionBox({

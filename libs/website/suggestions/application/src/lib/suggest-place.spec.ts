@@ -22,6 +22,17 @@ function boxKeeping(sent: Suggestion[]): SuggestionBox {
 }
 
 describe('SuggestPlace', () => {
+  it('passes proof of sign-in separately from the place only when linking', async () => {
+    const send = vi.fn().mockResolvedValue(undefined);
+    const suggestPlace = new SuggestPlace({ send });
+    await suggestPlace.execute(beach, 'proof');
+    await suggestPlace.execute(beach);
+    expect(send.mock.calls).toEqual([
+      [createSuggestion(beach), 'proof'],
+      [createSuggestion(beach), undefined],
+    ]);
+  });
+
   it('never sends a suggestion the rule turns down, and says why', async () => {
     const sent: Suggestion[] = [];
     const suggestPlace = new SuggestPlace(boxKeeping(sent));

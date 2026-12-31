@@ -12,7 +12,7 @@ import type { SuggestionBox } from './suggestion-box';
 export class SuggestPlace {
   constructor(private readonly box: SuggestionBox) {}
 
-  async execute(data: SuggestionData): Promise<void> {
-    await this.box.send(createSuggestion(data));
+  async execute(data: SuggestionData, accessToken?: string): Promise<void> {
+    await this.box.send(createSuggestion(data), accessToken);
   }
 }

@@ -8,13 +8,12 @@ export interface SuggestionItems {
 
 /**
  * Saves a received suggestion in Directus's `suggestions` collection, as
- * pending, for a content manager to review. Nothing about the visitor is
- * saved.
+ * pending, for a content manager to review. Anonymous sends omit the ID.
  */
 export class DirectusSuggestionStore implements SuggestionStore {
   constructor(private readonly items: SuggestionItems) {}
 
-  async save(suggestion: Suggestion): Promise<void> {
+  async save(suggestion: Suggestion, contributorId?: string): Promise<void> {
     await this.items.createOne({
       status: 'pending',
       latitude: suggestion.coordinates.latitude,
@@ -25,6 +24,7 @@ export class DirectusSuggestionStore implements SuggestionStore {
       // None is "Not sure".
       category: suggestion.category ?? null,
       locale: suggestion.locale,
+      ...(contributorId !== undefined && { contributor_id: contributorId }),
     });
   }
 }

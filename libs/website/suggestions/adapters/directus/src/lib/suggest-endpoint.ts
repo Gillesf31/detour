@@ -1,5 +1,6 @@
 import {
   ReceiveSuggestion,
+  type ReceiveSuggestionPorts,
   type Reception,
 } from '@detour/website/suggestions/application';
 import {
@@ -40,9 +41,17 @@ export interface EndpointContext {
     readonly ItemsService: new (
       collection: string,
       options: { readonly schema: unknown; readonly accountability: null },
-    ) => SuggestionItems;
+    ) => SuggestionItems & {
+      readByQuery(query: {
+        fields: string[];
+        filter: object;
+        limit: number;
+      }): Promise<{ enabled: unknown }[]>;
+    };
   };
-  getSchema(): Promise<unknown>;
+  getSchema(): Promise<{
+    collections: { suggestions: { fields: Record<string, unknown> } };
+  }>;
   readonly env: Readonly<Record<string, unknown>>;
 }
 
@@ -63,6 +72,8 @@ const ANSWERS: Record<
   { readonly status: number; readonly body: unknown }
 > = {
   saved: { status: 201, body: { saved: true } },
+  linked: { status: 201, body: { saved: true, linked: true } },
+  signInRequired: { status: 401, body: { error: 'signInRequired' } },
   turnedDown: { status: 400, body: { error: 'turnedDown' } },
   notHuman: { status: 403, body: { error: 'notHuman' } },
   tooMany: { status: 429, body: { error: 'tooMany' } },
@@ -74,26 +85,50 @@ const ANSWERS: Record<
  * receives a visitor's suggestion request and saves the suggestion as
  * pending, with its own access, once `ReceiveSuggestion` lets it through.
  * Without `TURNSTILE_SECRET_KEY` it refuses every suggestion, and without
- * the visitor's address it refuses theirs. The bundle
- * default-exports `suggestEndpoint({ fetch })`.
+ * the visitor's address it refuses theirs. Both routes use the same log.
  */
 export function suggestEndpoint(options: {
   readonly fetch: typeof fetch;
+  readonly contributorVerifier: (
+    env: EndpointContext['env'],
+  ) => ReceiveSuggestionPorts['verifyContributor'];
 }): Endpoint {
   return {
     id: 'suggest',
     handler(router, { services, getSchema, env }) {
       const secretKey = env['TURNSTILE_SECRET_KEY'];
+      const items = (collection: string, schema: unknown) =>
+        new services.ItemsService(collection, {
+          schema,
+          accountability: null,
+        });
+      const verify = options.contributorVerifier(env);
       const receive =
         typeof secretKey === 'string' && secretKey
           ? new ReceiveSuggestion({
               store: new DirectusSuggestionStore({
-                createOne: async (item) =>
-                  new services.ItemsService('suggestions', {
-                    schema: await getSchema(),
-                    accountability: null,
-                  }).createOne(item),
+                createOne: async (item) => {
+                  const schema = await getSchema();
+                  // Directus drops unknown columns on insert. Never confirm a lost link.
+                  if (
+                    'contributor_id' in item &&
+                    !schema.collections.suggestions.fields['contributor_id']
+                  )
+                    throw new Error('Missing contributor field');
+                  return items('suggestions', schema).createOne(item);
+                },
               }),
+              verifyContributor: async (accessToken) => {
+                const flags = items('feature_flags', await getSchema());
+                const [accounts] = await flags.readByQuery({
+                  fields: ['enabled'],
+                  filter: { name: { _eq: 'accounts' } },
+                  limit: 1,
+                });
+                if (accounts?.enabled !== true)
+                  throw new Error('Accounts unavailable');
+                return verify(accessToken);
+              },
               humanCheck: new TurnstileHumanCheck({
                 secretKey,
                 fetch: options.fetch,
@@ -104,19 +139,26 @@ export function suggestEndpoint(options: {
             })
           : undefined;
 
-      router.post('/', async (request, response) => {
-        const { status, body } = ANSWERS[await outcomeOf(request)];
-        response.status(status).json(body);
-      });
+      const submit =
+        (linked: boolean): SuggestRoute =>
+        async (request, response) => {
+          const { status, body } = ANSWERS[await outcomeOf(request, linked)];
+          response.status(status).json(body);
+        };
+      router.post('/', submit(false));
+      router.post('/linked', submit(true));
 
-      async function outcomeOf(request: EndpointRequest): Promise<Outcome> {
+      async function outcomeOf(
+        request: EndpointRequest,
+        linked: boolean,
+      ): Promise<Outcome> {
         // Without an address, every such visitor would share one cap.
         const visitor = request.accountability?.ip;
         if (!receive || !visitor) {
           return 'unavailable';
         }
         const read = readSuggestionRequest(request.body);
-        if (!read) {
+        if (!read || linked !== (read.accessToken !== undefined)) {
           return 'turnedDown';
         }
         try {

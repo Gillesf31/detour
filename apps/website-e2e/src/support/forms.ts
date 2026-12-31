@@ -57,7 +57,8 @@ export async function standInForForm(
   );
   // The page's own address ends in /suggest too: only the endpoint's calls
   // are answered here.
-  await page.route(`**/${endpoint}`, (route) => {
+  const url = endpoint === 'suggest' ? /\/suggest(\/linked)?$/ : '**/contact';
+  await page.route(url, (route) => {
     const request = route.request();
     if (request.method() === 'OPTIONS') {
       return route.fulfill({ status: 204, headers: CORS });
@@ -69,7 +70,9 @@ export async function standInForForm(
     return route.fulfill({
       status: 201,
       headers: CORS,
-      json: { saved: true },
+      json: request.url().endsWith('/linked')
+        ? { saved: true, linked: true }
+        : { saved: true },
     });
   });
   return posted;

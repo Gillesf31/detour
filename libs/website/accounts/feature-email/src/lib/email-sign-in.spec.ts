@@ -70,6 +70,23 @@ describe('the optional email invitation', () => {
   it.each([
     [
       'en',
+      'Send anonymously now, or sign in to link this suggestion to your account by default.',
+    ],
+    [
+      'fr',
+      'Envoyez votre suggestion de façon anonyme ou connectez-vous pour la lier par défaut à votre compte.',
+    ],
+  ] as const)(
+    'explains both choices before sign-in in %s',
+    async (language, explanation) => {
+      const { root } = await render(language);
+      expect(root.textContent).toContain(explanation);
+    },
+  );
+
+  it.each([
+    [
+      'en',
       'Continue with email',
       'create an account',
       'Send code',
@@ -118,6 +135,28 @@ describe('the optional email invitation', () => {
       visitor.signOut();
       await fixture.whenStable();
       expect(root.textContent).toContain(invite);
+    },
+  );
+
+  it.each([
+    [
+      'en',
+      'Your session expired. Sign in again to link your suggestion or send it anonymously.',
+    ],
+    [
+      'fr',
+      'Votre session a expiré. Reconnectez-vous pour lier votre suggestion à votre compte ou envoyez-la de façon anonyme.',
+    ],
+  ] as const)(
+    'explains both ways to recover from expiry in %s',
+    async (language, explanation) => {
+      const { root, visitor, fixture } = await render(language);
+      visitor.signIn(signedIn());
+      visitor.expire('access');
+      await fixture.whenStable();
+      expect(root.querySelector('[role=alert]')?.textContent?.trim()).toBe(
+        explanation,
+      );
     },
   );
 

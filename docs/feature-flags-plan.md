@@ -41,7 +41,7 @@ flowchart LR
 - **At page load** the browser reads `flags.json` once (short cache on CloudFront, cleared by the publish) and applies it, so a page opened from an old cache or a CDN copy still follows the latest flags. If it cannot read the file, every flag takes its fallback: release flags off, kill switches on.
 - **Locally and in e2e** (decision 13): `nx serve` turns the release flags on in memory; each e2e test gives `data/flags.json` the flags it needs, on or off.
 - **Settings are not flags.** `DETOUR_SUGGESTION_SETTINGS` holds addresses and keys per build, and stays as it is. A kill switch can turn suggestions off on top of it.
-- **Directus endpoints.** The `/suggest` endpoint reads no flags. Both `/chat` and `/contact` check their own live flags. A stale About page cannot submit after the manager switches Contact off.
+- **Directus endpoints.** Anonymous `/suggest` requests read no flags. The `/suggest/linked` route requires the live `accounts` flag to be on. Both `/chat` and `/contact` check their own live flags. A stale About page cannot submit after the manager switches Contact off.
 
 ## Steps
 

@@ -22,6 +22,30 @@ function sent(body: unknown): unknown {
 }
 
 describe('the suggestion request', () => {
+  it('keeps proof separate and strips any claimed contributor', () => {
+    const request = toSuggestionRequest(beach, token, 'proof');
+    expect(
+      readSuggestionRequest({
+        ...request,
+        contributor_id: 'claimed',
+        suggestion: { ...beach, contributor_id: 'claimed' },
+      }),
+    ).toStrictEqual({
+      suggestion: beach,
+      token,
+      accessToken: 'proof',
+    });
+  });
+
+  it.each([null, 1, '', '   '])(
+    'refuses malformed proof %j instead of treating it as anonymous',
+    (accessToken) => {
+      expect(
+        readSuggestionRequest({ suggestion: beach, token, accessToken }),
+      ).toBeUndefined();
+    },
+  );
+
   it.each<{ what: string; suggestion: Suggestion }>([
     {
       what: 'a full suggestion',

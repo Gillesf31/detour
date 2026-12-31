@@ -88,6 +88,7 @@
     "@aws-sdk/client-cognito-identity-provider": "3.1197.0",
     "@jsverse/transloco": "8.4.1",
     "@maplibre/maplibre-gl-leaflet": "0.1.4",
+    "aws-jwt-verify": "5.2.1",
     "eventsource-parser": "3.1.1",
     "leaflet": "^1.9.4",
     "maplibre-gl": "6.13.0",

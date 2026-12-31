@@ -14,7 +14,9 @@ import { toSuggestionRequest } from './suggestion-request';
 const secretKey = 'the-secret-key';
 const visitor = '203.0.113.7';
 const token = 'a-human-token';
-const schema = { collections: { suggestions: {} } };
+const schema = {
+  collections: { suggestions: { fields: { contributor_id: {} } } },
+};
 
 const beach: SuggestionData = {
   coordinates: { latitude: 45.2262, longitude: -72.5171 },
@@ -50,8 +52,15 @@ type Part = 'the schema' | 'the items' | 'Cloudflare';
  */
 function directusWith({
   env = { TURNSTILE_SECRET_KEY: secretKey },
+  accounts = true,
+  hasContributorField = true,
   failing,
-}: { env?: Record<string, unknown>; failing?: Part } = {}) {
+}: {
+  env?: Record<string, unknown>;
+  accounts?: boolean;
+  hasContributorField?: boolean;
+  failing?: Part;
+} = {}) {
   const outOfReach = (part: Part) => {
     if (part === failing) {
       throw new Error(`${part} is out of reach at /var/directus`);
@@ -74,6 +83,12 @@ function directusWith({
           private readonly options: unknown,
         ) {}
 
+        async readByQuery(query: { filter: object }) {
+          expect(this.collection).toBe('feature_flags');
+          expect(query.filter).toEqual({ name: { _eq: 'accounts' } });
+          return [{ enabled: accounts }];
+        }
+
         async createOne(item: Record<string, unknown>) {
           outOfReach('the items');
           created.push({
@@ -87,11 +102,19 @@ function directusWith({
     },
     getSchema: async () => {
       outOfReach('the schema');
-      return schema;
+      return hasContributorField
+        ? schema
+        : { collections: { suggestions: { fields: {} } } };
     },
     env,
   };
-  const endpoint = suggestEndpoint({ fetch: cloudflare });
+  const verify = vi.fn(async (accessToken: string) =>
+    accessToken === 'proof' ? 'verified' : null,
+  );
+  const endpoint = suggestEndpoint({
+    fetch: cloudflare,
+    contributorVerifier: () => verify,
+  });
   endpoint.handler(
     { post: (path, route) => void routes.set(path, route) },
     context,
@@ -104,6 +127,7 @@ function directusWith({
   async function post(
     body: unknown,
     accountability: EndpointRequest['accountability'] = { ip: visitor },
+    path = '/',
   ): Promise<Answer> {
     const answer: Answer = {};
     const response: EndpointResponse = {
@@ -117,14 +141,87 @@ function directusWith({
       },
     };
     const request: EndpointRequest = { body, accountability };
-    await routes.get('/')?.(request, response);
+    await routes.get(path)?.(request, response);
     return answer;
   }
 
-  return { endpoint, post, created, asked };
+  const link = (body: unknown) => post(body, { ip: visitor }, '/linked');
+  return { endpoint, post, link, verify, created, asked };
 }
 
 describe('suggestEndpoint', () => {
+  it('links only the second submission and only to the verified account', async () => {
+    const { post, link, verify, created, asked } = directusWith();
+    const suggestion = { ...beach, contributor_id: 'forged' };
+    await post({ suggestion, token, contributor_id: 'forged' });
+    const answer = await link({
+      suggestion,
+      token,
+      accessToken: 'proof',
+      contributor_id: 'forged',
+    });
+    expect(answer).toEqual({
+      status: 201,
+      body: { saved: true, linked: true },
+    });
+    expect(verify).toHaveBeenCalledExactlyOnceWith('proof');
+    expect(created[0].item).not.toHaveProperty('contributor_id');
+    expect(created[1].item).toEqual({
+      ...created[0].item,
+      contributor_id: 'verified',
+    });
+    expect(asked[1]).toEqual({
+      secret: secretKey,
+      response: token,
+      remoteip: visitor,
+    });
+  });
+
+  it('refuses missing, invalid or misplaced proof without using up a slot', async () => {
+    const { post, link, created } = directusWith();
+    const body = { suggestion: beach, token };
+    expect((await link(body)).status).toBe(400);
+    expect((await post({ ...body, accessToken: 'proof' })).status).toBe(400);
+    expect(await link({ ...body, accessToken: 'expired' })).toEqual({
+      status: 401,
+      body: { error: 'signInRequired' },
+    });
+    expect(created).toEqual([]);
+    for (let index = 0; index < 5; index++)
+      expect((await post(body)).status).toBe(201);
+    expect((await link({ ...body, accessToken: 'proof' })).status).toBe(429);
+  });
+
+  it('keeps anonymous sends open when the live accounts flag is off', async () => {
+    const { post, link, verify, created } = directusWith({ accounts: false });
+    expect(
+      (await link({ suggestion: beach, token, accessToken: 'proof' })).status,
+    ).toBe(503);
+    expect(verify).not.toHaveBeenCalled();
+    expect(created).toHaveLength(0);
+    expect((await post(requestFor(beach))).status).toBe(201);
+  });
+
+  it('refuses to promise a link if Directus would drop the unknown field before the migration', async () => {
+    const { post, link, created } = directusWith({
+      hasContributorField: false,
+    });
+    expect(
+      (await link({ suggestion: beach, token, accessToken: 'proof' })).status,
+    ).toBe(503);
+    expect(created).toHaveLength(0);
+    expect((await post(requestFor(beach))).status).toBe(201);
+  });
+
+  it('does not disclose a verifier failure or save anonymously', async () => {
+    const { link, verify, created } = directusWith();
+    verify.mockRejectedValue(new Error('verification failed for proof'));
+    expect(
+      await link({ suggestion: beach, token, accessToken: 'proof' }),
+    ).toEqual({ status: 503, body: { error: 'unavailable' } });
+    expect(created).toHaveLength(0);
+  });
+
   it('saves a suggestion through Directus and answers 201', async () => {
     const directus = directusWith();
 

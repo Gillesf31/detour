@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { CurrentVisitor } from '@detour/website/accounts/data-access';
 import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
 import { ABOUT_TEXT, CONTACT_BOX } from '@detour/website/about/data-access';
 import { CHAT_BOX } from '@detour/website/chat/data-access';
@@ -21,6 +22,29 @@ describe('shellConfig', () => {
     TestBed.configureTestingModule({ providers: shellConfig.providers }),
   );
   afterEach(() => vi.unstubAllGlobals());
+
+  it('shares the current sign-in with the suggestion form only when available', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(Response.json({ accounts: true }))
+        .mockResolvedValueOnce(Response.json({ clientId: 'website' })),
+    );
+    const account = await TestBed.inject(SUGGESTION_ACCOUNT);
+    const visitor = TestBed.inject(CurrentVisitor);
+    expect(account?.session()).toBeNull();
+    visitor.signIn({
+      accessToken: 'access',
+      expiresIn: 60,
+      revoke: async () => undefined,
+    });
+    expect(account?.session()).toMatchObject({ accessToken: 'access' });
+    account?.expire('access');
+    expect(visitor.signedIn()).toBe(false);
+    account?.dismissExpiry();
+    expect(account?.session()).toBeNull();
+  });
 
   it('does not load any account settings while accounts are off', async () => {
     const fetch = vi.fn(async () => Response.json({ accounts: false }));

@@ -13,6 +13,8 @@ export interface SuggestionReceived {
   readonly suggestion: SuggestionData;
   /** What the human check gave the page, single use. */
   readonly token: string;
+  /** Present only for a visitor asking to link this suggestion. */
+  readonly accessToken?: string;
   /** Who sent it, opaque: the visitor's address. */
   readonly visitor: string;
 }
@@ -20,11 +22,15 @@ export interface SuggestionReceived {
 /** What became of a request, for the endpoint to answer. */
 export type Reception =
   | { readonly kind: 'saved' }
+  | { readonly kind: 'linked' }
+  | { readonly kind: 'signInRequired' }
   | { readonly kind: 'tooMany' }
   | { readonly kind: 'notHuman' }
   | { readonly kind: 'turnedDown'; readonly reason: string };
 
 export interface ReceiveSuggestionPorts {
+  /** Returns the verified account ID, or null for invalid proof. */
+  verifyContributor(accessToken: string): Promise<string | null>;
   readonly store: SuggestionStore;
   readonly humanCheck: HumanCheck;
   readonly log: SuggestionLog;
@@ -49,7 +55,7 @@ export class ReceiveSuggestion {
     let saved = false;
     try {
       const reception = await this.receive(request, sentBefore, now);
-      saved = reception.kind === 'saved';
+      saved = reception.kind === 'saved' || reception.kind === 'linked';
       return reception;
     } finally {
       // Only saved suggestions keep counting.
@@ -60,7 +66,7 @@ export class ReceiveSuggestion {
   }
 
   private async receive(
-    { suggestion: data, token, visitor }: SuggestionReceived,
+    { suggestion: data, token, visitor, accessToken }: SuggestionReceived,
     sentBefore: readonly Date[],
     now: Date,
   ): Promise<Reception> {
@@ -73,6 +79,12 @@ export class ReceiveSuggestion {
     }
     if (!(await this.ports.humanCheck.accepts(token, visitor))) {
       return { kind: 'notHuman' };
+    }
+    if (accessToken !== undefined) {
+      const contributorId = await this.ports.verifyContributor(accessToken);
+      if (!contributorId) return { kind: 'signInRequired' };
+      await this.ports.store.save(checked, contributorId);
+      return { kind: 'linked' };
     }
     await this.ports.store.save(checked);
     return { kind: 'saved' };

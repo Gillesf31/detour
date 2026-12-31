@@ -86,6 +86,7 @@ function portsWith(
 ): ReceiveSuggestionPorts {
   return {
     store: storeKeeping([]),
+    verifyContributor: async () => null,
     humanCheck,
     log: logCounting([]),
     now: () => now,
@@ -98,6 +99,67 @@ function receiverKeeping(saved: Suggestion[]): ReceiveSuggestion {
 }
 
 describe('ReceiveSuggestion', () => {
+  it('links only the new suggestion to the account verified by the server', async () => {
+    const save = vi.fn().mockResolvedValue(undefined);
+    const verifyContributor = vi.fn().mockResolvedValue('account-id');
+    const receive = new ReceiveSuggestion(
+      portsWith({ store: { save }, verifyContributor }),
+    );
+    await receive.execute({ suggestion: beach, token, visitor });
+    expect(verifyContributor).not.toHaveBeenCalled();
+    const park = { ...beach, name: 'Parc de la Yamaska' };
+    const outcome = await receive.execute({
+      suggestion: park,
+      token,
+      visitor,
+      accessToken: 'proof',
+    });
+    expect(outcome).toEqual({ kind: 'linked' });
+    expect(verifyContributor).toHaveBeenCalledExactlyOnceWith('proof');
+    expect(save.mock.calls).toEqual([
+      [createSuggestion(beach)],
+      [createSuggestion(park), 'account-id'],
+    ]);
+  });
+
+  it('never falls back to anonymous or consumes a slot when verification fails', async () => {
+    const sends = sentByVisitor(1, 2, 3, 4);
+    const saved: Suggestion[] = [];
+    const receive = new ReceiveSuggestion(
+      portsWith({
+        store: storeKeeping(saved),
+        log: logCounting(sends),
+        verifyContributor: async () => null,
+      }),
+    );
+    const request = { suggestion: beach, token, visitor };
+    expect(
+      await receive.execute({ ...request, accessToken: 'expired' }),
+    ).toEqual({ kind: 'signInRequired' });
+    expect(saved).toEqual([]);
+    expect(await receive.execute(request)).toEqual({ kind: 'saved' });
+  });
+
+  it('shares the existing limit and human check across linked and anonymous sends', async () => {
+    const verifyContributor = vi.fn().mockResolvedValue('account-id');
+    const receive = new ReceiveSuggestion(
+      portsWith({
+        verifyContributor,
+        log: logCounting(sentByVisitor(1, 2, 3)),
+      }),
+    );
+    const request = { suggestion: beach, token, visitor };
+    const linked = { ...request, accessToken: 'proof' };
+    expect(await receive.execute({ ...linked, token: 'bad' })).toEqual({
+      kind: 'notHuman',
+    });
+    expect(await receive.execute(linked)).toEqual({ kind: 'linked' });
+    expect(await receive.execute(request)).toEqual({ kind: 'saved' });
+    expect(await receive.execute(linked)).toEqual({ kind: 'tooMany' });
+    expect(await receive.execute(request)).toEqual({ kind: 'tooMany' });
+    expect(verifyContributor).toHaveBeenCalledOnce();
+  });
+
   it('turns down data the rule turns down, says why, saves nothing and asks the human check nothing', async () => {
     const saved: Suggestion[] = [];
     const asked: string[] = [];

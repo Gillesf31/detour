@@ -173,7 +173,7 @@ test(
 );
 
 test(
-  'a visitor signs in with one email code, keeps the draft and signs out from the map menu',
+  'a visitor signs in with one email code, links the draft and signs out from the map menu',
   { tag: '@phone-only' },
   async ({ page }) => {
     await givenFlags(page, { accounts: true });
@@ -230,10 +230,18 @@ test(
     await expect(page.getByText('Signed in', { exact: true })).toBeFocused();
     expect(actions).toEqual(['SignUp', 'ConfirmSignUp', 'InitiateAuth']);
     expect(posted).toHaveLength(0);
+    await expect(
+      page.getByRole('checkbox', {
+        name: 'Link this suggestion to my account',
+      }),
+    ).toBeChecked();
     await page.getByRole('button', { name: 'Send', exact: true }).click();
-    await expect(page.getByText(THANKS)).toBeVisible();
+    await expect(page.getByRole('status')).toContainText(
+      'Your suggestion is linked to your account.',
+    );
+    expect(posted[0].url()).toMatch(/\/suggest\/linked$/);
     expect(posted.map((request) => request.postDataJSON())).toEqual([
-      sentInEnglish,
+      { ...sentInEnglish, accessToken: 'test-access' },
     ]);
     await page.getByRole('link', { name: 'Back to the map' }).last().click();
     await expect(page).toHaveURL('/en');

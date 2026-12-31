@@ -11,6 +11,7 @@ export type SuggestionStatus =
   | 'writing'
   | 'sending'
   | 'sent'
+  | 'linked'
   | 'notSent'
   | 'tooMany';
 
@@ -37,7 +38,12 @@ export class SuggestionDraft {
   readonly details = signal('');
   /** One of the map's categories, or nothing for "Not sure". */
   readonly category = signal('');
+  /** The choice belongs to the draft, never to the next suggestion. */
+  readonly linkToAccount = signal(true);
   readonly status = signal<SuggestionStatus>('writing');
+  readonly sent = computed(
+    () => this.status() === 'sent' || this.status() === 'linked',
+  );
   /** On a phone, the map ("where") or the form ("more"). */
   readonly step = signal<'where' | 'more'>('where');
 
@@ -66,6 +72,7 @@ export class SuggestionDraft {
     this.highlight.set('');
     this.details.set('');
     this.category.set('');
+    this.linkToAccount.set(true);
   }
 
   /**

@@ -180,8 +180,9 @@
     "localFavourite": "Local favourite"
   },
   "accounts": {
-    "optional": "Sign in or create an account. You can also send without one.",
+    "optional": "Send anonymously now, or sign in to link this suggestion to your account by default.",
     "signedIn": "Signed in",
+    "expired": "Your session expired. Sign in again to link your suggestion or send it anonymously.",
     "signOut": "Sign out",
     "check": "Check your email",
     "sent": "Enter the code we sent to {{email}}.",
@@ -202,6 +203,10 @@
     "continue": "Continue with email"
   },
   "suggest": {
+    "link": "Link this suggestion to my account",
+    "linkHint": "Uncheck this box to send anonymously.",
+    "linked": "Your suggestion is linked to your account.",
+    "sendAnonymously": "Send anonymously",
     "where": {
       "title": "Where is it?"
     },

@@ -12,7 +12,11 @@ import {
   withEventReplay,
 } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
-import { accountsAreOn, SESSION } from '@detour/website/accounts/data-access';
+import {
+  accountsAreOn,
+  CurrentVisitor,
+  SESSION,
+} from '@detour/website/accounts/data-access';
 import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
 import { DirectusContactBox } from '@detour/website/about/adapters/directus';
 import {
@@ -42,6 +46,7 @@ import {
   SUGGESTION_BOX,
   SUGGESTION_SETTINGS,
   suggestionsAreOn,
+  type SuggestionAccount,
   type SuggestionSettings,
 } from '@detour/website/suggestions/data-access';
 import {
@@ -185,10 +190,21 @@ async function visitorSession() {
   }
 }
 
-async function suggestionAccount() {
+async function suggestionAccount(): Promise<SuggestionAccount | null> {
+  const visitor = inject(CurrentVisitor);
   if (!(await inject(SESSION))) return null;
   try {
-    return (await import('@detour/website/accounts/feature-email')).EmailSignIn;
+    const { EmailSignIn } = await import(
+      '@detour/website/accounts/feature-email'
+    );
+    return {
+      invitation: EmailSignIn,
+      session: visitor.session,
+      expire: (token) => visitor.expire(token),
+      dismissExpiry: () => {
+        if (visitor.session() === 'expired') visitor.signOut();
+      },
+    };
   } catch {
     // A missing lazy chunk must never prevent anonymous submissions.
     return null;

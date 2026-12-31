@@ -12,6 +12,7 @@ describe('the current visitor', () => {
     expect(visitor.signedIn()).toBe(true);
     visitor.signOut();
     expect(visitor.signedIn()).toBe(false);
+    expect(visitor.session()).toBeNull();
     expect(revoke).toHaveBeenCalledOnce();
   });
 
@@ -25,5 +26,18 @@ describe('the current visitor', () => {
     });
     vi.advanceTimersByTime(60_000);
     expect(visitor.signedIn()).toBe(false);
+    expect(visitor.session()).toBe('expired');
+  });
+
+  it('expires only the rejected session, even if a response arrives after a new sign-in', () => {
+    const visitor = TestBed.inject(CurrentVisitor);
+    const revoke = vi.fn().mockResolvedValue(undefined);
+    visitor.signIn({ accessToken: 'new', expiresIn: 60, revoke });
+    visitor.expire('old');
+    expect(visitor.session()).toMatchObject({ accessToken: 'new' });
+    visitor.expire('new');
+    expect(visitor.session()).toBe('expired');
+    expect(visitor.signedIn()).toBe(false);
+    expect(revoke).toHaveBeenCalledOnce();
   });
 });

@@ -11,14 +11,20 @@ import type {
 export interface SuggestionRequest {
   readonly suggestion: SuggestionData;
   readonly token: string;
+  readonly accessToken?: string;
 }
 
 /** The request the browser sends for a suggestion, with a fresh token. */
 export function toSuggestionRequest(
   suggestion: Suggestion,
   token: string,
+  accessToken?: string,
 ): SuggestionRequest {
-  return { suggestion, token };
+  return {
+    suggestion,
+    token,
+    ...(accessToken !== undefined && { accessToken }),
+  };
 }
 
 /**
@@ -33,8 +39,20 @@ export function readSuggestionRequest(
   if (!isObject(body) || typeof body['token'] !== 'string') {
     return undefined;
   }
+  const { accessToken } = body;
+  if (
+    accessToken !== undefined &&
+    (typeof accessToken !== 'string' || !accessToken.trim())
+  )
+    return undefined;
   const suggestion = suggestionDataOf(body['suggestion']);
-  return suggestion && { suggestion, token: body['token'] };
+  return (
+    suggestion && {
+      suggestion,
+      token: body['token'],
+      ...(accessToken !== undefined && { accessToken }),
+    }
+  );
 }
 
 function suggestionDataOf(value: unknown): SuggestionData | undefined {

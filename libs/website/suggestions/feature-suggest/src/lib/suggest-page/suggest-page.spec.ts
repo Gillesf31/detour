@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { Location } from '@angular/common';
 import { provideLocationMocks } from '@angular/common/testing';
 import { TestBed } from '@angular/core/testing';
@@ -8,7 +8,10 @@ import { languageRoutes } from '@detour/shared/i18n';
 import { provideI18nTesting } from '@detour/shared/i18n/testing';
 import { PageHead } from '@detour/shared/page-head';
 import { InMemorySuggestionBox } from '@detour/website/suggestions/adapters/testing';
-import { TooManySuggestions } from '@detour/website/suggestions/application';
+import {
+  SignInRequired,
+  TooManySuggestions,
+} from '@detour/website/suggestions/application';
 import {
   SUGGESTION_ACCOUNT,
   SUGGESTION_BOX,
@@ -29,8 +32,10 @@ class AccountInvitation {}
 
 describe('SuggestPage', () => {
   let box: InMemorySuggestionBox;
+  const session = signal<{ accessToken: string } | 'expired' | null>(null);
 
   beforeEach(() => {
+    session.set(null);
     box = new InMemorySuggestionBox();
     // Room for the map, as on a phone held upright.
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(380);
@@ -88,7 +93,16 @@ describe('SuggestPage', () => {
         { provide: SUGGESTION_BOX, useValue: box },
         {
           provide: SUGGESTION_ACCOUNT,
-          useValue: Promise.resolve(offerAccount ? AccountInvitation : null),
+          useValue: Promise.resolve(
+            offerAccount
+              ? {
+                  invitation: AccountInvitation,
+                  session,
+                  expire: () => session.set('expired'),
+                  dismissExpiry: () => session.set(null),
+                }
+              : null,
+          ),
         },
         // jsdom has no WebGL for the vector base map.
         {
@@ -429,6 +443,118 @@ describe('SuggestPage', () => {
     expect(field(element, 'More details (optional)').ariaInvalid).toBeNull();
     expect(document.activeElement).toBe(name);
     expect(box.sent).toEqual([]);
+  });
+
+  async function signedInWithDraft() {
+    const harness = await render('/en/suggest', {
+      on: 'computer',
+      offerAccount: true,
+    });
+    placePin(douglassBeach);
+    await writeAboutTheBeach(harness);
+    session.set({ accessToken: 'proof' });
+    await harness.fixture.whenStable();
+    return harness;
+  }
+
+  const linkLabel = 'Link this suggestion to my account';
+
+  it('links by default and keeps the confirmation true after sign-out and a language switch', async () => {
+    const send = vi.spyOn(box, 'send');
+    const harness = await signedInWithDraft();
+    const element = elementOf(harness);
+    expect(field(element, linkLabel).checked).toBe(true);
+    expect(send).not.toHaveBeenCalled();
+    await press(harness, button(element, 'Send'));
+    expect(send).toHaveBeenCalledExactlyOnceWith(
+      createSuggestion({ ...beachAsWritten, locale: 'en' }),
+      'proof',
+    );
+    expect(textOf(element.querySelector('[role=status]'))).toContain(
+      'Your suggestion is linked to your account.',
+    );
+    session.set(null);
+    await harness.navigateByUrl('/fr/suggerer');
+    await harness.fixture.whenStable();
+    expect(textOf(element.querySelector('[role=status]'))).toContain(
+      'Votre suggestion est liée à votre compte.',
+    );
+  });
+
+  it('keeps an anonymous choice with this draft only and sends no account proof', async () => {
+    const send = vi.spyOn(box, 'send');
+    const harness = await signedInWithDraft();
+    const element = elementOf(harness);
+    await press(harness, field(element, linkLabel));
+    await harness.navigateByUrl('/fr/suggerer');
+    await harness.fixture.whenStable();
+    const frenchLabel = 'Lier cette suggestion à mon compte';
+    expect(field(element, frenchLabel).checked).toBe(false);
+    await press(harness, button(element, 'Envoyer'));
+    expect(send).toHaveBeenCalledExactlyOnceWith(
+      createSuggestion({ ...beachAsWritten, locale: 'fr' }),
+      undefined,
+    );
+    expect(textOf(element.querySelector('[role=status]'))).not.toContain(
+      'liée',
+    );
+    await press(harness, button(element, 'Suggérer un autre lieu'));
+    expect(field(element, frenchLabel).checked).toBe(true);
+  });
+
+  it('does not silently send after local expiry, even on an implicit form submit', async () => {
+    const send = vi.spyOn(box, 'send');
+    const harness = await signedInWithDraft();
+    const element = elementOf(harness);
+    session.set('expired');
+    element
+      .querySelector('form')
+      ?.dispatchEvent(new Event('submit', { cancelable: true }));
+    await harness.fixture.whenStable();
+    expect(send).not.toHaveBeenCalled();
+    await press(harness, button(element, 'Send anonymously'));
+    expect(send).toHaveBeenCalledExactlyOnceWith(
+      createSuggestion({ ...beachAsWritten, locale: 'en' }),
+      undefined,
+    );
+    await press(harness, button(element, 'Suggest another place'));
+    expect(buttons(element)).toEqual(['Continue with email', 'Send']);
+  });
+
+  it('keeps the draft and sends anonymously after deliberately signing out', async () => {
+    const send = vi.spyOn(box, 'send');
+    const harness = await signedInWithDraft();
+    const element = elementOf(harness);
+    session.set(null);
+    await harness.fixture.whenStable();
+    expect(element.querySelector('input[type=checkbox]')).toBeNull();
+    await press(harness, button(element, 'Send'));
+    expect(send).toHaveBeenCalledExactlyOnceWith(
+      createSuggestion({ ...beachAsWritten, locale: 'en' }),
+      undefined,
+    );
+  });
+
+  it('keeps the complete draft on a server refusal and waits for Send after signing in again', async () => {
+    const send = vi
+      .spyOn(box, 'send')
+      .mockRejectedValueOnce(new SignInRequired());
+    const harness = await signedInWithDraft();
+    const element = elementOf(harness);
+    await press(harness, button(element, 'Send'));
+    expect(buttons(element)).toEqual([
+      'Continue with email',
+      'Send anonymously',
+    ]);
+    session.set({ accessToken: 'fresh' });
+    await harness.fixture.whenStable();
+    expect(send).toHaveBeenCalledOnce();
+    expect(field(element, linkLabel).checked).toBe(true);
+    await press(harness, button(element, 'Send'));
+    expect(send).toHaveBeenLastCalledWith(
+      createSuggestion({ ...beachAsWritten, locale: 'en' }),
+      'fresh',
+    );
   });
 
   it('keeps anonymous sending one tap away just below the invitation', async () => {

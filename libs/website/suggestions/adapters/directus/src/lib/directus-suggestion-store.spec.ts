@@ -19,6 +19,18 @@ function itemsKeeping(created: unknown[]) {
 }
 
 describe('DirectusSuggestionStore', () => {
+  it('stores the verified contributor ID on the pending suggestion alone', async () => {
+    const created: unknown[] = [];
+    const store = new DirectusSuggestionStore(itemsKeeping(created));
+    await store.save(beach, 'account-id');
+    expect(created).toEqual([
+      expect.objectContaining({
+        status: 'pending',
+        contributor_id: 'account-id',
+      }),
+    ]);
+  });
+
   it('saves a suggestion as pending, with its fields and nothing about the visitor', async () => {
     const created: unknown[] = [];
     const store = new DirectusSuggestionStore(itemsKeeping(created));

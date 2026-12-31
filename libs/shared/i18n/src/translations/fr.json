@@ -180,8 +180,9 @@
     "localFavourite": "Coup de cœur local"
   },
   "accounts": {
-    "optional": "Connectez-vous ou créez un compte. Vous pouvez aussi envoyer votre suggestion sans compte.",
+    "optional": "Envoyez votre suggestion de façon anonyme ou connectez-vous pour la lier par défaut à votre compte.",
     "signedIn": "Connexion réussie",
+    "expired": "Votre session a expiré. Reconnectez-vous pour lier votre suggestion à votre compte ou envoyez-la de façon anonyme.",
     "signOut": "Se déconnecter",
     "check": "Consultez vos courriels",
     "sent": "Entrez le code envoyé à {{email}}.",
@@ -202,6 +203,10 @@
     "continue": "Continuer par courriel"
   },
   "suggest": {
+    "link": "Lier cette suggestion à mon compte",
+    "linkHint": "Décochez la case pour envoyer votre suggestion de façon anonyme.",
+    "linked": "Votre suggestion est liée à votre compte.",
+    "sendAnonymously": "Envoyer de façon anonyme",
     "where": {
       "title": "Où est-ce ?"
     },

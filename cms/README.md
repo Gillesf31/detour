@@ -144,10 +144,14 @@ Each message is taken from the Console's prepaid credit, and its cost added to t
 
 Visitors suggest places from the website. Their browser never writes to Directus's collections: the public role has no permission at all. It sends the suggestion to one address, `POST /suggest`, an endpoint extension of ours (`extensions/suggest/`) that, in this order, turns a visitor away after 5 suggestions in 24 hours (counted in memory, so a restart forgets them, and no address is ever saved), checks it with the domain rules, checks it came from a person with [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) (last, so a visitor's one-time token is not spent on a suggestion the rules turn down), and only then saves it in `suggestions`, as pending. The rebuild Flow watches `places` only, so a suggestion never starts a publish. Content managers read suggestions in the app, add the place from one by hand, then mark it added or declined, or delete spam.
 
-It reads two settings from `.env`:
+Anonymous sends use two settings from `.env`.
 
 - `CORS_ORIGIN`: the website's address, the only one whose pages may send suggestions (`http://localhost:4200` for the dev server, `https://detour.quebec` when hosted).
 - `TURNSTILE_SECRET_KEY`: the widget's secret key. Locally, Cloudflare's test key `1x0000000000000000000000000000000AA` accepts every token. Without a key, the endpoint refuses every suggestion.
+
+**Linked suggestions in development.** Apply the updated schema (step 3 of “Start a new instance”) and rebuild the extension. For a [local accounts trial](../docs/technical-readme.md#email-sign-in-during-development), set `COGNITO_USER_POOL_ID` and `COGNITO_CLIENT_ID` in the local `.env`, recreate the container with `docker compose up -d --force-recreate` and switch on `accounts` in the local Directus. The public client ID must match the website’s. Leave the published site’s switch off.
+
+`POST /suggest/linked` shares the same review process, Turnstile check and five slots with `POST /suggest`. It checks the live accounts switch and verifies the access token. Only the verified account ID goes in `suggestions.contributor_id`, a hidden, read-only field in the editor. Anonymous and older suggestions keep a null ID. Missing account settings or a missing field prevent linking and leave anonymous sends available. Never log the request body or save the token.
 
 To build it and check it on a local Directus, from the repository's root:
 
@@ -155,4 +159,4 @@ To build it and check it on a local Directus, from the repository's root:
 2. From this folder, `docker compose up -d` (or `docker compose restart directus` if it runs): Directus loads extensions when it starts.
 3. `node --env-file=.env check-suggest.mjs`: it sends a few suggestions, reads them back, deletes them, and says what the endpoint saved and turned away. Each run counts two suggestions towards the local 5 a day: restart Directus after a few runs.
 
-On the hosted instance, the Publish workflow keeps the built endpoint in the releases bucket, cloud-init writes `CORS_ORIGIN`, and the secret key comes from SSM (`infra/README.md`, "Set up Directus" and "Update the `/suggest` endpoint"). The website sends no suggestions to it until `docs/suggestions-go-live-plan.md` is done.
+On the hosted instance, the Publish workflow keeps the built endpoint in the releases bucket, cloud-init writes `CORS_ORIGIN`, and the secret key comes from SSM (`infra/README.md`, "Set up Directus" and "Update the `/suggest` endpoint"). The published website sends anonymous suggestions.

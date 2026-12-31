@@ -1,17 +1,15 @@
-import {
-  AsyncPipe,
-  DOCUMENT,
-  Location,
-  NgComponentOutlet,
-} from '@angular/common';
+import { DOCUMENT, Location, NgComponentOutlet } from '@angular/common';
 import {
   afterNextRender,
   Component,
+  computed,
   DestroyRef,
   inject,
   signal,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
+import { from } from 'rxjs';
 import { injectActiveLanguage, segments } from '@detour/shared/i18n';
 import { showPageHead } from '@detour/shared/page-head';
 import {
@@ -21,6 +19,7 @@ import {
   familyOf,
 } from '@detour/website/places/domain';
 import {
+  SignInRequired,
   SuggestPlace,
   TooManySuggestions,
 } from '@detour/website/suggestions/application';
@@ -84,7 +83,6 @@ const fieldId = (field: SuggestionField) => `suggest-${field}`;
 @Component({
   selector: 'dt-suggest-page',
   imports: [
-    AsyncPipe,
     NgComponentOutlet,
     PinPicker,
     RouterLink,
@@ -118,12 +116,17 @@ const fieldId = (field: SuggestionField) => `suggest-${field}`;
       flags.json may turn suggestions off (docs/feature-flags-plan.md,
       decision 10), and the browser opens the page only once it says on. -->
     @if (!inBrowser()) {
-    } @else if (status() === 'sent') {
+    } @else if (sent()) {
       <div
         class="mx-4 mt-4 flex flex-col gap-4 self-center rounded-md bg-surface-raised p-6 shadow-md md:max-w-120"
       >
         <div role="status">
           <p class="text-body text-ink">{{ 'suggest.sent' | transloco }}</p>
+          @if (status() === 'linked') {
+            <p class="mt-2 text-body-sm font-semibold text-primary">
+              {{ 'suggest.linked' | transloco }}
+            </p>
+          }
         </div>
         <div class="grid grid-cols-2 gap-2">
           <a
@@ -255,13 +258,55 @@ const fieldId = (field: SuggestionField) => `suggest-${field}`;
                 </select>
               </div>
             </form>
-            <ng-container *ngComponentOutlet="account | async" />
-            <button type="submit" form="suggest-place" [class]="primaryButton">
-              {{
-                (status() === 'sending' ? 'suggest.sending' : 'suggest.send')
-                  | transloco
-              }}
-            </button>
+            @if (account(); as accountOptions) {
+              <ng-container *ngComponentOutlet="accountOptions.invitation" />
+              @if (session() && session() !== 'expired') {
+                <div
+                  class="rounded-md bg-primary-soft px-4 py-2 text-body-sm text-ink"
+                >
+                  <label class="flex min-h-11 items-center gap-2 font-semibold">
+                    <input
+                      #link
+                      type="checkbox"
+                      class="size-5 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      aria-describedby="suggest-link-hint"
+                      [checked]="linkToAccount()"
+                      [disabled]="status() === 'sending'"
+                      (change)="linkToAccount.set(link.checked)"
+                    />
+                    {{ 'suggest.link' | transloco }}
+                  </label>
+                  <p id="suggest-link-hint">
+                    {{ 'suggest.linkHint' | transloco }}
+                  </p>
+                </div>
+              }
+            }
+            @if (session() === 'expired') {
+              <button
+                type="button"
+                [class]="primaryButton"
+                (click)="send($event, true)"
+              >
+                {{
+                  (status() === 'sending'
+                    ? 'suggest.sending'
+                    : 'suggest.sendAnonymously'
+                  ) | transloco
+                }}
+              </button>
+            } @else {
+              <button
+                type="submit"
+                form="suggest-place"
+                [class]="primaryButton"
+              >
+                {{
+                  (status() === 'sending' ? 'suggest.sending' : 'suggest.send')
+                    | transloco
+                }}
+              </button>
+            }
             <!-- Cloudflare's check runs unseen at "Send": said here. -->
             <p class="text-caption text-ink-muted">
               {{ 'suggest.turnstile.protected' | transloco }} ·
@@ -284,7 +329,8 @@ const fieldId = (field: SuggestionField) => `suggest-${field}`;
     }`,
 })
 export class SuggestPage {
-  protected readonly account = inject(SUGGESTION_ACCOUNT);
+  protected readonly account = toSignal(from(inject(SUGGESTION_ACCOUNT)));
+  protected readonly session = computed(() => this.account()?.session());
   private readonly document = inject(DOCUMENT);
   private readonly draft = inject(SuggestionDraft);
   private readonly location = inject(Location);
@@ -307,6 +353,8 @@ export class SuggestPage {
   protected readonly details = this.draft.details;
   protected readonly category = this.draft.category;
   protected readonly status = this.draft.status;
+  protected readonly sent = this.draft.sent;
+  protected readonly linkToAccount = this.draft.linkToAccount;
   /** On a computer, one screen; on a phone, the map, then the form. */
   protected readonly wide = injectWideScreen();
   protected readonly step = this.draft.step;
@@ -355,7 +403,7 @@ export class SuggestPage {
     const router = inject(Router);
     inject(DestroyRef).onDestroy(() => {
       this.gone = true;
-      if (this.status() !== 'sent') return;
+      if (!this.sent()) return;
       const next = router.currentNavigation()?.finalUrl;
       const [, word] =
         next?.root.children['primary']?.segments.map(({ path }) => path) ?? [];
@@ -369,9 +417,16 @@ export class SuggestPage {
     return problem && messageOf(problem);
   }
 
-  protected async send(event: Event): Promise<void> {
+  protected async send(event: Event, anonymously = false): Promise<void> {
     event.preventDefault();
     if (this.status() === 'sending') return;
+    const session = this.session();
+    // An implicit submit (Enter) cannot consent to a change of attribution.
+    if (session === 'expired' && !anonymously) return;
+    const accessToken =
+      !anonymously && this.linkToAccount() && session && session !== 'expired'
+        ? session.accessToken
+        : undefined;
     const written = this.written();
     const problems = problemsOf(written, inQuebec);
     this.problems.set(problems);
@@ -381,8 +436,9 @@ export class SuggestPage {
     }
     this.status.set('sending');
     try {
-      await this.suggestPlace.execute(written);
-      this.status.set('sent');
+      await this.suggestPlace.execute(written, accessToken);
+      if (this.session() === 'expired') this.account()?.dismissExpiry();
+      this.status.set(accessToken !== undefined ? 'linked' : 'sent');
       if (this.gone) {
         // Sent after the visitor left: the next visit starts afresh, as
         // after leaving the thanks.
@@ -393,6 +449,11 @@ export class SuggestPage {
         this.location.back();
       }
     } catch (error) {
+      if (error instanceof SignInRequired && accessToken !== undefined) {
+        this.account()?.expire(accessToken);
+        this.status.set('writing');
+        return;
+      }
       // What they wrote stays, to try again.
       this.status.set(
         error instanceof TooManySuggestions ? 'tooMany' : 'notSent',

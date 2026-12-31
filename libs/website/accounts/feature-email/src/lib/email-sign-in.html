@@ -57,7 +57,13 @@
         <path d="m9 6 6 6-6 6" />
       </svg>
     </button>
-    <p class="text-body-sm text-ink">{{ 'accounts.optional' | transloco }}</p>
+    @if (visitor.session() === 'expired') {
+      <p role="alert" class="text-body-sm font-semibold text-ink">
+        {{ 'accounts.expired' | transloco }}
+      </p>
+    } @else {
+      <p class="text-body-sm text-ink">{{ 'accounts.optional' | transloco }}</p>
+    }
   </div>
   <dialog
     #dialog

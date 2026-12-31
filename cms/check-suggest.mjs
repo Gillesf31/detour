@@ -89,7 +89,8 @@ const checks = [
         saved?.status === 'pending' &&
         saved.name === name &&
         saved.category === 'beach' &&
-        saved.details === null
+        saved.details === null &&
+        saved.contributor_id === null
       );
     },
   ],
@@ -105,16 +106,36 @@ const checks = [
       ).headers.get('access-control-allow-origin') === origin,
   ],
   [
-    'a visitor cannot choose the status',
+    'a visitor cannot choose the status or contributor',
     async () => {
       await removeLeftOver();
       await suggest({
-        suggestion: { ...suggestion, status: 'added' },
+        suggestion: {
+          ...suggestion,
+          status: 'added',
+          contributor_id: 'claimed',
+        },
+        contributor_id: 'claimed',
         status: 'added',
         token: 'XXXX.DUMMY.TOKEN.XXXX',
       });
       const saved = await leftOver();
-      return saved.length === 1 && saved[0].status === 'pending';
+      return (
+        saved.length === 1 &&
+        saved[0].status === 'pending' &&
+        saved[0].contributor_id === null
+      );
+    },
+  ],
+  [
+    'linking without sign-in never creates an anonymous suggestion',
+    async () => {
+      await removeLeftOver();
+      const response = await send('POST', '/suggest/linked', {
+        suggestion,
+        token: 'XXXX.DUMMY.TOKEN.XXXX',
+      });
+      return response.status === 400 && (await leftOver()).length === 0;
     },
   ],
   [
