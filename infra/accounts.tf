@@ -4,8 +4,7 @@ variable "visitor_accounts_trial" {
   default     = false
 }
 
-# Public browser client. Détour requests only email codes, including for a
-# visitor's first sign-in. No hosted login domain or client secret.
+# Public browser client. First sign-in uses an email code.
 resource "aws_cognito_user_pool" "visitors" {
   count                    = var.visitor_accounts_trial ? 1 : 0
   name                     = "detour-visitors"
@@ -20,8 +19,13 @@ resource "aws_cognito_user_pool" "visitors" {
 
   sign_in_policy {
     # Cognito requires PASSWORD in the pool policy. The website never sets
-    # a password, and requests EMAIL_OTP as its only sign-in challenge.
-    allowed_first_auth_factors = ["PASSWORD", "EMAIL_OTP"]
+    # a password. Returning visitors can choose a registered passkey.
+    allowed_first_auth_factors = ["PASSWORD", "EMAIL_OTP", "WEB_AUTHN"]
+  }
+
+  web_authn_configuration {
+    relying_party_id  = var.domain
+    user_verification = "required"
   }
 
   verification_message_template {

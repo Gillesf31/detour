@@ -224,6 +224,27 @@ describe('Shell', () => {
       },
     );
 
+    it('offers registration in the menu without signing out', async () => {
+      const { fixture, element } = await renderOpen('/fr');
+      const visitor = TestBed.inject(CurrentVisitor);
+      const addPasskey = vi.fn().mockResolvedValue(undefined);
+      visitor.signIn({
+        accessToken: 'access',
+        expiresIn: 300,
+        revoke: vi.fn(),
+        addPasskey,
+      });
+      await fixture.whenStable();
+      const add = [...(panel(element)?.querySelectorAll('button') ?? [])].find(
+        (b) => b.textContent?.includes('Ajouter une clé d’accès'),
+      );
+      add?.click();
+      await fixture.whenStable();
+      expect(addPasskey).toHaveBeenCalledOnce();
+      expect(panel(element)?.textContent).toContain('Clé d’accès ajoutée');
+      expect(visitor.signedIn()).toBe(true);
+    });
+
     it('is closed until its button is pressed, and says so', async () => {
       const fixture = await render('/en');
       const element: HTMLElement = fixture.nativeElement;

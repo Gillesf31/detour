@@ -98,7 +98,15 @@ describe('SuggestPage', () => {
               ? {
                   invitation: AccountInvitation,
                   session,
-                  expire: () => session.set('expired'),
+                  expire: (token: string) => {
+                    const value = session();
+                    if (
+                      value &&
+                      value !== 'expired' &&
+                      value.accessToken === token
+                    )
+                      session.set('expired');
+                  },
                   dismissExpiry: () => session.set(null),
                 }
               : null,
@@ -533,6 +541,19 @@ describe('SuggestPage', () => {
       createSuggestion({ ...beachAsWritten, locale: 'en' }),
       undefined,
     );
+  });
+
+  it('reports a failed send even when the token has already renewed', async () => {
+    const send = vi.spyOn(box, 'send').mockImplementationOnce(async () => {
+      session.set({ accessToken: 'new' });
+      throw new SignInRequired();
+    });
+    const harness = await signedInWithDraft();
+    const element = elementOf(harness);
+    await press(harness, button(element, 'Send'));
+    expect(element.textContent).toContain('We couldn’t send your suggestion');
+    expect(send).toHaveBeenCalledOnce();
+    expect(written(element)).toContain(beachAsWritten.name);
   });
 
   it('keeps the complete draft on a server refusal and waits for Send after signing in again', async () => {

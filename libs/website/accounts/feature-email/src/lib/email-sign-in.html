@@ -43,7 +43,7 @@
         <rect x="2" y="5" width="20" height="14" rx="3" />
         <path d="m3 7 9 6 9-6" />
       </svg>
-      <span class="flex-1">{{ 'accounts.continue' | transloco }}</span>
+      <span class="flex-1">{{ invitation | transloco }}</span>
       <svg
         class="size-5 shrink-0"
         viewBox="0 0 24 24"
@@ -74,13 +74,16 @@
   >
     <form (submit)="submit($event)" novalidate class="flex flex-col gap-4">
       <h2 id="account-title" class="text-heading">
-        {{ (verify() ? 'accounts.check' : 'accounts.continue') | transloco }}
+        {{ (verify() ? 'accounts.check' : invitation) | transloco }}
       </h2>
       <p id="account-explanation" class="text-body-sm wrap-anywhere">
         @if (verify()) {
           {{ 'accounts.sent' | transloco: { email: email() } }}
         } @else {
-          {{ 'accounts.explain' | transloco }}
+          {{
+            (supportsPasskeys ? 'accounts.passkeyHint' : 'accounts.explain')
+              | transloco
+          }}
         }
       </p>
       <div class="flex flex-col gap-2">
@@ -123,6 +126,16 @@
           ) | transloco
         }}
       </button>
+      @if (!verify() && supportsPasskeys) {
+        <button
+          type="button"
+          [disabled]="busy()"
+          (click)="submit($event, true)"
+          class="min-h-11 rounded-md border border-primary px-4 py-2 text-label text-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
+        >
+          {{ 'accounts.usePasskey' | transloco }}
+        </button>
+      }
       <div
         class="flex items-center justify-between gap-2 text-body-sm text-primary"
       >

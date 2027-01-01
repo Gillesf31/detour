@@ -66,7 +66,7 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 
 ### Visitor sign-in in development
 
-[The account configuration](../infra/accounts.tf) defines one Essentials user pool in Montréal and a public browser client. The application asks only for email codes. The user pool retains [Cognito’s required password factor](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_cognito.AllowedFirstAuthFactors.html). No password is set by Détour. The `accounts_client_id` output is the public ID for [local testing](technical-readme.md#email-sign-in-during-development).
+[The account configuration](../infra/accounts.tf) defines one Essentials user pool in Montréal and a public browser client. Visitors start with an email code. Returning visitors may also use a passkey registered for the website domain. The authenticator must verify the user. The user pool retains [Cognito’s required password factor](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_cognito.AllowedFirstAuthFactors.html). No password is set by Détour. The `accounts_client_id` output is the public ID for [local testing](technical-readme.md#email-sign-in-during-development).
 
 Terraform creates neither resource by default. Reserve `visitor_accounts_trial` for dedicated test addresses. The website’s `accounts` flag hides the invitation, but it cannot restrict what a public client can do directly with Cognito.
 

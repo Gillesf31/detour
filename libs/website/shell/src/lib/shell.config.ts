@@ -168,7 +168,7 @@ function chatBox(): DirectusChatBox {
   });
 }
 
-/** Requested only by the invitation. No settings read or SDK on ordinary map visits. */
+/** Requested by an invitation or a returning visitor. No settings read or SDK on ordinary map visits. */
 async function visitorSession() {
   if (!accountsAreOn(await inject(FLAGS_FILE))) return null;
   try {
@@ -184,12 +184,21 @@ async function visitorSession() {
     )
       return null;
     const clientId = settings.clientId;
+    async function adapter() {
+      const { CognitoSession } = await import(
+        '@detour/website/accounts/adapters/cognito'
+      );
+      return new CognitoSession(clientId);
+    }
     return {
+      async restore(token: string) {
+        return (await adapter()).restore(token);
+      },
+      async usePasskey(email: string) {
+        return (await adapter()).usePasskey(email);
+      },
       async requestCode(email: string) {
-        const { CognitoSession } = await import(
-          '@detour/website/accounts/adapters/cognito'
-        );
-        return new CognitoSession(clientId).requestCode(email);
+        return (await adapter()).requestCode(email);
       },
     };
   } catch {
@@ -205,6 +214,7 @@ const emailInvitation = new InjectionToken('EmailInvitation', {
 async function loadInvitation() {
   const visitor = inject(CurrentVisitor);
   if (!(await inject(SESSION))) return null;
+  await visitor.ready;
   try {
     const { EmailSignIn } = await import(
       '@detour/website/accounts/feature-email'
@@ -214,13 +224,11 @@ async function loadInvitation() {
       session: computed(() => {
         const session = visitor.session();
         return session && session !== 'expired'
-          ? { key: Symbol(), accessToken: session.accessToken }
+          ? { key: visitor.visitKey, accessToken: session.accessToken }
           : session;
       }),
       expire: (token: string) => visitor.expire(token),
-      dismissExpiry: () => {
-        if (visitor.session() === 'expired') visitor.signOut();
-      },
+      dismissExpiry: () => visitor.dismissExpiry(),
     };
   } catch {
     // A missing lazy chunk must never prevent anonymous submissions.

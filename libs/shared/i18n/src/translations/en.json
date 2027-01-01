@@ -183,6 +183,12 @@
     "optional": "Send anonymously now, or sign in to link this suggestion to your account by default.",
     "signedIn": "Signed in",
     "expired": "Your session expired. Sign in again to link your suggestion or send it anonymously.",
+    "addPasskey": "Add a passkey",
+    "passkeyAdded": "Passkey added.",
+    "passkeyFailed": "Passkey wasn’t added. You can try again.",
+    "usePasskey": "Use a passkey",
+    "continueWithPasskey": "Continue with email or a passkey",
+    "passkeyHint": "Enter your email address. Use your passkey or request a code to sign in or create an account.",
     "signOut": "Sign out",
     "check": "Check your email",
     "sent": "Enter the code we sent to {{email}}.",
@@ -197,6 +203,7 @@
     "errors": {
       "email": "Enter a valid email address.",
       "code": "Check the code or request a new one.",
+      "passkey": "Couldn’t sign in with a passkey. Try again or request an email code.",
       "restart": "To finish signing in, request a new code.",
       "unavailable": "We couldn’t complete this step. Try again or cancel."
     },

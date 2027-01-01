@@ -269,6 +269,7 @@ export class ChatPage {
     return session && session !== 'expired' ? session : undefined;
   });
 
+  private openKey?: symbol;
   protected readonly visitorCheck = resource({
     params: this.visitor,
     loader: async ({
@@ -279,17 +280,19 @@ export class ChatPage {
         await this.box.checkVisitor(params.accessToken, abortSignal);
         if (abortSignal.aborted || params !== this.visitor())
           return 'unavailable';
+        this.openKey = params.key;
         this.visit = this.conversation.forAccess(params.key);
         return 'open';
       } catch (error) {
         if (abortSignal.aborted || params !== this.visitor())
           return 'unavailable';
         if (error instanceof ChatAccessRefused) {
+          this.openKey = undefined;
           if (error.reason === 'signInRequired')
             this.availableAccount()?.expire(params.accessToken);
           if (error.reason === 'paymentRequired') return 'paymentRequired';
         }
-        return 'unavailable';
+        return this.openKey === params.key ? 'open' : 'unavailable';
       }
     },
   });
@@ -298,7 +301,12 @@ export class ChatPage {
     if (account === undefined) return 'checking';
     if (account === 'unavailable') return 'unavailable';
     if (account && !this.visitor()) return 'signIn';
-    if (account && this.visitorCheck.isLoading()) return 'checking';
+    if (account && this.visitorCheck.isLoading())
+      return this.openKey === this.visitor()?.key &&
+        this.visit &&
+        this.conversation.isCurrent(this.visit)
+        ? 'open'
+        : 'checking';
     const state = account
       ? (this.visitorCheck.value() ?? 'checking')
       : this.state();
@@ -423,7 +431,8 @@ export class ChatPage {
         : null;
     if (!visit || !credentials || this.access() !== 'open') return;
     const current = () =>
-      this.conversation.isCurrent(visit) && this.visitor() === visitor;
+      this.conversation.isCurrent(visit) &&
+      this.visitor()?.key === visitor?.key;
     const question = this.conversation.question().trim();
     if (!question || this.waiting() || this.placesFailed()) return;
     // In the conversation at once, as in any chat.
@@ -458,10 +467,18 @@ export class ChatPage {
       if (error instanceof ChatAccessRefused) {
         if (!visitor) this.refuse();
         else {
+          if (error.reason === 'signInRequired') {
+            if (this.visitor()?.accessToken === visitor.accessToken)
+              this.availableAccount()?.expire(visitor.accessToken);
+            if (current()) {
+              this.conversation.question.set(question);
+              this.conversation.failure.set('noAnswer');
+              return;
+            }
+          }
+          this.openKey = undefined;
           this.conversation.reset();
-          if (error.reason === 'signInRequired')
-            this.availableAccount()?.expire(visitor.accessToken);
-          else
+          if (error.reason !== 'signInRequired')
             this.visitorCheck.set(
               error.reason === 'paymentRequired'
                 ? 'paymentRequired'

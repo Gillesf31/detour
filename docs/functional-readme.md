@@ -343,13 +343,14 @@ The texts in this section are still to confirm.
 
 In development, off on the published site. Browsing the map or opening a place never asks anyone to sign in.
 
-- Just above Send, visitors can choose “Continue with email” (“Continuer par courriel”). The form explains that pressing Send without signing in sends the suggestion anonymously. Signing in later never links a suggestion already sent.
+- Just above Send, visitors can choose “Continue with email” (“Continuer par courriel”). On compatible browsers, the invitation also mentions passkeys. The form explains that pressing Send without signing in sends the suggestion anonymously. Signing in later never links a suggestion already sent.
 - Before they enter their email address, Détour explains that verifying it signs them in or creates an account if they are new. They enter one code from their email. They can request a new code or cancel.
 - Signing in keeps the pin, text, kind of place and language. The visitor still presses Send.
 - Signed-in visitors see “Link this suggestion to my account” (“Lier cette suggestion à mon compte”) checked above Send. They can uncheck it to send anonymously and stay signed in. The choice stays with the draft when they switch languages. Each new suggestion starts with the box checked.
 - The thank-you message confirms a link only when Détour has verified the account and saved the suggestion with its account number. The suggestion contains no account email. Both choices have the same review and share the same limit of five suggestions in 24 hours.
 - If the session expires, the draft stays put. The visitor can sign in again to link it or choose “Send anonymously” (“Envoyer de façon anonyme”). Nothing is sent automatically.
-- Only the menu offers “Sign out” (“Se déconnecter”), including on the map after sending. Signing out leaves an unfinished suggestion in place. Reloading the page ends the visit and clears the draft.
+- Only the menu offers “Sign out” (“Se déconnecter”), including on the map after sending. Signing out leaves an unfinished suggestion in place. Reloading clears the draft. In the same browser, visitors stay signed in as long as Cognito can renew the session. Signing out also stops automatic sign-in on the next visit.
+- On supported devices, signed-in visitors can choose “Add a passkey” (“Ajouter une clé d’accès”) in the menu. Signing out leaves that key available. In either the suggestion or itinerary invitation, visitors enter their email address and choose “Use a passkey” (“Utiliser une clé d’accès”) or request a code. Cancelling the device prompt leaves the code option available.
 
 ### Add and edit places
 

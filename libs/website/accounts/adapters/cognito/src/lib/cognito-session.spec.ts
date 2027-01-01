@@ -19,7 +19,65 @@ function setup() {
   return { session: new CognitoSession('client', client), send };
 }
 
-describe('email codes with Cognito', () => {
+describe('visitor sessions with Cognito', () => {
+  it('completes the WebAuthn challenge for the requested address without emailing a code', async () => {
+    const { session, send } = setup();
+    const get = vi
+      .fn()
+      .mockResolvedValue({ toJSON: () => ({ id: 'credential' }) });
+    vi.stubGlobal('navigator', { credentials: { get } });
+    vi.stubGlobal('PublicKeyCredential', {
+      parseRequestOptionsFromJSON: (options: unknown) => options,
+    });
+    try {
+      send
+        .mockResolvedValueOnce({
+          ChallengeName: 'WEB_AUTHN',
+          Session: 'challenge',
+          ChallengeParameters: {
+            CREDENTIAL_REQUEST_OPTIONS: '{"challenge":"abc"}',
+          },
+        })
+        .mockResolvedValueOnce(tokens);
+      expect((await session.usePasskey(email)).accessToken).toBe('access');
+      expect(get).toHaveBeenCalledWith({ publicKey: { challenge: 'abc' } });
+      expect(send.mock.calls.map(([c]) => c.input)).toEqual([
+        {
+          ClientId: 'client',
+          AuthFlow: 'USER_AUTH',
+          AuthParameters: { USERNAME: email, PREFERRED_CHALLENGE: 'WEB_AUTHN' },
+        },
+        {
+          ClientId: 'client',
+          Session: 'challenge',
+          ChallengeName: 'WEB_AUTHN',
+          ChallengeResponses: {
+            USERNAME: email,
+            CREDENTIAL: '{"id":"credential"}',
+          },
+        },
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('renews without a new refresh token and revokes the original on sign-out', async () => {
+    const { session, send } = setup();
+    send
+      .mockResolvedValueOnce({
+        AuthenticationResult: { AccessToken: 'fresh', ExpiresIn: 3600 },
+      })
+      .mockResolvedValueOnce({});
+    const visitor = await session.restore('saved');
+    expect(visitor?.accessToken).toBe('fresh');
+    await visitor?.revoke();
+    expect(send.mock.calls.map(([c]) => c.input)).toEqual([
+      { ClientId: 'client', RefreshToken: 'saved' },
+      { ClientId: 'client', Token: 'saved' },
+    ]);
+  });
+
   it('uses the confirmation session for the first sign-in without requesting a second code', async () => {
     const { session, send } = setup();
     send

@@ -824,6 +824,53 @@ describe('visitor chat', () => {
     },
   );
 
+  it('keeps the field while checking a renewed token', async () => {
+    const chat = new FakeChat();
+    const key = Symbol();
+    chat.session.set({ key, accessToken: 'old' });
+    const page = await setUp(chat);
+    const field = page.field();
+    let allow!: () => void;
+    chat.checkVisitor.mockReturnValueOnce(
+      new Promise<void>((resolve) => (allow = resolve)),
+    );
+    chat.session.set({ key, accessToken: 'new' });
+    page.fixture.detectChanges();
+    expect(page.field()).toBe(field);
+    allow();
+    await settle(page.fixture);
+  });
+
+  it('keeps the question and history during renewal after sleep', async () => {
+    const chat = new FakeChat([lookout]);
+    const key = Symbol();
+    chat.session.set({ key, accessToken: 'old' });
+    chat.account.expire = vi.fn();
+    const page = await setUp(chat);
+    await page.ask('A walk');
+    await page.ask('Coffee');
+    chat.fail(new ChatAccessRefused('signInRequired'));
+    await settle(page.fixture);
+    chat.session.set({ key, accessToken: 'new' });
+    await settle(page.fixture);
+    expect(exchanges(page.element)).toHaveLength(1);
+    expect(page.field().value).toBe('Coffee');
+  });
+
+  it('finishes an answer across a token renewal for the same visitor', async () => {
+    const chat = new FakeChat();
+    const key = Symbol();
+    chat.session.set({ key, accessToken: 'old' });
+    const page = await setUp(chat);
+    await page.ask('A walk');
+    chat.session.set({ key, accessToken: 'new' });
+    await settle(page.fixture);
+    chat.answer(lookout);
+    await settle(page.fixture);
+    expect(page.send().disabled).toBe(false);
+    expect(exchanges(page.element)).toHaveLength(1);
+  });
+
   it('keeps a late answer and a draft out of the next account', async () => {
     const chat = new FakeChat([lookout]);
     const page = await setUp(chat);

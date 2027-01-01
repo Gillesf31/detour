@@ -16,7 +16,7 @@ run "no_public_client_by_default" {
   }
 }
 
-run "email_codes" {
+run "email_codes_and_passkeys" {
   command = plan
 
   variables {
@@ -31,9 +31,12 @@ run "email_codes" {
       !aws_cognito_user_pool.visitors[0].username_configuration[0].case_sensitive &&
       contains(aws_cognito_user_pool.visitors[0].sign_in_policy[0].allowed_first_auth_factors, "PASSWORD") &&
       contains(aws_cognito_user_pool.visitors[0].sign_in_policy[0].allowed_first_auth_factors, "EMAIL_OTP") &&
+      contains(aws_cognito_user_pool.visitors[0].sign_in_policy[0].allowed_first_auth_factors, "WEB_AUTHN") &&
+      try(aws_cognito_user_pool.visitors[0].web_authn_configuration[0].relying_party_id == var.domain, false) &&
+      try(aws_cognito_user_pool.visitors[0].web_authn_configuration[0].user_verification == "required", false) &&
       !contains(aws_cognito_user_pool.visitors[0].sign_in_policy[0].allowed_first_auth_factors, "SMS_OTP")
     )
-    error_message = "Visitors register with one verified email address and can sign in by email code."
+    error_message = "Visitors register with one verified email address and can sign in by email code or a verified passkey for the site."
   }
 
   assert {

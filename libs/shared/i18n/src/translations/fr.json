@@ -183,6 +183,12 @@
     "optional": "Envoyez votre suggestion de façon anonyme ou connectez-vous pour la lier par défaut à votre compte.",
     "signedIn": "Connexion réussie",
     "expired": "Votre session a expiré. Reconnectez-vous pour lier votre suggestion à votre compte ou envoyez-la de façon anonyme.",
+    "addPasskey": "Ajouter une clé d’accès",
+    "passkeyAdded": "Clé d’accès ajoutée.",
+    "passkeyFailed": "La clé d’accès n’a pas été ajoutée. Vous pouvez réessayer.",
+    "usePasskey": "Utiliser une clé d’accès",
+    "continueWithPasskey": "Continuer par courriel ou avec une clé d’accès",
+    "passkeyHint": "Entrez votre adresse courriel. Utilisez votre clé d’accès ou demandez un code pour vous connecter ou créer un compte.",
     "signOut": "Se déconnecter",
     "check": "Consultez vos courriels",
     "sent": "Entrez le code envoyé à {{email}}.",
@@ -197,6 +203,7 @@
     "errors": {
       "email": "Entrez une adresse courriel valide.",
       "code": "Vérifiez le code ou demandez-en un nouveau.",
+      "passkey": "La connexion par clé d’accès a échoué. Réessayez ou demandez un code par courriel.",
       "restart": "Pour terminer la connexion, demandez un nouveau code.",
       "unavailable": "Une erreur est survenue. Réessayez ou annulez."
     },

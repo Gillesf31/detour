@@ -17,11 +17,15 @@ describe('the optional email invitation', () => {
   });
   async function render(language: 'fr' | 'en' = 'en') {
     const verify = vi.fn<VerifyCode>().mockResolvedValue(signedIn());
+    const usePasskey = vi.fn().mockResolvedValue(signedIn());
     const requestCode = vi.fn().mockResolvedValue(verify);
     TestBed.configureTestingModule({
       providers: [
         provideI18nTesting(language),
-        { provide: SESSION, useValue: Promise.resolve({ requestCode }) },
+        {
+          provide: SESSION,
+          useValue: Promise.resolve({ requestCode, usePasskey }),
+        },
       ],
     });
     const fixture = TestBed.createComponent(EmailSignIn);
@@ -64,8 +68,37 @@ describe('the optional email invitation', () => {
       enter,
       verify,
       requestCode,
+      usePasskey,
     };
   }
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('keeps the address and email fallback when the passkey is cancelled', async () => {
+    vi.stubGlobal(
+      'PublicKeyCredential',
+      class {
+        static parseRequestOptionsFromJSON = vi.fn();
+        static parseCreationOptionsFromJSON = vi.fn();
+        toJSON() {
+          return {};
+        }
+      },
+    );
+    vi.stubGlobal('navigator', {
+      credentials: { create: vi.fn(), get: vi.fn() },
+    });
+    const { press, enter, usePasskey, requestCode, visitor } = await render();
+    usePasskey.mockRejectedValueOnce(new Error('cancelled'));
+    await press('Continue with email or a passkey');
+    await enter('marie@example.com');
+    await press('Use a passkey');
+    expect(usePasskey).toHaveBeenCalledWith('marie@example.com');
+    expect(visitor.signedIn()).toBe(false);
+    expect(requestCode).not.toHaveBeenCalled();
+    await press('Send code');
+    expect(requestCode).toHaveBeenCalledWith('marie@example.com');
+  });
 
   it.each(['fr', 'en'] as const)(
     'keeps suggestion advice out of other invitations in %s',

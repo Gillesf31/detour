@@ -3,6 +3,7 @@ import {
   computed,
   DOCUMENT,
   effect,
+  linkedSignal,
   ElementRef,
   inject,
   signal,
@@ -71,7 +72,7 @@ import { injectCurrentUrl } from './current-url';
     <div
       id="site-menu"
       [hidden]="!open()"
-      class="fixed inset-x-0 bottom-0 rounded-t-md bg-surface-raised px-4 pt-3 pb-8 shadow-lg transition duration-200 ease-out motion-reduce:transition-none md:absolute md:inset-x-auto md:top-full md:right-0 md:bottom-auto md:mt-2 md:w-64 md:rounded-md md:border md:border-line md:p-2 md:transition-none starting:translate-y-6 starting:opacity-0"
+      class="fixed inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-md bg-surface-raised px-4 pt-3 pb-8 shadow-lg transition duration-200 ease-out motion-reduce:transition-none md:absolute md:inset-x-auto md:top-full md:right-0 md:bottom-auto md:mt-2 md:w-64 md:rounded-md md:border md:border-line md:p-2 md:transition-none starting:translate-y-6 starting:opacity-0"
     >
       <div class="mb-2 flex items-center justify-between md:hidden">
         <p class="text-heading text-ink">{{ 'shell.menu' | transloco }}</p>
@@ -202,6 +203,33 @@ import { injectCurrentUrl } from './current-url';
         </svg>
         <span class="flex-1">{{ 'shell.about' | transloco }}</span>
       </a>
+      @if (registration(); as register) {
+        <button
+          type="button"
+          [disabled]="registrationState() === 'wait'"
+          (click)="addPasskey(register)"
+          class="flex min-h-14 w-full items-center gap-3 rounded-md px-1 text-left text-body text-ink hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary md:min-h-11 md:px-2"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            class="size-5 shrink-0 text-primary"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <circle cx="7" cy="12" r="5" />
+            <path d="M12 12h10m-2 0v4m-4-4v3" />
+          </svg>
+          {{ 'accounts.addPasskey' | transloco }}
+        </button>
+        <p role="status" class="px-2 text-body-sm text-ink">
+          @if (registrationState(); as state) {
+            {{ 'accounts.' + state | transloco }}
+          }
+        </p>
+      }
       @if (visitor.signedIn()) {
         <button
           type="button"
@@ -230,6 +258,27 @@ export class SiteMenu {
   protected readonly theme = inject(Theme);
   /** Read by the header, which comes over the page while the menu is open. */
   readonly open = signal(false);
+
+  protected readonly registration = computed(() => {
+    const session = this.visitor.session();
+    return session && session !== 'expired' ? session.addPasskey : undefined;
+  });
+  protected readonly registrationState = linkedSignal({
+    source: this.registration,
+    computation: (): 'wait' | 'passkeyAdded' | 'passkeyFailed' | null => null,
+  });
+
+  protected async addPasskey(register: () => Promise<void>) {
+    this.registrationState.set('wait');
+    try {
+      await register();
+      if (register === this.registration())
+        this.registrationState.set('passkeyAdded');
+    } catch {
+      if (register === this.registration())
+        this.registrationState.set('passkeyFailed');
+    }
+  }
 
   protected readonly language = injectActiveLanguage();
   private readonly url = injectCurrentUrl();

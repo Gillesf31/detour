@@ -34,11 +34,19 @@ export class EmailSignIn {
   private readonly indicator = viewChild<ElementRef<HTMLElement>>('indicator');
   private readonly field =
     viewChild.required<ElementRef<HTMLInputElement>>('field');
+  protected readonly supportsPasskeys =
+    typeof PublicKeyCredential !== 'undefined' &&
+    typeof PublicKeyCredential.parseRequestOptionsFromJSON === 'function' &&
+    typeof PublicKeyCredential.prototype.toJSON === 'function' &&
+    typeof navigator.credentials?.get === 'function';
+  protected readonly invitation = this.supportsPasskeys
+    ? 'accounts.continueWithPasskey'
+    : 'accounts.continue';
   protected readonly email = signal('');
   protected readonly verify = signal<VerifyCode | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal<
-    'email' | 'code' | 'restart' | 'unavailable' | null
+    'passkey' | 'email' | 'code' | 'restart' | 'unavailable' | null
   >(null);
   private attempt = 0;
 
@@ -58,7 +66,7 @@ export class EmailSignIn {
     this.busy.set(false);
   }
 
-  protected async submit(event: Event) {
+  protected async submit(event: Event, passkey = false) {
     event.preventDefault();
     if (this.busy()) return;
     const field = this.field().nativeElement;
@@ -72,14 +80,16 @@ export class EmailSignIn {
     }
     if (!verify) {
       this.email.set(value);
-      return this.sendCode();
+      if (!passkey) return this.sendCode();
     }
 
     const attempt = ++this.attempt;
     this.busy.set(true);
     this.error.set(null);
     try {
-      const visitor = await verify(value);
+      const visitor = verify
+        ? await verify(value)
+        : await this.usePasskey(value, attempt);
       if (this.destroyed.destroyed || attempt !== this.attempt) {
         void visitor.revoke().catch(() => undefined);
         return;
@@ -102,9 +112,22 @@ export class EmailSignIn {
         });
         return;
       }
-      this.error.set(error instanceof InvalidCode ? 'code' : 'unavailable');
+      this.error.set(
+        passkey
+          ? 'passkey'
+          : error instanceof InvalidCode
+            ? 'code'
+            : 'unavailable',
+      );
       field.select();
     }
+  }
+
+  private async usePasskey(email: string, attempt: number) {
+    const session = await this.session;
+    if (!session || this.destroyed.destroyed || attempt !== this.attempt)
+      throw new Error('Sign-in unavailable');
+    return session.usePasskey(email);
   }
 
   protected async sendCode() {

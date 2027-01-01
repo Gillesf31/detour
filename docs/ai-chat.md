@@ -16,7 +16,7 @@ Visitors can request one launch email. The page confirms a saved request, includ
 
 ### Visitor access in development
 
-Planning a day with AI requires paid access. With both Accounts and Chat enabled in a test, the itinerary page explains this beside “Continue with email” and offers the free map. Signing in keeps the page in the same language. Without confirmed paid access the visitor sees the explanation and map link, with no message field. Only automated tests simulate payment. Purchasing access comes later in [#16](https://github.com/Gillesf31/detour/issues/16).
+Planning a day with AI requires paid access. With both Accounts and Chat enabled in a test, the itinerary page explains this beside the sign-in invitation and offers the free map. The invitation accepts an email code or, on supported devices, a registered passkey after entering the email address. Returning visitors can resume a renewable session. Both methods keep the page in the same language and require the same payment check. Without confirmed paid access the visitor sees the explanation and map link, with no message field. Only automated tests simulate payment. Purchasing access comes later in [#16](https://github.com/Gillesf31/detour/issues/16).
 
 ### Private testing
 

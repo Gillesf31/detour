@@ -318,7 +318,10 @@ const fieldId = (field: SuggestionField) => `suggest-${field}`;
                 >{{ 'suggest.turnstile.policy' | transloco }}</a
               >
             </p>
-            @if (status() === 'notSent' || status() === 'tooMany') {
+            @if (
+              (status() === 'notSent' && session() !== 'expired') ||
+              status() === 'tooMany'
+            ) {
               <p role="alert" class="text-body-sm text-ink">
                 {{ 'suggest.' + status() | transloco }}
               </p>
@@ -451,7 +454,7 @@ export class SuggestPage {
     } catch (error) {
       if (error instanceof SignInRequired && accessToken !== undefined) {
         this.account()?.expire(accessToken);
-        this.status.set('writing');
+        this.status.set(this.session() === 'expired' ? 'writing' : 'notSent');
         return;
       }
       // What they wrote stays, to try again.

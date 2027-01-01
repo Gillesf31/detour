@@ -174,7 +174,7 @@ test(
 );
 
 test(
-  'a visitor signs in with one email code, links the draft and signs out from the map menu',
+  'a visitor links a suggestion, returns signed in, adds a passkey and uses it after signing out',
   { tag: '@phone-only' },
   async ({ page }) => {
     await givenFlags(page, { accounts: true });
@@ -209,11 +209,48 @@ test(
     ]);
     await page.getByRole('link', { name: 'Back to the map' }).last().click();
     await expect(page).toHaveURL('/en');
+    await page.reload();
+    await expect.poll(() => actions).toContain('GetTokensFromRefreshToken');
     const menu = page.getByRole('button', { name: 'Menu', exact: true });
+    const device = await page.context().newCDPSession(page);
+    await device.send('WebAuthn.enable');
+    await device.send('WebAuthn.addVirtualAuthenticator', {
+      options: {
+        protocol: 'ctap2',
+        transport: 'internal',
+        hasResidentKey: true,
+        hasUserVerification: true,
+        isUserVerified: true,
+        automaticPresenceSimulation: true,
+      },
+    });
     await menu.click();
+    await page.getByRole('button', { name: 'Add a passkey' }).click();
+    await expect(page.getByText('Passkey added.')).toBeVisible();
     await page.getByRole('button', { name: 'Sign out' }).click();
     await menu.click();
     await expect(menu).toHaveAttribute('aria-expanded', 'true');
     await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
+    await page.goto('/en/suggest');
+    await zoomInToTheStreets(page);
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await tellAboutThePlace(page);
+    await page
+      .getByRole('button', { name: 'Continue with email or a passkey' })
+      .click();
+    await dialog.getByLabel('Email address').fill('marie@example.com');
+    await dialog.getByRole('button', { name: 'Use a passkey' }).click();
+    await expect(page.getByText('Signed in', { exact: true })).toBeFocused();
+    await expect(page.getByLabel('Name', { exact: true })).toHaveValue(
+      'Plage Douglass',
+    );
+    expect(actions.slice(-2)).toEqual([
+      'InitiateAuth',
+      'RespondToAuthChallenge',
+    ]);
+    expect(
+      actions.filter((action) => action === 'GetTokensFromRefreshToken'),
+    ).toHaveLength(1);
+    expect(posted).toHaveLength(1);
   },
 );

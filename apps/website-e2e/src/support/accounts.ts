@@ -20,6 +20,23 @@ export async function standInForEmail(page: Page) {
             RefreshToken: 'test-refresh',
           },
         },
+        StartWebAuthnRegistration: {
+          CredentialCreationOptions: {
+            challenge: 'YWJjZGVmZ2hpamtsbW5vcA',
+            rp: { id: 'localhost', name: 'Détour' },
+            user: {
+              id: 'bWFyaWU',
+              name: 'marie@example.com',
+              displayName: 'Marie',
+            },
+            pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+            authenticatorSelection: {
+              residentKey: 'required',
+              userVerification: 'required',
+            },
+          },
+        },
+        CompleteWebAuthnRegistration: {},
         RevokeToken: {},
       };
       if (request.method() === 'OPTIONS')
@@ -31,6 +48,25 @@ export async function standInForEmail(page: Page) {
             'access-control-allow-headers': '*',
           },
         });
+      answers['GetTokensFromRefreshToken'] = answers['InitiateAuth'];
+      answers['RespondToAuthChallenge'] = answers['InitiateAuth'];
+      if (
+        action === 'InitiateAuth' &&
+        request.postDataJSON().AuthParameters.PREFERRED_CHALLENGE ===
+          'WEB_AUTHN'
+      ) {
+        answers[action] = {
+          ChallengeName: 'WEB_AUTHN',
+          Session: 'passkey-session',
+          ChallengeParameters: {
+            CREDENTIAL_REQUEST_OPTIONS: JSON.stringify({
+              rpId: 'localhost',
+              challenge: 'cG9ucW1sa2ppaGdmZWRjYmE',
+              userVerification: 'required',
+            }),
+          },
+        };
+      }
       actions.push(action);
       return route.fulfill({
         json: answers[action],

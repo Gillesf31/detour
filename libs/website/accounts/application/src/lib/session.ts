@@ -1,5 +1,7 @@
-/** A new visitor and a returning visitor both receive one code. */
+/** Email is always available, including for the first sign-in. */
 export interface Session {
+  restore(refreshToken: string): Promise<SignedInVisitor | null>;
+  usePasskey(email: string): Promise<SignedInVisitor>;
   requestCode(email: string): Promise<VerifyCode>;
 }
 
@@ -7,8 +9,10 @@ export type VerifyCode = (code: string) => Promise<SignedInVisitor>;
 
 export interface SignedInVisitor {
   readonly accessToken: string;
-  /** Seconds until the visitor needs to sign in again. */
+  readonly refreshToken?: string;
+  /** Remaining lifetime of the access token in seconds. */
   readonly expiresIn: number;
+  addPasskey?(): Promise<void>;
   revoke(): Promise<void>;
 }
 

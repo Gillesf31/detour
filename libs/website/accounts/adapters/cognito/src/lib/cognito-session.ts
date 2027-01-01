@@ -1,6 +1,9 @@
 import {
   CognitoIdentityProviderClient,
+  CompleteWebAuthnRegistrationCommand,
+  StartWebAuthnRegistrationCommand,
   ConfirmSignUpCommand,
+  GetTokensFromRefreshTokenCommand,
   InitiateAuthCommand,
   ResendConfirmationCodeCommand,
   RespondToAuthChallengeCommand,
@@ -32,8 +35,82 @@ export class CognitoSession implements Session {
     private readonly client = new CognitoIdentityProviderClient({
       region: 'ca-central-1',
       maxAttempts: 1,
+      requestHandler: { requestTimeout: 10000 },
     }),
   ) {}
+
+  async restore(refreshToken: string) {
+    try {
+      const result = await this.client.send(
+        new GetTokensFromRefreshTokenCommand({
+          ClientId: this.clientId,
+          RefreshToken: refreshToken,
+        }),
+      );
+      return this.visitor(result.AuthenticationResult, refreshToken);
+    } catch (error) {
+      if (
+        named(error, 'NotAuthorizedException') ||
+        named(error, 'RefreshTokenReuseException')
+      )
+        return null;
+      throw error;
+    }
+  }
+
+  async usePasskey(email: string) {
+    const challenge = await this.client.send(
+      new InitiateAuthCommand({
+        ClientId: this.clientId,
+        AuthFlow: 'USER_AUTH',
+        AuthParameters: { USERNAME: email, PREFERRED_CHALLENGE: 'WEB_AUTHN' },
+      }),
+    );
+    const options =
+      challenge.ChallengeParameters?.['CREDENTIAL_REQUEST_OPTIONS'];
+    if (
+      challenge.ChallengeName !== 'WEB_AUTHN' ||
+      !challenge.Session ||
+      !options
+    )
+      throw new Error('No passkey challenge');
+    const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(
+      JSON.parse(options),
+    );
+    const credential = await navigator.credentials.get({ publicKey });
+    if (!credential) throw new Error('No credential');
+    const result = await this.client.send(
+      new RespondToAuthChallengeCommand({
+        ClientId: this.clientId,
+        Session: challenge.Session,
+        ChallengeName: 'WEB_AUTHN',
+        ChallengeResponses: {
+          USERNAME: email,
+          CREDENTIAL: JSON.stringify(credential),
+        },
+      }),
+    );
+    return this.visitor(result.AuthenticationResult);
+  }
+
+  private async addPasskey(accessToken: string) {
+    const { CredentialCreationOptions } = await this.client.send(
+      new StartWebAuthnRegistrationCommand({ AccessToken: accessToken }),
+    );
+    if (!CredentialCreationOptions)
+      throw new Error('Missing registration options');
+    const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(
+      CredentialCreationOptions as unknown as PublicKeyCredentialCreationOptionsJSON,
+    );
+    const credential = await navigator.credentials.create({ publicKey });
+    if (!credential) throw new Error('No credential');
+    await this.client.send(
+      new CompleteWebAuthnRegistrationCommand({
+        AccessToken: accessToken,
+        Credential: JSON.parse(JSON.stringify(credential)),
+      }),
+    );
+  }
 
   async requestCode(email: string): Promise<VerifyCode> {
     const challenge = await this.start(email);
@@ -118,12 +195,25 @@ export class CognitoSession implements Session {
     };
   }
 
-  private visitor(tokens?: AuthenticationResultType): SignedInVisitor {
+  private visitor(
+    tokens?: AuthenticationResultType,
+    previous?: string,
+  ): SignedInVisitor {
     if (!tokens?.AccessToken || !tokens.ExpiresIn || tokens.ExpiresIn <= 0)
       throw new Error('Incomplete session');
-    const refresh = tokens.RefreshToken;
+    const accessToken = tokens.AccessToken;
+    const refresh = tokens.RefreshToken ?? previous;
     return {
-      accessToken: tokens.AccessToken,
+      refreshToken: refresh,
+      accessToken,
+      addPasskey:
+        typeof PublicKeyCredential !== 'undefined' &&
+        typeof PublicKeyCredential.parseCreationOptionsFromJSON ===
+          'function' &&
+        typeof PublicKeyCredential.prototype?.toJSON === 'function' &&
+        typeof navigator.credentials?.create === 'function'
+          ? () => this.addPasskey(accessToken)
+          : undefined,
       expiresIn: tokens.ExpiresIn,
       revoke: async () => {
         if (refresh)
