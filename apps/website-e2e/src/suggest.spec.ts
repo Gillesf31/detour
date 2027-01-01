@@ -189,6 +189,14 @@ test(
     });
     await invitation.click({ timeout: 5000 });
     const dialog = page.getByRole('dialog');
+    const backdrop = await dialog.evaluate(
+      (element) => getComputedStyle(element, '::backdrop').backdropFilter,
+    );
+    expect(backdrop).toContain('blur(');
+    await expect(dialog.getByRole('button', { name: 'Send code' })).toHaveCSS(
+      'font-size',
+      '16px',
+    );
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await invitation.click();

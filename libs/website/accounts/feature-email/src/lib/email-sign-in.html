@@ -70,13 +70,20 @@
     aria-labelledby="account-title"
     aria-describedby="account-explanation"
     (cancel)="cancel()"
-    class="m-auto w-96 max-w-[calc(100%-2rem)] rounded-md bg-surface-raised p-6 text-ink shadow-md backdrop:bg-scrim/45"
+    class="m-auto w-112 max-w-[calc(100%-2rem)] rounded-md border border-primary/50 bg-surface-raised p-4 text-ink shadow-2xl backdrop:bg-scrim/70 backdrop:backdrop-blur-xs min-[360px]:p-5 sm:p-6"
   >
-    <form (submit)="submit($event)" novalidate class="flex flex-col gap-4">
-      <h2 id="account-title" class="text-heading">
+    <form
+      (submit)="submit($event)"
+      novalidate
+      class="flex flex-col gap-2 min-[360px]:gap-4"
+    >
+      <h2
+        id="account-title"
+        class="text-heading text-balance text-primary min-[360px]:text-title"
+      >
         {{ (verify() ? 'accounts.check' : invitation) | transloco }}
       </h2>
-      <p id="account-explanation" class="text-body-sm wrap-anywhere">
+      <p id="account-explanation" class="text-body wrap-anywhere">
         @if (verify()) {
           {{ 'accounts.sent' | transloco: { email: email() } }}
         } @else {
@@ -87,7 +94,9 @@
         }
       </p>
       @if (context() === 'menu' && !verify()) {
-        <p class="text-body-sm">{{ 'accounts.menuNotice' | transloco }}</p>
+        <p class="text-body-sm text-ink-muted">
+          {{ 'accounts.menuNotice' | transloco }}
+        </p>
       }
       <div class="flex flex-col gap-2">
         <label for="account-field" class="text-body-sm font-semibold">{{
@@ -106,7 +115,7 @@
           [attr.aria-invalid]="error() ? 'true' : null"
           [attr.aria-describedby]="error() ? 'account-error' : null"
           (input)="error.set(null)"
-          class="h-11 w-full rounded-full border border-ink-muted bg-surface-raised px-4 text-body focus-visible:outline-2 focus-visible:outline-primary"
+          class="h-11 w-full rounded-full border border-ink-muted bg-surface px-4 text-body focus-visible:outline-2 focus-visible:outline-primary"
         />
         @if (error(); as problem) {
           <dt-field-error
@@ -118,7 +127,7 @@
       <button
         type="submit"
         [disabled]="busy()"
-        class="min-h-11 rounded-md bg-primary px-4 py-2 text-label text-on-primary hover:bg-primary-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
+        class="min-h-11 rounded-md bg-primary px-4 py-2 text-body font-semibold text-on-primary hover:bg-primary-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
       >
         {{
           (busy()
@@ -134,7 +143,7 @@
           type="button"
           [disabled]="busy()"
           (click)="submit($event, true)"
-          class="min-h-11 rounded-md border border-primary px-4 py-2 text-label text-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
+          class="min-h-11 rounded-md border border-primary px-4 py-2 text-body font-semibold text-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
         >
           {{ 'accounts.usePasskey' | transloco }}
         </button>
