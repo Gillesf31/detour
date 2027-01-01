@@ -108,6 +108,15 @@ describe('Contact from About', () => {
     await settle();
     expect(document.activeElement).toBe(email());
     expect(email().getAttribute('aria-invalid')).toBe('true');
+    const descriptions = email()
+      .getAttribute('aria-describedby')
+      ?.split(' ')
+      .map((id) => document.getElementById(id));
+    expect(descriptions?.[0]?.getAttribute('role')).toBe('alert');
+    expect(descriptions?.[0]?.textContent).toContain(
+      'Enter your email address',
+    );
+    expect(descriptions?.[1]?.textContent).toContain('only to answer you');
     fill(email(), 'marie@exemple');
     button().click();
     await settle();

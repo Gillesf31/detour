@@ -275,6 +275,39 @@
       "description": "Why Détour exists, who makes it and where to find its code."
     }
   },
+  "preview": {
+    "link": "AI guide",
+    "title": "Plan your day with AI",
+    "soon": "Coming soon",
+    "intro": "Tell us what you’re in the mood for. Détour’s AI guide will build an itinerary from our hand-picked places.",
+    "map": "The map stays free.",
+    "sample": "Sample conversations",
+    "hike": {
+      "label": "Sutton hike",
+      "question": "I have half a day near Sutton. Where can I hike for a view?",
+      "answer": "Take the trail to the highest peak in the Sutton Mountains. Allow three to four hours for the loop via Spruce Lake, with a break at the summit."
+    },
+    "beach": {
+      "label": "Family beach day",
+      "question": "We’re taking the kids to Brome Lake. What could we do in the morning before an afternoon at the beach?",
+      "answer": "Start in Knowlton with an hour at the children’s museum. Then head to the beach for a picnic, sandcastles and a swim. Check the town’s water quality notice before you go."
+    },
+    "food": {
+      "label": "Food and wine for two",
+      "question": "We’re spending a summer day in Dunham. Where can the two of us try local flavours?",
+      "answer": "Start with blueberry picking and homemade blueberry ice cream at the farm. Check picking availability the night before. Then follow the Wine Route to a vineyard for a tour."
+    },
+    "unavailable": "The stops for this example are currently unavailable.",
+    "notify": "Want to try the AI guide?",
+    "promise": "We’ll email you just once, when the AI guide is ready to plan your next getaway.",
+    "email": "Email address",
+    "submit": "Notify me at launch",
+    "saved": "You’re on the list. We’ll email you at launch.",
+    "invalid": "Enter a complete email address, like {{example}}.",
+    "failed": "We couldn’t save your request. Please try again.",
+    "price": "Get a personalized itinerary with the Premium AI guide.",
+    "emailPlaceholder": "alex@example.com"
+  },
   "chat": {
     "paidIntroduction": "Planning a day with AI requires paid access. Sign in to check your access.",
     "paymentRequired": "You’re signed in. You need paid access to plan a day with AI.",

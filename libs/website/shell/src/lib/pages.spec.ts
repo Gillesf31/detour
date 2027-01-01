@@ -8,6 +8,8 @@ describe('pagesOf', () => {
     expect(await pagesOf([])).toEqual([
       '/fr',
       '/en',
+      '/fr/sorties',
+      '/en/day-trips',
       '/fr/a-propos',
       '/en/about',
     ]);
@@ -31,6 +33,8 @@ describe('pagesOf', () => {
       '/en/places/test-lookout',
       '/fr/lieux/test-beach',
       '/en/places/test-beach',
+      '/fr/sorties',
+      '/en/day-trips',
       '/fr/a-propos',
       '/en/about',
     ]);
@@ -52,6 +56,8 @@ describe('pagesOf', () => {
       '/en/places/test-lookout',
       '/fr/suggerer',
       '/en/suggest',
+      '/fr/sorties',
+      '/en/day-trips',
       '/fr/a-propos',
       '/en/about',
     ]);

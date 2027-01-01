@@ -15,6 +15,7 @@ export interface DirectusChatBoxOptions {
   /** Address of the Directus instance, or none in a build without one. */
   readonly url: string | undefined;
   readonly fetch: typeof fetch;
+  readonly freshToken?: () => Promise<string>;
 }
 
 /**
@@ -26,6 +27,18 @@ export interface DirectusChatBoxOptions {
  */
 export class DirectusChatBox implements ChatBox, ChatAccessChecks {
   constructor(private readonly options: DirectusChatBoxOptions) {}
+
+  async signup(email: string, locale: 'fr' | 'en'): Promise<boolean> {
+    const { url, fetch, freshToken } = this.options;
+    if (!url || !freshToken) return false;
+    const response = await fetch(url + '/chat/launch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, locale, token: await freshToken() }),
+      signal: AbortSignal.timeout(10000),
+    });
+    return response.ok && (await response.json())?.saved === true;
+  }
 
   checkCode(code: string, signal?: AbortSignal) {
     return this.check({ code }, signal);

@@ -69,6 +69,13 @@ describe('Shell', () => {
     return fixture;
   }
 
+  it('keeps the guide out of the map header', async () => {
+    const fixture = await render('/fr');
+    expect(
+      fixture.nativeElement.querySelector('header > a[href="/fr/sorties"]'),
+    ).toBeNull();
+  });
+
   it.each([
     ['/en/places/beach', '/en'],
     ['/fr/lieux/beach', '/fr'],
@@ -240,11 +247,11 @@ describe('Shell', () => {
     });
 
     it.each([
-      ['/en', 'Close', 'Language', 'Dark theme', 'About'],
-      ['/fr', 'Fermer', 'Langue', 'Thème sombre', 'À propos'],
+      ['/en', 'Close', 'Language', 'Dark theme', 'AI guide', 'About'],
+      ['/fr', 'Fermer', 'Langue', 'Thème sombre', 'Guide IA', 'À propos'],
     ])(
-      'holds the languages, the theme switch and About, on %s',
-      async (url, close, language, theme, about) => {
+      'holds the languages, the theme switch, trip preview and About, on %s',
+      async (url, close, language, theme, preview, about) => {
         const { element } = await renderOpen(url);
         const languages = panel(element)?.querySelector('[role="group"]');
 
@@ -259,7 +266,7 @@ describe('Shell', () => {
             (control) =>
               control.getAttribute('aria-label') ?? control.textContent?.trim(),
           ),
-        ).toEqual([close, 'Français', 'English', theme, about]);
+        ).toEqual([close, 'Français', 'English', theme, preview, about]);
       },
     );
 

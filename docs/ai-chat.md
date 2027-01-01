@@ -8,6 +8,12 @@ This page explains the chat as it is built today. The first part is for everyone
 
 ## Part 1: what it does
 
+### Public preview
+
+The map and menu lead to three prewritten conversations at `/fr/sorties` and `/en/day-trips`. Visitors can explore a Sutton hike, a family beach day and a food and vineyard outing for two. The numbered cards open published places. The examples work with Accounts and Chat off and never contact an AI provider.
+
+Visitors can request one launch email. The page confirms a saved request, including a repeat request. The first signup sets the language. There is no verification message or newsletter.
+
 ### Visitor access in development
 
 Planning a day with AI requires paid access. With both Accounts and Chat enabled in a test, the itinerary page explains this beside “Continue with email” and offers the free map. Signing in keeps the page in the same language. Without confirmed paid access the visitor sees the explanation and map link, with no message field. Only automated tests simulate payment. Purchasing access comes later in [#16](https://github.com/Gillesf31/detour/issues/16).

@@ -28,6 +28,12 @@ export function shellServerRoutesWith(
         renderMode: RenderMode.Server,
       }),
     ),
+    ...languages.map(
+      (lang): ServerRoute => ({
+        path: `:lang/${segments.preview[lang]}`,
+        renderMode: RenderMode.Server,
+      }),
+    ),
     // pagesOf always lists it: with no text, it shows its title from the
     // translations.
     ...languages.map(

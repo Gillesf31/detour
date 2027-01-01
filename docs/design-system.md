@@ -72,7 +72,7 @@ On a computer, everything a visitor can press shows the pointing hand: links, bu
 
 ## Header
 
-The header floats over the map, which fills the whole screen. It holds two pills, `space-4` from the edges on phones and `space-6` from `md:`, each `rounded-full`, `surface-raised` with a shadow (`shadow-md`), 44px tall:
+The header floats over the map, which fills the whole screen. The logo and menu are two pills, `space-4` from the edges on phones and `space-6` from `md:`, each `rounded-full`, `surface-raised` with a shadow (`shadow-md`), 44px tall:
 
 - The left pill shows the logo in `primary` (28px) followed by "Détour" as the `<h1>` in `text-heading` weight 700 in `primary` on all screens.
 - **Right**: the menu button, in the corner.
@@ -160,6 +160,10 @@ Visitors suggest a place on a page of its own (functional README, "The suggestio
 
 No new token.
 
+## Shared form controls
+
+The email field on the AI guide and contact form places the label above a 44px input. A hint stays below the field even when an error appears. For an invalid address, a rust outline and a warning icon accompany the message. The message uses semibold `text-body-sm` in `ink` on `surface-raised`. The sign-in dialog uses the same warning for its email and code steps.
+
 ## Chat answer
 
 The itinerary page reuses the card and pill shapes. Before sign-in, explain that chat requires paid access above the email invitation. Keep the free map link below, in `text-label` and `primary`, underlined with a 44px tap target. Without paid access, keep the explanation and map link visible and hide the message field. Tester codes belong on the private screen.
@@ -233,6 +237,7 @@ On the map:
 - **Region border**: a 2px line in `primary` at 60% (`stroke-primary/60`). Outside the region the map is faded under `surface` at 60% (`fill-surface/60`), so the region reads as the place to look.
 - **Area labels** name each area around the region and what Détour says about it ("Rouville · Coming soon to Détour"), centred on the area: one line in `text-caption` `ink-muted`, on a `rounded-full` pill of `surface-raised` at 80% opacity, like the credits, with no shadow so they stay quieter than the pins. Night colours are still an open question (see [locked-areas.md](locked-areas.md), Q8).
 - **The visitor's position** is a 16px `rounded-full` dot in `primary` with a shadow and a 2px `on-map` ring, light in both themes: night `surface-raised` is almost the night `land`, so a ring in it would vanish.
+- **Guide IA / AI guide** sits directly below the location control. Its 44px round button shows only the 24px forest green pin with a gold rim and sparkles in both themes. The menu and sample replies pair the same mark with the guide’s name.
 - **Zoom buttons** sit on the right, under the menu button (`top-19`, `md:top-23`): 44px round buttons (`size-11 rounded-full`), `surface-raised` with a shadow, `primary-soft` on hover.
 - **Loading message** sits top centre, `space-2` under the filter row (`top-45`, `md:top-49`), while the base map loads: a `rounded-full` pill in `surface-raised` with a shadow, `text-body-sm` `ink-muted`.
 - **Credits** sit bottom right in `text-caption` `ink-muted`, on `surface-raised` at 80% opacity, with underlined links.

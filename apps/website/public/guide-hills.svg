@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 200" fill="none">
+  <defs>
+    <path id="fir" d="M0 0 -7 17 -4 16 -11 30 -6 29 -14 45 -2 43 -2 49 2 49 2 43 14 45 6 29 11 30 4 16 7 17Z"/>
+    <g id="grove">
+      <use href="#fir" transform="translate(0 21) scale(.8)"/>
+      <use href="#fir" x="17" y="6"/>
+      <use href="#fir" transform="translate(36 19) scale(.72)"/>
+      <use href="#fir" transform="translate(52 0) scale(1.2)"/>
+    </g>
+  </defs>
+  <circle cx="573" cy="79" r="52" fill="#ffce87"/>
+  <path fill="#a6c9ae" d="M0 175Q104 145 218 154T431 113Q488 75 525 88T584 93Q611 88 639 60T720 43V200H0Z"/>
+  <path fill="#75a58a" d="M208 190C308 130 399 158 495 118S626 69 720 119V200H208Z"/>
+  <path fill="#417860" d="M0 143C98 144 142 196 260 171S395 109 495 128 636 150 720 117V200H0Z"/>
+  <g fill="#25553f"><use href="#grove" x="624" y="82"/><use href="#grove" x="683" y="70"/>
+  <path d="M184 200C305 165 396 180 498 168S653 108 720 112V200Z"/></g>
+  <path fill="#163a28" d="M0 154Q66 126 168 167T405 188Q510 184 639 156T720 157V200H0Z"/>
+  <g fill="#163a28"><use href="#grove" x="-12" y="105"/><use href="#grove" transform="translate(61 124) scale(.7)"/><use href="#grove" transform="translate(696 83) scale(1.6)"/></g>
+  <path stroke="#faf8f3" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 8" d="M221 202C294 168 438 194 468 176S406 151 452 138 546 148 572 119"/>
+  <path fill="#163a28" fill-rule="evenodd" d="M573 42a26 26 0 0 0-26 26c0 20 26 39 26 39s26-19 26-39a26 26 0 0 0-26-26Zm0 8c-3 13-5 15-18 18 13 3 15 5 18 18 3-13 5-15 18-18-13-3-15-5-18-18Z"/>
+  <path fill="#163a28" d="M604 32q2 9 10 10-8 2-10 10-2-8-10-10 8-1 10-10Z"/>
+  <path stroke="#417860" stroke-width="2.5" stroke-linecap="round" d="M455 60q9-4 16 3 5-9 14-8m-5-16q6-3 11 2 4-6 10-5"/>
+</svg>

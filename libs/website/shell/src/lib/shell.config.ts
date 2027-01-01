@@ -29,6 +29,7 @@ import {
 import { DirectusChatBox } from '@detour/website/chat/adapters/directus';
 import { visitorChatEnabled } from './visitor-chat';
 import {
+  LAUNCH_SIGNUP,
   CHAT_ACCOUNT,
   CHAT_BOX,
   type ChatAccount,
@@ -270,6 +271,13 @@ export function shellConfigWith(
         provide: CONTACT_BOX,
         useFactory: () =>
           settings ? new DirectusContactBox(formOptions()) : null,
+      },
+      {
+        provide: LAUNCH_SIGNUP,
+        useFactory: () => {
+          const box = settings ? new DirectusChatBox(formOptions()) : chatBox();
+          return box.signup.bind(box);
+        },
       },
       { provide: CHAT_BOX, useFactory: chatBox },
       { provide: SESSION, useFactory: visitorSession },

@@ -25,6 +25,7 @@ export const segments = {
   places: { fr: 'lieux', en: 'places' },
   suggest: { fr: 'suggerer', en: 'suggest' },
   about: { fr: 'a-propos', en: 'about' },
+  preview: { fr: 'sorties', en: 'day-trips' },
   chat: { fr: 'itineraire', en: 'itinerary' },
 } as const satisfies Record<string, Record<Language, string>>;
 

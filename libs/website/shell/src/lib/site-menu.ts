@@ -173,6 +173,17 @@ import { injectCurrentUrl } from './current-url';
         </span>
       </button>
       <a
+        [routerLink]="['/', language(), preview[language()]]"
+        class="flex min-h-14 w-full items-center gap-3 rounded-md px-1 text-body text-ink hover:bg-primary-soft md:min-h-11 md:px-2"
+        (click)="open.set(false)"
+      >
+        <span
+          class="ai-guide-mark size-5 text-primary"
+          aria-hidden="true"
+        ></span>
+        {{ 'preview.link' | transloco }}
+      </a>
+      <a
         [routerLink]="['/', language(), aboutWord()]"
         class="flex min-h-14 w-full items-center gap-3 rounded-md px-1 text-body text-ink hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary md:min-h-11 md:px-2"
         (click)="open.set(false)"
@@ -222,6 +233,7 @@ export class SiteMenu {
 
   protected readonly language = injectActiveLanguage();
   private readonly url = injectCurrentUrl();
+  protected readonly preview = segments.preview;
   protected readonly aboutWord = computed(
     () => segments.about[this.language()],
   );

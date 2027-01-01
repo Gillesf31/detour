@@ -9,6 +9,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { FieldError } from '@detour/shared/ui-web';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
   InvalidCode,
@@ -19,7 +20,7 @@ import { CurrentVisitor, SESSION } from '@detour/website/accounts/data-access';
 
 @Component({
   selector: 'dt-email-sign-in',
-  imports: [TranslocoPipe],
+  imports: [FieldError, TranslocoPipe],
   templateUrl: './email-sign-in.html',
 })
 export class EmailSignIn {

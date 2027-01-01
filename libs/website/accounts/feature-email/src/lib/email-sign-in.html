@@ -103,9 +103,10 @@
           class="h-11 w-full rounded-full border border-ink-muted bg-surface-raised px-4 text-body focus-visible:outline-2 focus-visible:outline-primary"
         />
         @if (error(); as problem) {
-          <p role="alert" id="account-error" class="text-body-sm font-semibold">
-            {{ 'accounts.errors.' + problem | transloco }}
-          </p>
+          <dt-field-error
+            id="account-error"
+            [message]="'accounts.errors.' + problem | transloco"
+          />
         }
       </div>
       <button

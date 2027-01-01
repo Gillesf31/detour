@@ -4,6 +4,7 @@ import { AskTheChat } from '@detour/website/chat/application';
 import { CHAT_ACCOUNT, CHAT_BOX } from '@detour/website/chat/data-access';
 import { ListPlaces } from '@detour/website/places/application';
 import { PLACE_REPOSITORY } from '@detour/website/places/data-access';
+import { DayTrips } from './day-trips';
 import { ChatPage } from './chat-page/chat-page';
 
 /**
@@ -31,4 +32,17 @@ export const chatRoutes: Route[] = [
     ],
   },
   { path: '', component: ChatPage, providers },
+];
+
+export const previewRoutes: Route[] = [
+  {
+    path: '',
+    component: DayTrips,
+    resolve: {
+      places: () =>
+        inject(PLACE_REPOSITORY)
+          .findAll()
+          .catch(() => []),
+    },
+  },
 ];

@@ -148,3 +148,10 @@
   scrollbar-width: thin;
   scrollbar-color: var(--color-ink-muted) transparent;
 }
+
+@layer components {
+  .ai-guide-mark {
+    flex: none;
+    background: url('/ai-guide.svg') center / contain no-repeat;
+  }
+}

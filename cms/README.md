@@ -129,6 +129,10 @@ On an existing local instance, build `pnpm nx build-extension website-shell` fro
 
 The release job keeps the extension under `cms-extensions/contact/`. For hosted rollout, follow the [Directus setup and extension update guide](../infra/README.md), apply the schema, rerun setup and restart Directus to load the new bundle. Leave the switch off until the team has confirmed who replies, the mailbox and any additional privacy requirements.
 
+## Launch notifications
+
+Before publishing the preview, apply the schema (step 3 above), install the rebuilt chat extension and restart Directus so it sees the new collection. No new permissions are needed. Keep `chat_launch` private. The public `POST /chat/launch` requires an address, a locale (`fr` or `en`) and a fresh Turnstile token, independently of the chat switches. Up to three new requests per IP are allowed in a rolling 24 hours. The in-memory count resets when Directus restarts. Set `CHAT_LAUNCH_DISABLED=true` in `/etc/directus/chat.env` on the hosted instance and run `systemctl restart directus` to suspend signups. The service regenerates `.env` on every start. The unique email field ignores case and surrounding spaces through normalization before each insert. The first request records the language and time. A duplicate gets the same confirmation. Sending the single launch announcement is a separate operation.
+
 ## The AI chat
 
 Apply the schema before deploying the chat extension for #15. The endpoint creates the owner and guest rows on first use. Rotating a code retains that slot’s count until midnight in Montréal. No permission on `chat_daily_usage` is needed for visitors or editors.

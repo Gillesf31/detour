@@ -33,6 +33,9 @@ export async function pagesOf(
     ...(settings ? languages : []).map(
       (language) => `/${language}/${segments.suggest[language]}`,
     ),
+    ...languages.map(
+      (language) => `/${language}/${segments.preview[language]}`,
+    ),
     ...languages.map((language) => `/${language}/${segments.about[language]}`),
   ];
 }

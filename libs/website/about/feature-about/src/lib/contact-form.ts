@@ -16,6 +16,7 @@ import {
   MESSAGE_LIMIT,
   type ContactProblems,
 } from '@detour/website/about/domain';
+import { EmailField, FieldError } from '@detour/shared/ui-web';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 // Navigation can replace the component, including during a send. Never persist a draft.
@@ -29,7 +30,7 @@ class ContactDraft {
 
 @Component({
   selector: 'dt-contact-form',
-  imports: [TranslocoPipe],
+  imports: [EmailField, FieldError, TranslocoPipe],
   host: { class: 'mt-2 flex flex-col gap-4 border-t border-line pt-6' },
   template: ` <h3 class="text-heading text-ink">
       {{ 'contact.title' | transloco }}
@@ -64,9 +65,10 @@ class ContactDraft {
             class="w-full rounded-md border border-ink-muted/75 bg-surface-raised px-4 py-2.5 text-body text-ink shadow-md focus-visible:outline-2 focus-visible:outline-primary"
           ></textarea>
           @if (problems().message; as error) {
-            <p id="message-error" class="text-body-sm font-semibold text-ink">
-              {{ 'contact.errors.message.' + error | transloco }}
-            </p>
+            <dt-field-error
+              id="message-error"
+              [message]="'contact.errors.message.' + error | transloco"
+            />
           }
           @if (left() < 20) {
             <p id="message-count" class="text-body-sm text-ink-muted">
@@ -74,34 +76,20 @@ class ContactDraft {
             </p>
           }
         </div>
-        <div class="flex flex-col gap-2">
-          <label
-            for="contact-email"
-            class="text-body-sm font-semibold text-ink"
-            >{{ 'contact.email' | transloco }}</label
-          >
-          <input
-            #email
-            id="contact-email"
-            type="email"
-            required
-            autocomplete="email"
-            [readOnly]="draft.sending()"
-            [value]="draft.email()"
-            (input)="draft.email.set(email.value)"
-            [attr.aria-invalid]="problems().email ? true : null"
-            aria-describedby="email-error email-use"
-            class="h-11 w-full rounded-full border border-ink-muted/75 bg-surface-raised px-4 text-body text-ink shadow-md focus-visible:outline-2 focus-visible:outline-primary"
-          />
-          @if (problems().email; as error) {
-            <p id="email-error" class="text-body-sm font-semibold text-ink">
-              {{ 'contact.errors.email.' + error | transloco }}
-            </p>
-          }
-          <p id="email-use" class="text-body-sm text-ink-muted">
-            {{ 'contact.privacy' | transloco }}
-          </p>
-        </div>
+        @let emailError = problems().email;
+        <dt-email-field
+          #email
+          fieldId="contact-email"
+          [label]="'contact.email' | transloco"
+          [hint]="'contact.privacy' | transloco"
+          [readOnly]="draft.sending()"
+          [(value)]="draft.email"
+          [error]="
+            emailError
+              ? ('contact.errors.email.' + emailError | transloco)
+              : null
+          "
+        />
         <button
           type="submit"
           [disabled]="draft.sending()"
@@ -112,9 +100,7 @@ class ContactDraft {
           }}
         </button>
         @if (!draft.sending() && status(); as result) {
-          <p role="alert" class="text-body-sm text-ink">
-            {{ 'contact.' + result | transloco }}
-          </p>
+          <dt-field-error [message]="'contact.' + result | transloco" />
         }
         <p class="text-caption text-ink-muted">
           {{ 'contact.protected' | transloco }}
@@ -151,10 +137,7 @@ export class ContactForm {
     return this.submitted() && 'problems' in checked ? checked.problems : {};
   });
 
-  protected async submit(
-    message: HTMLTextAreaElement,
-    email: HTMLInputElement,
-  ) {
+  protected async submit(message: HTMLTextAreaElement, email: EmailField) {
     if (this.draft.sending()) return;
     this.status.set(null);
     this.submitted.set(true);

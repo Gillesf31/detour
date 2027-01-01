@@ -79,7 +79,12 @@ function directusWith({
   verifyVisitor?: (token: string) => Promise<string | null>;
   hasPaidAccess?: (id: string) => Promise<boolean>;
   places?: readonly Row[];
-  outOfReach?: 'feature_flags' | 'places' | 'chat_daily_usage' | 'dailyWrite';
+  outOfReach?:
+    | 'feature_flags'
+    | 'places'
+    | 'chat_daily_usage'
+    | 'dailyWrite'
+    | 'chat_launch';
   reply?: AiReply;
   provider?: 'set up' | 'none' | 'fails' | 'never answers' | 'stops halfway';
   spent?: readonly Row[];
@@ -92,6 +97,7 @@ function directusWith({
   const spending = new Map(spent.map(({ month, usd }) => [month, usd]));
   const read: { collection: string; options: unknown }[] = [];
   const routes = new Map<string, ChatRoute>();
+  const signups = new Map<unknown, Row>();
   const collections: Record<string, readonly Row[]> = {
     feature_flags: flags,
     places,
@@ -141,6 +147,12 @@ function directusWith({
         }
 
         async createOne(row: Row) {
+          if (this.collection === 'chat_launch') {
+            if (outOfReach === 'chat_launch') throw new Error('offline');
+            if (signups.has(row['email'])) throw { code: 'RECORD_NOT_UNIQUE' };
+            signups.set(row['email'], row);
+            return;
+          }
           if (
             this.collection === 'chat_daily_usage' &&
             outOfReach === 'dailyWrite'
@@ -179,7 +191,22 @@ function directusWith({
       throw new Error('The AI provider broke');
     },
   };
+  const reservations = new Set<Date>();
   const endpoint = chatEndpoint({
+    launchLog: {
+      async reserve(_visitor: string, when: Date) {
+        const before = [...reservations];
+        reservations.add(when);
+        return before;
+      },
+      async release(_visitor: string, when: Date) {
+        reservations.delete(when);
+      },
+    },
+    humanCheck: (secret: string) => ({
+      accepts: async (token: string, visitor: string) =>
+        secret === 'test' && token === 'valid' && visitor === '127.0.0.1',
+    }),
     visitorVerifier: () => verifyVisitor,
     hasPaidAccess,
     visitorChatEnabled: (flags) =>
@@ -203,7 +230,11 @@ function directusWith({
   );
 
   /** POSTs `body` to `/chat` and gives back the answer. */
-  async function post(body: unknown, path = '/'): Promise<Answer> {
+  async function post(
+    body: unknown,
+    path = '/',
+    ip = '127.0.0.1',
+  ): Promise<Answer> {
     const answer: Answer = {};
     let ended = false;
     const response: EndpointResponse = {
@@ -227,13 +258,23 @@ function directusWith({
         (answer.events ??= []).push(line);
       },
     };
-    await routes.get(path)?.({ body }, response);
+    await routes.get(path)?.({ body, accountability: { ip } }, response);
     return answer;
   }
 
   const asVisitor = (body: object) =>
     post({ ...body, accessToken: 'valid' }, '/visitor');
-  return { endpoint, asVisitor, post, usage, asked, offered, spending, read };
+  return {
+    signups,
+    endpoint,
+    asVisitor,
+    post,
+    usage,
+    asked,
+    offered,
+    spending,
+    read,
+  };
 }
 
 const refused = { status: 403, body: { error: 'refused' } };
@@ -251,6 +292,78 @@ function stream(...events: string[]) {
 }
 
 describe('chatEndpoint', () => {
+  it('records one launch request in the first language without calling AI', async () => {
+    const { post, signups, asked } = directusWith({
+      flags: [],
+      env: { TURNSTILE_SECRET_KEY: 'test' },
+    });
+    for (const locale of ['fr', 'en']) {
+      expect(
+        await post(
+          {
+            token: 'valid',
+            email: locale === 'fr' ? ' Marie@example.ca ' : 'marie@example.ca',
+            locale,
+          },
+          '/launch',
+        ),
+      ).toEqual({ status: 200, body: { saved: true } });
+    }
+    expect([...signups.values()]).toEqual([
+      { email: 'marie@example.ca', locale: 'fr' },
+    ]);
+    expect(asked).toEqual([]);
+  });
+  it('does not confirm invalid or unsaved requests', async () => {
+    const { post } = directusWith({
+      outOfReach: 'chat_launch',
+      env: { TURNSTILE_SECRET_KEY: 'test' },
+    });
+    expect(
+      (await post({ token: 'valid', email: 'marie@', locale: 'fr' }, '/launch'))
+        .status,
+    ).toBe(400);
+    expect(
+      (
+        await post(
+          { token: 'valid', email: 'marie@example.ca', locale: 'de' },
+          '/launch',
+        )
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await post(
+          { token: 'valid', email: 'marie@example.ca', locale: 'fr' },
+          '/launch',
+        )
+      ).status,
+    ).toBe(503);
+  });
+  it('protects launch signups even with visitor chat off', async () => {
+    const body = { email: 'marie@example.ca', locale: 'fr', token: 'valid' };
+    const env = { TURNSTILE_SECRET_KEY: 'test' };
+    const { post, signups } = directusWith({ flags: [], env });
+    expect((await post({ ...body, token: undefined }, '/launch')).status).toBe(
+      400,
+    );
+    expect((await post({ ...body, token: 'bad' }, '/launch')).status).toBe(403);
+    expect((await post(body, '/launch', '')).status).toBe(503);
+    expect(signups.size).toBe(0);
+    for (const name of ['a', 'b', 'c']) {
+      expect(
+        (await post({ ...body, email: name + '@example.ca' }, '/launch'))
+          .status,
+      ).toBe(200);
+    }
+    expect((await post(body, '/launch')).status).toBe(429);
+    expect(signups.size).toBe(3);
+    for (const settings of [{}, { ...env, CHAT_LAUNCH_DISABLED: 'true' }]) {
+      const cms = directusWith({ env: settings });
+      expect((await cms.post(body, '/launch')).status).toBe(503);
+      expect(cms.signups.size).toBe(0);
+    }
+  });
   it('never accepts anonymous messages, invented payment or mixed credentials on either route', async () => {
     const code = 'a'.repeat(32);
     const cms = directusWith({

@@ -4,7 +4,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
 import { provideI18nTesting } from '@detour/shared/i18n/testing';
 import { SITE_URL } from '@detour/shared/page-head';
-import { CHAT_BOX } from '@detour/website/chat/data-access';
+import { LAUNCH_SIGNUP, CHAT_BOX } from '@detour/website/chat/data-access';
 import {
   SUGGESTION_BOX,
   type SuggestionSettings,
@@ -37,6 +37,7 @@ describe('shellRoutesWith', () => {
         provideI18nTesting('en'),
         provideRouter(shellRoutesWith(settings)),
         { provide: SUGGESTION_BOX, useValue: { send: async () => undefined } },
+        { provide: LAUNCH_SIGNUP, useValue: vi.fn() },
         { provide: CHAT_BOX, useValue: { ask: async () => ({ stops: [] }) } },
         // The map, where an unknown address ends up.
         {
@@ -85,6 +86,19 @@ describe('shellRoutesWith', () => {
 
     expect(harness.routeNativeElement?.tagName).toBe('DT-SUGGEST-PAGE');
   });
+
+  it.each(['/en/day-trips', '/fr/sorties'])(
+    'shows three public examples with chat and accounts off at %s',
+    async (url) => {
+      const harness = await open(url, null, { accounts: false, chat: false });
+      expect(
+        harness.routeNativeElement?.querySelectorAll('button[aria-pressed]'),
+      ).toHaveLength(3);
+      expect(
+        harness.routeNativeElement?.querySelector('#chat-code'),
+      ).toBeNull();
+    },
+  );
 
   it.each(['/en/about', '/fr/a-propos'])(
     'opens the About page at its word in each language, whatever flags.json says (%s)',

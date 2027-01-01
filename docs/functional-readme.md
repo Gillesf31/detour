@@ -45,6 +45,12 @@ We will consider phone apps later only if people's use shows we need them, for e
 
 ## What users can do
 
+### Preview AI day trips
+
+From the map or menu, visitors can read three sample conversations in either language and open the places in order. They can try a half-day hike near Sutton, a family beach day or a local food and vineyard outing for two. The upcoming planning service will cost money. The map stays free.
+
+Anyone can explore the examples without signing in or sharing an email. Visitors who want one email at launch can leave their address. The page confirms the request once saved. Signing up again keeps the language of the first request and never adds a second email.
+
 ### Explore the map
 
 <picture>

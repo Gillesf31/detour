@@ -1,4 +1,8 @@
 import {
+  InMemorySuggestionLog,
+  TurnstileHumanCheck,
+} from '@detour/website/suggestions/adapters/directus';
+import {
   AnthropicAiProvider,
   chatEndpoint,
 } from '@detour/website/chat/adapters/directus/server';
@@ -8,6 +12,12 @@ import { visitorChatEnabled } from './lib/visitor-chat';
 const now = () => new Date();
 
 export default chatEndpoint({
+  launchLog: new InMemorySuggestionLog(),
+  humanCheck: (secretKey) =>
+    new TurnstileHumanCheck({
+      secretKey,
+      fetch: (input, init) => fetch(input, init),
+    }),
   now,
   provider: new AnthropicAiProvider({ now }),
   visitorChatEnabled,

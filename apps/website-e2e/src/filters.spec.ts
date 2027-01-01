@@ -23,7 +23,7 @@ test('hiding a family takes its places off the map until shown again', async ({
 
   await expect(onTheMap(page, MUSEUM)).toHaveCount(0);
   await expect(onTheMap(page, VINEYARD)).toHaveCount(1);
-  const count = page.getByRole('status').filter({ hasText: 'of 12 places' });
+  const count = page.getByRole('status').filter({ hasText: 'of 13 places' });
   await expect(count).toBeVisible();
 
   await count.getByRole('button', { name: 'Show all' }).click();

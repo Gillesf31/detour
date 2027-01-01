@@ -305,3 +305,44 @@ describe('DirectusChatBox', () => {
     await expect(box.ask(aWalk, { code: 'secret' })).rejects.toThrow();
   });
 });
+
+describe('launch notifications', () => {
+  it('posts the address and language with a fresh token for each attempt', async () => {
+    const posted: Posted[] = [];
+    const box = new DirectusChatBox({
+      url: URL,
+      fetch: fakeDirectus(posted, 200, '{"saved":true}'),
+      freshToken: async () => String(posted.length),
+    });
+    for (const token of ['0', '1']) {
+      expect(await box.signup('marie@example.ca', 'fr')).toBe(true);
+      expect(posted[Number(token)]).toEqual({
+        url: URL + '/chat/launch',
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: { email: 'marie@example.ca', locale: 'fr', token },
+      });
+    }
+  });
+  it('confirms only explicit success and fails closed without settings', async () => {
+    for (const [status, answer] of [
+      [503, { saved: true }],
+      [200, '{"saved":false}'],
+    ] as const) {
+      const box = new DirectusChatBox({
+        url: URL,
+        fetch: fakeDirectus([], status, answer),
+        freshToken: async () => 'token',
+      });
+      expect(await box.signup('marie@example.ca', 'fr')).toBe(false);
+    }
+    const fetch = vi.fn();
+    expect(
+      await new DirectusChatBox({ url: undefined, fetch }).signup(
+        'marie@example.ca',
+        'fr',
+      ),
+    ).toBe(false);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});

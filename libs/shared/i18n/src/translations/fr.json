@@ -275,6 +275,39 @@
       "description": "Pourquoi Détour existe, qui le fait et où trouver son code."
     }
   },
+  "preview": {
+    "link": "Guide IA",
+    "title": "Votre journée avec l’IA",
+    "soon": "Bientôt disponible",
+    "intro": "Dites-nous ce qui vous tente. L’IA créera votre itinéraire à partir des coups de cœur de Détour.",
+    "map": "La carte reste gratuite.",
+    "sample": "Exemples de conversations",
+    "hike": {
+      "label": "Rando à Sutton",
+      "question": "J’ai une demi-journée près de Sutton. Où faire une randonnée avec un beau point de vue?",
+      "answer": "Montez jusqu’au plus haut sommet des monts Sutton. Prévoyez de trois à quatre heures pour la boucle par le lac Spruce, avec une pause au sommet."
+    },
+    "beach": {
+      "label": "Plage en famille",
+      "question": "On va au lac Brome avec les enfants. Qu’est-ce qu’on pourrait faire le matin avant de passer l’après-midi à la plage?",
+      "answer": "Commencez à Knowlton par une heure au musée des enfants. Puis direction la plage pour un pique-nique, des châteaux de sable et une baignade. Vérifiez la qualité de l’eau sur le site de la Ville avant de partir."
+    },
+    "food": {
+      "label": "Vignes et saveurs",
+      "question": "On passe une journée d’été à deux à Dunham. Où goûter aux produits du coin?",
+      "answer": "Commencez par l’autocueillette et une crème glacée maison à la bleuetière. Vérifiez la veille si la cueillette sera possible. Poursuivez avec une visite guidée du vignoble."
+    },
+    "unavailable": "Les lieux de cet exemple sont indisponibles pour le moment.",
+    "notify": "Envie d’essayer le Guide IA?",
+    "promise": "On vous écrira une seule fois, dès que le Guide IA sera prêt à planifier votre prochaine escapade.",
+    "email": "Adresse courriel",
+    "submit": "Prévenez-moi au lancement",
+    "saved": "Votre demande est enregistrée. On vous écrira au lancement.",
+    "invalid": "Entrez une adresse courriel complète, comme {{example}}.",
+    "failed": "Impossible d’enregistrer votre demande. Réessayez.",
+    "price": "Des itinéraires sur mesure avec le Guide IA Premium.",
+    "emailPlaceholder": "marie@detour.quebec"
+  },
   "chat": {
     "paidIntroduction": "Pour planifier votre journée avec l’IA, il vous faut un accès payant. Connectez-vous pour vérifier votre accès.",
     "paymentRequired": "Connexion réussie. Pour planifier votre journée avec l’IA, il vous faut un accès payant.",

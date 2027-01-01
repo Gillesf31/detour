@@ -46,6 +46,15 @@ export function shellRoutesWith(settings: SuggestionSettings | null): Route[] {
           ),
       }),
     ),
+    ...Object.values(segments.preview).map(
+      (path): Route => ({
+        path,
+        loadChildren: () =>
+          import('@detour/website/chat/feature-chat').then(
+            (m) => m.previewRoutes,
+          ),
+      }),
+    ),
     ...Object.values(segments.chat).map(
       (word): Route => ({
         path: word,

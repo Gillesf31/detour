@@ -75,6 +75,7 @@ describe('SnapshotPlaceRepository', () => {
       'Brome County Historical Museum',
       'Lac Bromont beach',
       'Missisquoi Valley',
+      'La Colline aux Bleuets',
     ]);
   });
 
@@ -96,6 +97,7 @@ describe('SnapshotPlaceRepository', () => {
       'museum',
       'beach',
       'cycling',
+      'producer',
     ]);
   });
 

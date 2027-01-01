@@ -219,6 +219,18 @@ const BOTTOM_NOTE =
         (mapClicked)="placeCard()?.close()"
         (viewChange)="mapView.set($event)"
       >
+        <ng-container mapControl>
+          @if (!openPlace()) {
+            <a
+              [routerLink]="guidePath()"
+              [attr.aria-label]="'preview.link' | transloco"
+              [title]="'preview.link' | transloco"
+              class="flex size-11 items-center justify-center rounded-full bg-surface-raised text-primary shadow-md hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              <span class="ai-guide-mark size-6" aria-hidden="true"></span>
+            </a>
+          }
+        </ng-container>
         @if (card(); as place) {
           <dt-place-card
             #placeCard
@@ -257,6 +269,9 @@ export class PlacesMapPage {
   protected readonly offersSuggestions = inject(OFFERS_SUGGESTIONS);
   /** Where the map looks, once it has moved: the suggestion page starts there. */
   protected readonly mapView = signal<MapView | null>(null);
+  protected readonly guidePath = computed(
+    () => `/${this.language()}/${segments.preview[this.language()]}`,
+  );
   protected readonly suggestPath = computed(
     () => `/${this.language()}/${segments.suggest[this.language()]}`,
   );

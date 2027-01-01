@@ -24,3 +24,7 @@ export const CHAT_ACCOUNT = new InjectionToken<
   providedIn: 'root',
   factory: () => Promise.resolve(null),
 });
+
+export const LAUNCH_SIGNUP = new InjectionToken<
+  (email: string, locale: 'fr' | 'en') => Promise<boolean>
+>('Launch signup');

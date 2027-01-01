@@ -578,5 +578,50 @@
       }
     ],
     "area": "Brome-Missisquoi"
+  },
+  {
+    "id": "la-colline-aux-bleuets",
+    "coordinates": { "latitude": 45.173185, "longitude": -72.718017 },
+    "name": { "fr": "La Colline aux Bleuets", "en": "La Colline aux Bleuets" },
+    "highlight": {
+      "fr": "Des bleuets bio à cueillir avec vue sur les Appalaches.",
+      "en": "Pick organic blueberries with a view of the Appalachian Mountains."
+    },
+    "description": {
+      "fr": "À Dunham, tout près de Cowansville, un chemin de gravier mène à la bleuetière. Après la cueillette, on peut s’installer à une table de pique-nique pour goûter à la crème glacée aux bleuets faite sur place. On trouve aussi au kiosque des bleuets déjà cueillis et des confitures maison.",
+      "en": "A gravel road in Dunham, just outside Cowansville, leads to the blueberry farm. After picking, settle in at a picnic table with a scoop of the farm’s homemade blueberry ice cream. The farm stand also sells freshly picked blueberries and homemade jams."
+    },
+    "category": "producer",
+    "otherCategories": ["picnicArea"],
+    "facts": {
+      "visitLength": "hour",
+      "seasons": ["summer"],
+      "cost": "someFees",
+      "effort": "easy"
+    },
+    "tips": [
+      {
+        "fr": "La ferme annonce chaque soir sur son site si la cueillette sera possible le lendemain.",
+        "en": "Check the farm’s website the evening before your visit to see if picking is open the next day."
+      },
+      {
+        "fr": "L’autocueillette se paie au panier. Seuls les paniers vendus au kiosque sont acceptés.",
+        "en": "You pay by the basket. Only baskets sold at the farm stand are allowed for picking."
+      },
+      {
+        "fr": "Les matins de semaine sont généralement plus tranquilles.",
+        "en": "Weekday mornings are usually quieter."
+      }
+    ],
+    "photos": [
+      {
+        "src": "places/la-colline-aux-bleuets.webp",
+        "alt": {
+          "fr": "Une allée gazonnée entre les rangs de bleuetiers, avec les montagnes au loin",
+          "en": "A grassy path between rows of blueberry bushes, with mountains in the distance"
+        }
+      }
+    ],
+    "area": "Brome-Missisquoi"
   }
 ]

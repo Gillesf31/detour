@@ -7,6 +7,7 @@ import {
   type OnSentence,
   type Tester,
 } from '@detour/website/chat/application';
+import { chatLocaleOf, launchEmail } from '@detour/website/chat/domain';
 import { DirectusDailyUsage } from './directus-daily-usage';
 import { readChatRequest } from './chat-request';
 import { DirectusChatFlags } from './directus-chat-flags';
@@ -22,6 +23,7 @@ import { DirectusPublishedPlaces } from './directus-published-places';
 /** The request, its JSON body parsed by Directus. */
 export interface EndpointRequest {
   readonly body: unknown;
+  readonly accountability?: { ip?: string | null } | null;
 }
 
 export interface EndpointResponse {
@@ -144,6 +146,13 @@ function visitorCredentials(body: unknown) {
 
 /** The private trial and paid visitors use separate routes and share the monthly budget. */
 export function chatEndpoint(options: {
+  readonly launchLog: {
+    reserve(visitor: string, at: Date): Promise<readonly Date[]>;
+    release(visitor: string, at: Date): Promise<void>;
+  };
+  readonly humanCheck: (secret: string) => {
+    accepts(token: string, visitor: string): Promise<boolean>;
+  };
   readonly visitorChatEnabled: (flags: unknown) => boolean;
   readonly visitorVerifier: (
     env: EndpointContext['env'],
@@ -199,6 +208,60 @@ export function chatEndpoint(options: {
         return code === env['CHAT_CODE_GUEST'] ? 'guest' : undefined;
       }
 
+      const secret = env['TURNSTILE_SECRET_KEY'];
+      const check =
+        typeof secret === 'string' && secret
+          ? options.humanCheck(secret)
+          : undefined;
+      async function signup({
+        body,
+        accountability,
+      }: EndpointRequest): Promise<number> {
+        const visitor = accountability?.ip;
+        if (
+          !visitor ||
+          !check ||
+          String(env['CHAT_LAUNCH_DISABLED']) === 'true'
+        )
+          return 503;
+        const fields = body && typeof body === 'object' ? body : {};
+        const email = launchEmail('email' in fields ? fields.email : null);
+        const locale = chatLocaleOf('locale' in fields ? fields.locale : null);
+        const token = 'token' in fields ? fields.token : null;
+        if (!email || !locale || typeof token !== 'string' || !token.trim())
+          return 400;
+
+        const at = options.now();
+        const log = options.launchLog;
+        const previous = await log.reserve(visitor, at);
+        let saved = false;
+        try {
+          if (previous.length >= 3) return 429;
+          if (!(await check.accepts(token, visitor))) return 403;
+          try {
+            await itemsOf('chat_launch').createOne({ email, locale });
+            saved = true;
+          } catch (error) {
+            // The unique email keeps the first language, even on simultaneous requests.
+            if (
+              !(
+                error &&
+                typeof error === 'object' &&
+                'code' in error &&
+                error.code === 'RECORD_NOT_UNIQUE'
+              )
+            )
+              throw error;
+          }
+          return 200;
+        } finally {
+          if (!saved) await log.release(visitor, at);
+        }
+      }
+      router.post('/launch', async (request, response) => {
+        const status = await signup(request).catch(() => 503);
+        response.status(status).json({ saved: status === 200 });
+      });
       router.post('/access', async ({ body }, response) => {
         if (verified(body)) response.status(200).json({ allowed: true });
         else response.status(403).json({ error: 'refused' });

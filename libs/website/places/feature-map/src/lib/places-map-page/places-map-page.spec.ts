@@ -1248,6 +1248,21 @@ describe('PlacesMapPage', () => {
     const dot = (element: HTMLElement) =>
       element.querySelector('[data-testid="visitor-position"]');
 
+    it.each([
+      ['/fr', '/fr/sorties', 'Guide IA'],
+      ['/en', '/en/day-trips', 'AI guide'],
+    ])(
+      'puts an icon-only guide link just below the location control on %s',
+      async (url, path, label) => {
+        const harness = await render(url);
+        const link = positionButton(elementOf(harness))?.nextElementSibling;
+        expect(link?.getAttribute('href')).toBe(path);
+        expect(link?.getAttribute('aria-label')).toBe(label);
+        expect(link?.textContent?.trim()).toBe('');
+        expect(link?.querySelector('.ai-guide-mark')).toBeTruthy();
+      },
+    );
+
     it("asks the browser for the visitor's position only once they tap my position, then shows their dot", async () => {
       inSutton();
       const harness = await render();

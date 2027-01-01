@@ -169,3 +169,36 @@ test('a paid visitor signs in to plan a day in French @phone-only', async ({
     conversation: [{ from: 'visitor', text: question }],
   });
 });
+
+test('a visitor explores sample trips from the free map and opens Round Top @phone-only', async ({
+  page,
+}) => {
+  await recordMapTiles(page);
+  await givenFlags(page, { accounts: false, chat: false });
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    requests.push(new URL(request.url()).pathname);
+  });
+  await page.goto('/en');
+  await page.getByRole('link', { name: 'AI guide', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Sample conversations' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Family beach day' }).click();
+  await expect(
+    page.getByRole('link', { name: /Douglass Beach/ }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Food and wine for two' }).click();
+  await expect(
+    page.locator('main a[href$="/la-colline-aux-bleuets"] img + span'),
+  ).toHaveText('1');
+  await expect(
+    page.locator('main a[href$="/orpailleur-vineyard"] img + span'),
+  ).toHaveText('2');
+  await page.getByRole('button', { name: 'Sutton hike' }).click();
+  const card = page.getByRole('link', { name: /Round Top/ });
+  await expect(card.locator('img + span')).toHaveText('1');
+  await card.click();
+  await expect(page).toHaveURL(/\/en\/places\/round-top$/);
+  expect(requests.filter((path) => path.startsWith('/chat'))).toEqual([]);
+});
