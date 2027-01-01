@@ -180,6 +180,8 @@
     "localFavourite": "Coup de cœur local"
   },
   "accounts": {
+    "menu": "Créer un compte ou se connecter",
+    "menuNotice": "Votre adresse courriel sert à vous connecter. Pour le moment, le compte ne donne accès à aucune fonctionnalité supplémentaire. Vos suggestions restent anonymes.",
     "optional": "Envoyez votre suggestion de façon anonyme ou connectez-vous pour la lier par défaut à votre compte.",
     "signedIn": "Connexion réussie",
     "expired": "Votre session a expiré. Reconnectez-vous pour lier votre suggestion à votre compte ou envoyez-la de façon anonyme.",

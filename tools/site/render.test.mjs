@@ -305,3 +305,31 @@ test('rejects inline event handlers without mistaking quoted text for one', asyn
   );
   await assert.rejects(renderSite(build, placesFile), /app shell.*onload/);
 });
+
+test('only publishes the public client while menu-only registration is enabled', async () => {
+  const { build, placesFile, site } = keptBuild([roundTop]);
+  const flagsFile = join(build, 'flags.json');
+  const settings = join(site, 'data', 'accounts.json');
+  async function publish(flags, clientId) {
+    writeFileSync(flagsFile, JSON.stringify(flags));
+    await renderSite(
+      build,
+      placesFile,
+      undefined,
+      flagsFile,
+      undefined,
+      clientId,
+    );
+  }
+  const menu = { 'menu-accounts': true };
+  await publish(menu);
+  assert.equal(existsSync(settings), false);
+  await publish(menu, 'public-client');
+  assert.deepEqual(JSON.parse(readFileSync(settings, 'utf8')), {
+    clientId: 'public-client',
+  });
+  await publish({ ...menu, accounts: true }, 'public-client');
+  assert.equal(existsSync(settings), false);
+  await publish({}, 'public-client');
+  assert.equal(existsSync(settings), false);
+});

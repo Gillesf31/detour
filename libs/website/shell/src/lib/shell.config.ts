@@ -16,6 +16,7 @@ import {
 import { provideRouter } from '@angular/router';
 import {
   accountsAreOn,
+  menuAccountsAreOn,
   CurrentVisitor,
   SESSION,
 } from '@detour/website/accounts/data-access';
@@ -60,6 +61,7 @@ import {
   flagsOfTheBuild,
   suggestionSettingsOfTheBuild,
 } from './build-settings';
+import { MENU_SIGN_IN } from './menu-sign-in';
 import { shellRoutesWith } from './shell.routes';
 
 /** Where the website is published: canonical, hreflang and sitemap use it. */
@@ -170,7 +172,8 @@ function chatBox(): DirectusChatBox {
 
 /** Requested by an invitation or a returning visitor. No settings read or SDK on ordinary map visits. */
 async function visitorSession() {
-  if (!accountsAreOn(await inject(FLAGS_FILE))) return null;
+  const flags = await inject(FLAGS_FILE);
+  if (!accountsAreOn(flags) && !menuAccountsAreOn(flags)) return null;
   try {
     const response = await fetch('data/accounts.json');
     if (!response.ok) return null;
@@ -289,7 +292,27 @@ export function shellConfigWith(
       },
       { provide: CHAT_BOX, useFactory: chatBox },
       { provide: SESSION, useFactory: visitorSession },
-      { provide: SUGGESTION_ACCOUNT, useExisting: emailInvitation },
+      {
+        provide: MENU_SIGN_IN,
+        useFactory: () => {
+          const injector = inject(Injector);
+          const flags = inject(FLAGS_FILE);
+          return async () => {
+            const file = await flags;
+            if (!menuAccountsAreOn(file) || accountsAreOn(file)) return null;
+            return (await injector.get(emailInvitation))?.invitation ?? null;
+          };
+        },
+      },
+      {
+        provide: SUGGESTION_ACCOUNT,
+        useFactory: async () => {
+          const injector = inject(Injector);
+          return accountsAreOn(await inject(FLAGS_FILE))
+            ? injector.get(emailInvitation)
+            : null;
+        },
+      },
       {
         provide: CHAT_ACCOUNT,
         useFactory: async (): Promise<ChatAccount | 'unavailable' | null> => {

@@ -245,6 +245,7 @@ jobs:
       # below: pipefail, or `tee` would hide a failure.
       - name: Pull the places and flags, and render the pages
         env:
+          ACCOUNTS_CLIENT_ID: ${{ vars.ACCOUNTS_CLIENT_ID }}
           DIRECTUS_URL: ${{ secrets.DIRECTUS_URL }}
           DIRECTUS_TOKEN: ${{ secrets.DIRECTUS_TOKEN }}
         run: |

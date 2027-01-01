@@ -142,7 +142,7 @@ run "page_security" {
       contains(split("; ", local.website_csp), "default-src 'self'"),
       contains(split("; ", local.website_csp), "worker-src 'self'"),
       contains(split("; ", local.website_csp), "style-src 'self' 'unsafe-inline'"),
-      contains(split("; ", local.website_csp), "connect-src 'self' https://cms.detour.quebec https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/"),
+      contains(split("; ", local.website_csp), "connect-src 'self' https://cognito-idp.ca-central-1.amazonaws.com https://cms.detour.quebec https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/"),
       contains(split("; ", local.website_csp), "img-src 'self' data: blob: https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/"),
       contains(split("; ", local.website_csp), "object-src 'none'"),
       contains(split("; ", local.website_csp), "frame-ancestors 'none'"),

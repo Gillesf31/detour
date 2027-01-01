@@ -79,7 +79,7 @@ locals {
     "script-src 'self' https://challenges.cloudflare.com ${join(" ", formatlist("'%s'", values(local.inline_scripts)))}",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/",
-    "connect-src 'self' https://cms.${var.domain} https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/",
+    "connect-src 'self' https://cognito-idp.ca-central-1.amazonaws.com https://cms.${var.domain} https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/",
     "worker-src 'self'",
     "frame-src https://challenges.cloudflare.com",
   ])

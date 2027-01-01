@@ -64,10 +64,7 @@ const SEND =
           @if (access() === 'signIn') {
             <p>{{ 'chat.paidIntroduction' | transloco }}</p>
             <ng-container
-              *ngComponentOutlet="
-                invitation();
-                inputs: { forSuggestion: false }
-              "
+              *ngComponentOutlet="invitation(); inputs: { context: 'chat' }"
             />
             @if (expired()) {
               <p role="alert">{{ 'chat.expired' | transloco }}</p>

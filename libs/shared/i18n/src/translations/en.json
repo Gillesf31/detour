@@ -180,6 +180,8 @@
     "localFavourite": "Local favourite"
   },
   "accounts": {
+    "menu": "Create an account or sign in",
+    "menuNotice": "We use your email address to sign you in. For now, an account gives you no extra features. Your suggestions stay anonymous.",
     "optional": "Send anonymously now, or sign in to link this suggestion to your account by default.",
     "signedIn": "Signed in",
     "expired": "Your session expired. Sign in again to link your suggestion or send it anonymously.",

@@ -174,6 +174,51 @@ test(
 );
 
 test(
+  'a visitor creates an account from the menu and still sends anonymously',
+  { tag: '@phone-only' },
+  async ({ page }) => {
+    await givenFlags(page, { 'menu-accounts': true });
+    await standInForEmail(page);
+    await recordMapTiles(page);
+    const posted = await standInForForm(page, 'suggest');
+    await page.goto('/en');
+    await mapSettled(page);
+    await page.getByRole('button', { name: 'Menu', exact: true }).click();
+    const invitation = page.getByRole('button', {
+      name: 'Create an account or sign in',
+    });
+    await invitation.click({ timeout: 5000 });
+    const dialog = page.getByRole('dialog');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await invitation.click();
+    await dialog.getByLabel('Email address').fill('marie@example.com');
+    await dialog.getByRole('button', { name: 'Send code' }).click();
+    await dialog.getByLabel('Verification code').fill('123456');
+    await dialog.getByRole('button', { name: 'Verify code' }).click();
+    await expect(page.getByText('Signed in', { exact: true })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await page
+      .getByRole('link', { name: 'Suggest a place', exact: true })
+      .click();
+    await zoomInToTheStreets(page);
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await tellAboutThePlace(page);
+    await expect(
+      page.getByRole('checkbox', {
+        name: 'Link this suggestion to my account',
+      }),
+    ).toHaveCount(0);
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(page.getByRole('status')).toContainText(THANKS);
+    expect(posted[0].url()).toMatch(/\/suggest$/);
+    expect(posted.map((request) => request.postDataJSON())).toEqual([
+      sentInEnglish,
+    ]);
+  },
+);
+
+test(
   'a visitor links a suggestion, returns signed in, adds a passkey and uses it after signing out',
   { tag: '@phone-only' },
   async ({ page }) => {

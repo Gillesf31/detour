@@ -605,6 +605,8 @@ Not included: visitor accounts, analytics, a service worker or offline use, mobi
 
 ## Email sign-in during development
 
+For menu-only registration, enable `menu-accounts` and leave `accounts` off. Only opening the menu or restoring a session needs the client settings. The suggestion form receives no session and chat keeps its existing access rules. If both switches are on, the contextual flow takes precedence in development. Publish supplies the public client ID from the GitHub Actions variable `ACCOUNTS_CLIENT_ID` only for menu-only registration. Without it the invitation stays hidden. See the [pre-launch checks](infrastructure.md#visitor-sign-in-in-development) before configuring this variable.
+
 [Issue #54](https://github.com/Gillesf31/detour/issues/54) adds one optional entry point. The shell supplies the suggestion form’s `SUGGESTION_ACCOUNT` component only when the `accounts` release flag is explicitly on and `data/accounts.json` supplies a public client ID. If the flag, settings or component is unavailable, Send works as before. Anonymous visits to the map and place pages load neither the invitation nor the Cognito SDK.
 
 For local testing with a provisioned pool, put `{"clientId":"<public app client ID>"}` in the ignored `apps/website/public/data/accounts.json` and run `pnpm nx serve website`. The development build enables the flag. The release build excludes that file. Playwright provides the settings and intercepts Cognito requests, so its test never sends mail.

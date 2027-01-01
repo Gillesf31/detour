@@ -398,6 +398,25 @@ describe('Shell', () => {
       },
     );
 
+    it('keeps Escape inside the open dialog without closing the menu or place', async () => {
+      const { element } = await renderOpen();
+      const dialog = document.createElement('dialog');
+      dialog.open = true;
+      element.querySelector('#site-menu')?.appendChild(dialog);
+      const closePlace = vi.fn();
+      document.addEventListener('keydown', closePlace);
+      const escape = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      });
+      dialog.dispatchEvent(escape);
+      document.removeEventListener('keydown', closePlace);
+      expect(closePlace).not.toHaveBeenCalled();
+      expect(escape.defaultPrevented).toBe(false);
+      expect(isOpen(element)).toBe(true);
+    });
+
     it('leaves Escape to the page while it is closed', async () => {
       const { fixture, element } = await renderOpen();
       menuButton(element)?.click();

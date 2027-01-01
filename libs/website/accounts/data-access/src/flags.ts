@@ -1,1 +1,4 @@
-export { accountsAreOn } from '@detour/website/accounts/domain';
+export {
+  accountsAreOn,
+  menuAccountsAreOn,
+} from '@detour/website/accounts/domain';

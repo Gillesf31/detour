@@ -10,6 +10,7 @@
 // - data/flags.json, the feature flags, a copy of the flags file when given
 //   one (pull-flags.mjs writes it from Directus), and none otherwise
 //   (`{}`: every flag takes its fallback, docs/feature-flags-plan.md);
+// - data/accounts.json, the public ACCOUNTS_CLIENT_ID for menu-only sign-in;
 // - data/about.json, the About text, a copy of the About file when it
 //   exists, which pull-about.mjs writes from Directus, and none otherwise
 //   (a build from a places file alone: the page then shows its title from
@@ -52,6 +53,7 @@ export async function renderSite(
   photos,
   flagsFile,
   aboutFile,
+  clientId,
 ) {
   const site = join(build, 'browser');
   const places = JSON.parse(readFileSync(placesFile, 'utf8'));
@@ -88,6 +90,17 @@ export async function renderSite(
   copyFileSync(placesFile, join(site, 'data', 'places.json'));
   if (flagsFile) {
     copyFileSync(flagsFile, join(site, 'data', 'flags.json'));
+    const flags = JSON.parse(readFileSync(flagsFile, 'utf8'));
+    const settings = join(site, 'data', 'accounts.json');
+    if (
+      clientId &&
+      flags?.['menu-accounts'] === true &&
+      flags.accounts !== true
+    ) {
+      writeFileSync(settings, JSON.stringify({ clientId }));
+    } else {
+      rmSync(settings, { force: true });
+    }
   } else {
     writeFileSync(join(site, 'data', 'flags.json'), JSON.stringify({}));
   }
@@ -172,6 +185,7 @@ if (
       photos,
       flagsFile,
       aboutFile,
+      process.env.ACCOUNTS_CLIENT_ID?.trim(),
     );
     console.log(
       `${count} pages, their places, flags.json, sitemap.xml and index.html in ${build}/browser`,

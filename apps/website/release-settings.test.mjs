@@ -44,3 +44,16 @@ test('local Cognito settings are excluded from the published site', () => {
   );
   assert.ok(assets.ignore.includes('data/accounts.json'));
 });
+
+test('Publish supplies a separate public client for menu registration, off by default', async () => {
+  const workflow = await readFile(
+    new URL('../../.github/workflows/publish.yml', import.meta.url),
+    'utf8',
+  );
+  const setup = await readFile(
+    new URL('../../cms/setup.mjs', import.meta.url),
+    'utf8',
+  );
+  assert.match(setup, /name: 'menu-accounts',\s+enabled: false/);
+  assert.ok(workflow.includes('vars.ACCOUNTS_CLIENT_ID'));
+});

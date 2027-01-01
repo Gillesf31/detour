@@ -9,6 +9,9 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { AsyncPipe, NgComponentOutlet } from '@angular/common';
+import { defer } from 'rxjs';
+import { MENU_SIGN_IN } from './menu-sign-in';
 import { RouterLink } from '@angular/router';
 import {
   injectActiveLanguage,
@@ -29,7 +32,7 @@ import { injectCurrentUrl } from './current-url';
  */
 @Component({
   selector: 'dt-site-menu',
-  imports: [RouterLink, TranslocoPipe],
+  imports: [AsyncPipe, NgComponentOutlet, RouterLink, TranslocoPipe],
   host: {
     class: 'pointer-events-auto relative',
     '(focusout)': 'focusMoved($event)',
@@ -203,6 +206,11 @@ import { injectCurrentUrl } from './current-url';
         </svg>
         <span class="flex-1">{{ 'shell.about' | transloco }}</span>
       </a>
+      @if (open()) {
+        <ng-container
+          *ngComponentOutlet="invitation | async; inputs: { context: 'menu' }"
+        />
+      }
       @if (registration(); as register) {
         <button
           type="button"
@@ -254,6 +262,10 @@ import { injectCurrentUrl } from './current-url';
     </div>`,
 })
 export class SiteMenu {
+  private readonly loadInvitation = inject(MENU_SIGN_IN, { optional: true });
+  protected readonly invitation = this.loadInvitation
+    ? defer(this.loadInvitation)
+    : null;
   protected readonly visitor = inject(CurrentVisitor);
   protected readonly theme = inject(Theme);
   /** Read by the header, which comes over the page while the menu is open. */
@@ -337,6 +349,7 @@ export class SiteMenu {
   private keyPressed(event: KeyboardEvent): void {
     if (event.key !== 'Escape') return;
     event.stopPropagation();
+    if (this.host.nativeElement.querySelector('dialog[open]')) return;
     this.close();
   }
 

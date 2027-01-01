@@ -57,11 +57,11 @@
         <path d="m9 6 6 6-6 6" />
       </svg>
     </button>
-    @if (forSuggestion() && visitor.session() === 'expired') {
+    @if (context() === 'suggestion' && visitor.session() === 'expired') {
       <p role="alert" class="text-body-sm font-semibold text-ink">
         {{ 'accounts.expired' | transloco }}
       </p>
-    } @else if (forSuggestion()) {
+    } @else if (context() === 'suggestion') {
       <p class="text-body-sm text-ink">{{ 'accounts.optional' | transloco }}</p>
     }
   </div>
@@ -86,6 +86,9 @@
           }}
         }
       </p>
+      @if (context() === 'menu' && !verify()) {
+        <p class="text-body-sm">{{ 'accounts.menuNotice' | transloco }}</p>
+      }
       <div class="flex flex-col gap-2">
         <label for="account-field" class="text-body-sm font-semibold">{{
           (verify() ? 'accounts.code' : 'accounts.email') | transloco

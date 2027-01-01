@@ -33,7 +33,7 @@ const beach: ChatReply = { sentence: 'Then cool off.', stops: ['test-beach'] };
 
 @Component({ template: '<button>Sign in</button>' })
 class FakeInvitation {
-  readonly forSuggestion = input(true);
+  readonly context = input('suggestion');
 }
 
 /** /chat as the page reaches it: it answers `replies` in turn, or fails. */

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { CurrentVisitor } from '@detour/website/accounts/data-access';
+import { CurrentVisitor, SESSION } from '@detour/website/accounts/data-access';
 import { FLAGS_FILE } from '@detour/shared/feature-flags/data-access';
 import { ABOUT_TEXT, CONTACT_BOX } from '@detour/website/about/data-access';
 import { CHAT_ACCOUNT, CHAT_BOX } from '@detour/website/chat/data-access';
@@ -63,6 +63,26 @@ describe('shellConfig', () => {
     expect(account.session()).toMatchObject({ accessToken: 'abc' });
     account.expire('abc');
     expect(account.session()).toBe('expired');
+  });
+
+  it('keeps menu sign-in separate from suggestions and the private chat', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          Response.json({ 'menu-accounts': true, chat: true }),
+        )
+        .mockResolvedValueOnce(Response.json({ clientId: 'web' })),
+    );
+    expect(await TestBed.inject(SESSION)).not.toBeNull();
+    TestBed.inject(CurrentVisitor).signIn({
+      accessToken: 'private',
+      expiresIn: 60,
+      revoke: async () => undefined,
+    });
+    expect(await TestBed.inject(SUGGESTION_ACCOUNT)).toBeNull();
+    expect(await TestBed.inject(CHAT_ACCOUNT)).toBeNull();
   });
 
   it('shares the current sign-in with the suggestion form only when available', async () => {

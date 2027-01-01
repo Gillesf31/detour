@@ -24,7 +24,7 @@ import { CurrentVisitor, SESSION } from '@detour/website/accounts/data-access';
   templateUrl: './email-sign-in.html',
 })
 export class EmailSignIn {
-  readonly forSuggestion = input(true);
+  readonly context = input<'menu' | 'suggestion' | 'chat'>('suggestion');
   protected readonly visitor = inject(CurrentVisitor);
   private readonly session = inject(SESSION);
   private readonly injector = inject(Injector);
@@ -39,9 +39,12 @@ export class EmailSignIn {
     typeof PublicKeyCredential.parseRequestOptionsFromJSON === 'function' &&
     typeof PublicKeyCredential.prototype.toJSON === 'function' &&
     typeof navigator.credentials?.get === 'function';
-  protected readonly invitation = this.supportsPasskeys
-    ? 'accounts.continueWithPasskey'
-    : 'accounts.continue';
+  protected get invitation() {
+    if (this.context() === 'menu') return 'accounts.menu';
+    return this.supportsPasskeys
+      ? 'accounts.continueWithPasskey'
+      : 'accounts.continue';
+  }
   protected readonly email = signal('');
   protected readonly verify = signal<VerifyCode | null>(null);
   protected readonly busy = signal(false);

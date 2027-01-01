@@ -72,6 +72,24 @@ describe('the optional email invitation', () => {
     };
   }
 
+  it.each([
+    [
+      'fr',
+      'Créer un compte ou se connecter',
+      'Vos suggestions restent anonymes.',
+    ],
+    ['en', 'Create an account or sign in', 'Your suggestions stay anonymous.'],
+  ] as const)(
+    'explains menu registration in %s',
+    async (language, title, notice) => {
+      const { fixture, press, dialog } = await render(language);
+      fixture.componentRef.setInput('context', 'menu');
+      await fixture.whenStable();
+      await press(title);
+      expect(dialog.textContent).toContain(notice);
+    },
+  );
+
   afterEach(() => vi.unstubAllGlobals());
 
   it('keeps the address and email fallback when the passkey is cancelled', async () => {
@@ -104,7 +122,7 @@ describe('the optional email invitation', () => {
     'keeps suggestion advice out of other invitations in %s',
     async (language) => {
       const { root, fixture, visitor } = await render(language);
-      fixture.componentRef.setInput('forSuggestion', false);
+      fixture.componentRef.setInput('context', 'chat');
       await fixture.whenStable();
       expect(root.textContent).not.toContain('suggestion');
       visitor.signIn(signedIn());
