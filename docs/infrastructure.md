@@ -64,15 +64,15 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 - **GitHub's runners** (in the US) read only published places and photos from Directus, no personal information.
 - **The AWS account** (`004356954647`) is a standard one, made with "Sign up for AWS (advanced)". The newer "Sign up for AWS (new)" makes project accounts locked to one Region picked from the contact address, `us-east-2` for Canada, so it cannot host in Montreal.
 
-### Visitor sign-in in development
+### Visitor sign-in
 
 [The account configuration](../infra/accounts.tf) defines one Essentials user pool in Montréal and a public browser client. Visitors start with an email code. Returning visitors may also use a passkey registered for the website domain. The authenticator must verify the user. The user pool retains [Cognito’s required password factor](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_cognito.AllowedFirstAuthFactors.html). No password is set by Détour. The `accounts_client_id` output is the public ID for [local testing](technical-readme.md#email-sign-in-during-development).
 
-Terraform creates neither resource by default. Reserve `visitor_accounts_trial` for dedicated test addresses. The website’s `accounts` flag hides the invitation, but it cannot restrict what a public client can do directly with Cognito.
+Terraform creates neither resource by default. The existing pool is managed by `visitor_accounts_trial`. The menu and contextual invitations have separate release flags.
 
-If you provision the trial, keep `visitor_accounts_trial = true` in the untracked `infra/terraform.tfvars` for as long as the pool exists. To retire it, first set the pool’s `deletion_protection` to `"INACTIVE"` in Terraform and apply that change while the trial is still enabled. Only then set the trial variable to `false`, review the planned removal of the client and pool, and apply it. Restore the protection setting for future pools.
+Keep `visitor_accounts_trial = true` in the untracked `infra/terraform.tfvars` for as long as the pool exists. To retire it, first set the pool’s `deletion_protection` to `"INACTIVE"` in Terraform and apply that change while the pool is still enabled. Only then set the trial variable to `false`, review the planned removal of the client and pool, and apply it. Restore the protection setting for future pools.
 
-Before opening registration to visitors or linking any personal data, ensure that a password supplied before email verification cannot later be used to access the account. Verify this with a dedicated test account in the trial pool. Also check real email delivery for new and returning visitors and for an interrupted registration. The release excludes local settings. Apply the website’s `connect-src` policy for the Montréal Cognito endpoint before launch. After the checks, set the GitHub Actions variable `ACCOUNTS_CLIENT_ID` to the approved public client ID. Add the `menu-accounts` row from `cms/setup.mjs` to existing installations. Turn on only `menu-accounts`, keeping `accounts` off. Turning the menu switch off removes the public settings on the next publish. It does not revoke existing tokens.
+Check real email delivery for new and returning visitors and for an interrupted registration. The release excludes local settings. Apply the website’s `connect-src` policy for the Montréal Cognito endpoint before launch. After the checks, set the GitHub Actions variable `ACCOUNTS_CLIENT_ID` to the approved public client ID. Add the `menu-accounts` row from `cms/setup.mjs` to existing installations. Turn on only `menu-accounts`, keeping `accounts` off. Turning the menu switch off removes the public settings on the next publish. It does not revoke existing tokens.
 
 ## What we need
 

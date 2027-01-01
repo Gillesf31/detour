@@ -341,7 +341,7 @@ The texts in this section are still to confirm.
 
 #### Create an account from the menu
 
-The first release will offer “Create an account or sign in” (“Créer un compte ou se connecter”) in the menu only. Visitors enter their email address and confirm the code they receive. They can add a passkey or sign out from the same menu. An account gives no extra features yet. Suggestions stay anonymous even while signed in, and the itinerary trial still requires its own tester code.
+The first release offers “Create an account or sign in” (“Créer un compte ou se connecter”) in the menu only. Visitors enter their email address and confirm the code they receive. They can add a passkey or sign out from the same menu. An account gives no extra features yet. Suggestions stay anonymous even while signed in, and the itinerary trial still requires its own tester code.
 
 #### Optional sign-in while suggesting a place
 
