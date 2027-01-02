@@ -67,7 +67,9 @@ run "prepare_sender_without_interrupting_codes" {
         aws_route53_record.accounts_dkim[i].type == "CNAME" &&
         aws_route53_record.accounts_dkim[i].records == toset(["${token}.dkim.amazonses.com"])
       ]) &&
-      aws_cognito_user_pool.visitors[0].email_configuration[0].email_sending_account == "COGNITO_DEFAULT"
+      aws_cognito_user_pool.visitors[0].email_configuration[0].email_sending_account == "COGNITO_DEFAULT" &&
+      aws_cognito_user_pool.visitors[0].mfa_configuration == "OFF" &&
+      length(aws_cognito_user_pool.visitors[0].email_mfa_configuration) == 0
     )
     error_message = "Verify the domain with Easy DKIM before switching delivery to SES."
   }
@@ -92,9 +94,9 @@ run "send_account_codes_from_detour" {
         otp.subject == aws_cognito_user_pool.visitors[0].verification_message_template[0].email_subject &&
         otp.message == aws_cognito_user_pool.visitors[0].verification_message_template[0].email_message
       ]) &&
-      aws_cognito_user_pool.visitors[0].mfa_configuration == "OFF"
+      aws_cognito_user_pool.visitors[0].mfa_configuration == "OPTIONAL"
     )
-    error_message = "Registration and passwordless sign-in must use the same Détour email without requiring MFA."
+    error_message = "Registration and passwordless sign-in must use the same Détour email with MFA set to optional."
   }
 
   assert {

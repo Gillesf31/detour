@@ -74,7 +74,7 @@ resource "aws_cognito_user_pool" "visitors" {
   }
 
   # Cognito uses the authentication template for returning visitors' email OTPs.
-  mfa_configuration = "OFF"
+  mfa_configuration = var.accounts_use_ses ? "OPTIONAL" : "OFF"
   dynamic "email_mfa_configuration" {
     for_each = var.accounts_use_ses ? [1] : []
     content {
