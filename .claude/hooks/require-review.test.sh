@@ -33,11 +33,19 @@ expect 0 "$root/repo" "git status" "a command that is not a commit passes"
 
 echo x >"$root/repo/notes.md"; git -C "$root/repo" add notes.md
 expect 0 "$root/repo" "git commit -m docs" "a docs-only commit passes"
+expect 0 "$root/repo" "pnpm commit" "Commitizen accepts Markdown alone"
 
 echo x >"$root/repo/a.ts"; git -C "$root/repo" add a.ts
 expect 2 "$root/repo" "git commit -m 'feat: x'" "staged code with no review is blocked"
+expect 2 "$root/repo" "pnpm commit" "Commitizen requires review"
+expect 2 "$root/repo" "pnpm commit; git status" "a semicolon does not skip review"
+expect 2 "$root/repo" "(pnpm commit)" "a subshell does not skip review"
+expect 2 "$root/repo" 'script -q /dev/null bash -c "pnpm commit"' "quoted PTY commands require review"
+expect 0 "$root/repo" "pnpm commitlint" "a different script passes"
+expect 2 "$root/repo" "pnpm run commit" "the explicit run form requires review"
 reviewed "$root/repo"
 expect 0 "$root/repo" "git commit -m 'feat: x'" "staged code after a review passes"
+expect 0 "$root/repo" "pnpm commit" "Commitizen accepts reviewed code"
 git -C "$root/repo" -c user.name=t -c user.email=t@t commit -q -m done
 echo y >"$root/repo/b.ts"; git -C "$root/repo" add b.ts
 expect 2 "$root/repo" "git commit -m next" "a review before the last commit no longer counts"
@@ -50,6 +58,9 @@ expect 2 "$root/repo" "git commit -m next -- tracked.ts" "commit -- of a code pa
 
 repo
 echo x >"$root/repo/a.ts"; git -C "$root/repo" add a.ts
+expect 2 "$root/other" "pnpm -C $root/repo commit" "pnpm -C checks the target repo"
+expect 2 "$root/other" "pnpm --dir=$root/repo run commit" "pnpm --dir checks the target repo"
+expect 2 "$root/repo" "pnpm --silent commit" "pnpm options do not skip review"
 expect 2 "$root/other" "git -C $root/repo commit -m x" "git -C into a repo with unreviewed code is blocked"
 expect 2 "$root/other" "git -C '$root/repo' commit -m x" "git -C with a quoted path is blocked"
 expect 2 "$root/other" "cd $root/repo && git commit -m x" "cd into a repo then commit is blocked"

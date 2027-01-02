@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PreToolUse, Bash: blocks an agent's `git commit` of code that the
+# PreToolUse, Bash: blocks an agent's commit of code that the
 # code-reviewer agent has not reviewed since the last commit (AGENTS.md,
 # "Review before committing"). Docs-only changes (*.md) need no review.
 # Tests: require-review.test.sh.
@@ -23,7 +23,16 @@ unquote() { sed -E "s/^['\"]//; s/['\"]\$//" <<<"$1"; }
 bare=$(sed -E "s/(-[a-zA-Z]*m|--message)(=|[[:space:]]+)(\"[^\"]*\"|'[^']*'|[^[:space:]]+)/-m MSG/g" <<<"$command")
 
 git_c="git([[:space:]]+-C[[:space:]]+$path)?[[:space:]]+"
-[[ $bare =~ (^|[;&|[:space:]])${git_c}commit([[:space:]]|$) ]] || exit 0
+pnpm_dir="(-C|--dir)(=|[[:space:]]+)$path"
+pnpm_commit="pnpm[[:space:]]+(($pnpm_dir|-[^[:space:];&|]+|run)[[:space:]]+)*commit"
+boundary="[;&|()\"'[:space:]]"
+if [[ $bare =~ (^|$boundary)$pnpm_commit($boundary|$) ]]; then
+  if [[ ${BASH_REMATCH[0]} =~ [[:space:]]$pnpm_dir ]]; then
+    block "Run pnpm commit from the repository root without -C or --dir."
+  fi
+elif ! [[ $bare =~ (^|[;&|[:space:]])${git_c}commit([[:space:]]|$) ]]; then
+  exit 0
+fi
 
 cwd=$(jq -r '.cwd // empty' <<<"$input")
 cd "${cwd:-$CLAUDE_PROJECT_DIR}"

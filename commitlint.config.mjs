@@ -1,13 +1,18 @@
+// GitHub adds this identity when squashing a Dependabot pull request.
+const dependabot =
+  'dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>';
+
 export default {
   extends: ['@commitlint/config-conventional'],
   plugins: [
     {
       rules: {
-        // A commit describes the change only, so it names no co-author, in any
-        // letter case (Git and GitHub write the trailer differently).
-        'no-co-author': ({ raw }) => [
-          !/^co-authored-by:/im.test(raw ?? ''),
-          'commit message must not have a Co-Authored-By trailer',
+        'no-co-author': ({ raw = '' }) => [
+          raw.split(/\r?\n/).every((line) => {
+            const trailer = /^co-authored-by:(.*)$/i.exec(line);
+            return !trailer || trailer[1].trim() === dependabot;
+          }),
+          'Only Dependabot is allowed in a Co-Authored-By trailer',
         ],
       },
     },

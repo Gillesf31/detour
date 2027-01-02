@@ -226,6 +226,10 @@ pnpm nx storybook places-ui-web       # component catalogue, http://localhost:44
 
 To run Directus locally with demo data and build the site from it, see [cms/README.md](cms/README.md).
 
+### Creating a commit
+
+Stage the files you want to include, then run `pnpm commit` from the repository root. Commitizen guides you through the type, optional scope, summary and issue references. Commitlint checks the message before Git creates the commit.
+
 ## Roadmap
 
 | Step                              | Status                                                                   |

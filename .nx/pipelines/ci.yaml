@@ -35,6 +35,9 @@ jobs:
       - name: What is checked
         run: echo "$NX_CLOUD_EVENT_NAME on $NX_CLOUD_REPOSITORY, from $NX_BASE to $NX_HEAD"
 
+      - name: Commitlint rules
+        run: node --test commitlint.config.test.mjs
+
       - name: Commit messages
         run: pnpm exec commitlint --from "$NX_BASE" --to "$NX_HEAD"
 
