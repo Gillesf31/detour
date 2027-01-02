@@ -225,6 +225,25 @@ describe('the optional email invitation', () => {
     },
   );
 
+  it('only dismisses a click that starts and ends outside the dialog', async () => {
+    const { dialog } = await render();
+    dialog.showModal();
+    vi.spyOn(dialog, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(20, 20, 300, 400),
+    );
+    const send = (type: string, x: number) =>
+      dialog.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: 50 }));
+    send('pointerdown', 30);
+    send('click', 10);
+    expect(dialog.open).toBe(true);
+    send('pointerdown', 10);
+    send('click', 30);
+    expect(dialog.open).toBe(true);
+    send('pointerdown', 10);
+    send('click', 10);
+    expect(dialog.open).toBe(false);
+  });
+
   it('lets visitors correct the email, retry a code and cancel with the fields cleared', async () => {
     const { dialog, press, enter, requestCode, verify, visitor } =
       await render();

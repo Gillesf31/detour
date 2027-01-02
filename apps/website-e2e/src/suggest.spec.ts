@@ -197,6 +197,13 @@ test(
       'font-size',
       '16px',
     );
+    await dialog.getByLabel('Email address').fill('draft@example.com');
+    await dialog.click({ position: { x: 8, y: 8 } });
+    await expect(dialog).toBeVisible();
+    await page.touchscreen.tap(4, 4);
+    await expect(dialog).toBeHidden();
+    await invitation.click();
+    await expect(dialog.getByLabel('Email address')).toHaveValue('');
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await invitation.click();

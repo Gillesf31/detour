@@ -53,6 +53,27 @@ export class EmailSignIn {
   >(null);
   private attempt = 0;
 
+  protected startedOutside = false;
+
+  // The native backdrop and the dialog's padding share the same event target.
+  protected onBackdrop(event: MouseEvent): boolean {
+    const dialog = this.dialog().nativeElement;
+    if (event.button !== 0 || event.target !== dialog) return false;
+    const { left, right, top, bottom } = dialog.getBoundingClientRect();
+    return (
+      event.clientX < left ||
+      event.clientX >= right ||
+      event.clientY < top ||
+      event.clientY >= bottom
+    );
+  }
+
+  protected dismissFromBackdrop(event: MouseEvent) {
+    const dismiss = this.startedOutside && this.onBackdrop(event);
+    this.startedOutside = false;
+    if (dismiss) this.cancel();
+  }
+
   protected open() {
     this.dialog().nativeElement.showModal();
     this.field().nativeElement.focus();

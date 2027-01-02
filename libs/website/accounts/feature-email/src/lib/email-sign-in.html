@@ -65,8 +65,12 @@
       <p class="text-body-sm text-ink">{{ 'accounts.optional' | transloco }}</p>
     }
   </div>
+  <!-- Escape and Cancel already dismiss the native dialog. Wait for click so a tap cannot reach the menu behind it. -->
+  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
   <dialog
     #dialog
+    (pointerdown)="startedOutside = onBackdrop($event)"
+    (click)="dismissFromBackdrop($event)"
     aria-labelledby="account-title"
     aria-describedby="account-explanation"
     (cancel)="cancel()"
