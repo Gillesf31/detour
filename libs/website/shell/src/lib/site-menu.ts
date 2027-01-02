@@ -19,7 +19,10 @@ import {
   pathInLanguage,
   segments,
 } from '@detour/shared/i18n';
-import { CurrentVisitor } from '@detour/website/accounts/data-access';
+import {
+  CurrentVisitor,
+  PasskeyRegistrationError,
+} from '@detour/website/accounts/data-access';
 import { Theme } from '@detour/shared/theme';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { injectCurrentUrl } from './current-url';
@@ -206,59 +209,72 @@ import { injectCurrentUrl } from './current-url';
         </svg>
         <span class="flex-1">{{ 'shell.about' | transloco }}</span>
       </a>
-      @if (open()) {
-        <ng-container
-          *ngComponentOutlet="invitation | async; inputs: { context: 'menu' }"
-        />
-      }
-      @if (registration(); as register) {
-        <button
-          type="button"
-          [disabled]="registrationState() === 'wait'"
-          (click)="addPasskey(register)"
-          class="flex min-h-14 w-full items-center gap-3 rounded-md px-1 text-left text-body text-ink hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary md:min-h-11 md:px-2"
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            class="size-5 shrink-0 text-primary"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
+      <div
+        [attr.role]="visitor.signedIn() ? 'group' : null"
+        [attr.aria-label]="
+          visitor.signedIn() ? ('accounts.myAccount' | transloco) : null
+        "
+        [class]="visitor.signedIn() ? 'mt-2 border-t border-line pt-2' : ''"
+      >
+        @if (open()) {
+          <ng-container
+            *ngComponentOutlet="invitation | async; inputs: { context: 'menu' }"
+          />
+        }
+        @if (registration(); as register) {
+          <button
+            type="button"
+            [disabled]="registrationState() === 'wait'"
+            (click)="addPasskey(register)"
+            class="flex min-h-14 w-full items-center gap-3 rounded-md px-1 text-left text-body text-ink hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary md:min-h-11 md:px-2"
           >
-            <circle cx="7" cy="12" r="5" />
-            <path d="M12 12h10m-2 0v4m-4-4v3" />
-          </svg>
-          {{ 'accounts.addPasskey' | transloco }}
-        </button>
-        <p role="status" class="px-2 text-body-sm text-ink">
-          @if (registrationState(); as state) {
-            {{ 'accounts.' + state | transloco }}
-          }
-        </p>
-      }
-      @if (visitor.signedIn()) {
-        <button
-          type="button"
-          (click)="visitor.signOut(); close()"
-          class="flex min-h-14 w-full items-center gap-3 rounded-md px-1 text-left text-body text-ink hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary md:min-h-11 md:px-2"
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            class="size-5 shrink-0 text-primary"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              class="size-5 shrink-0 text-primary"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            >
+              <circle cx="7" cy="12" r="5" />
+              <path d="M12 12h10m-2 0v4m-4-4v3" />
+            </svg>
+            {{ 'accounts.addPasskey' | transloco }}
+          </button>
+          <p
+            role="status"
+            class="rounded-md bg-primary-soft text-body-sm text-ink"
           >
-            <path d="M10 4H4v16h6m0-8h11m-5-5 5 5-5 5" />
-          </svg>
-          {{ 'accounts.signOut' | transloco }}
-        </button>
-      }
+            @if (registrationState(); as state) {
+              <span class="block px-3 py-2">{{
+                'accounts.' + state | transloco
+              }}</span>
+            }
+          </p>
+        }
+        @if (visitor.signedIn()) {
+          <button
+            type="button"
+            (click)="visitor.signOut(); close()"
+            class="flex min-h-14 w-full items-center gap-3 rounded-md px-1 text-left text-body text-ink hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary md:min-h-11 md:px-2"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              class="size-5 shrink-0 text-primary"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M10 4H4v16h6m0-8h11m-5-5 5 5-5 5" />
+            </svg>
+            {{ 'accounts.signOut' | transloco }}
+          </button>
+        }
+      </div>
     </div>`,
 })
 export class SiteMenu {
@@ -277,7 +293,12 @@ export class SiteMenu {
   });
   protected readonly registrationState = linkedSignal({
     source: this.registration,
-    computation: (): 'wait' | 'passkeyAdded' | 'passkeyFailed' | null => null,
+    computation: ():
+      | 'wait'
+      | 'passkeyAdded'
+      | 'passkeyFailed'
+      | `passkeyError.${PasskeyRegistrationError['reason']}`
+      | null => null,
   });
 
   protected async addPasskey(register: () => Promise<void>) {
@@ -286,9 +307,13 @@ export class SiteMenu {
       await register();
       if (register === this.registration())
         this.registrationState.set('passkeyAdded');
-    } catch {
+    } catch (error) {
       if (register === this.registration())
-        this.registrationState.set('passkeyFailed');
+        this.registrationState.set(
+          error instanceof PasskeyRegistrationError
+            ? `passkeyError.${error.reason}`
+            : 'passkeyFailed',
+        );
     }
   }
 

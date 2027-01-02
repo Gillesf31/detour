@@ -1,4 +1,7 @@
-import { CurrentVisitor } from '@detour/website/accounts/data-access';
+import {
+  CurrentVisitor,
+  PasskeyRegistrationError,
+} from '@detour/website/accounts/data-access';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
@@ -221,6 +224,38 @@ describe('Shell', () => {
         expect(visitor.signedIn()).toBe(false);
         expect(isOpen(element)).toBe(false);
         expect(signOut()).toBeUndefined();
+      },
+    );
+
+    it.each([
+      ['/en', 'My account', 'Add a passkey', 'already has a passkey'],
+      ['/fr', 'Mon compte', 'Ajouter une clé d’accès', 'déjà une clé d’accès'],
+    ])(
+      'groups account actions and explains duplicate keys on %s',
+      async (url, title, label, message) => {
+        const { fixture, element } = await renderOpen(url);
+        const visitor = TestBed.inject(CurrentVisitor);
+        visitor.signIn({
+          accessToken: 'access',
+          expiresIn: 300,
+          revoke: vi.fn(),
+          addPasskey: vi
+            .fn()
+            .mockRejectedValue(new PasskeyRegistrationError('duplicate')),
+        });
+        await fixture.whenStable();
+        const account = panel(element)?.querySelector(
+          '[role="group"][aria-label="' + title + '"]',
+        );
+        const buttons = [...(account?.querySelectorAll('button') ?? [])];
+        expect(buttons).toHaveLength(2);
+        expect(buttons[0].textContent).toContain(label);
+        buttons[0].click();
+        await fixture.whenStable();
+        expect(
+          account?.querySelector('[role="status"]')?.textContent,
+        ).toContain(message);
+        expect(visitor.signedIn()).toBe(true);
       },
     );
 

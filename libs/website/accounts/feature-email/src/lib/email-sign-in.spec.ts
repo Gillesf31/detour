@@ -90,6 +90,22 @@ describe('the optional email invitation', () => {
     },
   );
 
+  it.each([
+    ['fr', 'Mon compte'],
+    ['en', 'My account'],
+  ] as const)(
+    'shows a lasting account heading in the %s menu',
+    async (language, title) => {
+      const { fixture, root, visitor } = await render(language);
+      fixture.componentRef.setInput('context', 'menu');
+      visitor.signIn(signedIn());
+      await fixture.whenStable();
+      expect(root.querySelector('[role="status"]')?.textContent).toContain(
+        title,
+      );
+    },
+  );
+
   afterEach(() => vi.unstubAllGlobals());
 
   it('keeps the address and email fallback when the passkey is cancelled', async () => {

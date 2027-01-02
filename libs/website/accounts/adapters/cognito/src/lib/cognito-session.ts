@@ -13,6 +13,7 @@ import {
 } from '@aws-sdk/client-cognito-identity-provider';
 import {
   InvalidCode,
+  PasskeyRegistrationError,
   NewCodeRequired,
   type Session,
   type SignedInVisitor,
@@ -94,22 +95,44 @@ export class CognitoSession implements Session {
   }
 
   private async addPasskey(accessToken: string) {
-    const { CredentialCreationOptions } = await this.client.send(
-      new StartWebAuthnRegistrationCommand({ AccessToken: accessToken }),
-    );
-    if (!CredentialCreationOptions)
-      throw new Error('Missing registration options');
-    const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(
-      CredentialCreationOptions as unknown as PublicKeyCredentialCreationOptionsJSON,
-    );
-    const credential = await navigator.credentials.create({ publicKey });
-    if (!credential) throw new Error('No credential');
-    await this.client.send(
-      new CompleteWebAuthnRegistrationCommand({
-        AccessToken: accessToken,
-        Credential: JSON.parse(JSON.stringify(credential)),
-      }),
-    );
+    let stage: 'start' | 'options' | 'device' | 'response' | 'save' = 'start';
+    try {
+      const { CredentialCreationOptions } = await this.client.send(
+        new StartWebAuthnRegistrationCommand({ AccessToken: accessToken }),
+      );
+      if (!CredentialCreationOptions)
+        throw new Error('Missing registration options');
+      stage = 'options';
+      const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(
+        CredentialCreationOptions as unknown as PublicKeyCredentialCreationOptionsJSON,
+      );
+      stage = 'device';
+      const credential = await navigator.credentials.create({ publicKey });
+      if (!credential) throw new Error('No credential');
+      stage = 'response';
+      const registration = JSON.parse(JSON.stringify(credential));
+      stage = 'save';
+      await this.client.send(
+        new CompleteWebAuthnRegistrationCommand({
+          AccessToken: accessToken,
+          Credential: registration,
+        }),
+      );
+    } catch (error) {
+      if (named(error, 'NotAuthorizedException'))
+        throw new PasskeyRegistrationError('expired');
+      if (stage === 'device') {
+        if (named(error, 'InvalidStateError'))
+          throw new PasskeyRegistrationError('duplicate');
+        if (named(error, 'NotAllowedError') || named(error, 'AbortError'))
+          throw new PasskeyRegistrationError('interrupted');
+        if (named(error, 'NotSupportedError'))
+          throw new PasskeyRegistrationError('unsupported');
+        if (named(error, 'SecurityError'))
+          throw new PasskeyRegistrationError('domain');
+      }
+      throw new PasskeyRegistrationError(stage);
+    }
   }
 
   async requestCode(email: string): Promise<VerifyCode> {

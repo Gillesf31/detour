@@ -20,6 +20,71 @@ function setup() {
 }
 
 describe('visitor sessions with Cognito', () => {
+  it('distinguishes an unreadable password manager response from a failed save', async () => {
+    const { session, send } = setup();
+    class Credential {
+      static parseCreationOptionsFromJSON = vi.fn().mockReturnValue({});
+      toJSON() {
+        throw new TypeError('Illegal invocation');
+      }
+    }
+    vi.stubGlobal('PublicKeyCredential', Credential);
+    vi.stubGlobal('navigator', {
+      credentials: { create: async () => new Credential() },
+    });
+    try {
+      send
+        .mockResolvedValueOnce(tokens)
+        .mockResolvedValueOnce({ CredentialCreationOptions: {} });
+      const visitor = await session.restore('refresh');
+      await expect(visitor?.addPasskey?.()).rejects.toMatchObject({
+        reason: 'response',
+      });
+      expect(send).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it.each([
+    ['NotAllowedError', 'interrupted'],
+    ['InvalidStateError', 'duplicate'],
+    ['NotSupportedError', 'unsupported'],
+    ['SecurityError', 'domain'],
+    ['UnknownError', 'device'],
+  ])(
+    'explains a device failure (%s) without sending a credential',
+    async (name, reason) => {
+      const { session, send } = setup();
+      vi.stubGlobal(
+        'PublicKeyCredential',
+        class {
+          static parseCreationOptionsFromJSON = vi.fn().mockReturnValue({});
+          toJSON() {
+            return {};
+          }
+        },
+      );
+      vi.stubGlobal('navigator', {
+        credentials: {
+          create: vi
+            .fn()
+            .mockRejectedValue(new DOMException('private detail', name)),
+        },
+      });
+      try {
+        send
+          .mockResolvedValueOnce(tokens)
+          .mockResolvedValueOnce({ CredentialCreationOptions: {} });
+        const visitor = await session.restore('refresh');
+        await expect(visitor?.addPasskey?.()).rejects.toMatchObject({ reason });
+        expect(send).toHaveBeenCalledTimes(2);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    },
+  );
+
   it('completes the WebAuthn challenge for the requested address without emailing a code', async () => {
     const { session, send } = setup();
     const get = vi

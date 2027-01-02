@@ -24,3 +24,21 @@ export class InvalidCode extends Error {
 
 /** The previous verification can no longer be retried. */
 export class NewCodeRequired extends Error {}
+
+export class PasskeyRegistrationError extends Error {
+  constructor(
+    readonly reason:
+      | 'interrupted'
+      | 'duplicate'
+      | 'unsupported'
+      | 'domain'
+      | 'device'
+      | 'options'
+      | 'response'
+      | 'save'
+      | 'start'
+      | 'expired',
+  ) {
+    super(reason);
+  }
+}

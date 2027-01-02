@@ -211,7 +211,7 @@ test(
     await dialog.getByRole('button', { name: 'Send code' }).click();
     await dialog.getByLabel('Verification code').fill('123456');
     await dialog.getByRole('button', { name: 'Verify code' }).click();
-    await expect(page.getByText('Signed in', { exact: true })).toBeFocused();
+    await expect(page.getByText('My account', { exact: true })).toBeFocused();
     await page.keyboard.press('Escape');
     await page
       .getByRole('link', { name: 'Suggest a place', exact: true })
@@ -314,3 +314,39 @@ test(
     expect(posted).toHaveLength(1);
   },
 );
+
+test('the signed-in menu aligns the account heading with its actions', async ({
+  page,
+}) => {
+  await givenFlags(page, { 'menu-accounts': true });
+  await standInForEmail(page);
+  await page.addInitScript(() =>
+    localStorage.setItem('detour.visitor.refresh', 'test-refresh'),
+  );
+  await page.goto('/en/about');
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  const account = page.getByRole('group', { name: 'My account' });
+  await expect(account.getByText('My account', { exact: true })).toBeVisible();
+  const rows = await account
+    .locator('p[tabindex], button')
+    .evaluateAll((elements) =>
+      elements.map((row) => {
+        const icon = row.querySelector('svg');
+        const label = [...row.childNodes].find(
+          (node) =>
+            node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+        );
+        if (!icon || !label) throw new Error('Missing account icon or label');
+        const text = document.createRange();
+        text.selectNodeContents(label);
+        return [
+          icon.getBoundingClientRect().x,
+          text.getBoundingClientRect().x,
+          row.clientHeight,
+        ];
+      }),
+    );
+  expect(rows).toHaveLength(3);
+  expect(rows[0]).toEqual(rows[1]);
+  expect(rows[0]).toEqual(rows[2]);
+});
