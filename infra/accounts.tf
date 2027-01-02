@@ -30,6 +30,8 @@ resource "aws_route53_record" "accounts_dkim" {
 }
 
 locals {
+  account_code_subject = "Détour · Code de vérification / Verification code"
+  account_code_message = file("${path.module}/account-code.html")
   accounts_dkim_tokens = var.visitor_accounts_trial ? aws_sesv2_email_identity.accounts[0].dkim_signing_attributes[0].tokens : []
 }
 
@@ -71,10 +73,20 @@ resource "aws_cognito_user_pool" "visitors" {
     from_email_address = var.accounts_use_ses ? "=?UTF-8?Q?D=C3=A9tour?= <code@${var.domain}>" : null
   }
 
+  # Cognito uses the authentication template for returning visitors' email OTPs.
+  mfa_configuration = "OFF"
+  dynamic "email_mfa_configuration" {
+    for_each = var.accounts_use_ses ? [1] : []
+    content {
+      subject = local.account_code_subject
+      message = local.account_code_message
+    }
+  }
+
   verification_message_template {
     default_email_option = "CONFIRM_WITH_CODE"
-    email_subject        = "Détour · Code de vérification / Verification code"
-    email_message        = "Votre code Détour / Your Détour code: {####}"
+    email_subject        = local.account_code_subject
+    email_message        = var.accounts_use_ses ? local.account_code_message : "Votre code Détour / Your Détour code: {####}"
   }
 }
 

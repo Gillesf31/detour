@@ -87,9 +87,25 @@ run "send_account_codes_from_detour" {
       aws_cognito_user_pool.visitors[0].email_configuration[0].from_email_address == "=?UTF-8?Q?D=C3=A9tour?= <code@detour.quebec>" &&
       aws_cognito_user_pool.visitors[0].email_configuration[0].source_arn == aws_sesv2_email_identity.accounts[0].arn &&
       aws_cognito_user_pool.visitors[0].verification_message_template[0].email_subject == "Détour · Code de vérification / Verification code" &&
-      aws_cognito_user_pool.visitors[0].verification_message_template[0].email_message == "Votre code Détour / Your Détour code: {####}"
+      length(aws_cognito_user_pool.visitors[0].email_mfa_configuration) == 1 &&
+      alltrue([for otp in aws_cognito_user_pool.visitors[0].email_mfa_configuration :
+        otp.subject == aws_cognito_user_pool.visitors[0].verification_message_template[0].email_subject &&
+        otp.message == aws_cognito_user_pool.visitors[0].verification_message_template[0].email_message
+      ]) &&
+      aws_cognito_user_pool.visitors[0].mfa_configuration == "OFF"
     )
-    error_message = "Both account journeys must keep the bilingual code template and use the verified Détour sender."
+    error_message = "Registration and passwordless sign-in must use the same Détour email without requiring MFA."
+  }
+
+  assert {
+    condition = alltrue([for message in aws_cognito_user_pool.visitors[0].verification_message_template[*].email_message :
+      length(regexall("{####}", message)) == 1 &&
+      strcontains(message, ">{####}<") &&
+      strcontains(message, "Entrez ce code sur Détour. Ne le partagez jamais. Si vous ne l’avez pas demandé, ignorez ce courriel.") &&
+      strcontains(message, "Enter this code on Détour. Never share it. If you didn’t request it, ignore this email.") &&
+      strcontains(message, "prefers-color-scheme: dark")
+    ])
+    error_message = "Show one selectable code with bilingual instructions and support dark mode."
   }
 }
 
