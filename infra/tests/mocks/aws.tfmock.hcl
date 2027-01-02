@@ -68,3 +68,12 @@ mock_resource "aws_sns_topic" {
     arn = "arn:aws:sns:ca-central-1:111122223333:detour-directus-alerts"
   }
 }
+
+mock_resource "aws_sesv2_email_identity" {
+  override_during = plan
+  defaults = {
+    arn                         = "arn:aws:ses:ca-central-1:111122223333:identity/detour.quebec"
+    verified_for_sending_status = true
+    dkim_signing_attributes     = { tokens = ["first", "second", "third"] }
+  }
+}

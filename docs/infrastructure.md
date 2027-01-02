@@ -70,6 +70,10 @@ Our visitors and content managers are in Canada. Every piece that stores data ru
 
 Terraform creates neither resource by default. The existing pool is managed by `visitor_accounts_trial`. The menu and contextual invitations have separate release flags.
 
+The trial also verifies the domain with Amazon SES in Montréal through three Easy DKIM records in Route 53. Cognito keeps its default delivery until `accounts_use_ses` is enabled. In the [SES sandbox](https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html), use a separate test pool with verified recipients. Switching the live pool would prevent other visitors from receiving codes.
+
+Before setting `accounts_use_ses = true` in the private `infra/terraform.tfvars`, confirm that SES has production access in `ca-central-1`, sending is enabled and the domain and DKIM checks have succeeded. The plan should update only the existing pool in place. Verify registration and email sign-in from **Détour <code@detour.quebec>**. To restore Cognito delivery, set `accounts_use_ses = false` and apply the reviewed plan. Leave the pool enabled.
+
 Keep `visitor_accounts_trial = true` in the untracked `infra/terraform.tfvars` for as long as the pool exists. To retire it, first set the pool’s `deletion_protection` to `"INACTIVE"` in Terraform and apply that change while the pool is still enabled. Only then set the trial variable to `false`, review the planned removal of the client and pool, and apply it. Restore the protection setting for future pools.
 
 Check real email delivery for new and returning visitors and for an interrupted registration. The release excludes local settings. Apply the website’s `connect-src` policy for the Montréal Cognito endpoint before launch. After the checks, set the GitHub Actions variable `ACCOUNTS_CLIENT_ID` to the approved public client ID. Add the `menu-accounts` row from `cms/setup.mjs` to existing installations. Turn on only `menu-accounts`, keeping `accounts` off. Turning the menu switch off removes the public settings on the next publish. It does not revoke existing tokens.

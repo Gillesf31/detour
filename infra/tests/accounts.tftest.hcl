@@ -11,7 +11,7 @@ run "no_public_client_by_default" {
   command = plan
 
   assert {
-    condition     = length(aws_cognito_user_pool.visitors) == 0 && length(aws_cognito_user_pool_client.website) == 0
+    condition     = length(aws_cognito_user_pool.visitors) == 0 && length(aws_cognito_user_pool_client.website) == 0 && length(aws_sesv2_email_identity.accounts) == 0 && length(aws_route53_record.accounts_dkim) == 0
     error_message = "Routine infrastructure changes must leave the visitor account trial off."
   }
 }
@@ -49,4 +49,66 @@ run "email_codes_and_passkeys" {
     )
     error_message = "The static site needs a public client for email sign-in and sign-out."
   }
+}
+
+run "prepare_sender_without_interrupting_codes" {
+  command = plan
+
+  variables {
+    visitor_accounts_trial = true
+  }
+
+  assert {
+    condition = (
+      aws_sesv2_email_identity.accounts[0].email_identity == var.domain &&
+      length(aws_route53_record.accounts_dkim) == 3 &&
+      alltrue([for i, token in ["first", "second", "third"] :
+        aws_route53_record.accounts_dkim[i].name == "${token}._domainkey.${var.domain}" &&
+        aws_route53_record.accounts_dkim[i].type == "CNAME" &&
+        aws_route53_record.accounts_dkim[i].records == toset(["${token}.dkim.amazonses.com"])
+      ]) &&
+      aws_cognito_user_pool.visitors[0].email_configuration[0].email_sending_account == "COGNITO_DEFAULT"
+    )
+    error_message = "Verify the domain with Easy DKIM before switching delivery to SES."
+  }
+}
+
+run "send_account_codes_from_detour" {
+  command = plan
+
+  variables {
+    visitor_accounts_trial = true
+    accounts_use_ses       = true
+  }
+
+  assert {
+    condition = (
+      aws_cognito_user_pool.visitors[0].email_configuration[0].email_sending_account == "DEVELOPER" &&
+      aws_cognito_user_pool.visitors[0].email_configuration[0].from_email_address == "=?UTF-8?Q?D=C3=A9tour?= <code@detour.quebec>" &&
+      aws_cognito_user_pool.visitors[0].email_configuration[0].source_arn == aws_sesv2_email_identity.accounts[0].arn &&
+      aws_cognito_user_pool.visitors[0].verification_message_template[0].email_subject == "Détour · Code de vérification / Verification code" &&
+      aws_cognito_user_pool.visitors[0].verification_message_template[0].email_message == "Votre code Détour / Your Détour code: {####}"
+    )
+    error_message = "Both account journeys must keep the bilingual code template and use the verified Détour sender."
+  }
+}
+
+run "reject_unverified_sender" {
+  command = plan
+
+  variables {
+    visitor_accounts_trial = true
+    accounts_use_ses       = true
+  }
+
+  override_resource {
+    target          = aws_sesv2_email_identity.accounts[0]
+    override_during = plan
+    values = {
+      verified_for_sending_status = false
+      dkim_signing_attributes     = { tokens = ["first", "second", "third"] }
+    }
+  }
+
+  expect_failures = [aws_cognito_user_pool.visitors[0]]
 }

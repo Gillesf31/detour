@@ -4,6 +4,35 @@ variable "visitor_accounts_trial" {
   default     = false
 }
 
+variable "accounts_use_ses" {
+  description = "Switch account codes to SES after domain verification and recipient access checks."
+  type        = bool
+  default     = false
+}
+
+resource "aws_sesv2_email_identity" "accounts" {
+  count          = var.visitor_accounts_trial ? 1 : 0
+  email_identity = var.domain
+
+  dkim_signing_attributes {
+    next_signing_key_length = "RSA_2048_BIT"
+  }
+}
+
+# Easy DKIM supplies three tokens. Their values are unknown until creation.
+resource "aws_route53_record" "accounts_dkim" {
+  count   = var.visitor_accounts_trial ? 3 : 0
+  zone_id = aws_route53_zone.main.zone_id
+  name    = "${local.accounts_dkim_tokens[count.index]}._domainkey.${var.domain}"
+  type    = "CNAME"
+  ttl     = 300
+  records = ["${local.accounts_dkim_tokens[count.index]}.dkim.amazonses.com"]
+}
+
+locals {
+  accounts_dkim_tokens = var.visitor_accounts_trial ? aws_sesv2_email_identity.accounts[0].dkim_signing_attributes[0].tokens : []
+}
+
 # Public browser client. First sign-in uses an email code.
 resource "aws_cognito_user_pool" "visitors" {
   count                    = var.visitor_accounts_trial ? 1 : 0
@@ -26,6 +55,20 @@ resource "aws_cognito_user_pool" "visitors" {
   web_authn_configuration {
     relying_party_id  = var.domain
     user_verification = "required"
+  }
+
+  lifecycle {
+    precondition {
+      condition     = !var.accounts_use_ses || aws_sesv2_email_identity.accounts[count.index].verified_for_sending_status
+      error_message = "Wait for SES to verify the Détour domain before switching account codes."
+    }
+  }
+
+  email_configuration {
+    email_sending_account = var.accounts_use_ses ? "DEVELOPER" : "COGNITO_DEFAULT"
+    source_arn            = var.accounts_use_ses ? aws_sesv2_email_identity.accounts[count.index].arn : null
+    # Match the MIME encoding Cognito returns for Détour to keep plans stable.
+    from_email_address = var.accounts_use_ses ? "=?UTF-8?Q?D=C3=A9tour?= <code@${var.domain}>" : null
   }
 
   verification_message_template {
