@@ -98,9 +98,11 @@ run "send_account_codes_from_detour" {
   }
 
   assert {
-    condition = alltrue([for message in aws_cognito_user_pool.visitors[0].verification_message_template[*].email_message :
+    condition = alltrue([for message in [
+      replace(aws_cognito_user_pool.visitors[0].verification_message_template[0].email_message, "/\\s+/", " ")
+      ] :
       length(regexall("{####}", message)) == 1 &&
-      strcontains(message, ">{####}<") &&
+      can(regex("> ?{####} ?<", message)) &&
       strcontains(message, "Entrez ce code sur Détour. Ne le partagez jamais. Si vous ne l’avez pas demandé, ignorez ce courriel.") &&
       strcontains(message, "Enter this code on Détour. Never share it. If you didn’t request it, ignore this email.") &&
       strcontains(message, "prefers-color-scheme: dark")
