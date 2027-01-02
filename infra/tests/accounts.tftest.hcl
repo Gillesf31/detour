@@ -104,12 +104,12 @@ run "send_account_codes_from_detour" {
       replace(aws_cognito_user_pool.visitors[0].verification_message_template[0].email_message, "/\\s+/", " ")
       ] :
       length(regexall("{####}", message)) == 1 &&
-      can(regex("> ?{####} ?<", message)) &&
+      can(regex("<div [^>]*-webkit-user-select: all; user-select: all;[^>]*> ?{####} ?</div>", message)) &&
       strcontains(message, "Entrez ce code sur Détour. Ne le partagez jamais. Si vous ne l’avez pas demandé, ignorez ce courriel.") &&
       strcontains(message, "Enter this code on Détour. Never share it. If you didn’t request it, ignore this email.") &&
       strcontains(message, "prefers-color-scheme: dark")
     ])
-    error_message = "Show one selectable code with bilingual instructions and support dark mode."
+    error_message = "Select the entire code as a single unit with bilingual instructions and support dark mode."
   }
 }
 
